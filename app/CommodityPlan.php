@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -246,74 +247,142 @@ class CommodityPlan extends AppModel implements Auditable
 
         // 处理出入库日志
         foreach ($bulkCommodityIds as $bulkCommodityId) {
+            $bulkCommodity = $allCommodity->filter(function ($item) use ($bulkCommodityId) {
+                return $item->id == $bulkCommodityId;
+            })->first();
+            // 不从出入库日志来反写出入库日志了，直接查询产品对应的库存数，根据库存数来进行零星下架，并且给新的产品零星上架
+            $commodityStorageItems = DB::table('v2_warehouses_storage_box_commodities')
+                // 区分不同仓库，不同储位，不同发货区域来处理，发货区域不同储位编号相同其实就是两个储位
+                ->select(['warehouse_id', 'container_id', 'storage_area', 'commodity_id', DB::raw("sum(mounted_count) as mounted_count")])
+                ->where('commodity_id', $bulkCommodityId)
+                ->where('mounted_count', '>', 0)
+                ->groupBy(['warehouse_id', 'container_id', 'storage_area', 'commodity_id'])
+                ->get()
+                // 区分不同仓库来处理
+                ->groupBy('warehouse_id')
+                ->toArray();
+
+            // 统一请求request_id
+            $request_id = SnowflakeService::getInstance()->getRequestId();
+
+            foreach ($commodityStorageItems as $warehouseId => $items) {
+                // 记录每个仓库的库存数量, 都是相同仓库，那么出入库日志记录的剩余数量是要累加的。
+                $inventoryQuantity = [];
+                foreach ($items as $commodityItem) {
+                    // 整理数据：
+                    // 查询对应储位
+                    $storage = BulkWarehouseStorage::query()
+                        ->where([
+                            'warehouse_id' => $commodityItem->warehouse_id,
+                            'storage_area' => $commodityItem->storage_area,
+                            'container_id' => $commodityItem->container_id,
+                        ])->first();
+
+                    // 单次的下架上架出入库日志备注，使用相同的uuid
+                    $uuid = Str::uuid();
+                    $date = now()->format('Ymd');
+                    // 这里就是当前储位的库存，给库存全下了
+                    $remark = "产品预处理合并 - {$date} - {$uuid} - ";
+                    $remark .= "条码：{$bulkCommodity->barCode} / SKU：{$bulkCommodity->SKU} / 储位：{$commodityItem->container_id} 的库存 {$commodityItem->mounted_count}, ";
+                    $remark .= "数据迁移至新产品条码：{$newBulkCommodity->barCode} / SKU：{$newBulkCommodity->SKU} / 储位：{$commodityItem->container_id} - ";
+                    $delintingRemark = $remark . " - 原产品库存清零";
+                    $listingRemark = $remark . " - 新产品库存上架";
+
+                    // 以下备注记录到日志
+                    $logRemark = "产品预处理合并 - {$date} - {$uuid} - ";
+                    $logRemark .= "转移旧产品ID：{$bulkCommodity->id} / 条码：{$bulkCommodity->barCode} / SKU：{$bulkCommodity->SKU} / 储位：{$commodityItem->container_id} 的库存，";
+                    $logRemark .= "合并至新产品ID：{$newBulkCommodity->id} / 条码：{$newBulkCommodity->barCode} / SKU：{$newBulkCommodity->SKU} / 储位：{$commodityItem->container_id}";
+                    $delintingLogRemark = $logRemark . " - 原储位库存下架清零";
+                    $listingLogRemark = $logRemark . " - 新储位库存上架";
+                    // 记录一条下架的以及对应的上架的记录
+                    Helper::writeLog('commodity-merge-inventory-log', $delintingLogRemark);
+                    Helper::writeLog('commodity-merge-inventory-log', $listingLogRemark);
+
+                    // 开始处理下架记录
+                    $log = new BulkWarehouseInventoryLog();
+                    $log->storage_area = $commodityItem->storage_area;
+                    $log->container_type = $storage->container_type;
+                    $log->container_id = strval($storage->id); //储位的id字;
+                    $log->container = $commodityItem->container_id; // 储位的编号字;
+                    // 老的大宗id
+                    $log->commodity_id = $bulkCommodityId;
+                    $log->user_id = $newBulkCommodity->user_id;
+                    $log->warehouse_id = $commodityItem->warehouse_id;
+                    $log->before_quantity = $commodityItem->mounted_count;
+                    $log->after_quantity = 0;
+                    $log->add_quantity = 0;
+                    $log->deduce_quantity = $commodityItem->mounted_count;
+                    $log->remark = $delintingRemark;
+                    $log->total_quantity = "0";
+                    $log->before_maxcount = $storage->maxcount;
+                    $log->after_maxcount = $storage->maxcount;
+                    $log->data_type = 'bulk_commodity';
+                    $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
+                    $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
+                    $log->request_id = $request_id;
+                    $log->meta = [];
+                    $log->save();
+
+                    // 记录产品在对应储位的累加数据
+                    // 初始化存储数据
+                    $inventoryQuantity = count($inventoryQuantity) == 0 ? [0] : $inventoryQuantity;
+                    // 获取上一次的数量
+                    $lastQuantityIndex = count($inventoryQuantity) - 1;
+                    // 现在需要存入的数量
+                    $nowQuantity = $inventoryQuantity[$lastQuantityIndex] + intval($commodityItem->mounted_count);
+                    $inventoryQuantity[] = $nowQuantity;
+
+                    $beforeQuantity = $inventoryQuantity[$lastQuantityIndex];
+                    $afterQuantity = $inventoryQuantity[$lastQuantityIndex + 1];
+
+                    // 对应的下架之后，要在进行上架，使用新产品上架，
+                    $log = new BulkWarehouseInventoryLog();
+                    $log->storage_area = $commodityItem->storage_area;
+                    $log->container_type = $storage->container_type;
+                    $log->container_id = strval($storage->id); //储位的id字;
+                    $log->container = $commodityItem->container_id; // 储位的编号字;
+                    $log->commodity_id = $newBulkCommodity->id;
+                    $log->user_id = $newBulkCommodity->user_id;
+                    $log->warehouse_id = $commodityItem->warehouse_id;
+                    // 之前数量去拿取数据对应仓库的数组的倒数第二条的数量
+                    $log->before_quantity = $beforeQuantity;
+                    // 之后数量去拿取数据对应仓库数组的最后一条的数量
+                    $log->after_quantity = $afterQuantity;
+                    $log->add_quantity = $commodityItem->mounted_count;
+                    $log->deduce_quantity = 0;
+                    $log->remark = $listingRemark;
+                    $log->total_quantity = strval($afterQuantity);
+                    $log->before_maxcount = $storage->maxcount;
+                    $log->after_maxcount = $storage->maxcount;
+                    $log->data_type = 'bulk_commodity';
+                    $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
+                    $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
+                    $log->request_id = $request_id;
+                    $log->meta = [];
+                    $log->save();
+                }
+            }
+
             // 两个出入库日志文件，要单独处理一下
             // 先从最近的开始找
-            $currentLogs = BulkWarehouseInventoryLog::query()
-                ->select(DB::raw('DISTINCT ON (container_id) *'))
-                ->where('commodity_id', $bulkCommodityId)
-                ->orderBy('container_id')
-                ->orderByDesc('created_at')
-                ->get();
-            $historyLogs = DB::table('v2_warehouse_inventory_log_histories')
-                ->select(DB::raw('DISTINCT ON (container_id) *'))
-                ->where('commodity_id', $bulkCommodityId)
-                ->orderBy('container_id')
-                ->orderByDesc('created_at')
-                ->get();
+//            $currentLogs = DB::table('v2_warehouse_inventory_logs')
+//                ->select(DB::raw('DISTINCT ON (container_id) *'))
+//                ->where('commodity_id', $bulkCommodityId)
+//                ->orderBy('container_id')
+//                ->orderByDesc('created_at')
+//                ->get()
+//                // 旧表没有 container_type 字段
+//                ->except('container_type');
+//            $historyLogs = DB::table('v2_warehouse_inventory_log_histories')
+//                ->select(DB::raw('DISTINCT ON (container_id) *'))
+//                ->where('commodity_id', $bulkCommodityId)
+//                ->orderBy('container_id')
+//                ->orderByDesc('created_at')
+//                ->get();
 
-            $allLogs = $currentLogs->merge($historyLogs);
+//            $allLogs = $currentLogs->merge($historyLogs);
             // 去重 container_id
-            $allLogs = $allLogs->unique('container_id');
-
-            foreach ($allLogs as $item) {
-                // 创建下架的出入库日志
-                $log = new BulkWarehouseInventoryLog();
-                $log->storage_area = $item->storage_area;
-                $log->container_type = $item->container_type;
-                $log->container_id = $item->container_id; //储位的id字;
-                $log->container = $item->container; // 储位的编号字;
-                $log->commodity_id = $item->commodity_id;
-                $log->user_id = $item->user_id;
-                $log->warehouse_id = $item->warehouse_id;
-                $log->before_quantity = $item->after_quantity;
-                $log->after_quantity = 0;
-                $log->add_quantity = 0;
-                $log->deduce_quantity = $item->after_quantity;
-                $log->remark = "产品合并：{$bulkCommodityId} 合并到 {$newBulkCommodity->id} 处理库存";
-                $log->total_quantity = 0; /** @phpstan-ignore-line */
-                $log->before_maxcount = $item->after_maxcount;
-                $log->after_maxcount = $item->after_maxcount;
-                $log->data_type = 'bulk_commodity';
-                $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
-                $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
-                $log->request_id = SnowflakeService::getInstance()->getRequestId();
-                $log->meta = [];
-                $log->save();
-
-                // 对应的下架之后，要在进行上架，使用新产品上架，
-                $log = new BulkWarehouseInventoryLog();
-                $log->storage_area = $item->storage_area;
-                $log->container_type = $item->container_type;
-                $log->container_id = $item->container_id; //储位的id字;
-                $log->container = $item->container; // 储位的编号字;
-                $log->commodity_id = $newBulkCommodity->id;
-                $log->user_id = $item->user_id;
-                $log->warehouse_id = $item->warehouse_id;
-                $log->before_quantity = 0;
-                $log->after_quantity = $item->after_quantity;
-                $log->add_quantity = $item->after_quantity;
-                $log->deduce_quantity = 0;
-                $log->remark = "产品合并：SKU：{$newBulkCommodity->SKU} 整理合并库存";
-                $log->total_quantity = $item->after_quantity;
-                $log->before_maxcount = 0;
-                $log->after_maxcount = $item->after_maxcount;
-                $log->data_type = 'bulk_commodity';
-                $log->event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE;
-                $log->change_method = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
-                $log->request_id = SnowflakeService::getInstance()->getRequestId();
-                $log->meta = [];
-                $log->save();
-            }
+//            $allLogs = $allLogs->unique('container_id');
         }
 
         foreach ($bulkCommodityIds as $bulkCommodityId) {
@@ -321,266 +390,264 @@ class CommodityPlan extends AppModel implements Auditable
             // 开始推送队列出去处理
             Helper::writeLog('commodity-run-merge', "推送队列处理大宗批量替换产品id，bulkCommodityId：{$bulkCommodityId}，newBulkCommodity：{$newBulkCommodity->id}，thisPlanId：{$thisPlanId}");
             // 推送队列出去处理
-            /** @phpstan-ignore-next-line */
-            dispatch(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
-                DB::transaction(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
-                    // 解除超时限制
-                    DB::statement("set statement_timeout=0;");
+//            dispatch(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
+//                DB::transaction(function () use ($bulkCommodityId, $newBulkCommodity, $allCommodityPlan, $thisPlanId) {
+            // 解除超时限制
+            DB::statement("set statement_timeout=0;");
 
-                    // 去各个业务表里面去批量替换大宗产品id
-                    // warehouses_storage_commodities_backlogs
-                    $query = WarehousesStorageCommoditiesBacklog::query()
-                        ->where('commodity_id', $bulkCommodityId)
-                        ->withTrashed();
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouses_storage_commodities_backlogs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // 去各个业务表里面去批量替换大宗产品id
+            // warehouses_storage_commodities_backlogs
+            $query = WarehousesStorageCommoditiesBacklog::query()
+                ->where('commodity_id', $bulkCommodityId)
+                ->withTrashed();
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouses_storage_commodities_backlogs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // warehouses_commodities_areas
-                    // 发货区域的替换，这里要看一下，首先查询出来要修改的数据
-                    // 如果要修改的仓库里面已经有目标数据存在，那么删除现在准备修改的数据
-                    $query = WarehouseCommoditiesArea::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouses_commodities_areas，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->get()->each(function ($item) use ($newBulkCommodity) {
-                        // 首先去查询当前仓库是否有目标数据已经存在
-                        $query = WarehouseCommoditiesArea::query()
-                            ->where('commodity_id', $newBulkCommodity->id)
-                            ->where('warehouse_id', $item->warehouse_id);
-                        if ($query->exists()) {
-                            $item->delete();
-                        } else {
-                            // 不存在则修改
-                            $item->commodity_id = $newBulkCommodity->id;
-                            $item->save();
-                        }
-                    });
+            // warehouses_commodities_areas
+            // 发货区域的替换，这里要看一下，首先查询出来要修改的数据
+            // 如果要修改的仓库里面已经有目标数据存在，那么删除现在准备修改的数据
+            $query = WarehouseCommoditiesArea::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouses_commodities_areas，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->get()->each(function ($item) use ($newBulkCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = WarehouseCommoditiesArea::query()
+                    ->where('commodity_id', $newBulkCommodity->id)
+                    ->where('warehouse_id', $item->warehouse_id);
+                if ($query->exists()) {
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
+                }
+            });
 
-                    // warehouse_storage_putaway_hold_logs
-                    $query = WarehouseStoragePutawayHoldLog::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_storage_putaway_hold_logs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // warehouse_storage_putaway_hold_logs
+            $query = WarehouseStoragePutawayHoldLog::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_storage_putaway_hold_logs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // warehouse_handle_items
-                    $query = WarehouseHandleItem::query()
-                        ->where('handleable_type', 'App\BulkCommodity')
-                        ->where('handleable_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_handle_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'handleable_id' => $newBulkCommodity->id,
-                    ]);
+            // warehouse_handle_items
+            $query = WarehouseHandleItem::query()
+                ->where('handleable_type', 'App\BulkCommodity')
+                ->where('handleable_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_handle_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'handleable_id' => $newBulkCommodity->id,
+            ]);
 
-                    // warehouse_entries_stocktake_item
-                    $query = WarehouseEntriesStocktakeItem::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_entries_stocktake_item，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // warehouse_entries_stocktake_item
+            $query = WarehouseEntriesStocktakeItem::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_entries_stocktake_item，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // v2_warehouses_storages
-                    $query = BulkWarehouseStorage::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouses_storages，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // v2_warehouses_storages
+            $query = BulkWarehouseStorage::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouses_storages，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // v2_warehouse_inventory_logs
-                    $query = BulkWarehouseInventoryLog::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_inventory_logs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // v2_warehouse_inventory_logs
+//                    $query = BulkWarehouseInventoryLog::query()
+//                        ->where('commodity_id', $bulkCommodityId);
+//                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_inventory_logs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+//                    Helper::writeLog('commodity-run-merge', $sendStr);
+//                    $query->update([
+//                        'commodity_id' => $newBulkCommodity->id,
+//                    ]);
+//
+//                    // v2_warehouse_inventory_log_histories
+//                    $query = DB::table('v2_warehouse_inventory_log_histories')
+//                        ->where('commodity_id', $bulkCommodityId);
+//                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_inventory_log_histories，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+//                    Helper::writeLog('commodity-run-merge', $sendStr);
+//                    $query->update([
+//                        'commodity_id' => $newBulkCommodity->id,
+//                    ]);
 
-                    // v2_warehouse_inventory_log_histories
-                    $query = DB::table('v2_warehouse_inventory_log_histories')
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_inventory_log_histories，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // warehouse_storage_tasks
+            $query = WarehouseStorageTask::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_storage_tasks，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // warehouse_storage_tasks
-                    $query = WarehouseStorageTask::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_storage_tasks，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // return_plan_entry_box_items
+            $query = ReturnPlanEntryBoxItem::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：return_plan_entry_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // return_plan_entry_box_items
-                    $query = ReturnPlanEntryBoxItem::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：return_plan_entry_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // v2_warehouse_putaway_commodity_batches
+            $query = BulkWarehousesPutCommodityBatch::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
+            // v2_commodity_warehouses
+            $query = BulkCommodityWarehouse::query()
+                ->where('commodity_id', $bulkCommodityId)
+                ->withTrashed();
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_commodity_warehouses，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->get()->each(function ($item) use ($newBulkCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = BulkCommodityWarehouse::query()
+                    ->where('commodity_id', $newBulkCommodity->id)
+                    ->where('warehouse_id', $item->warehouse_id);
+                if ($query->exists()) {
+                    $toModel = $query->first();
+                    $toModel->total_mounted_count += $item->total_mounted_count;
+                    $toModel->sorting_count += $item->sorting_count;
+                    $toModel->deleted_at = null;
+                    $toModel->save();
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
+                }
+            });
 
-                    // v2_warehouse_putaway_commodity_batches
-                    $query = BulkWarehousesPutCommodityBatch::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // v2_warehouses_storage_box_commodities
+            $query = BulkStorageBoxItem::query()
+                ->where('commodity_id', $bulkCommodityId)
+                ->withTrashed();
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouses_storage_box_commodities，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // v2_commodity_warehouses
-                    $query = BulkCommodityWarehouse::query()
-                        ->where('commodity_id', $bulkCommodityId)
-                        ->withTrashed();
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_commodity_warehouses，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->get()->each(function ($item) use ($newBulkCommodity) {
-                        // 首先去查询当前仓库是否有目标数据已经存在
-                        $query = BulkCommodityWarehouse::query()
-                            ->where('commodity_id', $newBulkCommodity->id)
-                            ->where('warehouse_id', $item->warehouse_id);
-                        if ($query->exists()) {
-                            $toModel = $query->first();
-                            $toModel->total_mounted_count += $item->total_mounted_count;
-                            $toModel->sorting_count += $item->sorting_count;
-                            $toModel->deleted_at = null;
-                            $toModel->save();
-                            $item->delete();
-                        } else {
-                            // 不存在则修改
-                            $item->commodity_id = $newBulkCommodity->id;
-                            $item->save();
-                        }
-                    });
+            // recommend_warehouses_storage
+            $query = RecommendWarehouseStorage::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：recommend_warehouses_storage，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // v2_warehouses_storage_box_commodities
-                    $query = BulkStorageBoxItem::query()
-                        ->where('commodity_id', $bulkCommodityId)
-                        ->withTrashed();
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouses_storage_box_commodities，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // charge_details
+            $query = ChargeDetail::query()
+                ->where('chargeable_type', 'App\BulkCommodity')
+                ->where('chargeable_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：charge_details，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'chargeable_id' => $newBulkCommodity->id,
+            ]);
 
-                    // recommend_warehouses_storage
-                    $query = RecommendWarehouseStorage::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：recommend_warehouses_storage，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // v2_warehouse_entry_box_items
+            $query = BulkWarehouseEntryBoxItem::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_entry_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // charge_details
-                    $query = ChargeDetail::query()
-                        ->where('chargeable_type', 'App\BulkCommodity')
-                        ->where('chargeable_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：charge_details，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'chargeable_id' => $newBulkCommodity->id,
-                    ]);
+            // bulk_outbound_order_delivery_temp_items
+            $query = BulkOutboundOrderDeliveryTempItem::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_temp_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // v2_warehouse_entry_box_items
-                    $query = BulkWarehouseEntryBoxItem::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_entry_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // bulk_outbound_order_delivery_temp_boxes
+            $query = BulkOutboundOrderDeliveryTempBox::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_temp_boxes，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // bulk_outbound_order_delivery_temp_items
-                    $query = BulkOutboundOrderDeliveryTempItem::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_temp_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // bulk_outbound_order_delivery_items
+            $query = BulkOutboundOrderDeliveryItem::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // bulk_outbound_order_delivery_temp_boxes
-                    $query = BulkOutboundOrderDeliveryTempBox::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_temp_boxes，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // bulk_outbound_order_delivery_box_items
+            $query = BulkOutboundOrderDeliveryBoxItem::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // bulk_outbound_order_delivery_items
-                    $query = BulkOutboundOrderDeliveryItem::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // bulk_commodity_discards
+            $query = BulkCommodityDiscard::query()
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_commodity_discards，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'commodity_id' => $newBulkCommodity->id,
+            ]);
 
-                    // bulk_outbound_order_delivery_box_items
-                    $query = BulkOutboundOrderDeliveryBoxItem::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_outbound_order_delivery_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // audits_2024
+            $query = DB::table('audits_2024')
+                ->where('auditable_type', 'App\BulkCommodity')
+                ->where('auditable_id', $bulkCommodityId);
+            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：audits_2024，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            $query->update([
+                'auditable_id' => $newBulkCommodity->id,
+            ]);
 
-                    // bulk_commodity_discards
-                    $query = BulkCommodityDiscard::query()
-                        ->where('commodity_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：bulk_commodity_discards，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'commodity_id' => $newBulkCommodity->id,
-                    ]);
+            // 合并完成之后，解锁产品id
+            $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$bulkCommodityId]);
+            Cache::forget($key);
 
-                    // audits_2024
-                    $query = DB::table('audits_2024')
-                        ->where('auditable_type', 'App\BulkCommodity')
-                        ->where('auditable_id', $bulkCommodityId);
-                    $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：audits_2024，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    $query->update([
-                        'auditable_id' => $newBulkCommodity->id,
-                    ]);
-
-                    // 合并完成之后，解锁产品id
-                    $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$bulkCommodityId]);
-                    Cache::forget($key);
-
-                    // 合并计划改为已完成
-                    $bulkCommodityPlan = $allCommodityPlan->filter(function ($item) use ($bulkCommodityId) {
-                        return $item->from_commodity_id == $bulkCommodityId;
-                    })->first();
-                    $bulkCommodityPlan->state = CommodityPlan::STATE_PROCESSED;
-                    $bulkCommodityPlan->save();
-                    Helper::writeLog('commodity-run-merge', "【产品计划完成】计划id：{$bulkCommodityPlan->id}。产品ID：{$bulkCommodityPlan->from_commodity_id}");
-                });
-            })->onQueue('commodity_merge')
-                ->catch(function (\Throwable $e) use ($thisPlanId) {
-                    // 记录日志 以及飞书推送错误
-                    $sendStr = "【一对多产品合并出错】" . PHP_EOL;
-                    $sendStr .= "产品合并方案ID：{$thisPlanId}" . PHP_EOL;
-                    $sendStr .= $e->getMessage() . PHP_EOL;
-                    $sendStr .= $e->getTraceAsString();
-                    Helper::writeLog('commodity-run-merge', $sendStr);
-                    Feishu::sendNotifyText($sendStr, Feishu::LEVEL_ERROR);
-                });
+            // 合并计划改为已完成
+            $bulkCommodityPlan = $allCommodityPlan->filter(function ($item) use ($bulkCommodityId) {
+                return $item->from_commodity_id == $bulkCommodityId;
+            })->first();
+            $bulkCommodityPlan->state = CommodityPlan::STATE_PROCESSED;
+            $bulkCommodityPlan->save();
+            Helper::writeLog('commodity-run-merge', "【产品计划完成】计划id：{$bulkCommodityPlan->id}。产品ID：{$bulkCommodityPlan->from_commodity_id}");
+//                });
+//            })->onQueue('commodity_merge')
+//                ->catch(function (\Throwable $e) use ($thisPlanId) {
+//                    // 记录日志 以及飞书推送错误
+//                    $sendStr = "【一对多产品合并出错】" . PHP_EOL;
+//                    $sendStr .= "产品合并方案ID：{$thisPlanId}" . PHP_EOL;
+//                    $sendStr .= $e->getMessage() . PHP_EOL;
+//                    $sendStr .= $e->getTraceAsString();
+//                    Helper::writeLog('commodity-run-merge', $sendStr);
+//                    Feishu::sendNotifyText($sendStr, Feishu::LEVEL_ERROR);
+//                });
             // 就算队列出错也不解锁产品，管理人员查出来问题之后再解锁
         }
     }

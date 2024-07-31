@@ -75,6 +75,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
             'maxcount' => 100,
+            'container_id' => mt_rand(62000, 73000),
         ]);
         $batchRack = factory(WarehousesStorageCommodity::class)->create([
             'count' => 3,
@@ -101,6 +102,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'release_at' => null,
             'maxcount' => 100,
+            'container_id' => mt_rand(62000, 73000),
         ]);
         $batchStack = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -365,6 +367,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(61000, 72000),
         ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -372,6 +375,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 200,
             'release_at' => null,
+            'container_id' => mt_rand(61000, 72000),
         ]);
 
         $boxRack = factory(StorageBox::class)->create([
@@ -465,6 +469,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(63000, 74000),
         ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -472,6 +477,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 200,
             'release_at' => null,
+            'container_id' => mt_rand(63000, 74000),
         ]);
 
         $batch = factory(WarehousesStorageCommodity::class)->create([
@@ -520,6 +526,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(64000, 75000),
         ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -527,6 +534,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 200,
             'release_at' => null,
+            'container_id' => mt_rand(64000, 75000),
         ]);
 
         $boxRack = factory(StorageBox::class)->create([
@@ -616,6 +624,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(65000, 76000),
         ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -623,6 +632,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 200,
             'release_at' => null,
+            'container_id' => mt_rand(65000, 76000),
         ]);
 
         $batchRack = factory(WarehousesStorageCommodity::class)->create([
@@ -708,6 +718,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(66000, 77000),
         ]);
         factory(StorageBox::class)->create([
             'container_id' => $containerRack->id,
@@ -724,6 +735,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 200,
             'release_at' => null,
+            'container_id' => mt_rand(66000, 77000),
         ]);
         factory(StorageBox::class)->create([
             'container_id' => $containerStack->id,
@@ -852,6 +864,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
                 'maxcount' => 0,
                 'release_at' => null,
+                'container_id' => mt_rand(67000, 78000),
             ])->container_id,
             'source_type' => WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             'count' => 1,
@@ -877,6 +890,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(68000, 79000),
         ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -884,6 +898,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 200,
             'release_at' => null,
+            'container_id' => mt_rand(68000, 79000),
         ]);
 
         $batchRack = factory(WarehousesStorageCommodity::class)->create([
@@ -939,6 +954,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 0,
             'release_at' => null,
+            'container_id' => mt_rand(71000, 81000),
         ]);
         if ($sourceType == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
             // 测试必填数量，不填会报错
@@ -1036,6 +1052,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 500,
             'release_at' => null,
+            'container_id' => mt_rand(72000, 82000),
         ]);
 
         SimpleRoughLock::forceLock(
@@ -1097,6 +1114,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'maxcount' => 500,
+            'container_id' => mt_rand(73000, 83000),
         ];
         $commonBatchData = [
             'user_id' => $this->user->id,
@@ -1268,6 +1286,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(73000, 83000),
         ]);
         $containerStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -1275,6 +1294,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
+            'container_id' => mt_rand(73000, 83000),
         ]);
         $batchStack = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,

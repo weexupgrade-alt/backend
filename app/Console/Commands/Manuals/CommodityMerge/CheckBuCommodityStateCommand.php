@@ -14,8 +14,8 @@ class CheckBuCommodityStateCommand extends Command
 
     public function handle()
     {
-        $commodityId = $this->option('commodityId', null);
-        $async = $this->option('async', 1);
+        $commodityId = $this->option('commodityId');
+        $async = $this->option('async');
         if (is_null($commodityId)) {
             throw new \Exception('产品ID为空');
         }

@@ -117,6 +117,9 @@ class WarehouseStorageTaskController extends BaseController
                             ->orWhere('SKU', 'like', "%$barCode%")->get();
                         $barcodes = array_merge($commodities->pluck('barCode')->toArray(), $bulkCommodities->pluck('barCode')->toArray());
                         $query->whereIn(DB::raw("(meta->>'new_barCode')::text"), $barcodes);
+                    } else {
+                        // 如果不是筛选筛选大小转换，本 orWhereHas 不应该参与查询，直接返回一个查不到的结果
+                        $query->where('id', 0);
                     }
                 });
             });
@@ -338,6 +341,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehousesStorage|BulkWarehouseStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
 
+        /** @var WarehousesStorage|BulkWarehouseStorage[] $containers */
         $containers = $storageClass::whereIn('id', explode(',', $ids))->get();
         $tasks = [];
         \DB::transaction(function () use ($containers, &$tasks, $isBulk) {
@@ -351,6 +355,10 @@ class WarehouseStorageTaskController extends BaseController
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {
+                        /**
+                         * @psalm-suppress UndefinedMagicPropertyFetch
+                         * @psalm-suppress UndefinedMagicMethod
+                         */
                         throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
                     }
 
@@ -608,6 +616,9 @@ class WarehouseStorageTaskController extends BaseController
         if ($sourceType == $crossSourceType && !$count) {
             return $this->response([], '跨区域转移需要填写数量', 422);
         }
+        if ($sourceType == WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER) {
+            return $this->response([], '大宗产品不能跨区域转移', 422);
+        }
 
         $lock = $commodityClass::banByCommodityId($commodityId, 'createCommodityTransfer');
 
@@ -695,7 +706,9 @@ class WarehouseStorageTaskController extends BaseController
         $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
         $orderArea = request('order_area', null);
 
-        $targetContainer = WarehousesStorage::query()
+        $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+        /** @var BulkWarehouseStorage|WarehousesStorage|null $targetContainer */
+        $targetContainer = $storageClass::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'container_id' => $containerId,
@@ -705,10 +718,6 @@ class WarehouseStorageTaskController extends BaseController
 
         if (!$targetContainer) {
             throw new LogicException("{$storageArea}的储位{$containerId}不存在");
-        }
-        // 重新根据 Data_type 确定储位类型
-        if ($targetContainer->data_type == 'bulk_commodity') {
-            $targetContainer = BulkWarehouseStorage::find($targetContainer->id);
         }
         // 大宗历史储位，不允许转入
         if ($isBulk && $targetContainer->allow_type == BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND) {

@@ -2,33 +2,33 @@
 
 namespace Tests\Commands\Sys\Robot;
 
+use App\Commodity;
 use App\InventoryLog;
+use App\Models\RobotEventLog;
+use App\Models\RobotPutawayJob;
+use App\Models\RobotPutawayJobTask;
+use App\Models\RobotTote;
+use App\Models\RobotToteBin;
+use App\Models\WarehouseStorageRobotTask;
+use App\OrderItem;
+use App\OutboundOrder;
 use App\StorageBox;
 use App\StorageHistory;
-use Carbon\Carbon;
-use App\Commodity;
-use App\OrderItem;
 use App\Warehouse;
-use Tests\TestCase;
-use App\OutboundOrder;
-use App\WarehouseEntry;
-use App\Models\RobotTote;
-use App\WarehouseEntryBox;
-use App\WarehousesStorage;
-use App\Models\RobotToteBin;
-use App\Models\RobotEventLog;
-use App\WarehouseEntryBoxItem;
-use App\Models\RobotPutawayJob;
 use App\WarehouseEntriesStocktake;
-use App\Models\RobotPutawayJobTask;
-use App\WarehousesStorageCommodity;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
 use App\WarehouseEntriesStocktakeItem;
-use Illuminate\Queue\CallQueuedClosure;
-use App\Models\WarehouseStorageRobotTask;
-use Illuminate\Foundation\Testing\WithFaker;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Queue\CallQueuedClosure;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
 
 class RetryFailedRobotPutawayJobsTest extends TestCase
 {
@@ -57,8 +57,9 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $job->save();
         // 执行, 跳过不是扣费锁定的错误
         $this->artisan('robot:retry-failed-robot-putawayjobs')
-        ->assertSuccessful();
+            ->assertSuccessful();
     }
+
     /**
      * 测试机器人重试完成头程上架作业成功
      * @group Robots/Commands
@@ -71,8 +72,9 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $job->save();
         // 执行, 跳过没有LOCUS事件的错误作业
         $this->artisan('robot:retry-failed-robot-putawayjobs')
-        ->assertSuccessful();
+            ->assertSuccessful();
     }
+
     /**
      * 测试机器人重试完成头程上架作业成功
      * @group Robots/Commands
@@ -95,6 +97,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         // 报错发送飞书
         Queue::assertPushed(CallQueuedClosure::class);
     }
+
     /**
      * 测试机器人重试完成头程上架作业成功
      * @group Robots/Commands
@@ -148,6 +151,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+            'container_id' => mt_rand(75000, 85000),
         ]);
         factory(StorageBox::class)->create([
             'container_id' => $storage->id,
@@ -242,6 +246,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $exepctCount = $storageCommodity->count + $entryBoxItem->count;
         $this->assertEquals($exepctCount, $commodity->totalCountByWarehouse($entry->warehouse_id));
     }
+
     /**
      * 测试机器人重试完成补货上架作业成功
      * @group Robots/Commands

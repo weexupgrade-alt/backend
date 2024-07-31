@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Events\StateMachineAfterEvent;
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -15,6 +16,10 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property ReturnPlanEntry|null $entry
+ * @property ReturnPlanEntryBox|null $entryBox
+ */
 class ReturnPlanEntryError extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -274,5 +279,17 @@ class ReturnPlanEntryError extends Model implements Auditable
         // 业务删除时，标明业务结束
         self::observe(CommodityMergeBuCreatedObserver::class);
         self::observe(UserDisableObserver::class);
+
+        self::updated(function ($model) {
+            // 开始进行换标的时候，查看要换标的产品是否正在处于合并当中
+            if ($model->state == ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
+                // 拿到对应换标的产品ID
+                $bulkCommodity = BulkCommodity::query()->where('barCode', $model->new_barcode)->first();
+                CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
+            }
+            // 在状态变动之后注册一个事件来进行一些相对于的控制
+            // 监控下状态的变动
+            event(new StateMachineAfterEvent($model, static::class, '', $model->state));
+        });
     }
 }

@@ -115,24 +115,31 @@ class WarehouseStorageController extends BaseController
             }
         }
 
-        $results  = $query->orderBy('status', 'desc')
-            ->with([
-                'items.commodity',
-                'boxes.box.items.commodity',
-                'items.bulkCommodity',
-                'items.returnBox'
-            ])->get();
+        $with = [
+            'items.commodity',
+            'boxes.box.items.commodity',
+            'items.bulkCommodity',
+        ];
 
-        $results = $results->map(function ($result) {
-            // 假设 items 是一个集合，并且你只需要第一个 item 的 returnBox 的 trackingNumber
-            if ($result->items->isNotEmpty()) {
-                $firstItem = $result->items->first();
-                if ($firstItem->returnBox) {
-                    $result->trackingNumber = $firstItem->returnBox->trackingNumber;
+        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+            $with[] = 'items.returnBox';
+        }
+
+        $results  = $query->orderBy('status', 'desc')
+            ->with($with)->get();
+
+        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+            $results = $results->map(function ($result) {
+                // 假设 items 是一个集合，并且你只需要第一个 item 的 returnBox 的 trackingNumber
+                if ($result->items->isNotEmpty()) {
+                    $firstItem = $result->items->first();
+                    if ($firstItem->returnBox) {
+                        $result->trackingNumber = $firstItem->returnBox->trackingNumber;
+                    }
                 }
-            }
-            return $result;
-        });
+                return $result;
+            });
+        }
         return $this->response($results);
     }
 
@@ -161,6 +168,7 @@ class WarehouseStorageController extends BaseController
      */
     public function deleteStockTake($id, DeleteStockTakeRequest $request)
     {
+        /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::query()->findOrFail($id);
         if (!in_array($stockTake->status, WarehouseEntriesStocktake::canDeleteState())) {
             throw new LogicException('当前清点单的状态不允许删除');

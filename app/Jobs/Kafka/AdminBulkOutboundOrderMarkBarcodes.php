@@ -119,13 +119,13 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                     $log .= 'all box watermarked。';
                     Redis::del('bulk_outbound_order_watermark_counter_' . $orderId);
                     $order = \App\BulkOutboundOrder::find($dataId);
-                    \DB::transaction(function () use ($order, &$log, $backendTaskId) {
-                        if ($backendTaskId != null) {
-                            $log .= "，backendTask {$backendTaskId} AsyncDealSuccessJobs .";
-                            $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
-                            $backendTask->asyncDealSuccessJobs($order->id);
-                        }
-                    });
+//                    \DB::transaction(function () use ($order, &$log, $backendTaskId) {
+//                        if ($backendTaskId != null) {
+//                            $log .= "，backendTask {$backendTaskId} AsyncDealSuccessJobs .";
+//                            $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+//                            $backendTask->asyncDealSuccessJobs($order->id);
+//                        }
+//                    });
                     // 标记一下订单已经打好水印
                     $order->meta = array_merge($order->meta ?? [], ['watermarked' => true]);
                     $order->save();

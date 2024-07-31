@@ -440,6 +440,7 @@ class InventoryCheck3Test extends FeatureTestCase
     {
         $entries = factory(WarehouseEntry::class, 2)->create([
             'state' => WarehouseEntry::STATE_ON_SHELVES,
+            'warehouse_id' => 1,
         ]);
         factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->commodity->id,

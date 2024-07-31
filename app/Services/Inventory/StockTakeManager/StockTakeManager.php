@@ -169,6 +169,7 @@ class StockTakeManager
             /** @var ReturnPlanEntry $entry */
             $entry = $box->entry;
             foreach ($this->commodities as $commodityData) {
+                /** @var BulkCommodity $commodity */
                 $commodity = BulkCommodity::query()->find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {
                     // 校验产品上架尺寸数据

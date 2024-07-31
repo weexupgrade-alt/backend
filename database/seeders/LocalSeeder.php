@@ -74,9 +74,11 @@ class LocalSeeder extends Seeder
 
         //创建 产品
         factory(Commodity::class, 10)->create([
+            'data_type' => 'commodity',
             'user_id' =>  80000,
         ]);
         factory(\App\BulkCommodity::class, 10)->create([
+            'data_type' => 'bulk_commodity',
             'user_id' =>  80000
         ]);
 
