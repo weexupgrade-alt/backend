@@ -648,6 +648,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('admin.backend-task.active-num');
     Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('admin.backend-task.details');
+
+    Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'selectExcelIsRead']);
+    Route::post('backend-task/put-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'putExcelIsRead']);
+
     Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin']);
 
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);

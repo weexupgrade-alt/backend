@@ -7,6 +7,7 @@ use App\BackendTask;
 use App\Helper;
 use App\Http\Requests\Traits\BackendTaskController\DetailsRequest;
 use App\Services\BackendTask\BackendTaskService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 trait BackendTaskController
@@ -36,6 +37,32 @@ trait BackendTaskController
         }
 
         return $this->response($data);
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/7/31
+     * @return JsonResponse
+     * 查询是否有已完成未读的
+     */
+    public function selectExcelIsRead(): JsonResponse
+    {
+        $user = $this->currentUser();
+        $select = BackendTask::selectExcelIsRead($user);
+        return $this->response($select);
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/7/31
+     * @return JsonResponse
+     * 前端回调已读
+     */
+    public function putExcelIsRead(): JsonResponse
+    {
+        $user = $this->currentUser();
+        $select = BackendTask::putExcelIsRead($user);
+        return $this->response($select);
     }
 
     public function details($id, DetailsRequest $request)
