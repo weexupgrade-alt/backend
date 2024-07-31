@@ -343,47 +343,50 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $this->assertEquals(1, $backendTaskDetails['failed_num']);
     }
 
-    /** 测试打水印异步任务成功 */
-    public function testAsyncDealSuccessJobs()
-    {
-        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(
-            [
-                'type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
-            ]
-        );
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
-        $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-        ]);
-        $originParams = [];
-        $targets = [$bulkOutboundOrder->id];
-        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
-        $backendTaskDetails = $service->getDetails();
-
-        $data = [
-            'ids' => $box->id,
-            'result' => [
-                'files' => [
-                    [
-                        'oss' => 'http://www.baidu.com',
-                    ]
-                ],
-            ],
-            'dataId' => $bulkOutboundOrder->id,
-            'orderId' => $bulkOutboundOrder->orderId,
-            'backendTaskId' => $backendTaskDetails['id'],
-            'boxCount' => 1,
-        ];
-        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
-        $code = $job->handle();
-        $this->assertEquals(0, $code);
-        $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
-        $backendTaskDetails = $service->getDetails();
-        // 异步任务成功数量为1
-        $this->assertEquals(1, $backendTaskDetails['succeed_num']);
-    }
+    /**
+     * 测试打水印异步任务成功
+     * @deprecated 异步任务和打水印解耦了，无需再验证
+     */
+//    public function testAsyncDealSuccessJobs()
+//    {
+//        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(
+//            [
+//                'type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+//            ]
+//        );
+//        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
+//        $bulkOutboundOrder->save();
+//        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+//            'order_id' => $bulkOutboundOrder->id,
+//        ]);
+//        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+//            'delivery_id' => $delivery->id,
+//        ]);
+//        $originParams = [];
+//        $targets = [$bulkOutboundOrder->id];
+//        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, factory(User::class)->make(), $originParams);
+//        $backendTaskDetails = $service->getDetails();
+//
+//        $data = [
+//            'ids' => $box->id,
+//            'result' => [
+//                'files' => [
+//                    [
+//                        'oss' => 'http://www.baidu.com',
+//                    ]
+//                ],
+//            ],
+//            'dataId' => $bulkOutboundOrder->id,
+//            'orderId' => $bulkOutboundOrder->orderId,
+//            'backendTaskId' => $backendTaskDetails['id'],
+//            'boxCount' => 1,
+//        ];
+//        $job = new AdminBulkOutboundOrderMarkBarcodes(json_decode(json_encode($data)));
+//        $code = $job->handle();
+//        $this->assertEquals(0, $code);
+//        $service = BackendTaskService::makeFromExisted($backendTaskDetails['id']);
+//        $backendTaskDetails = $service->getDetails();
+//        // 异步任务成功数量为1
+//        $this->assertEquals(1, $backendTaskDetails['succeed_num']);
+//    }
 }

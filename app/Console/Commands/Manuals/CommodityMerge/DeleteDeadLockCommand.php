@@ -15,7 +15,7 @@ class DeleteDeadLockCommand extends Command
 
     public function handle()
     {
-        $commodityId = $this->option('commodityId', null);
+        $commodityId = $this->option('commodityId');
         if (empty($commodityId)) {
             throw new LogicException('没有传入参数：commodityId');
         }

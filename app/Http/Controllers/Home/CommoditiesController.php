@@ -23,11 +23,6 @@ class CommoditiesController extends BaseController
         $changeCount = $request->input('count');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        // 验证大宗条码是否符合规则，避免出现条码为中文的情况
-        $this->validate($request, [
-            'newBarCode' => ['required', 'letters'],
-        ]);
-
         $commodity = $this->findResourceById($id);
 
         // 如果产品正处于合并期间，则不允许操作小转大

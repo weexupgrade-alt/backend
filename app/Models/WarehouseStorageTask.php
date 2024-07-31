@@ -20,6 +20,7 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -34,12 +35,14 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
  * @property BulkCommodity $bulkCommodity
+ * @property int $user_id
  */
 class WarehouseStorageTask extends Model implements Auditable
 {
@@ -365,8 +368,14 @@ class WarehouseStorageTask extends Model implements Auditable
                     $backlog->runEvent('finish');
                 }
 
-                // 如果是订单补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
+                // 如果是补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
                 if (in_array($this->source_type, self::transferSource())) {
+                    // 已经补货，删除需要补货标记
+                    $field = "{$this->commodity_id}-{$this->warehouse_id}";
+                    if (Redis::hexists("container_supply", $field)) {
+                        Redis::hdel("container_supply", [$field]);
+                    }
+
                     BusinessEventsInventory::availableIncreaseEvent(
                         $this->commodity->user_id,
                         $this->warehouse_id,
@@ -393,8 +402,13 @@ class WarehouseStorageTask extends Model implements Auditable
         $storageClass = $this->isBulkSource() ? BulkWarehouseStorage::class : WarehousesStorage::class;
         $commodityClass = $this->isBulkSource() ? BulkCommodity::class : Commodity::class;
         /** @var WarehousesStorage|BulkWarehouseStorage $fromContainer */
-        $fromContainer = $storageClass::find($this->log->meta['from_container_id']);
+        $fromContainer = $storageClass::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
+            // 先切换数据类型
+            $targetContainer->data_type = $commodityClass == BulkCommodity::class ? 'bulk_commodity' : 'commodity';
+            $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             if ($targetContainer->maxcount == 0) {
                 $targetContainer->maxcount = $fromContainer->maxcount;
@@ -492,8 +506,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
                 $commodityClass::updateOutboundAreaStatic($this->commodity_id, $this->warehouse_id, $orderArea);
             }
-            // 设置储位类型
-            $targetContainer->data_type = $commodity->data_type;
+            $targetContainer->user_id = $commodity->user_id;
             $targetContainer->commodity_id = $this->commodity_id;
             $targetContainer->save();
             $this->status = self::STATUS_FINISHED;
@@ -537,7 +550,7 @@ class WarehouseStorageTask extends Model implements Auditable
             ->get()
             ->each(function ($item) use (&$bulkCommodity, &$mountedCount) {
                 // 小转大 往库存最多的产品上面转移
-                $mountedCountReal = $item->warehouseMountedCountRealTime();
+                $mountedCountReal = $item->warehouseMountedCountRealTime($this->warehouse_id);
                 if ($mountedCountReal >= $mountedCount) {
                     $mountedCount = $mountedCountReal;
                     $bulkCommodity = $item;

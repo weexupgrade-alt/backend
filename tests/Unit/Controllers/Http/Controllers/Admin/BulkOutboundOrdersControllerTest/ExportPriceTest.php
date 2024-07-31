@@ -226,7 +226,7 @@ class ExportPriceTest extends TestCase
             $box2->save();
         }
 
-        $orders = BulkOutboundOrder::query()->whereIn('id', [$order->id, $order2->id])->get();
+        $orders = BulkOutboundOrder::query()->whereIn('id', [$order->id, $order2->id])->orderByDesc('id')->get();
 
         // 准备导出数据
         $export = new BulkOutboundOrderWriter($orders, '大宗订单列表.csv');

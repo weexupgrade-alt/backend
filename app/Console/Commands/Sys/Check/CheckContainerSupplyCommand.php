@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Console\Commands\Sys\Check;
+
+use App\Commodity;
+use App\Helper;
+use App\Services\Notify\Feishu;
+use App\Warehouse;
+use App\WarehousesStorage;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Redis;
+
+class CheckContainerSupplyCommand extends Command
+{
+    protected $signature = 'check:container-supply';
+
+    protected $description = '检查流通区储位是否在24小时内有补货';
+
+    public function handle(): void
+    {
+        Helper::writeLog('check-container-supply', "开始检测流通区储位是否在24小时内有补货");
+        $hgetall = Redis::hgetall("container_supply");
+        $data = [];
+        foreach ($hgetall as $key => $timestamp) {
+            list($commodityId, $warehouseId) = explode("-", $key);
+            $existRack = WarehousesStorage::query()
+                ->where('commodity_id', $commodityId)
+                ->where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_RACK)
+                ->exists();
+            if (!$existRack) { //如果储位被释放了，跳过
+                Redis::hdel("container_supply", $key);
+                continue;
+            }
+
+            $commodity = Commodity::query()->find($commodityId);
+            $data[] = [
+                'timestamp' => $timestamp,
+                'barcode' => $commodity->barCode,
+                'warehouse' => $warehouseId,
+            ];
+        }
+
+        // 按时间戳排序，最早的在前面
+        usort($data, function ($a, $b) {
+            return $a['timestamp'] - $b['timestamp'];
+        });
+        // 只推送最早的30 条， 避免消息过长
+        $data = array_slice($data, 0, 30);
+
+        foreach ($data as $item) {
+            $hours = Carbon::createFromTimestamp($item['timestamp'])->diffInHours();
+            $msg = "商品{$item['barcode']} 在仓库 {$item['warehouse']} 自从转密集区发货后，已经有 {$hours} 小时还没有补货";
+            Helper::writeLog('check-container-supply', $msg);
+            Feishu::sendNotifyText($msg);
+        }
+    }
+}

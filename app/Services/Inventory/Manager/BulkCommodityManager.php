@@ -3,7 +3,6 @@
 namespace App\Services\Inventory\Manager;
 
 use App\BulkCommodity;
-use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
@@ -32,6 +31,13 @@ class BulkCommodityManager extends InventoryManager
 
     public function saveInventories()
     {
+        // 取出大宗上架的时间
+        // todo: 在这里取不够优雅，需要优化
+        $items = BulkWarehouseStorage::getOrderedContainers(
+            $this->inventoryable->id,
+            $this->externalData['warehouse_id'],
+        );
+
         // 扣减大宗产品库存
         $this->bulkWarehouseManager = new BulkWarehouseManager();
         $res1 = $this->bulkWarehouseManager->outbundByBacklog(
@@ -41,13 +47,6 @@ class BulkCommodityManager extends InventoryManager
             InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
             $this->externalData['source_id'],
             WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE
-        );
-
-        // 取出大宗上架的时间
-        // todo: 在这里取不够优雅，需要优化
-        $items = BulkWarehouseStorage::getOrderedContainers(
-            $this->inventoryable->id,
-            $this->externalData['warehouse_id'],
         );
 
         $res2 = '';

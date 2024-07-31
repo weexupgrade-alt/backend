@@ -163,7 +163,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageHistory\\:\\:\\$container\\.$#"
-			count: 3
+			count: 2
 			path: app/BulkStorageHistory.php
 
 		-
@@ -222,14 +222,14 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n    \\*\", expected type at offset 48$#"
-			count: 1
-			path: app/BulkWarehousesPutCommodityBatch.php
-
-		-
 			message: "#^Access to an undefined property App\\\\WarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
 			count: 1
 			path: app/WarehousesPutCommodityBatch.php
+
+		-
+			message: "#^Access to an undefined property App\\\\BulkWarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
+			count: 1
+			path: app/BulkWarehousesPutCommodityBatch.php
 
 		-
 			message: "#^Property App\\\\BulkWarehousesPutStorageBatch\\:\\:\\$chargeManager is never read, only written\\.$#"
@@ -308,7 +308,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\ChargeSchedules\\:\\:\\$count\\.$#"
-			count: 2
+			count: 3
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
 
 		-
@@ -318,11 +318,6 @@ parameters:
 
 		-
 			message: "#^Else branch is unreachable because previous condition is always true\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Charge/CheckChargeResults.php
 
@@ -858,6 +853,11 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\BulkStorageBox\\:\\:\\$entryBox\\.$#"
 			count: 1
+			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntriesStocktakeItem\\:\\:\\$returnBox\\.$#"
+			count: 2
 			path: app/Http/Controllers/Admin/ReturnPlanEntriesController.php
 
 		-
@@ -1867,11 +1867,6 @@ parameters:
 			path: app/ReturnPlanEntryBox.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ReturnPlanEntryError\\:\\:\\$entry\\.$#"
-			count: 1
-			path: app/ReturnPlanEntryError.php
-
-		-
 			message: "#^Access to an undefined property object\\:\\:\\$currency\\.$#"
 			count: 4
 			path: app/Services/Charge/Manager/ReturnPlanEntryErrorManager.php
@@ -2531,14 +2526,6 @@ parameters:
 			path: app/Warehouse.php
 
 		-
-			message: """
-				#^PHPDoc tag @return has invalid value \\(\\$entries
-				批量获取首次上架时间\\)\\: Unexpected token "\\$entries", expected type at offset 42$#
-			"""
-			count: 1
-			path: app/WarehouseEntry.php
-
-		-
 			message: "#^Access to an undefined property App\\\\WarehouseEntry\\:\\:\\$stockTake\\.$#"
 			count: 1
 			path: app/WarehouseEntry.php
@@ -2620,7 +2607,7 @@ parameters:
 
 		-
 			message: "#^Variable \\$entry in empty\\(\\) always exists and is not falsy.$#"
-			count: 1
+			count: 2
 			path: app/Services/Inventory/Manager/WarehouseEntryManager.php
 
 		-
@@ -2647,3 +2634,97 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:factory\\(\\)\\.$#"
 			count: 1
 			path: app/Http/Controllers/Mobile/MobileAppController.php
+
+		-
+			message: "#^Property App\\\\Http\\\\Controllers\\\\Admin\\\\BulkScatteredPutAwayController\\:\\:\\$container_source is never read, only written\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BulkScatteredPutAwayController.php
+
+		-
+			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:updateLockCount\\(\\)\\.$#"
+			count: 1
+			path: app/Models/WarehousesStorageCommoditiesBacklog.php
+
+		-
+			message: "#^Access to an undefined property App\\\\LockableOrder\\:\\:\\$is_transport\\.$#"
+			count: 2
+			path: app/LockableOrder.php
+
+		-
+			message: "#^Call to an undefined static method App\\\\LockableOrder\\:\\:restored\\(\\)\\.$#"
+			count: 1
+			path: app/LockableOrder.php
+
+		-
+			message: "#^Property App\\\\Services\\\\Charge\\\\Manager\\\\ReturnBulkStorageHistoryManager\\:\\:\\$costTerm is never read, only written\\.$#"
+			count: 1
+			path: app/Services/Charge/Manager/ReturnBulkStorageHistoryManager.php
+
+		-
+			message: "#^Relation 'batch' is not found in App\\\\BulkStorageBoxItem model\\.$#"
+			count: 2
+			path: app/Services/Charge/Manager/ReturnBulkStorageHistoryManager.php
+
+		-
+			message: "#^Relation 'box' is not found in App\\\\BulkStorageBoxItem model\\.$#"
+			count: 2
+			path: app/Services/Charge/Manager/ReturnBulkStorageHistoryManager.php
+
+		-
+			message: "#^Variable \\$beforeMaxCount on left side of \\?\\? always exists and is not nullable.$#"
+			count: 1
+			path: app/Services/Inventory/BulkWarehouseManager.php
+		-
+			message: "#^Variable \\$beforeMaxCount on left side of \\?\\? always exists and is not nullable.$#"
+			count: 1
+			path: app/Services/Inventory/WarehouseManager.php
+
+		-
+			message: "#^Anonymous function has an unused use \\$backendTaskId\\.$#"
+			count: 2
+			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
+
+		-
+			message: "#^Anonymous function has an unused use \\$log\\.$#"
+			count: 1
+			path: app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php
+
+		-
+			message: "#^Variable \\$entry in isset\\(\\) always exists and is not nullable.$#"
+			count: 1
+			path: app/ReturnPlanEntryError.php
+
+		-
+			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:boxes\\(\\)\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
+			message: "#^Access to an undefined property App\\\\WarehouseEntriesStocktake\\:\\:\\$state\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
+			message: "#^Access to an undefined property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$total_mounted_count\\.$#"
+			count: 1
+			path: app/Services/Inventory/StorageManager/StorageManager.php
+
+		-
+			message: "#^Cannot call method getName\\(\\) on object\\|string\\.$#"
+			count: 1
+			path: app/Http/Controllers/Controller.php
+
+		-
+			message: "#^If condition is always true\\.$#"
+			count: 2
+			path: app/WarehouseEntry.php
+
+		-
+			message: "#^If condition is always true\\.$#"
+			count: 2
+			path: app/WarehouseEntryBox.php
+
+		-
+			message: "#^If condition is always true\\.$#"
+			count: 2
+			path: app/WarehouseEntryBoxItem.php

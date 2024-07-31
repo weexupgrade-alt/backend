@@ -103,6 +103,7 @@ class WarehouseManagerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(83000, 93000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,

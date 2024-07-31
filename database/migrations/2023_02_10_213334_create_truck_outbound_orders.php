@@ -42,13 +42,13 @@ class CreateTruckOutboundOrders extends Migration
             $table->string('pallet_size')->nullable()->comment('卡板尺寸');
             $table->json('cargo_receipt')->nullable()->comment('签收凭证');
             $table->json('proof_of_delivery')->nullable()->comment('送达凭证');
-            $table->timestampTz('plan_fba_time')->nullable()->comment('计划送FBA时间');
-            $table->timestampTz('actual_fba_time')->nullable()->comment('实际送FBA时间');
-            $table->timestampTz('pallet_time')->nullable()->comment('打托完成时间');
-            $table->timestampTz('ready_time')->nullable()->comment('等待发货时间');
-            $table->timestampTz('shipping_time')->nullable()->comment('发货时间');
-            $table->timestampTz('pickup_time')->nullable()->comment('揽收时间');
-            $table->timestampsTz();
+            $table->timestamp('plan_fba_time')->nullable()->comment('计划送FBA时间');
+            $table->timestamp('actual_fba_time')->nullable()->comment('实际送FBA时间');
+            $table->timestamp('pallet_time')->nullable()->comment('打托完成时间');
+            $table->timestamp('ready_time')->nullable()->comment('等待发货时间');
+            $table->timestamp('shipping_time')->nullable()->comment('发货时间');
+            $table->timestamp('pickup_time')->nullable()->comment('揽收时间');
+            $table->timestamps();
         });
     }
 

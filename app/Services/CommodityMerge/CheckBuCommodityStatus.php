@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Redis;
 class CheckBuCommodityStatus
 {
     public int|string $commodityId;
-    public Commodity|BulkCommodity|Model $commodity;
+    public Commodity|BulkCommodity|Model|null $commodity;
     public array $log = [];
     public array $sendLog = [];
     public $result = [];

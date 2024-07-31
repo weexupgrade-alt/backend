@@ -115,13 +115,19 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             // 排补货优先级怎么排？应该只能按确认先后来排了，因为一个订单可能有多个商品，所以想在一次排列中知道是否能变有货，是不可能的
 
             // 找到缺货的订单
-            $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
+            $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query()->where('is_transport', false);
             $orderQuery = $query
                 ->where('user_id', $commodity->user_id)
                 ->whereIn('state', [
                     LockableOrder::STATE_WAITING_FOR_SORT,
                     BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
                     BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                    BulkOutboundOrder::STATE_UNCHARGED,
+                    BulkOutboundOrder::STATE_CHARGING,
+                    BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+                    BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
+                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 ])
                 ->where('stock_sufficiency', false)
                 ->whereHas('items', function ($query) use ($commodity, $availableCount) {

@@ -10,6 +10,7 @@ use App\OrderItem;
 use App\ReturnOrder;
 use App\StorageBox;
 use App\Warehouse;
+use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseInventoryLog;
 use App\WarehousesPutStorageBatch;
@@ -412,5 +413,122 @@ class PutAwayShelvesTest extends TestCase
         $this->adminSignIn()->patch($url, $requestData)->assertStatus(422);
         // 没有未释放的排他锁
         $this->assertEquals(0, WarehouseStoragePutawayHoldLog::whereNull('released_at')->count());
+    }
+
+    /**
+     * 测试退件Item.Meta.MountCount等于上架数量
+     * @group test-return-order-put-away-shelves-test
+     * @return void
+     */
+    public function testPutAwayShelvesOrderItemMetaMountCount()
+    {
+        // 创建一个商品
+        $commodity1 = factory(Commodity::class)->create();
+        // 一个退件订单
+        /** @var ReturnOrder $returnOrder */
+        $returnOrder = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'orderId' => '123456789',
+            'shipping_channel_key' => 'UPS_GRD',
+            'created_at' => Carbon::now()->subDays(),
+            'user_id' => $commodity1->user_id,
+        ]);
+
+        // 一条退件订单商品记录
+        $orderItem = factory(OrderItem::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity1->id,
+            'count' => 10,
+        ]);
+        $orderAddress = factory(OrderAddress::class)->create([
+            'orderable_type' => ReturnOrder::class,
+            'orderable_id' => $returnOrder->id,
+        ]);
+        $returnOrder->items()->save($orderItem);
+        // 确认订单
+        $returnOrder->state = ReturnOrder::STATE_CONFIRMED;
+        $returnOrder->save();
+        // 填写正常的长宽高属性
+        $requestData1 = [
+            'source_id' => $orderItem->id,
+            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'container_standard' => '规格数据',
+            'has_live_unloading_charge' => false,
+            'commodities' => [
+                [
+                    'id' => $commodity1->id,
+                    'count' => 10,
+                    'unqualified_count' => 2,
+                    'length' => 1,
+                    'width' => 2,
+                    'height' => 3,
+                    'weight' => 10,
+                ]
+            ],
+        ];
+        // 调用清点接口
+        $url = route('admin.warehouse-storage.stock-take');
+        $this->adminSignIn()->post($url, $requestData1);
+        $stockTakeId = WarehouseEntriesStocktake::query()->orderBy('id', 'desc')->first()->id;
+
+        $storage = factory(WarehousesStorage::class)->createMany([[
+            'storage_area' => Warehouse::AREA_STACK,
+            'commodity_id' => $commodity1->id,
+            'warehouse_id' => 1,
+            'container_id' => 60,
+        ],[
+            'storage_area' => Warehouse::AREA_STACK,
+            'commodity_id' => $commodity1->id,
+            'warehouse_id' => 1,
+            'container_id' => 70,
+        ]]);
+        // 需要创建历史商品区域
+        factory(WarehouseCommoditiesArea::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity1->id,
+            'storage_area' => Warehouse::AREA_STACK
+        ]);
+
+        // box的container_id是storage的id
+        factory(StorageBox::class)->createMany([[
+            'container_id' => $storage->first()->id,
+            'data_type' => 'commodity',
+            'storage_area' => Warehouse::AREA_STACK,
+        ],[
+            'container_id' => $storage->last()->id,
+            'data_type' => 'commodity',
+            'storage_area' => Warehouse::AREA_STACK,
+        ]]);
+
+        $url = route('admin.order-items.put-away-shelves', [
+            'id' => $orderItem->id,
+        ]);
+        $requestData = [
+            'stocktake_id' => $stockTakeId,
+            'shelves_data' => [
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => $storage->first()->storage_area,
+                    'container_id' => $storage->first()->container_id,
+                    'count' => 8,
+                    'maxcount' => 10,
+                ],
+                [
+                    'commodity_id' => $commodity1->id,
+                    'SKU' => $commodity1->SKU,
+                    'storage_area' => $storage->last()->storage_area,
+                    'container_id' => $storage->last()->container_id,
+                    'count' => 2,
+                    'maxcount' => 10,
+                ]
+            ],
+        ];
+        $response = $this->adminSignIn()->patch($url, $requestData);
+        $response->assertOk();
+        $orderItem->refresh();
+        // 验证是否和上架数量一致
+        $this->assertEquals(10, $orderItem->meta['mount_count']);
     }
 }

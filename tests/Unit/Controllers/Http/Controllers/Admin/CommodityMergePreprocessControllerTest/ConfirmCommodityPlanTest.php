@@ -36,7 +36,7 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
         $resposne->assertOk();
 
         $commodityPlan->refresh();
-        $this->assertEquals(CommodityPlan::STATE_WAITING_FOR_BUSINESS_END, $commodityPlan->state);
+        $this->assertEquals(CommodityPlan::STATE_PROCESSING, $commodityPlan->state);
     }
 
     /**

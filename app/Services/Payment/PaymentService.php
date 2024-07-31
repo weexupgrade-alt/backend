@@ -17,6 +17,7 @@ class PaymentService
     //支付状态
     const PAY_STATE_UNPAID = "unpaid";
     const PAY_STATE_PAID = "paid";
+    const PAY_STATE_PAID_FAIlED = "paid_failed";
 
     private $payment;
     private $chargeOrderId;
@@ -93,6 +94,33 @@ class PaymentService
             $orderCharge->save();
 
             $orderCharge->pay($payRemark);
+        });
+    }
+
+    /**
+     * 充值失败标识充值记录失败
+     * @param string $chargeOrderId
+     * @param string $paymentId
+     * @param array $meta
+     * @return void
+     * @throws \Throwable
+     */
+    public function callbackChargeFailed(string $chargeOrderId, string $paymentId, array $meta): void
+    {
+        \DB::transaction(function () use ($chargeOrderId, $paymentId, $meta) {
+            $orderCharge = AccountChargeOrder::query()
+                ->where('charge_order_id', $chargeOrderId)
+                ->where('pay_state', self::PAY_STATE_UNPAID)
+                ->lockForUpdate()
+                ->first();
+            if (!$orderCharge) {
+                throw new \Exception("未支付状态的充值记录不存在");
+            }
+
+            $orderCharge->pay_state = self::PAY_STATE_PAID_FAIlED;
+            $orderCharge->payment_id = $paymentId;
+            $orderCharge->meta = $meta;
+            $orderCharge->save();
         });
     }
 }

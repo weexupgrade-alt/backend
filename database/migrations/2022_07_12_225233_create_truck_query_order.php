@@ -31,11 +31,11 @@ class CreateTruckQueryOrder extends Migration
             $table->decimal('weight')->default(0)->comment('kg');
             $table->decimal('drayage')->default(0);
             $table->tinyInteger('entryCount')->default(1);
-            $table->timestampTz('predictedDeliveryStart');
-            $table->timestampTz('predictedDeliveryEnd');
+            $table->timestamp('predictedDeliveryStart');
+            $table->timestamp('predictedDeliveryEnd');
             $table->string('dock')->nullable();
-            $table->timestampTz('validBefore')->nullable();
-            $table->timestampsTz();
+            $table->timestamp('validBefore')->nullable();
+            $table->timestamps();
             $table->foreign('userId')->references('id')->on('users');
             $table->foreign('adminId')->references('id')->on('admin_users');
         });

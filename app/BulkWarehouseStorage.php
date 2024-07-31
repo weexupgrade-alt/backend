@@ -24,6 +24,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property int|null $commodity_id
  * @property int|string $containerId
+ * @property bool $is_transport
  * @property Collection|null $storageBoxes
  */
 class BulkWarehouseStorage extends Storage implements Auditable
@@ -243,7 +244,7 @@ class BulkWarehouseStorage extends Storage implements Auditable
 
         // 如果有箱子还未释放，不释放储位
         if ($this->storageBoxes()->count() > 0) {
-            Helper::writeLog('storage_release', "box Count： {$this->storageBoxes()->count()}, return ");
+            Helper::writeLog('storage_release', "box Count: {$this->storageBoxes()->count()}, return ");
             return;
         }
 

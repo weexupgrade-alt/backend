@@ -90,18 +90,18 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
 
                     if ($retry) {
                         \DB::transaction(function () use ($order, $backendTaskId) {
-                            $order->backendTaskId = $backendTaskId;
+//                            $order->backendTaskId = $backendTaskId;
                             $order->markBarcodesToPDF();
                         });
                     }
                     if ($rollback) {
                         \DB::transaction(function () use ($order, &$log, $backendTaskId) {
                             $order->runEvent('cancel_confirm');
-                            if ($backendTaskId != null) {
-                                $log .= "backendTask {$backendTaskId} DealFailedJobs";
-                                $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
-                                $backendTask->dealFailedJobs($order->id, new LogicException("订单 Label 打水印超时失败"));
-                            }
+//                            if ($backendTaskId != null) {
+//                                $log .= "backendTask {$backendTaskId} DealFailedJobs";
+//                                $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+//                                $backendTask->dealFailedJobs($order->id, new LogicException("订单 Label 打水印超时失败"));
+//                            }
                         });
                     }
 

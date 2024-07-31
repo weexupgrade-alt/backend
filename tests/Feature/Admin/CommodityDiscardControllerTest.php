@@ -2,31 +2,31 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BackendTask;
 use App\Commodity;
 use App\CommodityDiscard;
-use App\CommodityWarehouse;
-use App\StorageBox;
-use App\StorageHistory;
-use App\WarehouseInventoryLog;
-use App\InventoryLog;
-use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\FeatureTestCase;
-use Tests\Traits\SignIn;
-use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
-use App\BackendTask;
 use App\CommodityDiscardRecord;
+use App\CommodityWarehouse;
+use App\InventoryLog;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
+use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\StorageBox;
+use App\StorageHistory;
+use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class CommodityDiscardControllerTest extends FeatureTestCase
 {
@@ -72,21 +72,34 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     public function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
     {
         // 构造仓储货物
-        $container = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodity->id,
-            'storage_area' => $storageArea,
-            'warehouse_id' => $warehouseId,
-        ]);
+        $container = null;
+        if ($storageArea == Warehouse::AREA_RACK) {
+            //流通区只有一个储位
+            $container = WarehousesStorage::query()->where([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $warehouseId,
+            ])->first();
+        }
 
-        factory(StorageBox::class)->create([
-            'container_id' => $container->id,
-        ]);
-        factory(StorageHistory::class)->create([
-            'user_id' => $commodity->user_id,
-            'type' => WarehousesStorage::TYPE_BOX,
-            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-            'container_id' => $container->id,
-        ]);
+        if (!$container) {
+            $container = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $warehouseId,
+                'container_id' => mt_rand(70000, 80000),
+            ]);
+
+            factory(StorageBox::class)->create([
+                'container_id' => $container->id,
+            ]);
+            factory(StorageHistory::class)->create([
+                'user_id' => $commodity->user_id,
+                'type' => WarehousesStorage::TYPE_BOX,
+                'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+                'container_id' => $container->id,
+            ]);
+        }
 
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
@@ -104,18 +117,31 @@ class CommodityDiscardControllerTest extends FeatureTestCase
 
         $commodity->addWarehouseMountedCount(10, $warehouseId);
 
-        factory(CommodityWarehouse::class)->create([
+        $CommodityWarehouse = CommodityWarehouse::query()->where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
-            'sorting_count' => 0,
-            'total_mounted_count' => 10,
-        ]);
+        ])->exists();
+        if (!$CommodityWarehouse) {
+            factory(CommodityWarehouse::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $warehouseId,
+                'sorting_count' => 0,
+                'total_mounted_count' => 10,
+            ]);
+        }
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $areaExists = WarehouseCommoditiesArea::query()->where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => $storageArea,
-        ]);
+        ])->exists();
+        if (!$areaExists) {
+            factory(WarehouseCommoditiesArea::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $warehouseId,
+                'storage_area' => $storageArea,
+            ]);
+        }
     }
 
     /**
@@ -211,7 +237,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->adminSignIn()->putJson(
             route('admin.commodity-discard.finish', ['id' => 999])
         )->assertStatus(400)
-        ->assertSee('未找到弃置订单');
+            ->assertSee('未找到弃置订单');
     }
 
     /**
@@ -231,7 +257,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->adminSignIn()->putJson(
             route('admin.commodity-discard.finish', ['id' => $commodityDiscard->id])
         )->assertStatus(400)
-        ->assertSee('当前订单状态无法确认完成');
+            ->assertSee('当前订单状态无法确认完成');
     }
 
     /**
@@ -289,7 +315,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->adminSignIn()->delete(
             route('admin.commodity-discard.cancel', ['id' => $commodityDiscard->id])
         )->assertStatus(400)
-        ->assertSee('当前状态不能作废');
+            ->assertSee('当前状态不能作废');
     }
 
     /**
@@ -314,7 +340,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'ids' => $discards,
             ]
         )->assertStatus(200)
-        ->assertJsonFragment(['totalTargetNum' => 10]);
+            ->assertJsonFragment(['totalTargetNum' => 10]);
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
         $taskCount = BackendTask::where('type', BTaskAdminCommodityDiscardCancel::TYPE)->count();
         $this->assertEquals(1, $taskCount);
@@ -344,7 +370,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'userId' => $commodity->user->id,
             ]
         )->assertStatus(200)
-        ->assertJsonFragment(['totalTargetNum' => 10]);
+            ->assertJsonFragment(['totalTargetNum' => 10]);
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
     }
 
@@ -371,7 +397,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'state' => CommodityDiscard::STATE_CONFIRM
             ]
         )->assertStatus(400)
-        ->assertSee('数目过大');
+            ->assertSee('数目过大');
     }
 
     /**
@@ -396,7 +422,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'ids' => $discards,
             ]
         )->assertStatus(200)
-        ->assertJsonFragment(['totalTargetNum' => 10]);
+            ->assertJsonFragment(['totalTargetNum' => 10]);
 
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
         $taskCount = BackendTask::where('type', BTaskAdminCommodityDiscardFinish::TYPE)->count();
@@ -414,7 +440,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'ids' => '1,2,3',
             ]
         )->assertStatus(400)
-        ->assertSee('参数格式不正确');
+            ->assertSee('参数格式不正确');
     }
 
     /**
@@ -429,7 +455,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'state' => CommodityDiscard::STATE_FINISHED
             ]
         )->assertStatus(400)
-        ->assertSee('只有确认状态的弃置订单才能执行批量操作');
+            ->assertSee('只有确认状态的弃置订单才能执行批量操作');
     }
 
     /**
