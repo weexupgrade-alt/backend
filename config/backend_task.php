@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
@@ -199,7 +200,17 @@ return [
             'class' => BTaskAdminCommodityDiscardFinish::class,
             'name'  => 'host 批量完成一件代发弃置单',
         ],
+        ReturnOrderExcelWriter::TYPE => [
+            'class' => ReturnOrderExcelWriter::class,
+            'name'  => 'host 退件订单列表导出',
+        ],
     ],
+    // 导出下载任务type配置组
+    'typeGroupsWriter' => [
+        ReturnOrderExcelWriter::TYPE
+    ],
+    // 回调标识
+    'asyncTaskIdentifying' => 'AsyncTask',
 
     //类型间的排他配置
     'exclusiveTypeGroups' => [

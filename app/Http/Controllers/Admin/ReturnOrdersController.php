@@ -12,17 +12,24 @@ use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\ReturnOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
+use App\Services\BackendTask\BackendTaskService;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
+use Exception;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Validator;
 
 class ReturnOrdersController extends BaseController
 {
+
     public function putAway(PutAwayRequest $request)
     {
         // 扫描进来的原始orderID或Tracking
@@ -49,6 +56,9 @@ class ReturnOrdersController extends BaseController
         return $this->response(compact('queryOrderId1', 'items'));
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $queryOrderId = $request->input('queryOrderId');
@@ -141,7 +151,31 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $orders_query->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            return (new ReturnOrderWriter($orders_query->with('warehouse')->get(), '退件订单列表.csv'))->download();
+            $data['list'] = $orders_query->with('warehouse')->get();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $makeData = ReturnOrderExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'queryOrderId'   => $queryOrderId,
+                            'queryUserId'    => $queryUserId,
+                            'state'          => $queryState,
+                            'warehouseId'    => $warehouseId,
+                            'queryDateRange' => $queryDateRange, 'ids' => $ids, 'reference' => $reference, 'userId' => $user->id
+                        ],
+                        'concurrency' => ReturnOrderExcelWriter::$concurrency
+                    ]
+                );
+                $data['id'] = $makeData->get_model_id();
+                // 抛入异步服务处理excel导出
+                return (new AsyncTaskService())->redisLPush('ReturnOrderExcelWriter',$data);
+            } catch (LogicException|Exception $e) {
+                throw new LogicException('export failed');
+            }
+
         }
         $orders = $orders_query->paginate(request('perPage', 20));
 
@@ -231,7 +265,7 @@ class ReturnOrdersController extends BaseController
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN);
                 // 记录下系统级异常错误信息
-                if ($e instanceof \Exception) {
+                if ($e instanceof Exception) {
                     Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));
                 }
                 throw $e;

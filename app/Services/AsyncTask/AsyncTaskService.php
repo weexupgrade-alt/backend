@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Services\AsyncTask;
+
+use App\BackendTask;
+use App\Exceptions\LogicException;
+use App\Services\Lock\LockDefine;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
+
+class AsyncTaskService
+{
+    protected string $queue_waiting = '{redis-queue}-waiting';
+
+    protected mixed $redis;
+
+    public function __construct()
+    {
+        $this->redis = Redis::connection()->client();
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/7/30
+     * @param string $queue 队列名称
+     * @param array $data 数据包
+     * @param int $delay 延迟参数
+     * @return bool|int 异步服务Redis队列抛入
+     * 异步服务Redis队列抛入
+     */
+    public function redisLPush(string $queue, array $data, int $delay = 0): bool|int
+    {
+        $now = time();
+        $package_str = json_encode([
+            'id'       => rand(),
+            'time'     => $now,
+            'delay'    => $delay,
+            'attempts' => 0,
+            'queue'    => $queue,
+            'data'     => $data
+        ]);
+        return $this->redis->lPush($this->queue_waiting . $queue, $package_str);
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/7/30
+     * @param array $params
+     * @return bool 异步回调服务
+     * 异步回调服务
+     * @throws LogicException
+     */
+    public function asyncExcelWriterCallback(array $params): bool
+    {
+        $lock = Cache::lock(LockDefine::invOrderChecking($params['id']), 50);
+        if (!$lock->get()) {
+            throw new LogicException('当前有相同类型的任务正在操作，请重试');
+        }
+        $model = new BackendTask();
+
+        $first = $model->query()->where('id', $params['id'])->first();
+        if (empty($first)) {
+            throw new LogicException('任务不存在');
+        }
+        DB::transaction(function () use ($first, $params) {
+            $targets = $first->targets;
+            foreach ($targets as &$v) {
+                $v['status'] = $params['status'];
+            }
+            $first->targets = $targets;
+            $first->status = $params['status'];
+            $first->progress_current = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
+            $first->succeed_num = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
+            if ($params['status'] == BackendTask::STATUS_PROCESSING) {
+                $first->started_at = Carbon::now();
+            } elseif ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
+                $first->ended_at = Carbon::now();
+            } elseif ($params['status'] == BackendTask::STATUS_ENDED) {
+                $first->ended_at = Carbon::now();
+                $first->download_url = $params['download_url'] ?? '';
+            }
+            $first->save();
+        });
+        $lock->release();
+        return true;
+    }
+
+}

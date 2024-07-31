@@ -202,10 +202,10 @@ abstract class BackendTaskService
 
         $service = new static();
 
-        $lock = Cache::lock(LockDefine::backendTaskUser($user), 50);
-        if (!$lock->get()) {
-            throw new LogicException('当前有相同类型的任务正在创建中，请重试。');
-        }
+//        $lock = Cache::lock(LockDefine::backendTaskUser($user), 50);
+//        if (!$lock->get()) {
+//            throw new LogicException('当前有相同类型的任务正在创建中，请重试。');
+//        }
 
         $now = Carbon::now();
 
@@ -237,7 +237,7 @@ abstract class BackendTaskService
             $service->model = $model;
             Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: ' . static::$type . '|' . $user->id . '|' . $model->id);
         });
-        $lock->release();
+//        $lock->release();
         return $service;
     }
 
@@ -534,5 +534,10 @@ abstract class BackendTaskService
             $details['failedDetails'][] = $item;
         }
         return $details;
+    }
+
+    public function get_model_id()
+    {
+        return $this->model->id;
     }
 }
