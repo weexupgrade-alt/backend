@@ -214,8 +214,8 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'SKU' => $sku1,
         ]);
 
-        // 修改其中一个
-        $resposne = $this->signIn($this->user)->post(route('home.commodities-merge-preprocess.commodity-plans.store', [
+
+        $formData = [
             'fromCommodityIds' => [
                 $commodity->id
             ],
@@ -247,7 +247,10 @@ class StoreCommodityPlanTest extends FeatureTestCase
                 'merged_at' => now(),
                 'merged_commodity_id' => $this->faker->numberBetween(1, 100),
             ],
-        ]));
+        ];
+
+        // 修改其中一个
+        $resposne = $this->signIn($this->user)->post(route('home.commodities-merge-preprocess.commodity-plans.store', $formData));
         $resposne->assertOk();
 
         // 断言是否生成「产品处理计划」
@@ -260,6 +263,8 @@ class StoreCommodityPlanTest extends FeatureTestCase
         // 断言是否生成「唯一产品」
         $this->assertEquals(1, UniqueCommodity::query()->where([
             'user_id' => $this->user->id,
+            'SKU' => $formData['toCommodity']['SKU'],
+            'barCode' => $formData['toCommodity']['barCode'],
             'platformSKUs' => $commodity->SKU,
         ])->count());
     }
