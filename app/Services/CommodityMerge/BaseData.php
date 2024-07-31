@@ -2,6 +2,7 @@
 
 namespace App\Services\CommodityMerge;
 
+use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
@@ -111,8 +112,7 @@ class BaseData
                 ],
             ],
             ReturnPlanEntryError::class => [
-                ReturnPlanEntryError::STATE_BARCODE_CLAIMED,
-                ReturnPlanEntryError::STATE_DISCARDED,
+                ReturnPlanEntryError::STATE_BARCODE_CHANGED,
             ],
             WarehouseEntriesStocktake::class => [
                 WarehouseEntriesStocktake::STATUS_CANCELED,
@@ -417,22 +417,30 @@ class BaseData
                 'func' => function () use ($commodityId) {
                     $result = [];
                     ReturnPlanEntryError::query()
-                        ->whereNotIn('state', [
-                            ReturnPlanEntryError::STATE_BARCODE_CLAIMED,
-                            ReturnPlanEntryError::STATE_DISCARDED,
+                        ->whereIn('state', [
+                            // 只有等待换标属于在系统内
+                            ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE,
+//                            ReturnPlanEntryError::STATE_BARCODE_CLAIMED,
+//                            ReturnPlanEntryError::STATE_DISCARDED,
                         ])
-                        ->whereHas('entryBox', function ($query) use ($commodityId) {
-                            return $query->whereHas('items', function ($query2) use ($commodityId) {
-                                return $query2->where('commodity_id', $commodityId);
-                            });
-                        })
+//                        ->whereHas('entryBox', function ($query) use ($commodityId) {
+//                            return $query->whereHas('items', function ($query2) use ($commodityId) {
+//                                return $query2->where('commodity_id', $commodityId);
+//                            });
+//                        })
                         ->get()
-                        ->each(function ($errorOrder) use (&$result) {
-                            $result[] = [
-                                'modelName' => self::MODEL_RETURN_PLAN_ENTRY_ERRORS,
-                                'modelId' => $errorOrder->id,
-                                'state' => $errorOrder->state,
-                            ];
+                        ->each(function ($errorOrder) use (&$result, $commodityId) {
+                            // 这里去手动查询对应产品，查看能否和 $commodityId 对应上
+                            $bulkCommodity = BulkCommodity::query()
+                                ->where('barCode', $errorOrder->new_barcode)
+                                ->first();
+                            if ($bulkCommodity->id == $commodityId) {
+                                $result[] = [
+                                    'modelName' => self::MODEL_RETURN_PLAN_ENTRY_ERRORS,
+                                    'modelId' => $errorOrder->id,
+                                    'state' => $errorOrder->state,
+                                ];
+                            }
                         });
                     return $result;
                 }

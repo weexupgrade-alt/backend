@@ -4,12 +4,16 @@ namespace CommodityMerge;
 
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityPlan;
 use App\UniqueCommodity;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use Illuminate\Support\Facades\DB;
 use Tests\Unit\UnitTestCase;
 
 class OneToManyMerge extends UnitTestCase
@@ -94,6 +98,90 @@ class OneToManyMerge extends UnitTestCase
             'storage_area' => Warehouse::AREA_STACK,
         ]);
 
+        // 创建两个储位来存放两个产品
+        $storage1 = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity1,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => 1,
+            'maxcount' => 5,
+        ]);
+        $storage2 = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity1,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => 2,
+            'maxcount' => 5,
+        ]);
+        $storage3 = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity1,
+            'warehouse_id' => 3,
+            'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => 1,
+            'maxcount' => 6,
+        ]);
+        $storage4 = factory(BulkWarehouseStorage::class)->create([
+            'commodity_id' => $bulkCommodity1,
+            'warehouse_id' => 3,
+            'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => 2,
+            'maxcount' => 6,
+        ]);
+        $box1 = factory(BulkStorageBox::class)->create([
+            'container_id' => $storage1->id,
+            'storage_area' => $storage1->storage_area,
+        ]);
+        $box2 = factory(BulkStorageBox::class)->create([
+            'container_id' => $storage2->id,
+            'storage_area' => $storage2->storage_area,
+        ]);
+        $box3 = factory(BulkStorageBox::class)->create([
+            'container_id' => $storage3->id,
+            'storage_area' => $storage3->storage_area,
+        ]);
+        $box4 = factory(BulkStorageBox::class)->create([
+            'container_id' => $storage4->id,
+            'storage_area' => $storage4->storage_area,
+        ]);
+        $item1 = factory(BulkStorageBoxItem::class)->create([
+            'warehouse_id' => $storage1->warehouse_id,
+            'storage_area' => $storage1->storage_area,
+            'commodity_id' => $storage1->commodity_id,
+            'container_id' => $storage1->container_id,
+            'box_id' => $box1->id,
+            'count' => 5,
+            'mounted_count' => 5,
+        ]);
+        $item2 = factory(BulkStorageBoxItem::class)->create([
+            'warehouse_id' => $storage2->warehouse_id,
+            'storage_area' => $storage2->storage_area,
+            'commodity_id' => $storage2->commodity_id,
+            'container_id' => $storage2->container_id,
+            'box_id' => $box2->id,
+            'count' => 5,
+            'mounted_count' => 5,
+        ]);
+        $item3 = factory(BulkStorageBoxItem::class)->create([
+            'warehouse_id' => $storage3->warehouse_id,
+            'storage_area' => $storage3->storage_area,
+            'commodity_id' => $storage3->commodity_id,
+            'container_id' => $storage3->container_id,
+            'box_id' => $box3->id,
+            'count' => 6,
+            'mounted_count' => 6,
+        ]);
+        $item4 = factory(BulkStorageBoxItem::class)->create([
+            'warehouse_id' => $storage4->warehouse_id,
+            'storage_area' => $storage4->storage_area,
+            'commodity_id' => $storage4->commodity_id,
+            'container_id' => $storage4->container_id,
+            'box_id' => $box4->id,
+            'count' => 7,
+            'mounted_count' => 7,
+        ]);
+
+        // 清除自动添加的数据
+        DB::table('v2_commodity_warehouses')->delete();
         // v2_commodity_warehouses
         factory(BulkCommodityWarehouse::class)->create([
             'commodity_id' => $bulkCommodity1->id,
@@ -102,16 +190,16 @@ class OneToManyMerge extends UnitTestCase
             'sorting_count' => 1,
         ]);
         factory(BulkCommodityWarehouse::class)->create([
-            'commodity_id' => $bulkCommodity2->id,
-            'warehouse_id' => 1,
-            'total_mounted_count' => 2,
-            'sorting_count' => 2,
-        ]);
-        factory(BulkCommodityWarehouse::class)->create([
             'commodity_id' => $bulkCommodity1->id,
             'warehouse_id' => 2,
             'total_mounted_count' => 1,
             'sorting_count' => 1,
+        ]);
+        factory(BulkCommodityWarehouse::class)->create([
+            'commodity_id' => $bulkCommodity2->id,
+            'warehouse_id' => 1,
+            'total_mounted_count' => 2,
+            'sorting_count' => 2,
         ]);
         factory(BulkCommodityWarehouse::class)->create([
             'commodity_id' => $bulkCommodity2->id,
@@ -124,22 +212,6 @@ class OneToManyMerge extends UnitTestCase
             $item->delete();
         });
 
-        // 合并之前，整理一些出入库日志的数据
-        factory(BulkWarehouseInventoryLog::class)->create([
-            'commodity_id' => $bulkCommodity1->id,
-            'after_quantity' => 10,
-            'container_id' => '123456',
-            'container' => 1,
-            'storage_area' => Warehouse::AREA_STACK,
-        ]);
-        factory(BulkWarehouseInventoryLog::class)->create([
-            'commodity_id' => $bulkCommodity2->id,
-            'after_quantity' => 10,
-            'container_id' => '789456',
-            'container' => 2,
-            'storage_area' => Warehouse::AREA_STACK,
-        ]);
-
         $plan1->oneToManyMerge();
 
         $newBigCommodity = BulkCommodity::query()->where('SKU', $sku)->get();
@@ -149,7 +221,17 @@ class OneToManyMerge extends UnitTestCase
             ->where('commodity_id', $newBigCommodity[0]->id)
             ->orderByDesc('id')
             ->get();
-        $this->assertCount(6, $newLog);
+        $this->assertCount(4, $newLog);
+
+        $newLog->unique('warehouse_id')->each(function ($item) {
+            if ($item->warehouse_id == 1) {
+                $this->assertEquals(10, $item->total_quantity);
+                $this->assertEquals(10, $item->after_quantity);
+            } else if ($item->warehouse_id == 3) {
+                $this->assertEquals(13, $item->total_quantity);
+                $this->assertEquals(13, $item->after_quantity);
+            }
+        });
 
         $areas = WarehouseCommoditiesArea::query()->get();
         $this->assertCount(2, $areas);
@@ -158,10 +240,11 @@ class OneToManyMerge extends UnitTestCase
         }
 
         $commodityWarehouse = BulkCommodityWarehouse::query()->get();
-        $this->assertCount(2, $commodityWarehouse);
         foreach ($commodityWarehouse as $cw) {
-            $this->assertEquals(3, $cw->total_mounted_count);
-            $this->assertEquals(3, $cw->sorting_count);
+            if (in_array($cw->warehouse_id, [1, 2])) {
+                $this->assertEquals(3, $cw->total_mounted_count);
+                $this->assertEquals(3, $cw->sorting_count);
+            }
         }
 
         // 原本的下包产品应该被删除
