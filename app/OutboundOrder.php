@@ -1123,6 +1123,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function charge()
     {
+        $this->refresh();
+
         $priceTable = $this->priceTable;
 
         if (!isset($priceTable['sum'])) {
@@ -1135,6 +1137,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->state == static::STATE_CHARGING) {
             throw new LogicException('订单扣费中，无法重复扣费');
+        }
+        if ($this->state == static::STATE_FINISHED) {
+            throw new LogicException('订单已完成，无法重复扣费');
         }
 
         if (!$this->canRunEvent('run_charge')) {
@@ -1163,12 +1168,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         Helper::WriteLog('charging_queue', '[runCharge] OrderId: ' . $this->orderId);
 
         \DB::transaction(function () {
+            $this->refresh(); // 获得最新状态
             if (!isset($this->priceTable['sum'])) {
                 throw new LogicException('订单无法计算价格');
             }
 
             if (!isset($this->priceTable['items']) or count($this->priceTable['items']) <= 0) {
                 throw new LogicException('费用信息不能为空');
+            }
+
+            if ($this->state == static::STATE_FINISHED) {
+                throw new LogicException('订单已完成，无法重复扣费');
             }
 
             if (!$this->canRunEvent('deduce_success')) {

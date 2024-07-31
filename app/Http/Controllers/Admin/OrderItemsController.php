@@ -205,8 +205,10 @@ class OrderItemsController extends Controller
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
                 WarehousesStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
+                $mountCount = 0; // 上架数量
                 foreach ($shelvesData as $shelves) {
                     $count = $shelves['count'];
+                    $mountCount += $count;
                     $commodityId = $shelves['commodity_id'];
                     $storageArea = $shelves['storage_area'];
                     $maxcount = $shelves['maxcount'];
@@ -218,9 +220,6 @@ class OrderItemsController extends Controller
                     if (empty($commodity)) {
                         throw new LogicException($commodityId . '，商品不存在');
                     }
-                    //记录上架数量
-                    $item->meta = ['mount_count' => $count];
-                    $item->save();
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment    */
                     $commodity->transferCount = $count;
@@ -239,6 +238,9 @@ class OrderItemsController extends Controller
                     $manager->doInventory();
                     $res = $manager->result;
                 }
+                //记录上架数量
+                $item->meta = ['mount_count' => $mountCount];
+                $item->save();
                 $storageManager->batchStorageDeleteLock($storageNumberList, $order->warehouse_id, StorageManager::SOURCE_TYPE_RETURN_PLAN);
             } catch (\Throwable $e) {
                 // 解除储位锁定

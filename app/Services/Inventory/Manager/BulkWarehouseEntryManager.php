@@ -110,7 +110,7 @@ class BulkWarehouseEntryManager extends InventoryManager
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         if ($stockTake->is_transport) {
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry $entry */
+            /** @var WarehouseEntry|null $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
@@ -129,7 +129,7 @@ class BulkWarehouseEntryManager extends InventoryManager
         } else {
             // 修改清点单详情的商品上架数量
             $stockTakeItemId = $this->externalData['stocktake_item_id'];
-            /** @var WarehouseEntriesStocktakeItem  $stockTakeItem */
+            /** @var WarehouseEntriesStocktakeItem|null  $stockTakeItem */
             $stockTakeItem = WarehouseEntriesStocktakeItem::query()->find($stockTakeItemId);
             if (empty($stockTakeItem)) {
                 throw new LogicException('清点详情不存在');
@@ -141,7 +141,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             }
 
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry $entry */
+            /** @var WarehouseEntry|null $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');

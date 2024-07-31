@@ -2,35 +2,37 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
-use App\InventoryLog;
-use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\FeatureTestCase;
-use Tests\Traits\SignIn;
-use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
-use App\BackendTask;
 use App\BulkCommodityDiscardRecord;
+use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
+use App\BulkWarehouseInventoryLog;
+use App\BulkWarehouseStorage;
+use App\InventoryLog;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
+use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class BulkCommodityDiscardControllerTest extends FeatureTestCase
 {
     use DatabaseTransactions;
     use SignIn;
+    use WithFaker;
 
     private $user = null;
 
@@ -55,26 +57,43 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     public static function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
     {
         // 构造仓储货物
-        $container = factory(BulkWarehouseStorage::class)->create([
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'is_transport' => false,
-            'user_id' => $userId,
-            'commodity_id' => $commodity->id,
-            'storage_area' => $storageArea,
-            'warehouse_id' => $warehouseId,
-            'maxcount' => 1000,
-            'is_transport' => false,
-        ]);
+        $container = $box = null;
+        if ($storageArea == Warehouse::AREA_RACK) {
+            //流通区只有一个储位
+            $container = BulkWarehouseStorage::query()->where([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $warehouseId,
+            ])->first();
+            if ($container) {
+                $box = BulkStorageBox::query()->where([
+                    'container_id' => $container->id
+                ])->first();
+            }
+        }
+        if (!$container) {
+            $container = factory(BulkWarehouseStorage::class)->create([
+                'type' => BulkWarehouseStorage::TYPE_BOX,
+                'is_transport' => false,
+                'user_id' => $userId,
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $warehouseId,
+                'maxcount' => 1000,
+                'is_transport' => false,
+                'container_id' => mt_rand(10000, 50000),
+            ]);
 
-        factory(BulkStorageHistory::class)->create([
-            'released_at' => null,
-            'user_id' => $userId,
-            'container_id' => $container->id,
-        ]);
+            factory(BulkStorageHistory::class)->create([
+                'released_at' => null,
+                'user_id' => $userId,
+                'container_id' => $container->id,
+            ]);
 
-        $box = factory(BulkStorageBox::class)->create([
-            'container_id' => $container->id
-        ]);
+            $box = factory(BulkStorageBox::class)->create([
+                'container_id' => $container->id
+            ]);
+        }
 
         $batch = factory(BulkStorageBoxItem::class)->create([
             'count' => 1,
@@ -91,17 +110,31 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
-        factory(BulkCommodityWarehouse::class)->create([
+        $bulkCommodityWarehouse = BulkCommodityWarehouse::query()->where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
-            'sorting_count' => 0
-        ]);
+        ])->exists();
+        if (!$bulkCommodityWarehouse) {
+            factory(BulkCommodityWarehouse::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $warehouseId,
+                'sorting_count' => 0,
+                'total_mounted_count' => 0,
+            ]);
+        }
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $areaExists = WarehouseCommoditiesArea::query()->where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => $storageArea,
-        ]);
+        ])->exists();
+        if (!$areaExists) {
+            factory(WarehouseCommoditiesArea::class)->create([
+                'commodity_id' => $commodity->id,
+                'warehouse_id' => $warehouseId,
+                'storage_area' => $storageArea,
+            ]);
+        }
 
         return $container;
     }
@@ -254,7 +287,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $logs = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $bulkCommodity->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD)
-            ->latest()
+            ->orderBy('id', 'desc')
             ->get();
 
         $this->assertEquals(2, $logs->count());
@@ -265,13 +298,13 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 $this->assertEquals(1, $log->deduce_quantity);
                 $this->assertEquals(1, $log->before_quantity);
                 $this->assertEquals(0, $log->after_quantity);
-                $this->assertEquals($container->id, $log->container_id);
+                $this->assertEquals($containerRack->id, $log->container_id);
                 // @cjm note 上一阶段大宗日志是通过 储位 id 关联的，目前调整以后变成储位编号了，需要讨论怎么统一以及历史数据处理，暂时按储位编号断言
             } else {
                 $this->assertEquals(1, $log->deduce_quantity);
                 $this->assertEquals(2, $log->before_quantity);
                 $this->assertEquals(1, $log->after_quantity);
-                $this->assertEquals($containerRack->id, $log->container_id);
+                $this->assertEquals($container->id, $log->container_id);
             }
         }
 
@@ -307,69 +340,69 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
      */
     // public function testDiscardFinishItemCountLackSuccess()
     // {
-        // $bulkCommodity = factory(BulkCommodity::class)->create([
-        //     'user_id' => $this->user->id,
-        // ]);
-        // $container = factory(BulkWarehouseStorage::class)->create([
-        //     'type' => 'box',
-        //     'warehouse_id' => 1,
-        //     'user_id' => null,
-        //     'source' => null,
-        // ]);
-        // $this->mockDispatch([], [$container]);
-        // // 通过零星上架 1 个
-        // BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
-        //     'commodity_id' => $bulkCommodity->id,
-        //     'warehouse_id' => 1,
-        //     'count' => 1,
-        //     'from' => 'special_admin_scatter_putaway',
-        // ]);
+    // $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     'user_id' => $this->user->id,
+    // ]);
+    // $container = factory(BulkWarehouseStorage::class)->create([
+    //     'type' => 'box',
+    //     'warehouse_id' => 1,
+    //     'user_id' => null,
+    //     'source' => null,
+    // ]);
+    // $this->mockDispatch([], [$container]);
+    // // 通过零星上架 1 个
+    // BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 1, [
+    //     'commodity_id' => $bulkCommodity->id,
+    //     'warehouse_id' => 1,
+    //     'count' => 1,
+    //     'from' => 'special_admin_scatter_putaway',
+    // ]);
 
-        // // 通过零星上架 2 个
-        // BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 2, [
-        //     'commodity_id' => $bulkCommodity->id,
-        //     'warehouse_id' => 1,
-        //     'count' => 1,
-        //     'from' => 'special_admin_scatter_putaway',
-        // ]);
+    // // 通过零星上架 2 个
+    // BulkWarehouseStorage::scatterPutawayWithNewContainer($bulkCommodity->id, 1, 2, [
+    //     'commodity_id' => $bulkCommodity->id,
+    //     'warehouse_id' => 1,
+    //     'count' => 1,
+    //     'from' => 'special_admin_scatter_putaway',
+    // ]);
 
-        // $discard = factory(BulkCommodityDiscard::class)->create([
-        //     'commodity_id' => $bulkCommodity->id,
-        //     'user_id' => $bulkCommodity->user->id,
-        //     'warehouse_id' => 1,
-        //     'count' => 4,
-        //     'state' => BulkCommodityDiscard::STATE_CONFIRM
-        // ]);
-        // $response = $this->adminSignIn()->putJson(
-        //     route('admin.bulk-commodity-discard.finish', ['id' => $discard->id])
-        // );
-        // $response->assertStatus(200);
+    // $discard = factory(BulkCommodityDiscard::class)->create([
+    //     'commodity_id' => $bulkCommodity->id,
+    //     'user_id' => $bulkCommodity->user->id,
+    //     'warehouse_id' => 1,
+    //     'count' => 4,
+    //     'state' => BulkCommodityDiscard::STATE_CONFIRM
+    // ]);
+    // $response = $this->adminSignIn()->putJson(
+    //     route('admin.bulk-commodity-discard.finish', ['id' => $discard->id])
+    // );
+    // $response->assertStatus(200);
 
-        // // 断言出库日志
-        // $log = BulkWarehouseInventoryLog::query()
-        //     ->where('commodity_id', $bulkCommodity->id)
-        //     ->latest()
-        //     ->first();
+    // // 断言出库日志
+    // $log = BulkWarehouseInventoryLog::query()
+    //     ->where('commodity_id', $bulkCommodity->id)
+    //     ->latest()
+    //     ->first();
 
-        // $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, $log->change_method);
-        // $this->assertEquals(3, $log->deduce_quantity);
-        // $this->assertEquals(3, $log->before_quantity);
-        // $this->assertEquals(0, $log->after_quantity);
-        // $this->assertEquals($bulkCommodity->user_id, $log->user_id);
+    // $this->assertEquals(InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD, $log->change_method);
+    // $this->assertEquals(3, $log->deduce_quantity);
+    // $this->assertEquals(3, $log->before_quantity);
+    // $this->assertEquals(0, $log->after_quantity);
+    // $this->assertEquals($bulkCommodity->user_id, $log->user_id);
 
-        // // 断言库存
-        // $bulkCommodity->refresh();
-        // $this->assertEquals(0, $bulkCommodity->availableCount(1));
+    // // 断言库存
+    // $bulkCommodity->refresh();
+    // $this->assertEquals(0, $bulkCommodity->availableCount(1));
 
-        // // 断言弃置记录
-        // $this->assertEquals(2, BulkCommodityDiscardRecord::query()
-        //     ->where([
-        //         'warehouse_id' => $discard->warehouse_id,
-        //         'user_id' => $discard->user_id,
-        //         'barCode' => $discard->commodity->barCode,
-        //     ])
-        //     ->latest()
-        //     ->count());
+    // // 断言弃置记录
+    // $this->assertEquals(2, BulkCommodityDiscardRecord::query()
+    //     ->where([
+    //         'warehouse_id' => $discard->warehouse_id,
+    //         'user_id' => $discard->user_id,
+    //         'barCode' => $discard->commodity->barCode,
+    //     ])
+    //     ->latest()
+    //     ->count());
     // }
 
     /**
@@ -380,7 +413,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $this->adminSignIn()->putJson(
             route('admin.bulk-commodity-discard.finish', ['id' => 999])
         )->assertStatus(400)
-        ->assertSee('未找到弃置订单');
+            ->assertSee('未找到弃置订单');
     }
 
     /**
@@ -405,11 +438,12 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 'ids' => $discards,
             ]
         )->assertStatus(200)
-        ->assertJsonFragment(['totalTargetNum' => 10]);
+            ->assertJsonFragment(['totalTargetNum' => 10]);
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
         $taskCount = BackendTask::where('type', BTaskAdminBulkCommodityDiscardCancel::TYPE)->count();
         $this->assertEquals(1, $taskCount);
     }
+
     /**
      * 大宗弃置批量作废 所有页执行
      */
@@ -434,9 +468,10 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 'userId' => $bulkCommodity->user->id,
             ]
         )->assertStatus(200)
-        ->assertJsonFragment(['totalTargetNum' => 10]);
+            ->assertJsonFragment(['totalTargetNum' => 10]);
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
     }
+
     /**
      * 大宗弃置批量作废 所有页执行失败，数量过大
      */
@@ -460,8 +495,9 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 'state' => BulkCommodityDiscard::STATE_CONFIRM
             ]
         )->assertStatus(400)
-        ->assertSee('数目过大');
+            ->assertSee('数目过大');
     }
+
     /**
      * 大宗弃置批量完成
      */
@@ -484,12 +520,13 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 'ids' => $discards,
             ]
         )->assertStatus(200)
-        ->assertJsonFragment(['totalTargetNum' => 10]);
+            ->assertJsonFragment(['totalTargetNum' => 10]);
 
         Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
         $taskCount = BackendTask::where('type', BTaskAdminBulkCommodityDiscardFinish::TYPE)->count();
         $this->assertEquals(1, $taskCount);
     }
+
     /**
      * 大宗弃置批量完成参数不正确
      */
@@ -501,8 +538,9 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 'ids' => '1,2,3',
             ]
         )->assertStatus(400)
-        ->assertSee('参数格式不正确');
+            ->assertSee('参数格式不正确');
     }
+
     /**
      * 大宗弃置批量完成参数不正确
      */
@@ -515,8 +553,9 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
                 'state' => BulkCommodityDiscard::STATE_FINISHED
             ]
         )->assertStatus(400)
-        ->assertSee('只有确认状态的弃置订单才能执行批量操作');
+            ->assertSee('只有确认状态的弃置订单才能执行批量操作');
     }
+
     /**
      * 大宗弃置搜索订单
      */
@@ -544,12 +583,12 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         $this->adminSignIn()->getJson(
             route('admin.bulk-commodity-discard.index', ['state' => BulkCommodityDiscard::STATE_DELETED])
         )->assertStatus(200)
-        ->assertJsonFragment(['id' => $discard->id,'show_state' => 'deleted']);
+            ->assertJsonFragment(['id' => $discard->id, 'show_state' => 'deleted']);
         // 已确认
         $this->adminSignIn()->getJson(
             route('admin.bulk-commodity-discard.index', ['state' => BulkCommodityDiscard::STATE_CONFIRM])
         )->assertStatus(200)
-        ->assertJsonFragment(['id' => $discard2->id,'show_state' => 'confirmed']);
+            ->assertJsonFragment(['id' => $discard2->id, 'show_state' => 'confirmed']);
     }
 
     /**

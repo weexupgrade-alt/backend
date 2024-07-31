@@ -9,6 +9,7 @@ use Maatwebsite\Excel\Events\BeforeSheet;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\SkipsEmptyRows;
@@ -16,11 +17,12 @@ use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 
-class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection, WithHeadingRow, WithCustomValueBinder, WithEvents, WithValidation, SkipsEmptyRows
+class TruckInboundOrderReader extends DefaultValueBinder implements WithColumnLimit, ToCollection, WithHeadingRow, WithCustomValueBinder, WithEvents, WithValidation, SkipsEmptyRows
 {
     private $sheetData = [];
     private $container_number = '';
     private $zipto_warehouse = '';
+
     public function __construct()
     {
         HeadingRowFormatter::extend('custom', function ($value) {
@@ -49,14 +51,27 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             return $map[$value] ?? null;
         });
     }
+
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
+    }
+
     public function headingRow(): int
     {
         return 4;
     }
+
     public function bindValue(Cell $cell, $value)
     {
         return parent::bindValue($cell, $value);
     }
+
     public function collection(Collection $collection)
     {
         foreach ($collection->toArray() as $item) {
@@ -67,6 +82,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             $this->sheetData[] = $item;
         }
     }
+
     public function rules(): array
     {
         return [
@@ -92,6 +108,7 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             'remark' => 'nullable|string|max:1024',
         ];
     }
+
     public function customValidationMessages(): array
     {
         return [
@@ -100,10 +117,12 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             'actual_weight.gt' => '重量必须是数字且大于0',
         ];
     }
+
     public function isEmptyWhen(array $row): bool
     {
         return (empty($row['shipping_mark']) || starts_with($row['shipping_mark'], '#')) && empty($row['count']);
     }
+
     public function registerEvents(): array
     {
         return [
@@ -131,11 +150,13 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
         ];
         return $map[$key];
     }
+
     private function isCustomMap(string $key): bool
     {
         // 上面的 Validation rules 中校验了传入的key 只能为 “是” 或 “否”
         return $key === '是';
     }
+
     private function logicValidation(array $data): void
     {
         if (empty($data['zipto_ref'])) {
@@ -170,14 +191,17 @@ class TruckInboundOrderReader extends DefaultValueBinder implements ToCollection
             throw new LogicException("外箱唛：{$data['shipping_mark']}，配送至亚马逊时，REF ID必须填写");
         }
     }
+
     public function getSheetData(): array
     {
         return $this->sheetData;
     }
+
     public function getZiptoWarehouse(): string
     {
         return $this->zipto_warehouse;
     }
+
     public function getContainerNumber(): string
     {
         return $this->container_number;

@@ -27,6 +27,28 @@ class Kernel extends HttpKernel
     ];
 
     /**
+     * The priority-sorted list of middleware.
+     *
+     * Forces non-global middleware to always be in the given order.
+     *
+     * @var string[]
+     */
+    protected $middlewarePriority = [
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+        \Illuminate\Routing\Middleware\ThrottleRequests::class,
+        \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+        \Illuminate\Session\Middleware\AuthenticateSession::class,
+        \Illuminate\Routing\Middleware\SubstituteBindings::class,
+        \Illuminate\Auth\Middleware\Authorize::class,
+        \App\Http\Middleware\AssignGuardMiddleware::class,
+        \Tymon\JWTAuth\Http\Middleware\Authenticate::class,
+        ValidateSourceMiddleware::class,
+    ];
+
+    /**
      * The application's route middleware groups.
      *
      * @var array
@@ -72,5 +94,6 @@ class Kernel extends HttpKernel
         'home' => \App\Http\Middleware\HomeMiddleware::class,
         'robot.api.token' => \App\Http\Middleware\ApiForRobotTokenMiddleware::class,
         'feature_filter' => \App\Http\Middleware\FeatureFilterMiddleware::class,
+        'auth.basic' => \App\Http\Middleware\BasicAuthMiddleware::class,
     ];
 }

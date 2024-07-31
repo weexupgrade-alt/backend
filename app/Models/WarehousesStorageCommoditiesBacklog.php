@@ -115,7 +115,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      * @param $storageArea
      * @param array $inContainerIds 传入的储位id，如果传入，则只从这些储位中选择
      */
-    public static function getContainers($commodityId, $warehouseId, $source, $inContainerIds = [])
+    public static function getContainers($commodityId, $warehouseId, $source, $inContainerIds = [], $area = null)
     {
         $query = self::isBulkTask($source) ? BulkWarehouseStorage::query() : WarehousesStorage::query();
         $query = $query->where('commodity_id', $commodityId)
@@ -124,8 +124,11 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 $query->whereIn('id', $inContainerIds);
             });
 
-        // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
-        if (in_array($source, [ self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER ])) {
+        // 对于指定了下架区域，就从指定的区域下架
+        if ($area !== null) {
+            $query->where('storage_area', $area);
+        } elseif (in_array($source, [ self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER ])) {
+            // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
         } elseif (in_array($source, WarehouseStorageTask::transferSource())) {
@@ -267,9 +270,9 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      * 生成下架方案
      * note: 请确保在事务中调用此函数
      */
-    public static function generate($commodityId, $warehouseId, $count, $sourceId, $source, $inContainerIds = [])
+    public static function generate($commodityId, $warehouseId, $count, $sourceId, $source, $inContainerIds = [], $area = null)
     {
-        $containers = self::getContainers($commodityId, $warehouseId, $source, $inContainerIds);
+        $containers = self::getContainers($commodityId, $warehouseId, $source, $inContainerIds, $area);
 
         Helper::writeLog('backlog', "generateBacklog: commodityId: " . $commodityId
             . " warehouseId: " . $warehouseId
@@ -376,7 +379,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
     public function cancel()
     {
         Helper::writeLog('backlog', 'cancel a backlog:' . json_encode($this->getAttributes()));
-        $container = $this->container;
+        /** @var WarehousesStorage|null $container */
+        $container = $this->container()->first();
         if ($container->take_batch_time == null || $container->take_batch_time > $this->put_on_at) {
             Helper::writeLog(
                 'backlog',
@@ -416,7 +420,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         parent::boot();
 
         self::saved(function (self $model) {
-            $model->container->updateLockCount();
+            $model->container()->first()->updateLockCount();
         });
     }
 

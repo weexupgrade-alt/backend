@@ -105,6 +105,7 @@ use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
+use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -114,15 +115,18 @@ use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
+use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck2;
@@ -229,6 +233,9 @@ class Kernel extends ConsoleKernel
         ForeseeAllChargeables::class,
         CheckChargeResults::class,
 
+        //once扣费项流水检查
+        CheckChargeOnceModeInvoices::class,
+
         // 库存相关
         ReLockStockOutboundOrder::class,
 
@@ -276,6 +283,7 @@ class Kernel extends ConsoleKernel
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
+        ResetTimestampWithoutTimeZone::class,
 
         // 产品合并
         CreateConflictIdTempData::class,
@@ -317,6 +325,7 @@ class Kernel extends ConsoleKernel
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
         TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
         TempHandleBulkWarehouseEntryCountData::class, // 临时处理大宗 仓库入库单新增字段数据
+        UpdateChargeOrdersUnpaid::class,
 
 
         // 库存连续性校验
@@ -414,6 +423,7 @@ class Kernel extends ConsoleKernel
         RunCommodityPlanCommand::class,  // 脚本指定某个合并计划开始进行合并
         CheckDeadLock::class, // 检查储位合并死锁的情况
         DeleteDeadLockCommand::class, // 删除可能的原因造成的死锁
+        CheckContainerSupplyCommand::class,
     ];
 
     /**
@@ -454,6 +464,9 @@ class Kernel extends ConsoleKernel
 
         // 检测每日扣费币种是否前后一致
         $schedule->command(CheckCurrencyConsistenceCommand::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('23:50')->runInBackground()->onOneServer();
+
+        // 检测每个单次once扣费名目对应的流水是否存在有多次扣费
+        $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
@@ -513,6 +526,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
         // 检查产品合并的死锁情况
         $schedule->command('sys:commodity-merge:check-deal-lock')->everyThirtyMinutes()->runInBackground();
+        $schedule->command(CheckContainerSupplyCommand::class)->everyTwoHours();
     }
 
     /**

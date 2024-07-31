@@ -248,6 +248,8 @@ class RobotOrderJob extends Model implements Auditable
             })
             ->where('originator', 'LOCUS')
             ->orderByDesc('created_at')
+            //解决同时间排序问题，所以加上id字段
+            ->orderByDesc('id')
             ->first();
 
         return $robotEventLog->event_result ?? '';
@@ -578,41 +580,26 @@ class RobotOrderJob extends Model implements Auditable
                 }
                 break;
             case 'CANCELCOMPLETE':
-                // 取消完成，从 CANCELING_FROM_HOLD 变为 CANCELED
-                // 或者从 CANCELING_FROM_PROCESSING 变为 CANCELED
-                // 或者从 CANCELING_FROM_ACCEPT 变为 CANCELED
-                // 极端情况会先回调一个TOTEINDUCT使取消中状态变为 STATE_PROCESSING，再回调CANCELCOMPLETE
-                if (
-                    \in_array(
-                        $orderJob->state,
-                        [
-                            RobotOrderJob::STATE_CANCELING_FROM_HOLD,
-                            RobotOrderJob::STATE_CANCELING_FROM_PROCESSING,
-                            RobotOrderJob::STATE_CANCELING_FROM_ACCEPT,
-                            RobotOrderJob::STATE_PROCESSING,
-                        ]
-                    )
-                ) {
-                    DB::transaction(function () use ($orderJob, $requestData) {
-                        $orderJob->state = RobotOrderJob::STATE_CANCELED;
-                        $orderJob->save();
-                        /** @var RobotOrderJobTask $task */
-                        foreach ($orderJob->tasks as $task) {
-                            $task->state = RobotOrderJobTask::STATE_CANCELED;
-                            $task->save();
+                // 只要收到 CANCELCOMPLETE 则取消对应机器人作业
+                DB::transaction(function () use ($orderJob, $requestData) {
+                    $orderJob->state = RobotOrderJob::STATE_CANCELED;
+                    $orderJob->save();
+                    /** @var RobotOrderJobTask $task */
+                    foreach ($orderJob->tasks as $task) {
+                        $task->state = RobotOrderJobTask::STATE_CANCELED;
+                        $task->save();
 
-                            // 订单退回到「等待分拣」状态
-                            /** @var OutboundOrder $outboundOrder */
-                            $outboundOrder = $task->orderable;
-                            self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
-                        }
-                    });
+                        // 订单退回到「等待分拣」状态
+                        /** @var OutboundOrder $outboundOrder */
+                        $outboundOrder = $task->orderable;
+                        self::processOutboundOrder($outboundOrder, 'cancel_sort', $requestData);
+                    }
+                });
 
-                    // 检查作业所属批次的拣货作业是否全部完成
-                    /** @var BatchOutboundOrder $batchOutboundOrder */
-                    $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
-                    $batchOutboundOrder->checkIsRobotCompleted();
-                }
+                // 检查作业所属批次的拣货作业是否全部完成
+                /** @var BatchOutboundOrder $batchOutboundOrder */
+                $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                $batchOutboundOrder->checkIsRobotCompleted();
                 break;
             case 'CANCELREJECT':
                 // 取消被拒绝，从 CANCELING_FROM_HOLD 变为 HOLD

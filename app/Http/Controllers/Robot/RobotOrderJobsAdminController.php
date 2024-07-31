@@ -168,7 +168,7 @@ class RobotOrderJobsAdminController extends Controller
                         } else {
                             // 提醒管理员这是个已被锁定的订单,被重复扫描出来
                             $hitLock = true;
-                            NotifyServer::sendInfo("机器人拣货出库单：{$order->orderId} 被 {$lockAdmin->name} 重复扫描。", [Feishu::TAG_ROBOT], Feishu::LEVEL_WARN, false);
+                            NotifyServer::sendInfo("机器人拣货出库单：{$order->orderId} 被 {$lockAdmin->name} 重复扫描。", [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO, false);
                         }
                     }
                     if (!$order->isState($outboundOrderClass::STATE_SORTED)) {

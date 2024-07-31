@@ -20,11 +20,21 @@
             <exclude>./tests/Commands/Ones/NewAclCheckTest.php</exclude>
         </testsuite>
 
-        <testsuite name="Unit-Models">
-            <directory suffix="Test.php">./tests/Unit/Controllers</directory>
+        <testsuite name="Unit-Models-Default">
             <directory suffix="Test.php">./tests/Unit/Events</directory>
             <directory suffix="Test.php">./tests/Unit/Helpers</directory>
             <directory suffix="Test.php">./tests/Unit/Models</directory>
+        </testsuite>
+
+        <testsuite name="Unit-Models-HttpControllers-Default">
+            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Api</directory>
+            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Bulk</directory>
+            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Home</directory>
+            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Traits</directory>
+        </testsuite>
+
+        <testsuite name="Unit-Models-HttpControllers-Admin">
+            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Admin</directory>
         </testsuite>
 
         <testsuite name="Unit-Services">

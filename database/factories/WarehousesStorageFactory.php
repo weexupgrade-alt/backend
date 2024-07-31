@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 $factory->define(WarehousesStorage::class, function (Faker $faker) {
     return [
         'data_type' => 'commodity',
-        'container_id' => $faker->randomNumber(),
+        'container_id' => $faker->randomNumber(6),
         'release_at' => Carbon::now(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),

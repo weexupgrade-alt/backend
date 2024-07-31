@@ -3,7 +3,6 @@
 namespace Tests\Feature\Bulk\Outbound;
 
 use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -20,13 +19,9 @@ use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\PackingMaterial;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -46,6 +41,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
     use MockData;
 
     private $user = null;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -532,7 +528,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $logs = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
-            ->latest()
+            ->orderBy('id', 'desc')
             ->get();
         $this->assertEquals(2, $logs->count());
 

@@ -53,6 +53,11 @@ class ValidateSourceMiddleware
         // 子账号登录
         'ram-login',
 
+        // 对外短链接
+        'external.short-link',
+        'external.truck-delivery-order-detail',
+        'external.truck-delivery-order-upload',
+
         // 以下链接都是以a标签或者form提交后的redirect链接的形式表示，需要排除
         'admin.batch-outbound-orders.print-pick-list',
         'admin.batch-outbound-orders.print-labels',
@@ -161,7 +166,7 @@ class ValidateSourceMiddleware
         $forbidden = false;
         if ($signature) {
             $timestamp = self::decryptString($signature);
-            Helper::writeLog('validate_source', $request->path() . "signature: " . $signature . " timestamp: " . $timestamp);
+            Helper::writeLog('validate_source', $request->path() . " userid: " . $userId . " signature: " . $signature . " timestamp: " . $timestamp);
             if ($timestamp === false || Carbon::now()->timestamp - $timestamp > self::REQUEST_TIME_LIMIT) {
                 $forbidden = true;
             }

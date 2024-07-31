@@ -185,7 +185,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
                 'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
                 'count' => 1,
             ]
-        )->assertStatus(200);
+        )->assertStatus(422);// 大宗暂时不能跨区
     }
     /**
      * 大宗商品库内转移 - 完成跨区域转移

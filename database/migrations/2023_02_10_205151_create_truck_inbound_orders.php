@@ -25,10 +25,10 @@ class CreateTruckInboundOrders extends Migration
             $table->foreign('user_id')->references('id')->on('users');
             $table->unsignedBigInteger('warehouse_id')->index();
             $table->foreign('warehouse_id')->references('id')->on('warehouses');
-            $table->timestampTz('plan_shipping_time')->nullable()->comment('计划入库时间');
-            $table->timestampTz('actual_shipping_time')->nullable()->comment('入库时间');
-            $table->timestampTz('finish_time')->nullable()->comment('完成时间');
-            $table->timestampsTz();
+            $table->timestamp('plan_shipping_time')->nullable()->comment('计划入库时间');
+            $table->timestamp('actual_shipping_time')->nullable()->comment('入库时间');
+            $table->timestamp('finish_time')->nullable()->comment('完成时间');
+            $table->timestamps();
         });
     }
 
