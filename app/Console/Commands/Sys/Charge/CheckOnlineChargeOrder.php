@@ -186,6 +186,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                         $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【支付失败状态不正常】";
                     }
                     break;
+                /** @psalm-suppress ParadoxicalCondition */
                 default:
                     //状态不正常
                     $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . "【pay_state状态不正常】";
