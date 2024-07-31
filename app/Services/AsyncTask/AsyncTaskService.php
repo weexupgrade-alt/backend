@@ -25,11 +25,12 @@ class AsyncTaskService
      * User: Yan
      * DateTime: 2024/7/30
      * @param string $queue 队列名称
+     * @param array $data 数据包
      * @param int $delay 延迟参数
      * @return bool|int 异步服务Redis队列抛入
      * 异步服务Redis队列抛入
      */
-    public function redisLPush(string $queue, $data, int $delay = 0): bool|int
+    public function redisLPush(string $queue, array $data, int $delay = 0): bool|int
     {
         $now = time();
         $package_str = json_encode([
@@ -73,11 +74,11 @@ class AsyncTaskService
             $first->progress_current = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
             $first->succeed_num = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
             if ($params['status'] == BackendTask::STATUS_PROCESSING) {
-                $first->started_at = Carbon::now()->toDateTimeString();
+                $first->started_at = Carbon::now();
             } elseif ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
-                $first->ended_at = Carbon::now()->toDateTimeString();
+                $first->ended_at = Carbon::now();
             } elseif ($params['status'] == BackendTask::STATUS_ENDED) {
-                $first->ended_at = Carbon::now()->toDateTimeString();
+                $first->ended_at = Carbon::now();
                 $first->download_url = $params['download_url'] ?? '';
             }
             $first->save();
@@ -85,4 +86,5 @@ class AsyncTaskService
         $lock->release();
         return true;
     }
+
 }

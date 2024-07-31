@@ -1,10 +1,6 @@
 <?php
 
-use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
@@ -208,30 +204,10 @@ return [
             'class' => ReturnOrderExcelWriter::class,
             'name'  => 'host 退件订单列表导出',
         ],
-        OutboundOrdersExcelWriter::TYPE => [
-            'class' => OutboundOrdersExcelWriter::class,
-            'name'  => 'host 出库订单列表导出',
-        ],
-        WarehouseCommoditiesExcelWriter::TYPE => [
-            'class' => WarehouseCommoditiesExcelWriter::class,
-            'name'  => 'host 库存查询列表导出',
-        ],
-        WarehouseEntryExcelWriter::TYPE => [
-            'class' => WarehouseEntryExcelWriter::class,
-            'name'  => 'host 预报入库清单导出',
-        ],
-        AdminCommoditiesExcelWriter::TYPE => [
-            'class' => AdminCommoditiesExcelWriter::class,
-            'name'  => 'host 产品管理列表导出',
-        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
-        ReturnOrderExcelWriter::TYPE,
-        OutboundOrdersExcelWriter::TYPE,
-        WarehouseCommoditiesExcelWriter::TYPE,
-        WarehouseEntryExcelWriter::TYPE,
-        AdminCommoditiesExcelWriter::TYPE,
+        ReturnOrderExcelWriter::TYPE
     ],
     // 回调标识
     'asyncTaskIdentifying' => 'AsyncTask',
