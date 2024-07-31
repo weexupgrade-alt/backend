@@ -195,8 +195,11 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                     break;
                 case PaymentService::PAY_STATE_PAID_FAILED:
                     if ($paymentRes['data']['pay_state'] != $accountChargeOrder->pay_state) {
-                        //记录异常，状态不正常
-                        $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【支付失败状态不正常】";
+                        //小于10天状态不正常，则记录异常
+                        if (Carbon::now()->diffInDays($accountChargeOrder->created_at) <= 10) {
+                            //记录异常，状态不正常
+                            $errors[] = $info . ",本地pay_state:" . $accountChargeOrder->pay_state . ",支付平台状态：" . $paymentRes['data']['payment_order_status'] . '|' . $paymentRes['data']['pay_state'] . "【支付失败状态不正常】";
+                        }
                     }
                     break;
                 /*default:
