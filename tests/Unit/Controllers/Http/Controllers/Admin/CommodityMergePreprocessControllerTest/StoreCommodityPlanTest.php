@@ -413,6 +413,68 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'message' => '来源产品 - ' . $commodity2->SKU . ' - 仓库 IL1 - 库存数为：10 - 不支持删除',
             'code' => 400,
         ]);
+
+        // SKU 重复
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MODIFY,
+            'toCommodity' => $commodity2->toArray()
+        ]));
+        $resposne->assertExactJson([
+            'message' => 'SKU 已存在',
+            'code' => 400,
+        ]);
+
+        // barCode 重复
+        $commodity2->SKU =  $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/');
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MODIFY,
+            'toCommodity' => $commodity2->toArray()
+        ]));
+        $resposne->assertExactJson([
+            'message' => '条码 已存在',
+            'code' => 400,
+        ]);
+
+        $uniqueCommodity = factory(UniqueCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // SKU 在产品唯一表重复
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MODIFY,
+            'toCommodity' => $uniqueCommodity->toArray()
+        ]));
+        $resposne->assertExactJson([
+            'message' => 'SKU 已存在',
+            'code' => 400,
+        ]);
+
+        // barCode 在产品唯一表重复
+        $uniqueCommodity->SKU =  $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/');
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MODIFY,
+            'toCommodity' => $uniqueCommodity->toArray()
+        ]));
+        $resposne->assertExactJson([
+            'message' => '条码 已存在',
+            'code' => 400,
+        ]);
     }
 
     /**

@@ -167,12 +167,18 @@ trait CommoditiesController
 
         // 添加唯一性校验
         if ($modelName == Commodity::class) {
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                return $query->where('data_type', 'commodity');
+            });
             $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
                 return $query->where('data_type', 'commodity');
             });
         }
         if ($modelName == BulkCommodity::class) {
             $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
+                return $query->where('data_type', 'bulk_commodity');
+            });
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
                 return $query->where('data_type', 'bulk_commodity');
             });
         }

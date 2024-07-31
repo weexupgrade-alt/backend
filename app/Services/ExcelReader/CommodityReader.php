@@ -105,6 +105,10 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
     public function rules(): array
     {
         $rules = Commodity::$rules;
+        // 添加 barCode 唯一性校验
+        $rules['barCode'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
+            return $query->where('data_type', 'commodity');
+        });
         // 添加 SKU 唯一性校验
         $rules['SKU'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
             return $query->where('data_type', 'commodity');
