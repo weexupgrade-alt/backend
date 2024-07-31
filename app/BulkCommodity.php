@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Auditors\CommodityAuditor;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
@@ -56,8 +57,11 @@ class BulkCommodity extends Commodity implements Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'need_measure',
     ];
 
+    // 自定义审计器
+    protected $auditDriver = CommodityAuditor::class;
 
     public static $rules = [
         /**

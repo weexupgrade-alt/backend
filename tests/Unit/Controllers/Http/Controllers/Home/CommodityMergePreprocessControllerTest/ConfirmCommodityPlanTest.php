@@ -2,7 +2,9 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
 
+use App\BulkCommodity;
 use App\CommodityPlan;
+use App\UniqueCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -28,7 +30,15 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
      */
     public function testConfirmCommodityPlanSuccess()
     {
-        $commodityPlan = factory(CommodityPlan::class)->create();
+        $commodityPlan = factory(CommodityPlan::class)->create([
+            'plan_type' => CommodityPlan::PLAN_TYPE_DELETE
+        ]);
+
+        // 构造相同 SKU
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $commodityPlan->user_id,
+            'SKU' => $commodityPlan->from_SKU,
+        ]);
 
         $resposne = $this->signIn($this->user)->patch(route('home.commodities-merge-preprocess.commodity-plans.confirm', [
             'id' => $commodityPlan->id,
@@ -36,7 +46,17 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
         $resposne->assertOk();
 
         $commodityPlan->refresh();
-        $this->assertEquals(CommodityPlan::STATE_WAITING_FOR_BUSINESS_END, $commodityPlan->state);
+        $this->assertEquals(CommodityPlan::STATE_PROCESSED, $commodityPlan->state);
+
+        // 判断大宗商品是否按照「保留」类型进行了处理
+        $this->assertEquals(1, CommodityPlan::query()
+            ->where('from_commodity_id', $bulkCommodity->id)
+            ->where('plan_type', CommodityPlan::PLAN_TYPE_PRESERVE)
+            ->where('state', CommodityPlan::STATE_PROCESSED)
+            ->count());
+        $this->assertEquals(1, UniqueCommodity::query()
+            ->where('id', $bulkCommodity->id)
+            ->count());
     }
 
     /**

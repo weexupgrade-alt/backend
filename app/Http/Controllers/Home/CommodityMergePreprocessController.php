@@ -98,22 +98,20 @@ class CommodityMergePreprocessController extends BaseController
             $queryBarCode = explode(',', $barCode);
             if (count($queryBarCode) > 1) {
                 $query = $query->where(function (Builder $query) use ($queryBarCode) {
-                    $query->whereHas('fromCommodity', function (Builder $query) use ($queryBarCode) {
-                        $query = $query->bySKU($queryBarCode); /** @phpstan-ignore-line */
-                    })
-                    ->orWhereHas('toCommodity', function (Builder $query) use ($queryBarCode) {
-                        $query->bySKU($queryBarCode); /** @phpstan-ignore-line */
-                    });
+                    $query->whereIn('from_SKU', $queryBarCode)
+                        ->orWhereIn('from_barCode', $queryBarCode)
+                        ->orWhereHas('toCommodity', function (Builder $query) use ($queryBarCode) {
+                            $query->bySKU($queryBarCode); /** @phpstan-ignore-line */
+                        });
                 });
             } else {
                 $qBarCode = array_pop($queryBarCode);
                 $query = $query->where(function (Builder $query) use ($qBarCode) {
-                    $query->whereHas('fromCommodity', function (Builder $query) use ($qBarCode) {
-                        $query->bySKU($qBarCode); /** @phpstan-ignore-line */
-                    })
-                    ->orWhereHas('toCommodity', function (Builder $query) use ($qBarCode) {
-                        $query->bySKU($qBarCode); /** @phpstan-ignore-line */
-                    });
+                    $query->where('from_SKU', $qBarCode)
+                        ->orWhere('from_barCode', $qBarCode)
+                        ->orWhereHas('toCommodity', function (Builder $query) use ($qBarCode) {
+                            $query->bySKU($qBarCode); /** @phpstan-ignore-line */
+                        });
                 });
             }
         }
@@ -156,20 +154,24 @@ class CommodityMergePreprocessController extends BaseController
         $fromCommodities = $request->input('fromCommodities');
         $planType = $request->input('planType');
         $toCommodity = $request->input('toCommodity');
-        $warehouseId = Commodity::currentWarehouse();
 
         $commodityPlans = [];
         switch ($planType) {
             case CommodityPlan::PLAN_TYPE_DELETE:
                 // 删除
-                // 软删，不用创建唯一产品
+                // 软删
                 foreach ($fromCommodities as $fromCommodity) {
                     $uniqueCommodity = UniqueCommodity::create($fromCommodity->toArray());
+                    // 删除这里应该插入原商品的 id
+                    $uniqueCommodity->id = $fromCommodity->id;
+                    $uniqueCommodity->save();
                     $commodityPlans[] = CommodityPlan::create([
                         'plan_type'         => $planType,
                         'user_id'           => \auth()->id(),
                         'from_commodity_id' => $fromCommodity->id,
                         'to_commodity_id'   => $uniqueCommodity->id,
+                        'from_SKU'   => $fromCommodity->SKU,
+                        'from_barCode'   => $fromCommodity->barCode,
                     ]);
                 }
                 break;
@@ -178,7 +180,7 @@ class CommodityMergePreprocessController extends BaseController
             case CommodityPlan::PLAN_TYPE_MODIFY:
                 // 保留、修改、合并
                 // 创建唯一产品
-                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $warehouseId) {
+                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity) {
                     $uniqueCommodity = UniqueCommodity::create($toCommodity);
                     $platformSKUs = [];
                     $platformBarCodes = [];
@@ -186,19 +188,26 @@ class CommodityMergePreprocessController extends BaseController
                     // 按大宗、小包统计来源产品
                     $commodities = [];
                     $bulkCommodities = [];
+
+                    // 统计来源商品和目标商品尺寸、重量
+                    $weights = []; // 重量
+                    $lengths = []; // 长
+                    $widths  = []; // 宽
+                    $heights = []; // 高
+
                     foreach ($fromCommodities as $fromCommodity) {
                         // 统计来源商品类型及库存
                         if ('bulk_commodity' == $fromCommodity->data_type) {
                             $bulkCommodity = BulkCommodity::query()->find($fromCommodity->id);
                             $bulkCommodities[$fromCommodity->id] = [
                                 'barCode' => $fromCommodity->barCode,
-                                'total_mounted_count' => $bulkCommodity->warehouseMountedCount($warehouseId),
+                                'total_mounted_count' => $bulkCommodity->warehouses()->sum('total_mounted_count'),
                             ];
                         } else {
                             $commodity = Commodity::query()->find($fromCommodity->id);
                             $commodities[$fromCommodity->id] = [
                                 'barCode' => $fromCommodity->barCode,
-                                'total_mounted_count' => $commodity->warehouseMountedCount($warehouseId),
+                                'total_mounted_count' => $commodity->warehouses()->sum('total_mounted_count'),
                             ];
                         }
 
@@ -207,12 +216,58 @@ class CommodityMergePreprocessController extends BaseController
                             'user_id'           => \auth()->id(),
                             'from_commodity_id' => $fromCommodity->id,
                             'to_commodity_id'   => $uniqueCommodity->id,
+                            'from_SKU'   => $fromCommodity->SKU,
+                            'from_barCode'   => $fromCommodity->barCode,
                         ]);
                         $platformSKUs[] = $fromCommodity->SKU;
                         $platformBarCodes[] = $fromCommodity->barCode;
+
+                        // 统计来源商品尺寸
+                        $weights[] = $fromCommodity->weight;
+                        $lengths[] = $fromCommodity->length;
+                        $widths[]  = $fromCommodity->width;
+                        $heights[] = $fromCommodity->height;
                     }
                     $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
                     $uniqueCommodity->platformBarCodes = implode(',', $platformBarCodes);
+
+                    // 目标商品尺寸
+                    $weights[] = $uniqueCommodity->weight;
+                    $lengths[] = $uniqueCommodity->length;
+                    $widths[]  = $uniqueCommodity->width;
+                    $heights[] = $uniqueCommodity->height;
+
+                    // 转换为保留两位小数
+                    $weights = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $weights);
+                    $lengths = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $lengths);
+                    $widths = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $widths);
+                    $heights = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $weights);
+
+                    // 尺寸、重量去重
+                    $weights = array_unique($weights);
+                    $lengths = array_unique($lengths);
+                    $widths = array_unique($widths);
+                    $heights = array_unique($heights);
+
+                    // 去重以后总数为 1 说明是一致的，否则不一致,不一致时需要重新测量
+                    if (
+                        1 == count($weights)
+                        && 1 == count($lengths)
+                        && 1 == count($widths)
+                        && 1 == count($heights)
+                    ) {
+                        $uniqueCommodity->need_measure = false;
+                    } else {
+                        $uniqueCommodity->need_measure = true;
+                    }
 
                     // 判断保留哪个条码
                     if (empty($commodities) && !empty($bulkCommodities)) {

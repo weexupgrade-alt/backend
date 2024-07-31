@@ -41,6 +41,8 @@ class CommodityPlansTest extends FeatureTestCase
         $resposne->assertOk();
 
         // SKU 重复的商品应该出现在查询结果
+        $resposne->assertSee($commodityPlan->from_SKU);
+        $resposne->assertSee($commodityPlan->from_barCode);
         $resposne->assertSee($commodityPlan->fromCommodity->SKU);
         $resposne->assertSee($commodityPlan->toCommodity->SKU);
     }
