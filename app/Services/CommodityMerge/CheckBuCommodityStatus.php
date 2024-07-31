@@ -37,6 +37,7 @@ class CheckBuCommodityStatus
             ->find($commodityId);
 
         // 初始化日志
+        /** @psalm-suppress UndefinedMagicPropertyFetch */
         $this->sendLog = [
             "开始进行产品合并预检测业务冲突：SKU:{$this->commodity->SKU}，barCode：{$this->commodity->barCode}，产品ID：{$this->commodityId}",
             "开始查询时间：" . now()->format('Y-m-d H:i:s'),

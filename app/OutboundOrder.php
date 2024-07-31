@@ -43,6 +43,7 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
 
@@ -473,6 +474,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->morphOne(OrderAddress::class, 'orderable');
     }
 
+    /**
+     * items
+     * @return MorphMany
+     */
     public function items()
     {
         return $this->morphMany(OrderItem::class, 'orderable');

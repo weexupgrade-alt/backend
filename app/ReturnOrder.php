@@ -13,6 +13,7 @@ use App\Traits\CurrencyStorage;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -151,6 +152,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
         ]);
     }
 
+    /**
+     * items
+     * @return MorphMany
+     */
     public function items()
     {
         return $this->morphMany(OrderItem::class, 'orderable');
