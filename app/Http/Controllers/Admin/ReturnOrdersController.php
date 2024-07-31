@@ -173,7 +173,7 @@ class ReturnOrdersController extends BaseController
                 // 抛入异步服务处理excel导出
                 return (new AsyncTaskService())->redisLPush('ReturnOrderExcelWriter',$data);
             } catch (LogicException|Exception $e) {
-                throw new LogicException('export failed');
+                throw new LogicException($e->getMessage());
             }
 
         }

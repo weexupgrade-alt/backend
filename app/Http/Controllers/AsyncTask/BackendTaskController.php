@@ -20,16 +20,17 @@ class BackendTaskController extends BaseController
     {
         $this->asyncTaskService = $asyncTaskService;
     }
+
     /**
      * User: Yan
      * DateTime: 2024/7/30
-     * @return
+     * @param Request $request
+     * @return bool 异步任务回调
      * 异步任务回调
      * @throws LogicException
      */
-    public function asyncExcelWriterCallback(Request $request)
+    public function asyncExcelWriterCallback(Request $request): bool
     {
-        return 123123;
         $params = $request->all();
         $request->validate([
             'identifying'  => 'required|string',
@@ -41,10 +42,10 @@ class BackendTaskController extends BaseController
             'identifying.string'    => 'The identifying field must be a string.',
             'status.required'       => 'The status field is required.',
             'status.in'             => 'The status field must be either active or inactive.',
-            'download_url.required' => 'The download_url field is required.',
             'download_url.url'      => 'The download_url field must be a valid URL.',
             'id.required'           => 'The id field is required.',
         ]);
+        var_dump($params['identifying'],config('backend_task.asyncTaskIdentifying'));
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
             Helper::writeLog('asyncExcelWriterCallback', '异步任务回调异常请求');
             return false;
