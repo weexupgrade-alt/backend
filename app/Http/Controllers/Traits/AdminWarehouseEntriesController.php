@@ -173,7 +173,7 @@ trait AdminWarehouseEntriesController
                 $dataRedis['list'] = $entries->toArray();
                 // 抛入异步服务处理excel导出
                 return (new AsyncTaskService())->redisLPush('WarehouseEntryExcelWriter', $dataRedis);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

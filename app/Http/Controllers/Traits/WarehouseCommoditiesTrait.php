@@ -232,13 +232,13 @@ trait WarehouseCommoditiesTrait
                 $dataRedis['exportName'] = $filename;
                 $dataRedis['list'] = $data;
                 // 整理仓储数据
-                $storage = WarehousesStorage::query()->whereIn('commodity_id',$resultIds)->where([
+                $storage = WarehousesStorage::query()->whereIn('commodity_id', $resultIds)->where([
                     'warehouse_id' => 1,
                     'storage_area' => Warehouse::AREA_STACK,
                 ])->get()->toArray();
                 $storageArr = [];
-                foreach ($storage as $v){
-                    if (!isset($storageArr[$v['commodity_id']])){
+                foreach ($storage as $v) {
+                    if (!isset($storageArr[$v['commodity_id']])) {
                         $storageArr[$v['commodity_id']] = [];
                     }
                     $storageArr[$v['commodity_id']][] = $v;
@@ -246,7 +246,7 @@ trait WarehouseCommoditiesTrait
                 $dataRedis['storageArr'] = $storageArr;
                 // 抛入异步服务处理excel导出
                 return (new AsyncTaskService())->redisLPush('WarehouseCommoditiesExcelWriter', $dataRedis);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

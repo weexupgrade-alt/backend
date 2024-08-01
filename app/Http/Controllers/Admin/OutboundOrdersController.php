@@ -268,7 +268,7 @@ class OutboundOrdersController extends BaseController
                 $dataRedis['exportName'] = '订单列表.csv';
                 $list = $ordersQuery->with(['warehouse','shipTo'])->get();
                 $model = new OutboundOrder();
-                foreach ($list as &$v){
+                foreach ($list as &$v) {
                     $v->state = $model->humanStateAir($v->state);
                     $v->getDeliveredTime = $model->getDeliveredTime($v);
                 }
@@ -277,24 +277,14 @@ class OutboundOrdersController extends BaseController
                 $dataRedis['deleted'] = $queryState ? true : false;
                 // 抛入异步服务处理excel导出
                 return (new AsyncTaskService())->redisLPush('OutboundOrdersExcelWriter', $dataRedis);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }
 
-        $pagination = $this->paginate(
-            $ordersQuery,
-            request('page', 1),
-            request('perPage', 20),
-            [
-                'fule_rate',
-                'service_charge_rate',
-                'price_table',
-                'prices_table',
-                'has_volume_weight',
-                'label_image_url'
-            ]
-        );
+        $pagination = $this->paginate($ordersQuery, request('page', 1), request('perPage', 20), [
+                'fule_rate', 'service_charge_rate', 'price_table', 'prices_table', 'has_volume_weight', 'label_image_url'
+            ]);
 
         return $this->response($pagination);
     }
@@ -493,9 +483,6 @@ class OutboundOrdersController extends BaseController
             ];
             $outboundOrder->save();
         });
-
         return $this->response();
     }
-
-
 }

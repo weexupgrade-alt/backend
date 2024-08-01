@@ -29,7 +29,6 @@ use Illuminate\Support\Facades\Validator;
 
 class ReturnOrdersController extends BaseController
 {
-
     public function putAway(PutAwayRequest $request)
     {
         // 扫描进来的原始orderID或Tracking
@@ -172,11 +171,10 @@ class ReturnOrdersController extends BaseController
                 );
                 $data['id'] = $makeData->getModelId();
                 // 抛入异步服务处理excel导出
-                return (new AsyncTaskService())->redisLPush('ReturnOrderExcelWriter',$data);
-            } catch (LogicException|Exception $e) {
+                return (new AsyncTaskService())->redisLPush('ReturnOrderExcelWriter', $data);
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
-
         }
         $orders = $orders_query->paginate(request('perPage', 20));
 
