@@ -32,6 +32,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -693,6 +694,10 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
         return $this->hasManyThrough(BulkOutboundOrderDeliveryBox::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id')->orderBy('id', 'asc');
     }
 
+    /**
+     * items
+     * @return HasManyThrough
+     */
     public function items()
     {
         return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');

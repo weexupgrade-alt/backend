@@ -184,8 +184,33 @@ class CommodityMergePreprocessController extends BaseController
                 }
                 break;
             case CommodityPlan::PLAN_TYPE_PRESERVE:
-            case CommodityPlan::PLAN_TYPE_MERGE:
             case CommodityPlan::PLAN_TYPE_MODIFY:
+                // 保留、修改、
+                // 创建唯一产品
+                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $userId) {
+                    $uniqueCommodity = UniqueCommodity::create($toCommodity);
+                    $platformSKUs = [];
+                    $platformBarCodes = [];
+
+                    foreach ($fromCommodities as $fromCommodity) {
+                        $commodityPlans[] = CommodityPlan::create([
+                            'plan_type'         => $planType,
+                            'user_id'           => $userId,
+                            'from_commodity_id' => $fromCommodity->id,
+                            'to_commodity_id'   => $uniqueCommodity->id,
+                            'from_SKU'   => $fromCommodity->SKU,
+                            'from_barCode'   => $fromCommodity->barCode,
+                        ]);
+                        $platformSKUs[] = $fromCommodity->SKU;
+                        $platformBarCodes[] = $fromCommodity->barCode;
+                    }
+                    $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
+                    $uniqueCommodity->platformBarCodes = implode(',', $platformBarCodes);
+
+                    $uniqueCommodity->save();
+                });
+                break;
+            case CommodityPlan::PLAN_TYPE_MERGE:
                 // 保留、修改、合并
                 // 创建唯一产品
                 DB::transaction(function () use ($fromCommodities, $planType, $toCommodity, $userId) {

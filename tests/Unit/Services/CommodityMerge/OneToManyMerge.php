@@ -227,7 +227,7 @@ class OneToManyMerge extends UnitTestCase
             if ($item->warehouse_id == 1) {
                 $this->assertEquals(10, $item->total_quantity);
                 $this->assertEquals(10, $item->after_quantity);
-            } else if ($item->warehouse_id == 3) {
+            } elseif ($item->warehouse_id == 3) {
                 $this->assertEquals(13, $item->total_quantity);
                 $this->assertEquals(13, $item->after_quantity);
             }

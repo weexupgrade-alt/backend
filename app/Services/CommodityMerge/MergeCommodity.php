@@ -40,6 +40,7 @@ class MergeCommodity
             ->get();
         $nowCommodityPlan = $this->commodityPlan;
         // 推个队列异步任务出去
+        /** @phpstan-ignore-next-line */
         dispatch(function () use ($allCommodityPlan, $nowCommodityPlan) {
             // 这里要看下，可能会出现的并发问题，如果当前产品已经被锁了， 说明正在处理
             CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->to_commodity_id);

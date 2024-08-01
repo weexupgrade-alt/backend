@@ -89,5 +89,19 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
             'message' => '产品处理计划不存在',
             'code' => 400,
         ]);
+
+        // 删除类型有库存不能进行确认
+        $commodityPlan->plan_type = CommodityPlan::PLAN_TYPE_DELETE;
+        $commodityPlan->state = CommodityPlan::STATE_DRAFT;
+        $commodityPlan->save();
+        $commodityPlan->fromCommodity->addWarehouseMountedCount(10, $this->user->default_warehouse);
+        $resposne = $this->signIn($this->user)->patch(route('home.commodities-merge-preprocess.commodity-plans.confirm', [
+            'id' => $commodityPlan->id,
+        ]));
+
+        $resposne->assertExactJson([
+            'message' => '产品处理计划 - SKU:' . $commodityPlan->fromCommodity->SKU . ' - 仓库 IL1 - 库存数为：10 - 不支持删除',
+            'code' => 400,
+        ]);
     }
 }

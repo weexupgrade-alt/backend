@@ -39,7 +39,7 @@ class UpdateChargeOrdersUnpaid extends Command
                     'pay_state' => PaymentService::PAY_STATE_UNPAID,
                 ])->where('created_at', '<', $subOneHours)->orderBy('created_at', 'desc')->get();
                 foreach ($orderLists as $val) {
-                    $val->pay_state = PaymentService::PAY_STATE_PAID_FAIlED;
+                    $val->pay_state = PaymentService::PAY_STATE_PAID_FAILED;
                     $val->save();
 
                     echo PHP_EOL;

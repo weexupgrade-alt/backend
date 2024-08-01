@@ -29,7 +29,7 @@ class StateAfterListener
         // 查看当前业务变动结果状态，是否符合业务完成
         /** @var array $nowBuNode */
         $nowBuNode = BaseData::buStateNode()[$modelName]['finish'] ?? null;
-        if (is_null($nowBuNode)) {
+        if (is_null($nowBuNode)) { /** @phpstan-ignore-line */
             return;
         }
         if (in_array($toState, $nowBuNode)) {
