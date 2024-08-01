@@ -13,13 +13,21 @@ use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
+use App\Services\SnowflakeService;
+use App\Warehouse;
+use App\WarehousesStorage;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersController extends BaseController
@@ -234,8 +242,45 @@ class OutboundOrdersController extends BaseController
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $makeData = OutboundOrdersExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
+                            'queryUserId'         => $request->input('queryUserId'),
+                            'queryState'          => $request->input('queryState'),
+                            'queryChannel'        => $request->input('queryChannel'),
+                            'queryShopName'       => $request->input('queryShopName'),
+                            'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'      => $request->input('queryDateRange'),
+                            'queryRefNo'          => $request->input('queryRefNo'),
+                            'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
+                            'SKU'                 => $request->input('SKU'),
+                        ],
+                        'concurrency' => OutboundOrdersExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->get_model_id();
+                $dataRedis['exportName'] = '订单列表.csv';
+                $list = $ordersQuery->with(['warehouse','shipTo'])->get();
+                $model = new OutboundOrder();
+                foreach ($list as &$v){
+                    $v->state = $model->humanStateAir($v->state);
+                    $v->getDeliveredTime = $model->getDeliveredTime($v);
+                }
 
-            return (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), '订单列表.csv', 'deleted' == $queryState ? true : false))->download();
+                $dataRedis['list'] = $list;
+                $dataRedis['deleted'] = $queryState ? true : false;
+//                dd($list);
+                // 抛入异步服务处理excel导出
+                return (new AsyncTaskService())->redisLPush('OutboundOrdersExcelWriter', $dataRedis);
+            } catch (LogicException|Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $pagination = $this->paginate(
@@ -452,4 +497,6 @@ class OutboundOrdersController extends BaseController
 
         return $this->response();
     }
+
+
 }

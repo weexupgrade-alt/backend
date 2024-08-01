@@ -9,11 +9,16 @@ use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
 use App\MessageHelper;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
 trait AdminWarehouseEntriesController
@@ -111,6 +116,9 @@ trait AdminWarehouseEntriesController
         return $resourcesQuery;
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
@@ -138,11 +146,36 @@ trait AdminWarehouseEntriesController
 
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
-            $entries = $resourcesQuery->limit(8000)->get();
+            $entries = $resourcesQuery->with(['items.commodity','warehouse'])->limit(8000)->get();
             $entries = $this->getResourceModelName() == WarehouseEntry::class
                 ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
                 : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
-            return (new WarehouseEntryWriter($entries, $exportName))->download();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $makeData = WarehouseEntryExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'state'             => $state,
+                            'entryId'           => $request->input('userId', null),
+                            'isOfficialShipper' => $request->input('isOfficialShipper'),
+                            'entryType'         => $request->input('entryType'),
+                            'trackingNumber'    => $request->input('trackingNumber'),
+                            'queryDateRange'    => $request->input('queryDateRange'),
+                        ],
+                        'concurrency' => WarehouseEntryExcelWriter::$concurrency
+                    ]
+                );
+                $dataRedis['id'] = $makeData->get_model_id();
+                $dataRedis['exportName'] = $exportName;
+                $dataRedis['list'] = $entries->toArray();
+                // 抛入异步服务处理excel导出
+                return (new AsyncTaskService())->redisLPush('WarehouseEntryExcelWriter', $dataRedis);
+            } catch (LogicException|Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $resources = $resourcesQuery->paginate(request('perPage', 20));
