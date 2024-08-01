@@ -25,12 +25,11 @@ class AsyncTaskService
      * User: Yan
      * DateTime: 2024/7/30
      * @param string $queue 队列名称
-     * @param array $data 数据包
      * @param int $delay 延迟参数
      * @return bool|int 异步服务Redis队列抛入
      * 异步服务Redis队列抛入
      */
-    public function redisLPush(string $queue, array $data, int $delay = 0): bool|int
+    public function redisLPush(string $queue, $data, int $delay = 0): bool|int
     {
         $now = time();
         $package_str = json_encode([
@@ -40,7 +39,7 @@ class AsyncTaskService
             'attempts' => 0,
             'queue'    => $queue,
             'data'     => $data
-        ]);
+        ],true);
         return $this->redis->lPush($this->queue_waiting . $queue, $package_str);
     }
 
