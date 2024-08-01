@@ -39,7 +39,7 @@ class AsyncTaskService
             'attempts' => 0,
             'queue'    => $queue,
             'data'     => $data
-        ],true);
+        ]);
         return $this->redis->lPush($this->queue_waiting . $queue, $package_str);
     }
 
@@ -73,11 +73,11 @@ class AsyncTaskService
             $first->progress_current = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
             $first->succeed_num = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
             if ($params['status'] == BackendTask::STATUS_PROCESSING) {
-                $first->started_at = Carbon::now();
+                $first->started_at = Carbon::now()->toDateTimeString();
             } elseif ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
-                $first->ended_at = Carbon::now();
+                $first->ended_at = Carbon::now()->toDateTimeString();
             } elseif ($params['status'] == BackendTask::STATUS_ENDED) {
-                $first->ended_at = Carbon::now();
+                $first->ended_at = Carbon::now()->toDateTimeString();
                 $first->download_url = $params['download_url'] ?? '';
             }
             $first->save();

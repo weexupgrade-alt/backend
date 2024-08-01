@@ -10,7 +10,6 @@ use Illuminate\Http\Request;
 
 class BackendTaskController extends BaseController
 {
-
     /**
      * @var AsyncTaskService
      */
