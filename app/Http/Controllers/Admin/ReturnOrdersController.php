@@ -153,6 +153,7 @@ class ReturnOrdersController extends BaseController
             }
             $data['list'] = $orders_query->with('warehouse')->get();
             //创建任务
+            /** @var \App\AdminUser $user */
             $user = Auth::guard('admin')->user();
             try {
                 $makeData = ReturnOrderExcelWriter::makeNew(
@@ -169,7 +170,7 @@ class ReturnOrdersController extends BaseController
                         'concurrency' => ReturnOrderExcelWriter::$concurrency
                     ]
                 );
-                $data['id'] = $makeData->get_model_id();
+                $data['id'] = $makeData->getModelId();
                 // 抛入异步服务处理excel导出
                 return (new AsyncTaskService())->redisLPush('ReturnOrderExcelWriter',$data);
             } catch (LogicException|Exception $e) {

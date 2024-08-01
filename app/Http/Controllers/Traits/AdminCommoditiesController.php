@@ -255,20 +255,20 @@ trait AdminCommoditiesController
                         'concurrency' => AdminCommoditiesExcelWriter::$concurrency,
                     ]
                 );
-                $dataRedis['id'] = $makeData->get_model_id();
+                $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
                 $dataRedis['exportName'] = $warehouse->code . '-' . \auth()->id() . '-产品列表.csv';
                 $list = $commoditiesQuery->get();
                 $model = new Warehouse();
-                foreach ($list as &$v){
-                    $v->getTotalCount = $model->getTotalCount($v,$v['warehouseId']);
+                foreach ($list as &$v) {
+                    $v->getTotalCount = $model->getTotalCount($v, $v['warehouseId']);
                     $v->category = $v->category_name;
                 }
                 $dataRedis['list'] = $list;
                 // 抛入异步服务处理excel导出
                 return (new AsyncTaskService())->redisLPush('AdminCommoditiesExcelWriter', $dataRedis);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

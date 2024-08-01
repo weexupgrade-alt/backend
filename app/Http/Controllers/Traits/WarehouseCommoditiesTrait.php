@@ -228,7 +228,7 @@ trait WarehouseCommoditiesTrait
                         'concurrency' => WarehouseCommoditiesExcelWriter::$concurrency
                     ]
                 );
-                $dataRedis['id'] = $makeData->get_model_id();
+                $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $filename;
                 $dataRedis['list'] = $data;
                 // 整理仓储数据

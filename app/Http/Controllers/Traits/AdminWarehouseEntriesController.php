@@ -168,7 +168,7 @@ trait AdminWarehouseEntriesController
                         'concurrency' => WarehouseEntryExcelWriter::$concurrency
                     ]
                 );
-                $dataRedis['id'] = $makeData->get_model_id();
+                $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
                 $dataRedis['list'] = $entries->toArray();
                 // 抛入异步服务处理excel导出

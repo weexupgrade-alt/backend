@@ -108,7 +108,7 @@ class BackendTask extends Model implements Auditable
         $backendTaskTypes = config('backend_task.typeGroupsWriter');
         $query->where('user_id', $user->id)
             ->where('user_type', $user->getMorphClass());
-        $query->where(function ($_query) use ($activeStatusList, $now ,$backendTaskTypes) {
+        $query->where(function ($_query) use ($activeStatusList, $now, $backendTaskTypes) {
             $_query->whereIn('status', $activeStatusList)
                 ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600 * 1)) // 已结束的保留显示1小时
                 ->orWhere(function ($_query) use ($backendTaskTypes, $now) {
@@ -131,7 +131,7 @@ class BackendTask extends Model implements Auditable
 
         $query = BackendTask::query()->select($selects);
         $backendTaskTypes = config('backend_task.typeGroupsWriter');
-        $query->where(function ($_query) use ($activeStatusList, $now ,$backendTaskTypes) {
+        $query->where(function ($_query) use ($activeStatusList, $now, $backendTaskTypes) {
             $_query->whereIn('status', $activeStatusList)
                 ->orWhere(['ended_at', '>', Carbon::parse($now)->subSeconds(1800)])// 已结束的保留显示半小时
                 ->orWhere(function ($_query) use ($backendTaskTypes, $now) {
@@ -200,24 +200,24 @@ class BackendTask extends Model implements Auditable
         $query = BackendTask::query();
         $query->where('user_id', $user->id)
             ->whereIn('type', $backendTaskTypes)
-            ->where('status',BackendTask::STATUS_ENDED)
-            ->where('is_read',0)
+            ->where('status', BackendTask::STATUS_ENDED)
+            ->where('is_read', 0)
             ->where('user_type', $user->getMorphClass())
             ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
-        return ['count'=>$query->get()->count()??0];
+        return ['count' => $query->count()];
     }
 
-    public static function putExcelIsRead($user):int
+    public static function putExcelIsRead($user): int
     {
         $backendTaskTypes = config('backend_task.typeGroupsWriter');
         $now = Carbon::now();
         $query = BackendTask::query();
         $query->where('user_id', $user->id)
             ->whereIn('type', $backendTaskTypes)
-            ->where('status',BackendTask::STATUS_ENDED)
-            ->where('is_read',0)
+            ->where('status', BackendTask::STATUS_ENDED)
+            ->where('is_read', 0)
             ->where('user_type', $user->getMorphClass())
             ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
-        return $query->update(['is_read'=>1]);
+        return $query->update(['is_read' => 1]);
     }
 }

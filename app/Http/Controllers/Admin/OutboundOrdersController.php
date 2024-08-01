@@ -264,7 +264,7 @@ class OutboundOrdersController extends BaseController
                         'concurrency' => OutboundOrdersExcelWriter::$concurrency,
                     ]
                 );
-                $dataRedis['id'] = $makeData->get_model_id();
+                $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = '订单列表.csv';
                 $list = $ordersQuery->with(['warehouse','shipTo'])->get();
                 $model = new OutboundOrder();

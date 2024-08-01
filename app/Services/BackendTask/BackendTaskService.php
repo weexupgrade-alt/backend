@@ -536,7 +536,7 @@ abstract class BackendTaskService
         return $details;
     }
 
-    public function get_model_id()
+    public function getModelId()
     {
         return $this->model->id;
     }
