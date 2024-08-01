@@ -29,25 +29,33 @@ class BackendTask extends Model implements Auditable
     public const TARGET_STATUS_ENDED = 500;
 
     protected static $statuses = [
-        self::STATUS_INIT       => ['name' => '等待中'],
+        self::STATUS_INIT => ['name' => '等待中'],
         self::STATUS_PROCESSING => ['name' => '执行中'],
-        self::STATUS_ENDED      => ['name' => '已结束'],
-        self::STATUS_FAILED     => ['name' => '失败'],
+        self::STATUS_ENDED => ['name' => '已结束'],
+        self::STATUS_FAILED => ['name' => '失败'],
     ];
 
     protected $table = 'backend_task';
 
     protected $casts = [
-        'targets'    => 'array',
-        'params'     => 'array',
+        'targets' => 'array',
+        'params' => 'array',
         'failed_ids' => 'array',
     ];
+
+    public static function activeStatusList()
+    {
+        return [
+            BackendTask::STATUS_INIT,
+            BackendTask::STATUS_PROCESSING
+        ];
+    }
 
     public static function activeNum($user, $showAllUsers = false)
     {
         $activeStatusList = BackendTask::activeStatusList();
         $query = BackendTask::query()->select(['progress_total', 'progress_current', 'succeed_num'])
-            ->whereIn('status', $activeStatusList);
+                    ->whereIn('status', $activeStatusList);
         if ($showAllUsers) {
             $d = $query->get();
         } else {
@@ -76,14 +84,6 @@ class BackendTask extends Model implements Auditable
         return [$activeNum, $failedNum];
     }
 
-    public static function activeStatusList()
-    {
-        return [
-            BackendTask::STATUS_INIT,
-            BackendTask::STATUS_PROCESSING
-        ];
-    }
-
     public static function showListsQuery($user)
     {
         $now = Carbon::now();
@@ -108,7 +108,7 @@ class BackendTask extends Model implements Auditable
         $backendTaskTypes = config('backend_task.typeGroupsWriter');
         $query->where('user_id', $user->id)
             ->where('user_type', $user->getMorphClass());
-        $query->where(function ($_query) use ($activeStatusList, $now, $backendTaskTypes) {
+        $query->where(function ($_query) use ($activeStatusList, $now ,$backendTaskTypes) {
             $_query->whereIn('status', $activeStatusList)
                 ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600 * 1)) // 已结束的保留显示1小时
                 ->orWhere(function ($_query) use ($backendTaskTypes, $now) {
@@ -123,15 +123,6 @@ class BackendTask extends Model implements Auditable
         return $tasksQuery;
     }
 
-    protected static function decoratedSelects()
-    {
-        $selects = [
-            'id', 'type', 'status', 'user_type', 'user_id', 'progress_total', 'progress_current',
-            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url'
-        ];
-        return $selects;
-    }
-
     public static function showAllUsersListsQuery()
     {
         $now = Carbon::now();
@@ -140,7 +131,7 @@ class BackendTask extends Model implements Auditable
 
         $query = BackendTask::query()->select($selects);
         $backendTaskTypes = config('backend_task.typeGroupsWriter');
-        $query->where(function ($_query) use ($activeStatusList, $now, $backendTaskTypes) {
+        $query->where(function ($_query) use ($activeStatusList, $now ,$backendTaskTypes) {
             $_query->whereIn('status', $activeStatusList)
                 ->orWhere(['ended_at', '>', Carbon::parse($now)->subSeconds(1800)])// 已结束的保留显示半小时
                 ->orWhere(function ($_query) use ($backendTaskTypes, $now) {
@@ -155,6 +146,13 @@ class BackendTask extends Model implements Auditable
         return $tasksQuery;
     }
 
+    protected static function decoratedSelects()
+    {
+        $selects = ['id', 'type', 'status', 'user_type', 'user_id', 'progress_total', 'progress_current',
+            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at','is_read','download_url'];
+        return $selects;
+    }
+
     public static function decorateTask(BackendTask $task)
     {
         $task->setAppends([
@@ -167,41 +165,6 @@ class BackendTask extends Model implements Auditable
             'params',
             'failed_ids',
         ]);
-    }
-
-    /**
-     * User: Yan
-     * DateTime: 2024/7/31
-     * @param $user
-     * @return int[] 查询是否有已完成未读的
-     * 查询是否有已完成未读的
-     */
-    public static function selectExcelIsRead($user): array
-    {
-        $backendTaskTypes = config('backend_task.typeGroupsWriter');
-        $now = Carbon::now();
-        $query = BackendTask::query();
-        $query->where('user_id', $user->id)
-            ->whereIn('type', $backendTaskTypes)
-            ->where('status', BackendTask::STATUS_ENDED)
-            ->where('is_read', 0)
-            ->where('user_type', $user->getMorphClass())
-            ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
-        return ['count' => $query->get()->count() ?? 0];
-    }
-
-    public static function putExcelIsRead($user): int
-    {
-        $backendTaskTypes = config('backend_task.typeGroupsWriter');
-        $now = Carbon::now();
-        $query = BackendTask::query();
-        $query->where('user_id', $user->id)
-            ->whereIn('type', $backendTaskTypes)
-            ->where('status', BackendTask::STATUS_ENDED)
-            ->where('is_read', 0)
-            ->where('user_type', $user->getMorphClass())
-            ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
-        return $query->update(['is_read' => 1]);
     }
 
     public function getNameAttribute()
@@ -221,5 +184,40 @@ class BackendTask extends Model implements Auditable
     public function getFailedNumAttribute()
     {
         return count($this->failed_ids);
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/7/31
+     * @param $user
+     * @return int[] 查询是否有已完成未读的
+     * 查询是否有已完成未读的
+     */
+    public static function selectExcelIsRead($user): array
+    {
+        $backendTaskTypes = config('backend_task.typeGroupsWriter');
+        $now = Carbon::now();
+        $query = BackendTask::query();
+        $query->where('user_id', $user->id)
+            ->whereIn('type', $backendTaskTypes)
+            ->where('status',BackendTask::STATUS_ENDED)
+            ->where('is_read',0)
+            ->where('user_type', $user->getMorphClass())
+            ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
+        return ['count'=>$query->get()->count()??0];
+    }
+
+    public static function putExcelIsRead($user):int
+    {
+        $backendTaskTypes = config('backend_task.typeGroupsWriter');
+        $now = Carbon::now();
+        $query = BackendTask::query();
+        $query->where('user_id', $user->id)
+            ->whereIn('type', $backendTaskTypes)
+            ->where('status',BackendTask::STATUS_ENDED)
+            ->where('is_read',0)
+            ->where('user_type', $user->getMorphClass())
+            ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
+        return $query->update(['is_read'=>1]);
     }
 }

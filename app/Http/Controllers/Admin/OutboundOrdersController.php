@@ -4,24 +4,28 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SearchRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
+use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
+use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\SnowflakeService;
+use App\Warehouse;
+use App\WarehousesStorage;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -99,7 +103,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id, ShowRequest $request)
     {
-        $order = OutboundOrder::withTrashed()->with(['items.commodity', 'shipTo'])->find($id);
+        $order = OutboundOrder::withTrashed()->with(['items.commodity','shipTo'])->find($id);
         $order->getSortDetail();
         return $this->response($order->appendShowAttribute());
     }
@@ -125,7 +129,9 @@ class OutboundOrdersController extends BaseController
             $isOutOfStock = false;
         }
 
-        $ordersQuery = OutboundOrder::query()->orderBy('deleted_at', 'desc')->orderBy('created_at', 'desc');
+        $ordersQuery = OutboundOrder::query()
+            ->orderBy('deleted_at', 'desc')
+            ->orderBy('created_at', 'desc');
 
         if ($isQueryWarehouse) {
             $ordersQuery->where('warehouse_id', $warehouseId);
@@ -194,7 +200,8 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryTrackingStatus) {
-            $ordersQuery->where('state', 'finished')->where('delivery_info', $queryTrackingStatus);
+            $ordersQuery->where('state', 'finished')
+                ->where('delivery_info', $queryTrackingStatus);
         }
 
         if ($queryDateRange) {
@@ -229,7 +236,7 @@ class OutboundOrdersController extends BaseController
 
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
-        $ordersQuery->with(['items.commodity', 'shipTo']);
+        $ordersQuery->with(['items.commodity','shipTo']);
 
         if ($exportExcel) {
             if ($ids) {
@@ -238,16 +245,30 @@ class OutboundOrdersController extends BaseController
             //创建任务
             $user = Auth::guard('admin')->user();
             try {
-                $makeData = OutboundOrdersExcelWriter::makeNew([SnowflakeService::getInstance()->snowflake->id()], $user, [
-                        'taskHash'       => [
-                            'queryMultiOrderId' => $request->input('queryMultiOrderId'), 'queryUserId' => $request->input('queryUserId'), 'queryState' => $request->input('queryState'), 'queryChannel' => $request->input('queryChannel'), 'queryShopName' => $request->input('queryShopName'), 'queryIsMultiOrder' => $request->input('queryIsMultiOrder'), 'queryDateRange' => $request->input('queryDateRange'), 'queryRefNo' => $request->input('queryRefNo'), 'queryTrackingStatus' => $request->input('queryTrackingStatus', null), 'SKU' => $request->input('SKU'),
-                        ], 'concurrency' => OutboundOrdersExcelWriter::$concurrency,
-                    ]);
+                $makeData = OutboundOrdersExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
+                            'queryUserId'         => $request->input('queryUserId'),
+                            'queryState'          => $request->input('queryState'),
+                            'queryChannel'        => $request->input('queryChannel'),
+                            'queryShopName'       => $request->input('queryShopName'),
+                            'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'      => $request->input('queryDateRange'),
+                            'queryRefNo'          => $request->input('queryRefNo'),
+                            'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
+                            'SKU'                 => $request->input('SKU'),
+                        ],
+                        'concurrency' => OutboundOrdersExcelWriter::$concurrency,
+                    ]
+                );
                 $dataRedis['id'] = $makeData->get_model_id();
                 $dataRedis['exportName'] = '订单列表.csv';
-                $list = $ordersQuery->with(['warehouse', 'shipTo'])->get();
+                $list = $ordersQuery->with(['warehouse','shipTo'])->get();
                 $model = new OutboundOrder();
-                foreach ($list as &$v) {
+                foreach ($list as &$v){
                     $v->state = $model->humanStateAir($v->state);
                     $v->getDeliveredTime = $model->getDeliveredTime($v);
                 }
@@ -261,9 +282,19 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        $pagination = $this->paginate($ordersQuery, request('page', 1), request('perPage', 20), [
-                'fule_rate', 'service_charge_rate', 'price_table', 'prices_table', 'has_volume_weight', 'label_image_url'
-            ]);
+        $pagination = $this->paginate(
+            $ordersQuery,
+            request('page', 1),
+            request('perPage', 20),
+            [
+                'fule_rate',
+                'service_charge_rate',
+                'price_table',
+                'prices_table',
+                'has_volume_weight',
+                'label_image_url'
+            ]
+        );
 
         return $this->response($pagination);
     }
@@ -284,7 +315,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @param Request $request
      * @param $serviceClass
-     * @return JsonResponse
+     * @return \Illuminate\Http\JsonResponse
      */
     protected function spreadBatchCommonDeal(Request $request, $serviceClass)
     {
@@ -324,16 +355,23 @@ class OutboundOrdersController extends BaseController
                 $orderId = substr($orderId, 9);
             }
 
-            $order = OutboundOrder::with('items')->where(function ($query) use ($orderId) {
-                    return $query->where('orderId', $orderId)->orWhere('tracking_no', $orderId);
-                })->first();
+            $order = OutboundOrder::with('items')
+                ->where(function ($query) use ($orderId) {
+                    return $query->where('orderId', $orderId)
+                        ->orWhere('tracking_no', $orderId);
+                })
+                ->first();
 
             if (!$order) {
                 return $this->response([], '未查找到相应订单, 请核对订单号', 404);
             }
         }
 
-        return $this->response(compact('orderId', 'flushMessage', 'order'));
+        return $this->response(compact(
+            'orderId',
+            'flushMessage',
+            'order'
+        ));
     }
 
     public function changeOrderShippingChannel($id, Request $request)
@@ -359,16 +397,21 @@ class OutboundOrdersController extends BaseController
     {
         /** @var Outboundorder $order */
         $order = OutboundOrder::find($id);
-        if ($order) {
-            /** @phpstan-ignore-line */
+        if ($order) { /** @phpstan-ignore-line */
             if ($order->adminCanDelete()) {
                 DB::transaction(function () use ($order) {
                     $order->delete();
 
                     // 有对应的作业，则把作业更新为已分拣
-                    if ($robotOrderJob = RobotOrderJob::query()->whereHas('tasks', function (Builder $query) use ($order) {
-                            $query->where('orderable_id', $order->id)->where('orderable_type', OutboundOrder::class);
-                        })->orderByDesc('created_at')->first()) {
+                    if (
+                        $robotOrderJob = RobotOrderJob::query()
+                            ->whereHas('tasks', function (Builder $query) use ($order) {
+                                $query->where('orderable_id', $order->id)
+                                    ->where('orderable_type', OutboundOrder::class);
+                            })
+                            ->orderByDesc('created_at')
+                            ->first()
+                    ) {
                         $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
                         $robotOrderJob->save();
 
@@ -395,8 +438,7 @@ class OutboundOrdersController extends BaseController
         /** @var Outboundorder $order */
         $order = OutboundOrder::find($id);
 
-        if (!$order) {
-            /** @phpstan-ignore-line */
+        if (!$order) { /** @phpstan-ignore-line */
             throw new LogicException('订单已作废，不能完成分拣');
         }
 
@@ -408,9 +450,15 @@ class OutboundOrdersController extends BaseController
             $order->runEvent('finish_sort');
 
             // 有对应的作业，则把作业更新为已分拣
-            if ($robotOrderJob = RobotOrderJob::query()->whereHas('tasks', function (Builder $query) use ($order) {
-                    $query->where('orderable_id', $order->id)->where('orderable_type', OutboundOrder::class);
-                })->orderByDesc('created_at')->first()) {
+            if (
+                $robotOrderJob = RobotOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id)
+                            ->where('orderable_type', OutboundOrder::class);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
                 $robotOrderJob->state = RobotORderJob::STATE_MANUAL_SORTED;
                 $robotOrderJob->save();
 
@@ -436,7 +484,12 @@ class OutboundOrdersController extends BaseController
             /** @var OutboundOrder $outboundOrder */
             $outboundOrder = $data['outboundOrder'];
             $outboundOrder->dimension_info = [
-                'length' => $data['length'], 'width' => $data['width'], 'height' => $data['height'], 'unit' => $data['unit'], 'dimensionImageSrc' => $data['dimensionImageSrc'], 'parcelImageSrc' => $data['parcelImageSrc'],
+                'length'            => $data['length'],
+                'width'             => $data['width'],
+                'height'            => $data['height'],
+                'unit'              => $data['unit'],
+                'dimensionImageSrc' => $data['dimensionImageSrc'],
+                'parcelImageSrc'    => $data['parcelImageSrc'],
             ];
             $outboundOrder->save();
         });
