@@ -25,6 +25,8 @@ class CreateBackendTaskTable extends Migration
             $table->jsonb('failed_ids')->nullable();
             $table->jsonb('targets');
             $table->jsonb('params')->nullable();
+            $table->smallInteger('is_read')->default(0);
+            $table->string('download_url', 512)->nullable();
             $table->timestamp('started_at')->nullable();
             $table->timestamp('ended_at')->nullable();
             $table->softDeletes();
@@ -34,6 +36,7 @@ class CreateBackendTaskTable extends Migration
             $table->index('created_at');
             $table->index('started_at');
             $table->index('ended_at');
+            $table->index('is_read');
             $table->index(['user_id', 'user_type']);
         });
     }

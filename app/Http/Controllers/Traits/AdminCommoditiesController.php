@@ -10,8 +10,14 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
+use App\OutboundOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\SnowflakeService;
 use App\Traits\Role;
 use App\Traits\RoleUser;
+use Exception;
 use Illuminate\Http\Request;
 use App\Services\ExcelWriter\CommodityWriter;
 use App\Warehouse;
@@ -227,10 +233,44 @@ trait AdminCommoditiesController
 
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            return (new CommodityWriter(
-                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                $warehouse->code . '-' . \auth()->id() . '-产品列表.csv'
-            ))->download();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $makeData = AdminCommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
+                            'queryUserId'         => $request->input('queryUserId'),
+                            'queryState'          => $request->input('queryState'),
+                            'queryChannel'        => $request->input('queryChannel'),
+                            'queryShopName'       => $request->input('queryShopName'),
+                            'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'      => $request->input('queryDateRange'),
+                            'queryRefNo'          => $request->input('queryRefNo'),
+                            'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
+                            'SKU'                 => $request->input('SKU'),
+                        ],
+                        'concurrency' => AdminCommoditiesExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->get_model_id();
+                $dataRedis['warehouseId'] = $warehouseId;
+                $dataRedis['warehouseCode'] = $warehouse->code;
+                $dataRedis['exportName'] = $warehouse->code . '-' . \auth()->id() . '-产品列表.csv';
+                $list = $commoditiesQuery->get();
+                $model = new Warehouse();
+                foreach ($list as &$v){
+                    $v->getTotalCount = $model->getTotalCount($v,$v['warehouseId']);
+                    $v->category = $v->category_name;
+                }
+                $dataRedis['list'] = $list;
+                // 抛入异步服务处理excel导出
+                return (new AsyncTaskService())->redisLPush('AdminCommoditiesExcelWriter', $dataRedis);
+            } catch (LogicException|Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $commodities = $commoditiesQuery->paginate(request('perPage', 50));
