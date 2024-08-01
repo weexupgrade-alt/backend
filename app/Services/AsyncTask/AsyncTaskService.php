@@ -85,5 +85,4 @@ class AsyncTaskService
         $lock->release();
         return true;
     }
-
 }
