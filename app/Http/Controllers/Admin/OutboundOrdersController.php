@@ -275,7 +275,6 @@ class OutboundOrdersController extends BaseController
 
                 $dataRedis['list'] = $list;
                 $dataRedis['deleted'] = $queryState ? true : false;
-//                dd($list);
                 // 抛入异步服务处理excel导出
                 return (new AsyncTaskService())->redisLPush('OutboundOrdersExcelWriter', $dataRedis);
             } catch (LogicException|Exception $e) {
