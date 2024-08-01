@@ -352,14 +352,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function getBalanceAttribute()
     {
-        return 100;
         $user = $this->getUserFromPanel();
         return $user['balance'];
     }
 
     public function getCreditAttribute()
     {
-        return '123';
         $user = $this->getUserFromPanel();
         return $user['credit'];
     }
