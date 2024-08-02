@@ -13,10 +13,11 @@ use App\CommodityPlan;
 use App\UniqueCommodity;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Unit\UnitTestCase;
 
-class OneToManyMerge extends UnitTestCase
+class OneToManyMergeTest extends UnitTestCase
 {
     /**
      * 验证一对多的合并
@@ -25,6 +26,9 @@ class OneToManyMerge extends UnitTestCase
     public function testOneManyMerge()
     {
         $this->artisan('migrate');
+        // 将当前时间设置为下午 2 点
+        $desiredTime = Carbon::create(2024, 8, 1, 14, 0, 0);
+        Carbon::setTestNow($desiredTime);
 
         // 一个小包产品，2个大宗产品，3个产品SKU 相同
         $sku = 'zpcTestSku';
@@ -227,7 +231,7 @@ class OneToManyMerge extends UnitTestCase
             if ($item->warehouse_id == 1) {
                 $this->assertEquals(10, $item->total_quantity);
                 $this->assertEquals(10, $item->after_quantity);
-            } else if ($item->warehouse_id == 3) {
+            } elseif ($item->warehouse_id == 3) {
                 $this->assertEquals(13, $item->total_quantity);
                 $this->assertEquals(13, $item->after_quantity);
             }
@@ -255,5 +259,6 @@ class OneToManyMerge extends UnitTestCase
         $newMixCommodity = Commodity::query()->where('SKU', $sku)->first();
         $this->assertEquals($uniqueCommodity->barCode, $newMixCommodity->barCode);
         $this->assertEquals($uniqueCommodity->SKU, $newMixCommodity->SKU);
+        Carbon::setTestNow();
     }
 }

@@ -8,6 +8,7 @@ use App\CommodityPlan;
 use App\UniqueCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Carbon;
 use Tests\FeatureTestCase;
 
 class PendingCommoditiesTest extends FeatureTestCase
@@ -22,6 +23,17 @@ class PendingCommoditiesTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         $this->user = User::query()->first();
         $this->mockUserPanel([]);
+
+        // 将当前时间设置为下午 2 点
+        $desiredTime = Carbon::create(2024, 8, 1, 14, 0, 0);
+        Carbon::setTestNow($desiredTime);
+    }
+
+    public function tearDown(): void
+    {
+        // 恢复真实时间
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     /**
