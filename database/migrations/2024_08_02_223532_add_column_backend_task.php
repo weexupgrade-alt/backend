@@ -1,11 +1,12 @@
 <?php
-// phpcs:ignoreFile
+
+namespace App\Migrations;
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class AddColumnBackendTask extends Migration
+class AddColumnsAndIndexesToBackendTaskTable extends Migration
 {
     /**
      * Run the migrations.

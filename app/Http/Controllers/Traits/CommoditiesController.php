@@ -116,25 +116,23 @@ trait CommoditiesController
                 'queue'    => $queue,
                 'data'     => [
                     'barCode' => $barCode,
-                    'full'=>$full,
+                    'full' => $full,
                     'categoryId' => $categoryId,
                     'name' => $name,
                     'isEnabled' => $isEnabled,
                     'warehouseId' => $warehouseId,
                     'needStorage' => $needStorage,
                     'exportExcel' => true,
-                    'ids'=>$ids,
+                    'ids' => $ids,
                     'userId' => Auth::user()->id
                 ]
             ]);
-            return $redis->lPush($queue_waiting.$queue, $package_str);
+            return $redis->lPush($queue_waiting . $queue, $package_str);
 //
 //            return (new CommodityWriter(
 //                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
 //                $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv'
 //            ))->download();
-
-
         }
 
         if ($full) {

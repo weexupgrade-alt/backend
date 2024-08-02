@@ -45,6 +45,9 @@ class BulkScatteredPutAwayController extends BaseController
         if (empty($commodity)) {
             return $this->response([], '条码对应商品不存在', 422);
         }
+        // 当前库存
+        $commodity['sum_mounted_count'] = $commodity->warehouseMountedCountRealTime($warehouseId);
+
         $data = [
             'commodity' => $commodity,
         ];

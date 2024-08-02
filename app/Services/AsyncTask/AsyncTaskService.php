@@ -59,8 +59,9 @@ class AsyncTaskService
         }
         $model = new BackendTask();
 
+        /** @var BackendTask|null $first */
         $first = $model->query()->where('id', $params['id'])->first();
-        if (empty($first)) {
+        if (is_null($first)) {
             throw new LogicException('任务不存在');
         }
         DB::transaction(function () use ($first, $params) {

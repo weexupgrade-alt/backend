@@ -13,6 +13,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property array $targets
+ * @property int $status
+ * @property int $progress_current
+ * @property int $succeed_num
+ * @property string|null $started_at
+ * @property string|null $ended_at
+ * @property string $download_url
+ */
 class BackendTask extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

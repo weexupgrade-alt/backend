@@ -463,7 +463,6 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
-
         }
 
         return $this->response($resources);
