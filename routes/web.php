@@ -33,7 +33,7 @@ Route::post('/home/online-charge/join-pay-bank', 'Home\OnlineChargeController@jo
 Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
 // 异步导出回调方法
-Route::post('/async-excel-writer-callback',[BackendTaskController::class, 'asyncExcelWriterCallback']);
+Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 
 Route::namespace('Shopify')
     ->prefix('shopify')
