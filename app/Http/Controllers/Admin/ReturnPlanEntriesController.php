@@ -20,16 +20,21 @@ use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
 use App\InventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\SnowflakeService;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorage;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class ReturnPlanEntriesController extends BaseController
@@ -95,7 +100,33 @@ class ReturnPlanEntriesController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
 
-            return (new ReturnPlanEntryWriter($ordersQuery->with('warehouse')->get(), '退仓入库清单.csv'))->download();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+
+            try {
+                $makeData = BulkWarehouseCommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'queryUserId' => $queryUserId,
+                            'queryState' => $queryState,
+                            'queryDateRange' => $queryDateRange,
+                            'multiOrderIdOrTrackingNo' => $multiOrderIdOrTrackingNo,
+                            'warehouseId' => $warehouseId,
+                            'ids' => $ids,
+                        ],
+                    ]
+                );
+                $dataRedis = [
+                    'id' => $makeData->getModelId(),
+                    'exportName' => '退仓入库清单.csv',
+                    'list' => (new ReturnPlanEntryWriter($ordersQuery->with('warehouse')->get(), '退仓入库清单.csv'))->toDataArray()
+                ];
+                return $this->response((new AsyncTaskService())->redisLPush('ReturnPlanEntriesExcelWriter', $dataRedis));
+            } catch (LogicException|Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
