@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
@@ -233,6 +234,10 @@ return [
         BulkOutboundOrdersExcelWriter::TYPE => [
             'class' => BulkOutboundOrdersExcelWriter::class,
             'name'  => 'host 大宗订单列表',
+        ],
+        AdminReturnPlanEntriesExcelWriter::TYPE => [
+            'class' => AdminReturnPlanEntriesExcelWriter::class,
+            'name'  => 'host 退仓计划列表',
         ],
     ],
     // 导出下载任务type配置组

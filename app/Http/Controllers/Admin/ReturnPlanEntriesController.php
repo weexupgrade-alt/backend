@@ -21,6 +21,7 @@ use App\InventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -104,7 +105,7 @@ class ReturnPlanEntriesController extends BaseController
             $user = Auth::guard('admin')->user();
 
             try {
-                $makeData = BulkWarehouseCommoditiesExcelWriter::makeNew(
+                $makeData = AdminReturnPlanEntriesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
