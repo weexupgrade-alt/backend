@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Migrations;
 
 use Illuminate\Database\Migrations\Migration;
@@ -37,4 +38,3 @@ class AddColumnsAndIndexesToBackendTaskTable extends Migration
         });
     }
 }
-
