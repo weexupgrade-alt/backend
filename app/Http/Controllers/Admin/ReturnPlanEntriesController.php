@@ -37,11 +37,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ReturnPlanEntriesController extends BaseController
 {
     use ImagesToPdf;
 
+    /**
+     * @throws LogicException
+     * @throws ValidationException
+     */
     public function list(Request $request)
     {
         $this->validate($request, [
