@@ -129,7 +129,9 @@ class PaymentService
             }
 
             $orderCharge->pay_state = self::PAY_STATE_PAID_FAILED;
-            $orderCharge->payment_id = $paymentId;
+            if (!empty($paymentId)) {
+                $orderCharge->payment_id = $paymentId;
+            }
             $orderCharge->meta = $meta;
             $orderCharge->save();
         });

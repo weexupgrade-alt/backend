@@ -306,7 +306,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                 if ($error['type'] == 'state') {
                     $checkMessage .= "db状态：" . $error['db_data']['pay_state'] . PHP_EOL;
                     $checkMessage .= "支付平台状态：" . $error['payment_data']['pay_state'] . PHP_EOL;
-                } else {
+                } else if ($error['state'] == 'amount') {
                     $checkMessage .= "db支付金额：" . $error['db_data']['req_payment_amount'] . PHP_EOL;
                     $checkMessage .= "支付平台金额：" . $error['payment_data']['amount'] . PHP_EOL;
                 }
