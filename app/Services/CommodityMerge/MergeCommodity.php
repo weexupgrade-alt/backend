@@ -39,6 +39,12 @@ class MergeCommodity
             ->where('to_commodity_id', $this->commodityPlan->to_commodity_id)
             ->get();
         $nowCommodityPlan = $this->commodityPlan;
+        // 在队列推出去之前， 要看下是否处于扣费期间，扣费时间是 每天的 16:30 - 20:00 , 如果处于扣费期间，则算出来 当前时间距离扣费接受还有多久，推送延时队列
+        $nowTime = now();
+        $delay = 0;
+        if ($nowTime->between('16:30', '20:00')) {
+            $delay = $nowTime->diffInMinutes('20:00');
+        }
         // 推个队列异步任务出去
         /** @phpstan-ignore-next-line */
         dispatch(function () use ($allCommodityPlan, $nowCommodityPlan) {
@@ -74,7 +80,7 @@ class MergeCommodity
                 // 拿取其中一个方案开始合并
                 $allCommodityPlan->first()->runMerge();
             });
-        })->onQueue('commodity_merge')
+        })->onQueue('commodity_merge')->delay($delay)
             ->catch(function (\Throwable $e) use ($allCommodityPlan) {
                 // 任务失败 解除产品锁定，
                 $allCommodityPlan->pluck('from_commodity_id')->each(function ($commodityId) {

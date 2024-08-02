@@ -135,6 +135,8 @@ use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
+use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
+use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -423,6 +425,8 @@ class Kernel extends ConsoleKernel
         RunCommodityPlanCommand::class,  // 脚本指定某个合并计划开始进行合并
         CheckDeadLock::class, // 检查储位合并死锁的情况
         DeleteDeadLockCommand::class, // 删除可能的原因造成的死锁
+        CheckOneToManyMergeResult::class, // 检查一对多合并不完全的情况
+        CheckPlanState::class, // 检查合并计划状态，避免出现一对一，或者一对多合并出现 状态不一致的情况
         CheckContainerSupplyCommand::class,
     ];
 
@@ -526,6 +530,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
         // 检查产品合并的死锁情况
         $schedule->command('sys:commodity-merge:check-deal-lock')->everyThirtyMinutes()->runInBackground();
+        $schedule->command('sys:commodity-merge:check-one-to-many-merge-result')->everyFourHours()->runInBackground();
+        $schedule->command('sys:commodity-merge:check-plan-state')->everyFourHours()->runInBackground();
         $schedule->command(CheckContainerSupplyCommand::class)->everyTwoHours();
     }
 
