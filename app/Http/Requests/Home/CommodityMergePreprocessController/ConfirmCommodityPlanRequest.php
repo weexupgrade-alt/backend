@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\CommodityMergePreprocessController;
 
 use App\CommodityPlan;
 use App\Http\Requests\Request;
+use App\Warehouse;
 
 class ConfirmCommodityPlanRequest extends Request
 {
@@ -36,6 +37,18 @@ class ConfirmCommodityPlanRequest extends Request
 
                     if (CommodityPlan::STATE_DRAFT != $commodityPlan->state) {
                         return $fail($this->attributes()[$attribute] . '不是「草稿」状态不支持确认');
+                    }
+
+                    // 如果是 delete 类型，判断商品是否有库存
+                    if (CommodityPlan::PLAN_TYPE_DELETE == $commodityPlan->plan_type) {
+                        $warehouses = Warehouse::getActiveWarehouses();
+                        $commodity = $commodityPlan->fromCommodity;
+                        foreach ($warehouses as $warehouse) {
+                            $totalMountedCount = $commodity->warehouseMountedCount($warehouse->id);
+                            if ($totalMountedCount > 0) {
+                                return $fail($this->attributes()[$attribute] . ' - SKU:' . $commodity->SKU . ' - 仓库 ' . $warehouse->code . ' - 库存数为：' . $totalMountedCount . ' - 不支持删除');
+                            }
+                        }
                     }
 
                     $this->offsetSet('commodityPlan', $commodityPlan);

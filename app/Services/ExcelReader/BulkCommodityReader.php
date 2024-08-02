@@ -118,6 +118,11 @@ class BulkCommodityReader extends DefaultValueBinder implements WithColumnLimit,
         $rules['barCode'][] = Rule::unique((new BulkCommodity())->getTable())->where(function ($query) {
             return $query->where('data_type', 'bulk_commodity');
         });
+        // 添加 SKU 唯一性校验
+        $rules['SKU'][] = Rule::unique((new BulkCommodity())->getTable())->where(function ($query) {
+            return $query->where('data_type', 'bulk_commodity');
+        });
+
         // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
         unset($rules['category_id']);
         return $rules;

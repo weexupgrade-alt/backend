@@ -160,7 +160,7 @@ class BaseData
                     throw new PublishCancelException('取消订阅频道：' . $publishKey);
                 }
             });
-        } catch (PublishCancelException $e) {
+        } catch (PublishCancelException $e) { /** @phpstan-ignore-line */
             // 进行跳出监听，
         }
 

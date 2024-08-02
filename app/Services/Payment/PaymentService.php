@@ -17,7 +17,7 @@ class PaymentService
     //支付状态
     const PAY_STATE_UNPAID = "unpaid";
     const PAY_STATE_PAID = "paid";
-    const PAY_STATE_PAID_FAIlED = "paid_failed";
+    const PAY_STATE_PAID_FAILED = "paid_failed";
 
     private $payment;
     private $chargeOrderId;
@@ -105,7 +105,7 @@ class PaymentService
      * @return void
      * @throws \Throwable
      */
-    public function callbackChargeFailed(string $chargeOrderId, string $paymentId, array $meta):void
+    public function callbackChargeFailed(string $chargeOrderId, string $paymentId, array $meta): void
     {
         \DB::transaction(function () use ($chargeOrderId, $paymentId, $meta) {
             $orderCharge = AccountChargeOrder::query()
@@ -117,7 +117,7 @@ class PaymentService
                 throw new \Exception("未支付状态的充值记录不存在");
             }
 
-            $orderCharge->pay_state = self::PAY_STATE_PAID_FAIlED;
+            $orderCharge->pay_state = self::PAY_STATE_PAID_FAILED;
             $orderCharge->payment_id = $paymentId;
             $orderCharge->meta = $meta;
             $orderCharge->save();

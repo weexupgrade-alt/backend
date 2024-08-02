@@ -62,8 +62,14 @@ class StoreCommodityPlanRequest extends FormRequest
                 'bail',
                 function ($attribute, $value, $fail) {
                     $rules = Commodity::$rules;
+                    $rules['SKU'][] = Rule::unique('v2_commodities')
+                        ->whereNull('deleted_at')
+                        ->whereNotIn('id', $this->fromCommodityIds);
                     $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
                     $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+                    $rules['barCode'][] = Rule::unique('v2_commodities')
+                        ->whereNull('deleted_at')
+                        ->whereNotIn('id', $this->fromCommodityIds);
                     $this->getValidationFactory()
                         ->make($value, $rules)
                         ->validate();
