@@ -130,7 +130,7 @@ class ReturnPlanEntriesController extends BaseController
                     'list' => (new ReturnPlanEntryWriter($ordersQuery->with('warehouse')->get(), '退仓入库清单.csv'))->toDataArray()
                 ];
                 return $this->response((new AsyncTaskService())->redisLPush('ReturnPlanEntriesExcelWriter', $dataRedis));
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }
