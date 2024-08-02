@@ -14,6 +14,7 @@ use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
 use App\ChargeDetail;
+use App\Commodity;
 use App\CommodityPlan;
 use App\Helper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
@@ -49,7 +50,7 @@ class CheckOneToManyMergeResult extends Command
             ->each(function ($toCommodityId) use (&$log) {
                 // 这些查询出来的数据 就是一度多合并的数据
                 // 查询唯一产品表
-                /** @var UniqueCommodity|null $uniqueCommodity */
+                /** @var UniqueCommodity|Commodity|BulkCommodity|null $uniqueCommodity */
                 $uniqueCommodity = UniqueCommodity::query()->find($toCommodityId);
                 if (is_null($uniqueCommodity)) {
                     $log[] = 'to_commodity_id：' . $toCommodityId . ' 在唯一产品表中未查找到对应产品';
@@ -57,17 +58,22 @@ class CheckOneToManyMergeResult extends Command
                 }
 
                 // 继续进行检测
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $bulkCommodity = BulkCommodity::query()
+                    /** @psalm-suppress UndefinedMagicPropertyFetch */
                     ->where('SKU', $uniqueCommodity->SKU)
                     ->get();
                 if (count($bulkCommodity) > 1) {
+                    /** @psalm-suppress UndefinedMagicPropertyFetch */
                     $log[] = '大宗产品：SKU：' . $uniqueCommodity->SKU . ' 在大宗产品表中存在: ' . count($bulkCommodity) . ' 个产品';
                     return;
                 }
                 $newBulkCommodity = $bulkCommodity[0];
 
                 // 查询被删除掉的大宗产品
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 $oldBulkCommodityIds = BulkCommodity::query()
+                    /** @psalm-suppress UndefinedMagicPropertyFetch */
                     ->where('SKU', $uniqueCommodity->SKU)
                     ->where('id', '!=', $newBulkCommodity->id)
                     ->withTrashed()
