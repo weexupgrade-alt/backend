@@ -19,18 +19,24 @@ use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\ShowRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
+use App\OutboundOrder;
 use App\PackingMaterial;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\SnowflakeService;
 use App\Services\WeChatService;
 use App\Traits\ImagesToPdf;
 use App\WxUser;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\BackendTask;
@@ -150,7 +156,31 @@ class BulkOutboundOrdersController extends BaseController
             }
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
-            return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
+
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $makeData = BulkOutboundOrdersExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'warehouseId'              => $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse()),
+                            'state'                    => $request->input('search-equals-state'),
+                            'multiSkuOrBarCode'        => $request->input('multiSkuOrBarCode'),
+                            'multiOrderIdOrTrackingNo' => $request->input('multiSkuOrBarCode'),
+                        ],
+                        'concurrency' => BulkOutboundOrdersExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = '大宗订单列表.csv';
+                $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->toDataArray();
+                // 抛入异步服务处理excel导出
+                return (new AsyncTaskService())->redisLPush('BulkOutboundOrdersExcelWriter', $dataRedis);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         } else {
             $orders = $query->orderBy('deleted_at', 'desc')
                 ->orderByRaw("

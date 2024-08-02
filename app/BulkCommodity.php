@@ -579,4 +579,13 @@ class BulkCommodity extends Commodity implements Auditable
         }
         return true;
     }
+
+    public function getCategoryNameAttribute()
+    {
+        if (isset($this->attributes['category_id'])) {
+            return $this->category()['chinese_name'];
+        } else {
+            return null;
+        }
+    }
 }

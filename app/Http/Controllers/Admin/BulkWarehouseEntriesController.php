@@ -16,12 +16,18 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Rules\SnowflakeId;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehousesStorage;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
@@ -145,7 +151,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
             // 记录下系统级异常错误信息
-            if ($e instanceof \Exception) {
+            if ($e instanceof Exception) {
                 Helper::writeLog('bulk_warehouse_3_0_error_info', json_encode(['大宗头程上架异常', $e->getMessage(), $e->getTraceAsString()]));
             }
             throw $e;
@@ -426,10 +432,38 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            return (new BulkWarehouseCommodityWriter(
-                ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                $warehouse->code . '-' . $userId . '-大宗库存列表.csv'
-            ))->download();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $makeData = BulkWarehouseCommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'multiSkuOrBarCode' => $multiSkuOrBarCode,
+                            'categoryId'        => $categoryId,
+                            'name'              => $name,
+                            'isEnabled'         => $isEnabled,
+                            'warehouseId'       => $warehouseId,
+                            'userId'            => $userId,
+                            'storageArea'       => $storageArea,
+                            'containerId'       => $containerId,
+                            'perPage'           => $containerId,
+                            'orderBy'           => $orderBy,
+                            'orderDir'          => $orderDir,
+                        ],
+                        'concurrency' => BulkWarehouseCommoditiesExcelWriter::$concurrency
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $warehouse->code . '-' . $userId . '-大宗库存列表.csv';
+                $dataRedis['list'] = (new BulkWarehouseCommodityWriter(['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code], '大宗库存列表.csv'))->toDataArray();
+                // 抛入异步服务处理excel导出
+                return (new AsyncTaskService())->redisLPush('BulkWarehouseCommoditiesExcelWriter', $dataRedis);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
+
         }
 
         return $this->response($resources);

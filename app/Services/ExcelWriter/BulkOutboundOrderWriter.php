@@ -143,7 +143,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
                 $item->deleted_at ? '是' : '否',
                 Warehouse::singleton($item->warehouse_id)->code,
                 $handleData[$item->id]['postal_code'] ?? 0.00,
-                $item->created_at,
+                $item->created_at->format('Y-m-d H:i:s'),
                 $sum,
             ], $priceList);
         }

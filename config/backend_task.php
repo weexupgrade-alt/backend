@@ -1,6 +1,8 @@
 <?php
 
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
@@ -224,6 +226,14 @@ return [
             'class' => AdminCommoditiesExcelWriter::class,
             'name'  => 'host 产品管理列表导出',
         ],
+        BulkWarehouseCommoditiesExcelWriter::TYPE => [
+            'class' => BulkWarehouseCommoditiesExcelWriter::class,
+            'name'  => 'host 大宗库存列表导出',
+        ],
+        BulkOutboundOrdersExcelWriter::TYPE => [
+            'class' => BulkOutboundOrdersExcelWriter::class,
+            'name'  => 'host 大宗订单列表',
+        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -232,6 +242,8 @@ return [
         WarehouseCommoditiesExcelWriter::TYPE,
         WarehouseEntryExcelWriter::TYPE,
         AdminCommoditiesExcelWriter::TYPE,
+        BulkWarehouseCommoditiesExcelWriter::TYPE,
+        BulkOutboundOrdersExcelWriter::TYPE,
     ],
     // 回调标识
     'asyncTaskIdentifying' => 'AsyncTask',

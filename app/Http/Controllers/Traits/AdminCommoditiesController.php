@@ -62,7 +62,6 @@ trait AdminCommoditiesController
         $commoditiesQuery = $this->getResourceQuery()
             ->orderBy('created_at')
             ->orderBy('id');
-
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
             (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
@@ -262,7 +261,7 @@ trait AdminCommoditiesController
                 $list = $commoditiesQuery->get();
                 $model = new Warehouse();
                 foreach ($list as &$v) {
-                    $v->getTotalCount = $model->getTotalCount($v, $v['warehouseId']);
+                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
                     $v->category = $v->category_name;
                 }
                 $dataRedis['list'] = $list;
