@@ -266,7 +266,7 @@ trait AdminCommoditiesController
                 }
                 $dataRedis['list'] = $list;
                 // 抛入异步服务处理excel导出
-                return (new AsyncTaskService())->redisLPush('AdminCommoditiesExcelWriter', $dataRedis);
+                return $this->response((new AsyncTaskService())->redisLPush('AdminCommoditiesExcelWriter', $dataRedis));
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
