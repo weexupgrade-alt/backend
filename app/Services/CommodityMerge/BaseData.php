@@ -111,12 +111,16 @@ class BaseData
                 ],
             ],
             ReturnPlanEntryError::class => [
-                ReturnPlanEntryError::STATE_BARCODE_CHANGED,
+                'finish' => [
+                    ReturnPlanEntryError::STATE_BARCODE_CHANGED,
+                ],
             ],
             WarehouseEntriesStocktake::class => [
-                WarehouseEntriesStocktake::STATUS_CANCELED,
-                WarehouseEntriesStocktake::STATUS_REJECTED,
-                WarehouseEntriesStocktake::STATUS_FINISHED,
+                'finish' => [
+                    WarehouseEntriesStocktake::STATUS_CANCELED,
+                    WarehouseEntriesStocktake::STATUS_REJECTED,
+                    WarehouseEntriesStocktake::STATUS_FINISHED,
+                ],
             ],
         ];
     }

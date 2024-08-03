@@ -175,6 +175,9 @@ class ReturnPlanEntryError extends Model implements Auditable
                     );
                 }
 
+                // 产品合并锁定期间不允许换标
+                CommodityMergeBuCreatedObserver::isCommodityExits($newCommodity->id);
+
                 $this->state = static::STATE_WAITING_FOR_BARCODE_CHANGE;
                 $this->new_barcode = $newBarcode;
                 $this->save();
