@@ -167,6 +167,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
         if (!$paymentRes['state']) {
             //请求失败
             $errors[] = $info . "【订单查询失败：" . $paymentRes['msg'] . "】";
+            $this->checkErrors[] = [
+                'type' => 'api_error',
+                'db_data' => $accountChargeOrder->toArray(),
+                'payment_data' => $paymentRes,
+                'title' => '订单查询失败：' . $paymentRes['msg'],
+            ];
         } else {
             //检查状态是否正常
             $accountChargeOrder->refresh();
@@ -302,15 +308,15 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
             $checkMessage .= '---------------------------' . PHP_EOL;
             $checkMessage .= '检测结果：异常（' . count($this->checkErrors) . '）' . PHP_EOL;
             foreach ($this->checkErrors as $error) {
-                $checkMessage .= '===> ' . $error["title"] . "，charge_order_id：" . $error['db_data']['charge_order_id'] . "\n";
+                $checkMessage .= '===> ' . $error["title"] . "，charge_order_id：" . $error['db_data']['charge_order_id'];
+                $checkMessage .= PHP_EOL;
                 if ($error['type'] == 'state') {
                     $checkMessage .= "db状态：" . $error['db_data']['pay_state'] . PHP_EOL;
                     $checkMessage .= "支付平台状态：" . $error['payment_data']['pay_state'] . PHP_EOL;
-                } else if ($error['state'] == 'amount') {
+                } else if ($error['type'] == 'amount') {
                     $checkMessage .= "db支付金额：" . $error['db_data']['req_payment_amount'] . PHP_EOL;
                     $checkMessage .= "支付平台金额：" . $error['payment_data']['amount'] . PHP_EOL;
                 }
-                $checkMessage .= PHP_EOL;
             }
         }
 
