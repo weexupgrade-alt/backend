@@ -194,14 +194,19 @@ class StockTakeManager
      */
     public static function validateFirstEntry($warehouseId, $commodity, $commodityData)
     {
-        if ($commodity->isFirstEntry($warehouseId)) {
+        // 首次上架或者产品需要重新测量时需要输入尺寸重量
+        if ($commodity->isFirstEntry($warehouseId) || $commodity->need_measure) {
             if (
                 !isset($commodityData['weight']) || intval($commodityData['weight']) <= 0
                 || !isset($commodityData['length']) || intval($commodityData['length']) <= 0
                 || !isset($commodityData['height']) || intval($commodityData['height']) <= 0
                 || !isset($commodityData['width']) || intval($commodityData['width']) <= 0
             ) {
-                throw new LogicException('产品首次上架需要输入尺寸重量');
+                if ($commodity->need_measure) {
+                    throw new LogicException('产品尺寸重量发生变化，需要重新测量输入尺寸重量');
+                } else {
+                    throw new LogicException('产品首次上架需要输入尺寸重量');
+                }
             }
             if (!isset($commodityData['confirmed_change']) || !$commodityData['confirmed_change']) {
                 // 未传确认修改参数

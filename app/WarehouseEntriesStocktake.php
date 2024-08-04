@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Models\WarehouseEntriesStockTakeBox;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
@@ -199,5 +200,12 @@ class WarehouseEntriesStocktake extends Model implements Auditable
     public function boxes()
     {
         return $this->hasMany(WarehouseEntriesStocktakeBox::class, 'stocktake_id');
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        // 业务删除时，标明业务结束
+        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

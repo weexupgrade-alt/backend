@@ -14,6 +14,7 @@ use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\ERP\MaBangService;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationTrait;
@@ -42,6 +43,7 @@ use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
 
@@ -472,6 +474,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->morphOne(OrderAddress::class, 'orderable');
     }
 
+    /**
+     * items
+     * @return MorphMany
+     */
     public function items()
     {
         return $this->morphMany(OrderItem::class, 'orderable');
@@ -1911,6 +1917,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
+        // 业务删除时，标明业务结束
+        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::creating(function (OutboundOrder $model) {
             if ($model->erp_name) {

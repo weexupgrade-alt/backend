@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\InventoryLog;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 use App\WarehousesPutStorageBatch;
@@ -61,6 +62,9 @@ class ScatteredShelvesManager extends InventoryManager
 
             // 零星上下架 每次都是上架一个商品，这里从传入数据中拿到商品信息
             $commodityId = collect($shelvesData)->pluck('commodity_id')->unique()->toArray()[0];
+            // 检测要上架的产品是否是锁定的产品
+            CommodityMergeBuCreatedObserver::isCommodityExits($commodityId);
+
             /** @var Commodity|null $commodity */
             $commodity = Commodity::query()
                 ->find($commodityId);

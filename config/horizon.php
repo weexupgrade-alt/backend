@@ -234,6 +234,15 @@ return [
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
+            'supervisor-11' => [
+                'connection' => 'redis',
+                'queue' => ['commodity_merge'],
+                'balance' => 'false',
+                'processes' => 8, // 同时8个查询
+                'tries' => 1,
+                'backoff' => 3,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
 
         'develop' => [
@@ -329,6 +338,15 @@ return [
                 'processes' => 1,
                 'tries' => 1,
                 'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-11' => [
+                'connection' => 'redis',
+                'queue' => ['commodity_merge'],
+                'balance' => 'false',
+                'processes' => 8, // 同时8个查询
+                'tries' => 1,
+                'backoff' => 3,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
         ],
@@ -427,6 +445,15 @@ return [
                 'tries' => 1,
                 'backoff' => 10,
                 'timeout' => 60,
+            ],
+            'supervisor-11' => [
+                'connection' => 'redis',
+                'queue' => ['commodity_merge'],
+                'balance' => 'false',
+                'processes' => 8, // 同时8个查询
+                'tries' => 1,
+                'backoff' => 3,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
         ],
     ],

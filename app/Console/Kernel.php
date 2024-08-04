@@ -5,6 +5,9 @@ namespace App\Console;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\AddPermissionToRole;
 use App\Console\Commands\Manuals\BulkOrderToNotTransport;
+use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
+use App\Console\Commands\Manuals\CommodityMerge\DeleteDeadLockCommand;
+use App\Console\Commands\Manuals\CommodityMerge\RunCommodityPlanCommand;
 use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -86,6 +89,7 @@ use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
@@ -132,6 +136,9 @@ use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
+use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
+use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
+use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -314,6 +321,9 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewBulkWarehouse306::class,
         AddPermissionsToRoleNewBulkWarehouse20240719::class,
 
+        // 商品合并预处理
+        InsertUniqueCommodities::class,
+
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
@@ -411,6 +421,14 @@ class Kernel extends ConsoleKernel
         InitOrderBacklog::class,
         InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
+
+        // 产品合并脚本
+        CheckBuCommodityStateCommand::class, // 辅助查询产品合并当中是否碰到了业务阻碍
+        RunCommodityPlanCommand::class,  // 脚本指定某个合并计划开始进行合并
+        CheckDeadLock::class, // 检查储位合并死锁的情况
+        DeleteDeadLockCommand::class, // 删除可能的原因造成的死锁
+        CheckOneToManyMergeResult::class, // 检查一对多合并不完全的情况
+        CheckPlanState::class, // 检查合并计划状态，避免出现一对一，或者一对多合并出现 状态不一致的情况
         CheckContainerSupplyCommand::class,
         CheckOnlineChargeOrder::class,
         UpdateChargeOrdersSubPaymentName::class,
@@ -518,6 +536,10 @@ class Kernel extends ConsoleKernel
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
+        // 检查产品合并的死锁情况
+        $schedule->command('sys:commodity-merge:check-deal-lock')->everyThirtyMinutes()->runInBackground();
+        $schedule->command('sys:commodity-merge:check-one-to-many-merge-result')->everyFourHours()->runInBackground();
+        $schedule->command('sys:commodity-merge:check-plan-state')->everyFourHours()->runInBackground();
         $schedule->command(CheckContainerSupplyCommand::class)->everyTwoHours();
     }
 

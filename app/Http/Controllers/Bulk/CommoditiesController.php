@@ -16,8 +16,10 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehouseStorageTask;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\UniqueCommodity;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
@@ -72,6 +74,9 @@ class CommoditiesController extends BaseController
 
         $bulkCommodity = $this->findResourceById($id);
 
+        // 如果产品正处于合并期间，则不允许操作小转大
+        CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
+
         if (!$changeCount) {
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
@@ -100,6 +105,11 @@ class CommoditiesController extends BaseController
 
             $commonCommodity = new Commodity($data);
             $commonCommodity->save();
+
+            // 往「唯一产品」表插入一份
+            $uniqueCommodity = new UniqueCommodity($commonCommodity->toArray());
+            $uniqueCommodity->id = $commonCommodity->id;
+            $uniqueCommodity->save();
         }
 
         // 到这里就行，创建一个任务就结束
@@ -130,6 +140,10 @@ class CommoditiesController extends BaseController
             $data['barCode'] = trim($barcode);
             $newCommodity = new BulkCommodity($data);
             $newCommodity->save();
+            // 往「唯一产品」表插入一份
+            $uniqueCommodity = new UniqueCommodity($newCommodity->toArray());
+            $uniqueCommodity->id = $newCommodity->id;
+            $uniqueCommodity->save();
         }
 
         return $this->response();
