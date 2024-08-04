@@ -3,6 +3,7 @@
 namespace App\Services\CommodityMerge;
 
 use App\CommodityPlan;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Notify\Feishu;
@@ -45,6 +46,22 @@ class MergeCommodity
         if ($nowTime->between('16:30', '20:00')) {
             $delay = $nowTime->diffInMinutes('20:00');
         }
+
+        // 如果又已完成情况，则不进行合并
+        $processed = $allCommodityPlan->filter(function ($item) {
+            return $item->state == CommodityPlan::STATE_PROCESSED;
+        })->count();
+        if ($processed >= 1) {
+            $sendStr = $allCommodityPlan->first()->id . ' 合并已经完成，确又推入了队列，已经阻止继续合并，请查明原因';
+            Feishu::sendNotifyText($sendStr, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
+            Helper::writeLog('commodity-run-merge', $sendStr);
+            throw new LogicException('已经有完成的合并计划了，请检查后再次尝试');
+        }
+
+        $allCommodityPlan->each(function ($item) {
+            $item->state = CommodityPlan::STATE_PROCESSING;
+            $item->save();
+        });
         // 推个队列异步任务出去
         /** @phpstan-ignore-next-line */
         dispatch(function () use ($allCommodityPlan, $nowCommodityPlan) {
@@ -71,6 +88,8 @@ class MergeCommodity
                     $nowCommodityPlan->save();
                     return;
                 }
+                // 第二次检查锁的情况，避免极限情况的并发
+                CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->to_commodity_id);
                 // 没有业务占据，那么开始走合并流程，首先锁定产品
                 $allCommodityPlan->pluck('from_commodity_id')->each(function ($commodityId) {
                     $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityId]);
@@ -80,7 +99,7 @@ class MergeCommodity
                 // 拿取其中一个方案开始合并
                 $allCommodityPlan->first()->runMerge();
             });
-        })->onQueue('commodity_merge')->delay($delay)
+        })->onQueue('commodity_merge')->delay(now()->addMinutes($delay))
             ->catch(function (\Throwable $e) use ($allCommodityPlan) {
                 // 任务失败 解除产品锁定，
                 $allCommodityPlan->pluck('from_commodity_id')->each(function ($commodityId) {

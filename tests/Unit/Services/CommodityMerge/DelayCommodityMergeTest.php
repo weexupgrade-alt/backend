@@ -30,9 +30,9 @@ class DelayCommodityMergeTest extends UnitTestCase
         $merge->merge();
 
         // 验证任务是否在队列中，并且延时时间是否正确
-        Queue::assertPushed(\Illuminate\Queue\CallQueuedClosure::class, function ($job) use ($delay) {
+        Queue::assertPushed(\Illuminate\Queue\CallQueuedClosure::class, function ($job) {
             // 比较延时后的执行时间
-            return $job->delay == $delay;
+            return $job->delay->diffInMinutes('20:00') == 0;
         });
 
         Carbon::setTestNow();
