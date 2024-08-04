@@ -111,12 +111,14 @@ use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\UpdateChargeOrdersSubPaymentName;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
+use App\Console\Commands\Sys\Charge\CheckOnlineChargeOrder;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
@@ -410,6 +412,8 @@ class Kernel extends ConsoleKernel
         InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
         CheckContainerSupplyCommand::class,
+        CheckOnlineChargeOrder::class,
+        UpdateChargeOrdersSubPaymentName::class,
     ];
 
     /**
@@ -453,6 +457,8 @@ class Kernel extends ConsoleKernel
 
         // 检测每个单次once扣费名目对应的流水是否存在有多次扣费
         $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
+        // 每天9点10分检测所有充值记录核对状态和金额
+        $schedule->command(CheckOnlineChargeOrder::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('09:10')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');

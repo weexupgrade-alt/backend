@@ -268,7 +268,7 @@ class OnlineChargeController extends Controller
 
         try {
             $client = new Client();
-            $response = $client->request('POST', JoinPayUniService::ENDPOINT, [
+            $response = $client->request('POST', JoinPayUniService::URL_PAY_ENDPOINT, [
                 'form_params' => $params
             ]);
 
