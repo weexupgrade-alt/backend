@@ -3,6 +3,8 @@
 namespace Tests\Commands\Sys;
 
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
 use App\BulkStorageHistory;
 use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
@@ -12,6 +14,7 @@ use App\ChargeDetail;
 use App\Commodity;
 use App\OrderAddress;
 use App\OutboundOrder;
+use App\PackingMaterial;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Warehouse;
@@ -610,8 +613,34 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
         $this->expectOutputRegex('/订单币种和仓库币种不一致/');
 
+        //包材币种检测
+        $this->setUserPanelMock([
+            'data' => [
+                [
+                    'identifier' => $outboundOrder->id,
+                    'currency' => Warehouse::CURRENCY_USD,
+                ]
+            ]
+        ]);
         $outboundOrder->currency = Warehouse::CURRENCY_CAD;
         $outboundOrder->save();
+        $packingMaterials = factory(PackingMaterial::class)->create([
+            'currency' => Warehouse::CURRENCY_USD
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $outboundOrder->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'packing_material_id' => $packingMaterials->id,
+        ]);
+        $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
+        $this->expectOutputRegex('/订单币种和仓库币种不一致/');
+
+        $newOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrderDelivery->order_id = $newOutboundOrder->id;
+        $bulkOutboundOrderDelivery->save();
+
         $this->setUserPanelMock([
             'data' => [
                 [
@@ -688,7 +717,18 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
         $this->expectOutputRegex('/订单币种和仓库币种不一致/');
 
+        //包材币种检测
+        $packingMaterials = factory(PackingMaterial::class)->create([
+            'currency' => Warehouse::CURRENCY_USD
+        ]);
         $outboundOrder->currency = Warehouse::CURRENCY_CAD;
+        $outboundOrder->package_id = $packingMaterials->id;
+        $outboundOrder->save();
+        $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
+        $this->expectOutputRegex('/订单币种和包材币种不一致/');
+
+        $outboundOrder->currency = Warehouse::CURRENCY_CAD;
+        $outboundOrder->package_id = 0;
         $outboundOrder->save();
         $this->setUserPanelMock([
             'data' => [
