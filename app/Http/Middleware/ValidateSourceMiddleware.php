@@ -137,6 +137,11 @@ class ValidateSourceMiddleware
 
     public function handle(Request $request, Closure $next)
     {
+        // 未开启来源验证
+        if (!config('others.validate_source')) {
+            return $next($request);
+        }
+
         $this->tempList = (array)Cache::get('validateSourceRouteTempList');
         $routeName = $request->route()->getName();
 
