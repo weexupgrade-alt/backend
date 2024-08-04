@@ -225,7 +225,7 @@ class PaymentService
                                     $resData['order_status'] = false;
                                     $resData['pay_state'] = PaymentService::PAY_STATE_PAID_FAILED;
                                 }
-                                $resData['pay_time'] = $bodyData['pay_success_time'];
+                                $resData['pay_time'] = $bodyData['pay_success_time'] ?? ""; //订单支付成功时间非必返回
                                 $resData['payment_data'] = $bodyData;
                                 $return = [
                                     'state' => true,

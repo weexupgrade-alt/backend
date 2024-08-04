@@ -299,7 +299,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
      */
     public function sendErrorMessage($count): void
     {
-        $checkMessage = '【{' . $this->symbol . '} - 检测在线充值记录状态（' . $count . '）】' . PHP_EOL;
+        $checkMessage = '【' . $this->symbol . ' - 检测在线充值记录状态（' . $count . '）】' . PHP_EOL;
         $message = $checkMessage;
         if (empty($this->checkErrors)) {
             $checkMessage .= '---------------------------' . PHP_EOL;
