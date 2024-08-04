@@ -115,12 +115,14 @@ use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\UpdateChargeOrdersSubPaymentName;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
+use App\Console\Commands\Sys\Charge\CheckOnlineChargeOrder;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
@@ -428,6 +430,8 @@ class Kernel extends ConsoleKernel
         CheckOneToManyMergeResult::class, // 检查一对多合并不完全的情况
         CheckPlanState::class, // 检查合并计划状态，避免出现一对一，或者一对多合并出现 状态不一致的情况
         CheckContainerSupplyCommand::class,
+        CheckOnlineChargeOrder::class,
+        UpdateChargeOrdersSubPaymentName::class,
     ];
 
     /**
@@ -471,6 +475,8 @@ class Kernel extends ConsoleKernel
 
         // 检测每个单次once扣费名目对应的流水是否存在有多次扣费
         $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
+        // 每天9点10分检测所有充值记录核对状态和金额
+        $schedule->command(CheckOnlineChargeOrder::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('09:10')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
@@ -519,6 +525,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
+        //检查储位相关各表的关联关系是否有异常
+        $schedule->command('sys:check-storage-relation-check --sendType=feiShu')->everyThreeHours()->unlessBetween($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         // 扣费完成后,机器人自动重试上架任务
         $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);

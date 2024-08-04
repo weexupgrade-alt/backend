@@ -295,6 +295,18 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
+    public function testChangeStateEntryNotFound()
+    {
+        $response = $this->json('PATCH', 'bulk-service/warehouse-entries/232343243287978/change-state', [
+            'event' => 'confirm'
+        ]);
+        $response->assertStatus(400);
+        $response->assertSee('头程单不存在或已删除，不能执行该操作');
+    }
+
+    /**
+     * @return void
+     */
     public function testPrint()
     {
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
