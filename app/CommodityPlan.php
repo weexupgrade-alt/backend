@@ -792,4 +792,16 @@ class CommodityPlan extends AppModel implements Auditable
         }
         return $value;
     }
+
+    // 重写 toArray 方法，手动触发访问器
+    public function toArray()
+    {
+        $attributes = parent::toArray();
+
+        // 手动触发访问器
+        $attributes['from_SKU'] = $this->from_SKU;
+        $attributes['from_barCode'] = $this->from_barCode;
+
+        return $attributes;
+    }
 }
