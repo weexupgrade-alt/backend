@@ -51,13 +51,6 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'amount' => '300',
-                    'payment' => 'joinpay-wechat',
-                    'language' => 'zh_CN',
-                    'currency' => 'USD',
-                ),
-            1 =>
-                array(
                     'amount' => '3500',
                     'payment' => 'joinpay-union',
                     'bank' => 'ICBC_NET_B2C',
@@ -65,6 +58,14 @@ class OnlineChargeControllerTest extends FeatureTestCase
                     'currency' => 'USD',
                 ),
         );
+        if (config('payments.joinpay.wechat.enabled', true)) {
+            $bodyList[] = array(
+                'amount' => '300',
+                'payment' => 'joinpay-wechat',
+                'language' => 'zh_CN',
+                'currency' => 'USD',
+            );
+        }
         foreach ($bodyList as $body) {
             /**
              * url = /home/online-charge

@@ -67,14 +67,12 @@ class OnlineChargeController extends Controller
 
         Helper::writeLog('payment', 'payment-create-param' . json_encode($request->all()));
 
-        // 生产暂时需要开启这几行，先禁用微信支付。等通知再启用
-        /*if ($payment == self::JOINPAY_WECHAT) {
-            return $this->response([], '接口维护中. ', 400);
-        }*/
-
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount, $currency);
         } elseif ($payment == self::JOINPAY_WECHAT) {
+            if (!config('payments.joinpay.wechat.enabled', true)) {
+                return $this->response([], '接口维护中. ', 400);
+            }
             return $this->requestJoinpayWechat($amount, $currency);
         } else {
             return $this->requestJoinpayBank($amount, $bank, $currency);
@@ -119,8 +117,9 @@ class OnlineChargeController extends Controller
      */
     public function joinpayCallback(Request $request)
     {
-        // 生产暂时需要开启这行，先禁用微信支付。等通知再启用
-        //return response('false');
+        if (!config('payments.joinpay.wechat.enabled', true)) {
+            return response('false');
+        }
 
         $url = Helper::frontendUrl();
         $params = $request->all();
