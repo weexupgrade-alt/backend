@@ -111,6 +111,7 @@ class CommodityPlan extends AppModel implements Auditable
 
             $uniqueCommoditiesAfterProcess = Commodity::query()
                 ->withoutGlobalScope(DataTypeScope::class)
+                ->whereDoesntHave('commodityPlan') // 过滤已经创建计划的商品
                 ->where('user_id', $this->user_id)
                 ->where('SKU', $this->from_SKU)
                 ->whereNotIn('id', $fromCommodityIds)
