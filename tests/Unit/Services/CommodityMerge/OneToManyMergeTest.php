@@ -267,6 +267,12 @@ class OneToManyMergeTest extends UnitTestCase
         $this->assertCount(1, $newBigCommodity);
 
         $newLog = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $bulkCommodity1->id)
+            ->orderByDesc('id')
+            ->get();
+        $this->assertCount(4, $newLog);
+
+        $newLog = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $newBigCommodity[0]->id)
             ->orderByDesc('id')
             ->get();

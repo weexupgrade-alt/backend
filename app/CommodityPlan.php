@@ -266,6 +266,11 @@ class CommodityPlan extends AppModel implements Auditable
             $request_id = SnowflakeService::getInstance()->getRequestId();
 
             foreach ($commodityStorageItems as $warehouseId => $items) {
+                // 记录当前仓库总的库存数
+                $allMountedCount = 0;
+                foreach ($items as $tempCommodityItem) {
+                    $allMountedCount += $tempCommodityItem->mounted_count;
+                }
                 // 记录每个仓库的库存数量, 都是相同仓库，那么出入库日志记录的剩余数量是要累加的。
                 $inventoryQuantity = [];
                 foreach ($items as $commodityItem) {
@@ -308,12 +313,13 @@ class CommodityPlan extends AppModel implements Auditable
                     $log->commodity_id = $bulkCommodityId;
                     $log->user_id = $newBulkCommodity->user_id;
                     $log->warehouse_id = $commodityItem->warehouse_id;
-                    $log->before_quantity = $commodityItem->mounted_count;
-                    $log->after_quantity = 0;
+                    $log->before_quantity = $allMountedCount;
+//                    $log->before_quantity = $commodityItem->mounted_count;
+                    $log->after_quantity = ($allMountedCount - $commodityItem->mounted_count);
                     $log->add_quantity = 0;
                     $log->deduce_quantity = $commodityItem->mounted_count;
                     $log->remark = $delintingRemark;
-                    $log->total_quantity = "0";
+                    $log->total_quantity = strval($allMountedCount - $commodityItem->mounted_count);
                     $log->before_maxcount = $storage->maxcount;
                     $log->after_maxcount = $storage->maxcount;
                     $log->data_type = 'bulk_commodity';
@@ -322,6 +328,8 @@ class CommodityPlan extends AppModel implements Auditable
                     $log->request_id = $request_id;
                     $log->meta = [];
                     $log->save();
+
+                    $allMountedCount -= $commodityItem->mounted_count;
 
                     // 记录产品在对应储位的累加数据
                     // 初始化存储数据
