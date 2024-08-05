@@ -65,6 +65,25 @@ class CommodityMergePreprocessController extends BaseController
             ->orderBy('id')
             ->paginate(50);
 
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $collect = $commodities->getCollection()->transform(function ($commodity) {
+            // 如果商品 SKU 出现在产品处理计划表则返回 null
+            if (
+                CommodityPlan::query()
+                    ->where('from_SKU', $commodity->SKU)
+                    ->where('state', CommodityPlan::STATE_PROCESSED)
+                    ->exists()
+            ) {
+                return null;
+            }
+
+            return $commodity;
+        })
+        ->filter();
+
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $commodities->setCollection($collect->values());
+
         return $this->response($commodities);
     }
 
