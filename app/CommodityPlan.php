@@ -148,7 +148,12 @@ class CommodityPlan extends AppModel implements Auditable
 
             // 删除唯一产品表的记录
             if ($this->toCommodity) {
-                $this->toCommodity->delete();
+                // 如果是 delete 类型执行应删除
+                if (self::PLAN_TYPE_DELETE == $this->plan_type) {
+                    $this->toCommodity->forceDelete();
+                } else {
+                    $this->toCommodity->delete();
+                }
             }
 
             $this->delete();
