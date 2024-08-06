@@ -157,7 +157,6 @@ class CheckOneToManyMergeResult extends Command
 
                 $query = BulkCommodityWarehouse::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
-                    ->withTrashed()
                     ->exists();
                 if ($query) {
                     // 如果存在，则进行报错推送
