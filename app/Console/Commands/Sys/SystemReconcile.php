@@ -100,16 +100,16 @@ class SystemReconcile extends Command
                 case BulkOutboundOrder::class:
                     $query->where('state', BulkOutboundOrder::STATE_FINISHED);
                     break;
-                    //                case ReturnPlanEntryBox::class:
-                    //                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
-                    //                    break;
-                    //                case ReturnPlanEntry::class:
-                    //                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
-                    //                    break;
-                    //                case ReturnPlanEntryError::class:
-                    //                case BulkWarehouseEntry::class:
-                    //                case BulkStorageHistory::class:
-                    //                    break;
+                //                case ReturnPlanEntryBox::class:
+                //                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
+                //                    break;
+                //                case ReturnPlanEntry::class:
+                //                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
+                //                    break;
+                //                case ReturnPlanEntryError::class:
+                //                case BulkWarehouseEntry::class:
+                //                case BulkStorageHistory::class:
+                //                    break;
             }
 
             $index = 1;
@@ -145,7 +145,7 @@ class SystemReconcile extends Command
                     }
 
                     // 分拣细致的错误
-                    $errMsg = $this->sortingError($item->price_table['items']);
+                    $errMsg = $this->sortingError($item, $item->price_table['items']);
 
                     if (0 === count($errMsg)) {
                         $errMsg[] = '未知错误';
@@ -165,7 +165,7 @@ class SystemReconcile extends Command
      * @param $items
      * @return array
      */
-    public function sortingError($items): array
+    public function sortingError($model, $items): array
     {
         if (empty($items)) {
             return [];
@@ -203,7 +203,17 @@ class SystemReconcile extends Command
             }
             // 如果不是基础费用问题的话，查看折扣是否未0
             if (floatval($discountValue) == 0) {
-                $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
+                $isDiscountError = true;
+                //调用getProcessingChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getProcessingChargeDiscount')) {
+                    $discount = $model->getProcessingChargeDiscount();
+                    if ($discount === "0") {
+                        $isDiscountError = false;
+                    }
+                }
+                if ($isDiscountError) {
+                    $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
+                }
             }
         }
         return $errMsg;
