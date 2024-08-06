@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Auditors\CommodityAuditor;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
@@ -20,6 +21,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -64,8 +66,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'need_measure',
     ];
 
+    // 自定义审计器
+    protected $auditDriver = CommodityAuditor::class;
 
     public static $rules = [
         /**
@@ -531,9 +536,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     // 小转大
-    public function toBulkCommodity($changeCount, $warehouseId, $newBarcode)
+    public function toBulkCommodity($changeCount, $warehouseId)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId, $newBarcode) {
+        \DB::transaction(function () use ($changeCount, $warehouseId) {
             // 1, 先生成一下下架任务，但不生成下架方案，管理员开始操作时，再生成方案
             $task = WarehouseStorageTask::generate(
                 $this->id,
@@ -547,7 +552,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $task->log()->create([
                 'meta' => [
                     'warehouse_id' => $warehouseId,
-                    'new_barCode' => $newBarcode,
                     'commodity_id' => $this->id,
                 ],
             ]);
@@ -912,6 +916,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 'update_size_and_weight',
                 `商品ID:{$this->id},BarCode:{$this->barCode},原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
+            // 尺寸重量修正以后，将是否需要测量设置为 false
+            $this->need_measure = false;
             $this->save();
         }
     }
@@ -983,5 +989,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $warehouse = $this->commodityWarehouse($warehouseId);
         return $warehouse->total_mounted_count ?? 0;
+    }
+
+    /**
+     * commodityPlan
+     * @return HasOne
+     */
+    public function commodityPlan()
+    {
+        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
     }
 }

@@ -74,6 +74,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
                                 continue;
                             }
                         }
+                        /** @var Commodity $commodity */
                         $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($row->commodity_id);
                         if ($commodity->state === 'disabled') {
                             continue;

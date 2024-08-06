@@ -168,6 +168,7 @@ class WarehouseStorageController extends BaseController
      */
     public function deleteStockTake($id, DeleteStockTakeRequest $request)
     {
+        /** @var WarehouseEntriesStocktake $stockTake */
         $stockTake = WarehouseEntriesStocktake::query()->findOrFail($id);
         if (!in_array($stockTake->status, WarehouseEntriesStocktake::canDeleteState())) {
             throw new LogicException('当前清点单的状态不允许删除');

@@ -71,7 +71,7 @@ class AutoCancelRobotJobs extends Command
 
         $notifyMessage = '';
         foreach ($logs as $log) {
-            $lastJobLog = RobotEventLog::where('jobable_id', $log->jobable_id)->orderByDesc('created_at')->first();
+            $lastJobLog = RobotEventLog::where('jobable_id', $log->jobable_id)->orderByDesc('id')->first();
             $job = $lastJobLog->getJob();
             if (!$job || $job->trashed()) {
                 // 已删除的作业不判断

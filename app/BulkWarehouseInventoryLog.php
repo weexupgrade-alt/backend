@@ -212,7 +212,7 @@ class BulkWarehouseInventoryLog extends ModelLog
      */
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
     }
 
     /**

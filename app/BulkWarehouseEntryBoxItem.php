@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use Carbon\Carbon;
@@ -27,6 +28,8 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
     {
         parent::boot();
         self::observe(CreateDataTypeObserver::class);
+        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
+        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 
     protected static function booted()
@@ -36,7 +39,7 @@ class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditab
 
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
     }
 
     public function box()

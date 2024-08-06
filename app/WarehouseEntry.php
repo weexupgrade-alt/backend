@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
@@ -302,7 +303,6 @@ class WarehouseEntry extends AppModel implements Auditable
 
     /**
      * 获取首次上架时间
-     * @return mixed
      */
     public function getFirstPutOnTime($id)
     {
@@ -319,7 +319,6 @@ class WarehouseEntry extends AppModel implements Auditable
 
     /**
      * @param $entries
-     * @return $entries
      * 批量获取首次上架时间
      */
     public static function getFirstPutOnTimeBatch($entries)
@@ -752,6 +751,8 @@ class WarehouseEntry extends AppModel implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::currencyBoot();
+        // 业务删除时，标明业务结束
+        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::creating(function ($model) {
             $model->entryId = self::calcEntryId($model->user_id);

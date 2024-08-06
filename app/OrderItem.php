@@ -3,9 +3,11 @@
 namespace App;
 
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -58,9 +60,13 @@ class OrderItem extends CommonOrderItem implements Auditable
             ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER);
     }
 
+    /**
+     * commodity
+     * @return BelongsTo
+     */
     public function commodity()
     {
-        return $this->belongsTo(Commodity::class);
+        return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
     public function getOrder()
@@ -121,6 +127,9 @@ class OrderItem extends CommonOrderItem implements Auditable
     public static function boot()
     {
         parent::boot();
+
+        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
+        self::observe(CommodityMergeBuCreatedObserver::class);
 
         self::saved(
             function (OrderItem $model) {

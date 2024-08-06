@@ -4,6 +4,7 @@ namespace App\Services\ExcelReader;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\UniqueCommodity;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Row;
@@ -105,11 +106,20 @@ class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnE
 
         $this->commodity = new Commodity($row);
         $this->commodity->save();
+
+        // 往「唯一产品」表插入一份
+        $uniqueCommodity = new UniqueCommodity($this->commodity->toArray());
+        $uniqueCommodity->id = $this->commodity->id;
+        $uniqueCommodity->save();
     }
 
     public function rules(): array
     {
         $rules = Commodity::$rules;
+        // 添加 barCode 唯一性校验
+        $rules['barCode'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
+            return $query->where('data_type', 'commodity');
+        });
         // 添加 SKU 唯一性校验
         $rules['SKU'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
             return $query->where('data_type', 'commodity');

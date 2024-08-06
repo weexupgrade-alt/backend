@@ -153,6 +153,7 @@ class BulkScatterImportCommand extends Command
 
                 $count = $item[4];
                 if ($item[3] == '上架') { // 按照储位3.0的规则来上架
+                    /** @psalm-suppress UndefinedInterfaceMethod  */
                     auth('admin')->login(AdminUser::oldest()->first()); // 因为在 ShelvesManager 需要读取管理员的 id , 所以这里登录一个管理员
                     $manager = new ShelvesManager(
                         'bulk_commodity',

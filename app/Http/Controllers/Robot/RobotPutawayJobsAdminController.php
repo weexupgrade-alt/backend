@@ -150,7 +150,7 @@ class RobotPutawayJobsAdminController extends Controller
         $sourceType = $isBulk ? ShelvesManager::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT : ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $dataType = $isBulk ? 'bulk_commodity' : 'commodity';
 
-        /** @var WarehouseEntry|BulkWarehouseEntry $entry */
+        /** @var WarehouseEntry|BulkWarehouseEntry|null $entry */
         $entry = $entryClass::where('entryId', $entryId)->with([
             'boxes' => function ($q) use ($boxId) {
                 if ($boxId) {

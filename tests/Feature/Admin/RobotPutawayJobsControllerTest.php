@@ -1358,6 +1358,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+            'container_id' => mt_rand(77000, 87000),
         ]);
         factory(StorageBox::class)->create([
             'container_id' => $storage->id,

@@ -56,4 +56,18 @@ class ValidateSourceMiddlewareTest extends FeatureTestCase
             file_get_contents(storage_path('logs/validate_source.log'))
         );
     }
+
+    /**
+     * 验证关闭签名验证
+     */
+    public function testDontOpenValidateSource()
+    {
+        // 关闭来源签名验证
+        config()->set('others.validate_source', false);
+
+        // 访问一个需要验证来源的页面，应当返回200，因为对测试请求放行了
+        $this->signIn($this->user)
+            ->get(route('home.outbound-orders.stock-out-index'))
+            ->assertStatus(200);
+    }
 }

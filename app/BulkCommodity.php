@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Auditors\CommodityAuditor;
 use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
@@ -21,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property Collection $storageItems
+ * @property int $return_scan
  */
 class BulkCommodity extends Commodity implements Auditable
 {
@@ -56,8 +58,11 @@ class BulkCommodity extends Commodity implements Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
+        'need_measure',
     ];
 
+    // 自定义审计器
+    protected $auditDriver = CommodityAuditor::class;
 
     public static $rules = [
         /**
