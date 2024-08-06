@@ -251,7 +251,7 @@ class SystemReconcile extends Command
                 }
                 break;
             case '自提费':
-                //调用getPackageChargeDiscount确认用户面板的折扣是否为0
+                //调用getPickupSelfChargeDiscount确认用户面板的折扣是否为0
                 if (method_exists($model, 'getPickupSelfChargeDiscount')) {
                     $discount = $model->getPickupSelfChargeDiscount();
                 }
