@@ -207,7 +207,7 @@ class SystemReconcile extends Command
                 //调用getProcessingChargeDiscount确认用户面板的折扣是否为0
                 if (method_exists($model, 'getProcessingChargeDiscount')) {
                     $discount = $model->getProcessingChargeDiscount();
-                    if ($discount === "0") {
+                    if (floatval($discount) == 0) {
                         $isDiscountError = false;
                     }
                 }
