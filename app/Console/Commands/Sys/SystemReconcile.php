@@ -4,18 +4,11 @@ namespace App\Console\Commands\Sys;
 
 use App\AppModel;
 use App\BulkOutboundOrder;
-use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
-use App\OutboundOrder;
-use App\ReturnOrder;
-use App\ReturnPlanEntry;
-use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryError;
-use App\Services\Notify\Feishu;
-use App\User;
-use App\UserStatement;
-use App\ReconcileLog;
 use App\ChargeDetail;
+use App\OutboundOrder;
+use App\ReconcileLog;
+use App\ReturnOrder;
+use App\Services\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 
@@ -202,15 +195,9 @@ class SystemReconcile extends Command
                 continue;
             }
             // 如果不是基础费用问题的话，查看折扣是否未0
+            //$priceItem['price'] <=0 && $priceItem['base'] != 0
             if (floatval($discountValue) == 0) {
-                $isDiscountError = true;
-                //调用getProcessingChargeDiscount确认用户面板的折扣是否为0
-                if (method_exists($model, 'getProcessingChargeDiscount')) {
-                    $discount = $model->getProcessingChargeDiscount();
-                    if (floatval($discount) == 0) {
-                        $isDiscountError = false;
-                    }
-                }
+                $isDiscountError = $this->checkUserChargeDiscount($priceItem['name'], $model);
                 if ($isDiscountError) {
                     $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
                 }
@@ -238,5 +225,47 @@ class SystemReconcile extends Command
         Feishu::sendNotifyText($message, $level, [
             Feishu::TAG_CHARGE
         ]);
+    }
+
+    private function checkUserChargeDiscount($chargeName, $model): bool
+    {
+        $isDiscountError = true;
+        $discount = 1;
+        switch ($chargeName) {
+            case '处理费':
+                //调用getProcessingChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getProcessingChargeDiscount')) {
+                    $discount = $model->getProcessingChargeDiscount();
+                }
+                break;
+            case '运费':
+                //调用getShippingChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getShippingChargeDiscount')) {
+                    $discount = $model->getShippingChargeDiscount();
+                }
+                break;
+            case '包材费':
+                //调用getPackageChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getPackageChargeDiscount')) {
+                    $discount = $model->getPackageChargeDiscount();
+                }
+                break;
+            case '自提费':
+                //调用getPackageChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getPickupSelfChargeDiscount')) {
+                    $discount = $model->getPickupSelfChargeDiscount();
+                }
+                break;
+            case '换标费':
+                //调用getChangeBarcodeChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getChangeBarcodeChargeDiscount')) {
+                    $discount = $model->getChangeBarcodeChargeDiscount();
+                }
+                break;
+        }
+        if (floatval($discount) == 0) {
+            $isDiscountError = false;
+        }
+        return $isDiscountError;
     }
 }
