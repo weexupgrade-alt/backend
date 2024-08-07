@@ -305,5 +305,15 @@ class OneToManyMergeTest extends UnitTestCase
         $this->assertEquals($uniqueCommodity->barCode, $newMixCommodity->barCode);
         $this->assertEquals($uniqueCommodity->SKU, $newMixCommodity->SKU);
         Carbon::setTestNow();
+        // unique_commodity_id 是否为计划的 to_commodity_id
+        $this->assertEquals($uniqueCommodity->id, $newMixCommodity->unique_commodity_id);
+
+        // 新创建的大宗产品的 unique_commodity_id 是否为计划的 to_commodity_id
+        $newBulkCommodity = $newBigCommodity[0];
+        $this->assertEquals($uniqueCommodity->id, $newBulkCommodity->unique_commodity_id);
+
+        // 大宗小包商品的 unique_commodity_id 是否为计划的目标商品 id
+        $this->assertEquals($plan1->to_commodity_id, $newMixCommodity->unique_commodity_id);
+        $this->assertEquals($plan1->to_commodity_id, $newBulkCommodity->unique_commodity_id);
     }
 }

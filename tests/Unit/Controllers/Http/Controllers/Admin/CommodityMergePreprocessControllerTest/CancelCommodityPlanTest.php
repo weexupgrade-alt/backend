@@ -46,11 +46,15 @@ class CancelCommodityPlanTest extends FeatureTestCase
             'to_commodity_id' => $uniqueCommodity->id,
             'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
         ]);
+        $commodityPlan->fromCommodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodityPlan->fromCommodity->save();
 
         $commodityPlan1 = factory(CommodityPlan::class)->create([
             'to_commodity_id' => $uniqueCommodity->id,
             'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
         ]);
+        $commodityPlan1->fromCommodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodityPlan1->fromCommodity->save();
 
         // 目标产品是否存在
         $this->assertNull($commodityPlan->toCommodity()->withTrashed()->first()->deleted_at);
@@ -72,6 +76,10 @@ class CancelCommodityPlanTest extends FeatureTestCase
         // 目标产品是否被删除
         $this->assertNotNull($commodityPlan->toCommodity()->withTrashed()->first()->deleted_at);
         $this->assertNotNull($commodityPlan1->toCommodity()->withTrashed()->first()->deleted_at);
+
+        // 断言来源商品的 unique_commodity_id 是否被清空
+        $this->assertNull($commodityPlan->fromCommodity->refresh()->unique_commodity_id);
+        $this->assertNull($commodityPlan1->fromCommodity->refresh()->unique_commodity_id);
     }
 
     /**
@@ -86,6 +94,9 @@ class CancelCommodityPlanTest extends FeatureTestCase
             'to_commodity_id' => $uniqueCommodity->id,
             'plan_type' => CommodityPlan::PLAN_TYPE_DELETE,
         ]);
+        $commodityPlan->fromCommodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodityPlan->fromCommodity->save();
+
 
         // 目标产品是否存在
         $this->assertNull($commodityPlan->toCommodity()->withTrashed()->first()->deleted_at);
@@ -104,6 +115,9 @@ class CancelCommodityPlanTest extends FeatureTestCase
 
         // 目标产品是否被删除
         $this->assertNull($commodityPlan->toCommodity);
+
+        // 断言来源商品的 unique_commodity_id 是否被清空
+        $this->assertNull($commodityPlan->fromCommodity->refresh()->unique_commodity_id);
     }
 
     /**

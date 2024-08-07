@@ -50,6 +50,9 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
 
         $commodityPlan->refresh();
         $this->assertEquals(CommodityPlan::STATE_PROCESSING, $commodityPlan->state);
+
+        // 断言小包商品的 unique_commodity_id 是否为计划的 to_commodity_id
+        $this->assertEquals($commodityPlan->to_commodity_id, $commodityPlan->fromCommodity->refresh()->unique_commodity_id);
     }
 
     /**

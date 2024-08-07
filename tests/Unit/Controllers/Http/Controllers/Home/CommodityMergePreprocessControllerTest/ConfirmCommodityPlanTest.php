@@ -61,6 +61,9 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
         $commodityPlan->refresh();
         $this->assertEquals(CommodityPlan::STATE_PROCESSED, $commodityPlan->state);
 
+        // 断言小包商品的 unique_commodity_id 是否为计划的 to_commodity_id
+        $this->assertEquals($commodityPlan->to_commodity_id, $commodityPlan->fromCommodity->refresh()->unique_commodity_id);
+
         // 判断大宗商品是否按照「保留」类型进行了处理
         $this->assertEquals(1, CommodityPlan::query()
             ->where('from_commodity_id', $bulkCommodity->id)
@@ -70,6 +73,9 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
         $this->assertEquals(1, UniqueCommodity::query()
             ->where('id', $bulkCommodity->id)
             ->count());
+
+        // 断言大宗商品的 unique_commodity_id 是否为自身的 id
+        $this->assertEquals($bulkCommodity->id, $bulkCommodity->refresh()->unique_commodity_id);
     }
 
     /**

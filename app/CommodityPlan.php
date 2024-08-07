@@ -121,7 +121,7 @@ class CommodityPlan extends AppModel implements Auditable
             if (1 == $uniqueCommoditiesAfterProcess->count()) {
                 $uniqueCommodityAfterProcess = $uniqueCommoditiesAfterProcess->first();
                 $uniqueCommodity = UniqueCommodity::create($uniqueCommodityAfterProcess->toArray());
-                // 删除这里应该插入原商品的 id
+                // 保留这里应该插入原商品的 id
                 $uniqueCommodity->id = $uniqueCommodityAfterProcess->id;
                 $uniqueCommodity->save();
 
@@ -134,6 +134,10 @@ class CommodityPlan extends AppModel implements Auditable
                     'from_SKU'          => $uniqueCommodityAfterProcess->SKU,
                     'from_barCode'      => $uniqueCommodityAfterProcess->barCode,
                 ]);
+
+                // 把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
+                $uniqueCommodityAfterProcess->unique_commodity_id = $uniqueCommodity->id;
+                $uniqueCommodityAfterProcess->save();
             }
         }
     }
@@ -146,6 +150,10 @@ class CommodityPlan extends AppModel implements Auditable
         DB::transaction(function () {
             $this->state = self::STATE_DELETED;
             $this->save();
+
+            // 作废时清除掉来源商品的 unique_commodity_id
+            $this->fromCommodity->unique_commodity_id = null;
+            $this->fromCommodity->save();
 
             // 删除唯一产品表的记录
             if ($this->toCommodity) {
@@ -225,6 +233,10 @@ class CommodityPlan extends AppModel implements Auditable
 
         // 修改新建产品的id为原本小包产品id
         $newCommodity->id = $minCommodityId;
+
+        // 设置新建小包产品的 unique_commodity_id 为计划的 to_commodity_id
+        $newCommodity->unique_commodity_id = $toCommodity->id;
+
         $newCommodity->save();
 
         //小包产品处理完毕，去除产品锁定
@@ -249,6 +261,9 @@ class CommodityPlan extends AppModel implements Auditable
         // 新建大宗产品
         $newBulkCommodity = new BulkCommodity($toCommodity->toArray());
         $newBulkCommodity->data_type = 'bulk_commodity';
+
+        // 设置新建大宗产品的 unique_commodity_id 为计划的 to_commodity_id
+        $newBulkCommodity->unique_commodity_id = $toCommodity->id;
         $newBulkCommodity->save();
 
         // 处理出入库日志
