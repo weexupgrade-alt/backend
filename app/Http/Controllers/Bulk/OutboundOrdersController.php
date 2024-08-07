@@ -69,7 +69,7 @@ class OutboundOrdersController extends BaseController
 
             list($temp, $op, $k) = explode('-', $key);
             if ($temp == 'search') {
-                if (isset($opLimitList[$op]) && !in_array($k, $opLimitList[$op])) {
+                if (isset($searchOpLimits[$op]) && !in_array($k, $searchOpLimits[$op])) {
                     continue;
                 }
                 if (isset($this->operationHandlers[$op])) {
@@ -608,7 +608,7 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
-        } catch (UserStatementException|LogicException|Exception $e) {
+        } catch (UserStatementException | LogicException | Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
 
