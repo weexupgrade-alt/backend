@@ -80,8 +80,7 @@ class SystemReconcile extends Command
         /** @var AppModel $class */
         foreach ($classes as $class) {
             //            $this->info('start process ' . $class);
-            $query = $class::query()->where('created_at', '>=', $this->start_date)
-                ->select(['id', 'user_id', 'created_at', 'price_table']);
+            $query = $class::query()->where('created_at', '>=', $this->start_date);
 
             switch ($class) {
                 case OutboundOrder::class:
