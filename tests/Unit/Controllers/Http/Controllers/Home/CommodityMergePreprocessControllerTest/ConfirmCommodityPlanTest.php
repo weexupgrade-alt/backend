@@ -4,6 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
 
 use App\BulkCommodity;
 use App\CommodityPlan;
+use App\Models\WarehouseStorageTask;
 use App\UniqueCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -102,10 +103,28 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
             'code' => 400,
         ]);
 
-        // 删除类型有库存不能进行确认
+        // 删除类型，草稿状态
         $commodityPlan->plan_type = CommodityPlan::PLAN_TYPE_DELETE;
         $commodityPlan->state = CommodityPlan::STATE_DRAFT;
         $commodityPlan->save();
+
+        // 创建有业务的产品
+        factory(WarehouseStorageTask::class)->create([
+            'user_id' => $this->user->id,
+            'status' => WarehouseStorageTask::STATUS_PICKING,
+            'commodity_id' => $commodityPlan->fromCommodity->id,
+        ]);
+
+        $resposne = $this->signIn($this->user)->patch(route('home.commodities-merge-preprocess.commodity-plans.confirm', [
+            'id' => $commodityPlan->id,
+        ]));
+
+        $resposne->assertExactJson([
+            'message' => '产品处理计划 - ' . $commodityPlan->fromCommodity->SKU . ' - 存在未完成的业务 - 不支持删除',
+            'code' => 400,
+        ]);
+
+        // 删除类型有库存不能进行确认
         $commodityPlan->fromCommodity->addWarehouseMountedCount(10, $this->user->default_warehouse);
         $resposne = $this->signIn($this->user)->patch(route('home.commodities-merge-preprocess.commodity-plans.confirm', [
             'id' => $commodityPlan->id,
