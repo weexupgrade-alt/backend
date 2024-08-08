@@ -9,8 +9,10 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\Models\WarehouseStorageTask;
+use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -124,7 +126,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
      * @group warehouses_storage_3.0
      * @return void
      */
-    public function testCommodityChangeToBulk()
+    public function testCommodityChangeToBulkSuccess()
     {
         $this->withExceptionHandling();
         [$commodity, $container, $batch] = $this->factoryChangeType(10);
@@ -133,6 +135,11 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 //        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
 //        $response->assertStatus(400);
 //        $this->assertEquals($response->json('message'), '大宗条码 必须全部由字母、数字、中划线或下划线字符构成');
+
+        $commodity->unique_commodity_id = factory(UniqueCommodity::class)->create([
+            'user_id' => $this->user->id
+        ])->id;
+        $commodity->save();
 
         $newBarcode = $this->faker->numerify('#####');
         $body = $this->formatGetChangeTypeBody(1, $newBarcode);
@@ -265,6 +272,11 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
     {
         [$commodity, ,] = $this->factoryChangeType(10);
 
+        $commodity->unique_commodity_id = factory(UniqueCommodity::class)->create([
+            'user_id' => $this->user->id
+        ])->id;
+        $commodity->save();
+
         $newBarcode = $this->faker->numerify('#####');
         $body = $this->formatGetChangeTypeBody(1, $newBarcode);
         $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
@@ -280,6 +292,11 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
     public function testCommodityChangeToBulkWhenFinishButBulkNotExist()
     {
         [$commodity, $container, $batch] = $this->factoryChangeType(10);
+
+        $commodity->unique_commodity_id = factory(UniqueCommodity::class)->create([
+            'user_id' => $this->user->id
+        ])->id;
+        $commodity->save();
 
         $newBarcode = $this->faker->numerify('#####');
         $body = $this->formatGetChangeTypeBody(1, $newBarcode);
@@ -319,5 +336,92 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $request->offsetSet('shelves_data', $requestParams['shelves_data']);
         $task->commodityShelvesRequest = $request;
         $task->runEvent('finish');
+    }
+
+    /**
+     * @group warehouses_storage_3.0
+     * @return void
+     */
+    public function testCommodityChangeToBulkUniqueCommodityIdNull()
+    {
+        $this->withExceptionHandling();
+        [$commodity, $batch] = $this->factoryChangeType(10);
+
+        $newBarcode = $this->faker->numerify('#####');
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(422);
+
+        $response->assertExactJson([
+            'message' => '小包商品没有对应的「唯一产品」请检查',
+            'code' => 422,
+        ]);
+    }
+
+    /**
+     * @group warehouses_storage_3.0
+     * @return void
+     */
+    public function testCommodityChangeToBulkHasUniqueCommodityId()
+    {
+        $this->withExceptionHandling();
+        [$commodity, $container, $batch] = $this->factoryChangeType(10);
+        $uniqueCommodity = factory(UniqueCommodity::class)->create();
+        $commodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodity->save();
+
+        $newBarcode = $this->faker->numerify('#####');
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(200);
+
+        // 断言对应的小包商品 unique_commodity_id 是否符合预期
+        $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
+        $this->assertNotNull($bulkCommodity);
+        $this->assertEquals($uniqueCommodity->id, $bulkCommodity->unique_commodity_id);
+    }
+
+    /**
+     * @group warehouses_storage_3.0
+     * @return void
+     */
+    public function testCommodityChangeToBulkHasPreservePlan()
+    {
+        $this->withExceptionHandling();
+        [$commodity, $container, $batch] = $this->factoryChangeType(10);
+        $uniqueCommodity = factory(UniqueCommodity::class)->create();
+        $commodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodity->save();
+
+        $commodityPlan = factory(CommodityPlan::class)->create([
+            'plan_type'         => CommodityPlan::PLAN_TYPE_PRESERVE,
+            'state'             => CommodityPlan::STATE_PROCESSED,
+            'user_id'           => $commodity->user_id,
+            'from_commodity_id' => $commodity->id,
+            'to_commodity_id'   => $uniqueCommodity->id,
+            'from_SKU'          => $commodity->SKU,
+            'from_barCode'      => $commodity->barCode,
+        ]);
+
+        $newBarcode = $this->faker->numerify('#####');
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(200);
+
+        // 断言对应的大宗商品 unique_commodity_id 是否符合预期
+        $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
+        $this->assertNotNull($bulkCommodity);
+        $this->assertEquals($uniqueCommodity->id, $bulkCommodity->unique_commodity_id);
+
+        // 断言大宗商品是否创建了合并类型的产品处理计划
+        $this->assertEquals(
+            1,
+            CommodityPlan::query()
+                ->where('from_commodity_id', $commodity->id)
+                ->where('state', CommodityPlan::STATE_PROCESSED)
+                ->where('plan_type', CommodityPlan::PLAN_TYPE_MERGE)
+                ->where('to_commodity_id', $commodityPlan->to_commodity_id)
+                ->count()
+        );
     }
 }
