@@ -540,7 +540,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:commodity-merge:check-deal-lock')->everyThirtyMinutes()->runInBackground();
         $schedule->command('sys:commodity-merge:check-one-to-many-merge-result')->everyFourHours()->runInBackground();
         $schedule->command('sys:commodity-merge:check-plan-state')->everyFourHours()->runInBackground();
-        $schedule->command(CheckContainerSupplyCommand::class)->everyTwoHours();
+        $schedule->command(CheckContainerSupplyCommand::class)->dailyAt("20:20");
     }
 
     /**
