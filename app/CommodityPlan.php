@@ -728,6 +728,10 @@ class CommodityPlan extends AppModel implements Auditable
                 $commodity->id = $fromCommodityId;
                 $commodity->save();
 
+                // 更新最终商品的 unique_commodity_id 为自身 id
+                $commodity->unique_commodity_id = $fromCommodityId;
+                $commodity->save();
+
                 // 更新计划为已处理
                 $this->state = self::STATE_PROCESSED;
                 $this->save();
@@ -780,6 +784,10 @@ class CommodityPlan extends AppModel implements Auditable
 
                         // 「v2_commodities」表的目标商品 id 更新为来源商品 id
                         $commodity->id = $fromCommodityId;
+                        $commodity->save();
+
+                        // 更新最终商品的 unique_commodity_id 为自身 id
+                        $commodity->unique_commodity_id = $fromCommodityId;
                         $commodity->save();
 
                         // 更新计划为已处理

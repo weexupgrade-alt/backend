@@ -63,6 +63,9 @@ class CommodityPlanTest extends FeatureTestCase
             'plan_type' => CommodityPlan::PLAN_TYPE_DELETE,
         ]);
 
+        $commodityPlan->fromCommodity->unique_commodity_id = $commodityPlan->to_commodity_id;
+        $commodityPlan->fromCommodity->save();
+
         $commodityPlan->runMerge();
 
         // 断言任务是否完成
@@ -74,6 +77,9 @@ class CommodityPlanTest extends FeatureTestCase
 
         // 断言目标商品被删除
         $this->assertNotNull($commodityPlan->toCommodity()->withTrashed()->first()->deleted_at);
+
+        // 断言来源商品的 unique_commodity_id 符合预期
+        $this->assertEquals($commodityPlan->to_commodity_id, $commodityPlan->fromCommodity()->withTrashed()->first()->unique_commodity_id);
     }
 
     /**
@@ -88,6 +94,7 @@ class CommodityPlanTest extends FeatureTestCase
             'plan_type' => CommodityPlan::PLAN_TYPE_MODIFY,
         ]);
         $uniqueCommodity = $commodityPlan->toCommodity;
+        $fromCommodityId = $commodityPlan->from_commodity_id;
 
         $commodityPlan->runMerge();
 
@@ -110,6 +117,9 @@ class CommodityPlanTest extends FeatureTestCase
         $this->assertNotNull(UniqueCommodity::query()
             ->where('SKU', $uniqueCommodity->SKU)
             ->first());
+
+        // 断言来源商品的 unique_commodity_id 符合预期
+        $this->assertEquals($fromCommodityId, $commodityPlan->fromCommodity()->withTrashed()->first()->unique_commodity_id);
     }
 
     /**
@@ -124,11 +134,13 @@ class CommodityPlanTest extends FeatureTestCase
             'SKU' => $sku1,
             'user_id' => $this->user->id,
         ]);
+        $fromCommodity1Id = $bulkCommodity->id;
 
         $commodity = factory(Commodity::class)->create([
             'SKU' => $sku1,
             'user_id' => $this->user->id,
         ]);
+        $fromCommodity2Id = $commodity->id;
 
         $sku2 = 'SKU' . $this->user->id . '02';
         $uniqueCommodity = factory(UniqueCommodity::class)->create([
@@ -174,5 +186,9 @@ class CommodityPlanTest extends FeatureTestCase
         $this->assertNotNull(BulkCommodity::query()
             ->where('SKU', $uniqueCommodity->SKU)
             ->first());
+
+        // 断言来源商品的 unique_commodity_id 符合预期
+        $this->assertEquals($fromCommodity1Id, $commodityPlan1->fromCommodity()->withTrashed()->first()->unique_commodity_id);
+        $this->assertEquals($fromCommodity2Id, $commodityPlan2->fromCommodity()->withTrashed()->first()->unique_commodity_id);
     }
 }
