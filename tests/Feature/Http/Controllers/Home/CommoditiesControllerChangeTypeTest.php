@@ -350,12 +350,12 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $newBarcode = $this->faker->numerify('#####');
         $body = $this->formatGetChangeTypeBody(1, $newBarcode);
         $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
-        $response->assertStatus(422);
+        $response->assertStatus(200);
 
-        $response->assertExactJson([
-            'message' => '小包商品没有对应的「唯一产品」请检查',
-            'code' => 422,
-        ]);
+        // 断言对应的大宗商品 unique_commodity_id 是否符合预期
+        $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
+        $this->assertNotNull($bulkCommodity);
+        $this->assertNull($bulkCommodity->unique_commodity_id);
     }
 
     /**
@@ -375,7 +375,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
         $response->assertStatus(200);
 
-        // 断言对应的小包商品 unique_commodity_id 是否符合预期
+        // 断言对应的大宗商品 unique_commodity_id 是否符合预期
         $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
         $this->assertNotNull($bulkCommodity);
         $this->assertEquals($uniqueCommodity->id, $bulkCommodity->unique_commodity_id);
@@ -385,7 +385,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
      * @group warehouses_storage_3.0
      * @return void
      */
-    public function testCommodityChangeToBulkHasPreservePlan()
+    public function testCommodityChangeToBulkHasProcessingPlan()
     {
         $this->withExceptionHandling();
         [$commodity, $container, $batch] = $this->factoryChangeType(10);
@@ -393,9 +393,9 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $commodity->unique_commodity_id = $uniqueCommodity->id;
         $commodity->save();
 
-        $commodityPlan = factory(CommodityPlan::class)->create([
-            'plan_type'         => CommodityPlan::PLAN_TYPE_PRESERVE,
-            'state'             => CommodityPlan::STATE_PROCESSED,
+        factory(CommodityPlan::class)->create([
+            'plan_type'         => CommodityPlan::PLAN_TYPE_MERGE,
+            'state'             => CommodityPlan::STATE_PROCESSING,
             'user_id'           => $commodity->user_id,
             'from_commodity_id' => $commodity->id,
             'to_commodity_id'   => $uniqueCommodity->id,
@@ -406,22 +406,10 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
         $newBarcode = $this->faker->numerify('#####');
         $body = $this->formatGetChangeTypeBody(1, $newBarcode);
         $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
-        $response->assertStatus(200);
-
-        // 断言对应的大宗商品 unique_commodity_id 是否符合预期
-        $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
-        $this->assertNotNull($bulkCommodity);
-        $this->assertEquals($uniqueCommodity->id, $bulkCommodity->unique_commodity_id);
-
-        // 断言大宗商品是否创建了合并类型的产品处理计划
-        $this->assertEquals(
-            1,
-            CommodityPlan::query()
-                ->where('from_commodity_id', $commodity->id)
-                ->where('state', CommodityPlan::STATE_PROCESSED)
-                ->where('plan_type', CommodityPlan::PLAN_TYPE_MERGE)
-                ->where('to_commodity_id', $commodityPlan->to_commodity_id)
-                ->count()
-        );
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'message' => '不能进行转换，小包商品有进行中的产品处理计划',
+            'code' => 422,
+        ]);
     }
 }

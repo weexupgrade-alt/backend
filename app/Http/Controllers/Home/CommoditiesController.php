@@ -10,7 +10,6 @@ use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\MessageHelper;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\UniqueCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -49,6 +48,19 @@ class CommoditiesController extends BaseController
 
             // 如果大宗商品不存在，在此新建
             if (!$bulkCommodity) {
+                if (
+                    CommodityPlan::query()
+                        ->where('from_commodity_id', $commodity->id)
+                        ->whereIn('state', [
+                            CommodityPlan::STATE_DRAFT,
+                            CommodityPlan::STATE_PROCESSING,
+                            CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
+                        ])
+                        ->exists()
+                ) {
+                    throw new LogicException("不能进行转换，小包商品有进行中的产品处理计划", 422);
+                }
+
                 $data = $commodity->toArray();
                 $attributes = Commodity::changeAbleColumns();
 
@@ -59,42 +71,9 @@ class CommoditiesController extends BaseController
                 $bulkCommodity = new BulkCommodity($data);
                 $bulkCommodity->barCode = $commodity->barCode;
                 $bulkCommodity->SKU = $commodity->SKU;
+                // 后期通过 unique_commodity_id 关联关系来进行最终合并
+                $bulkCommodity->unique_commodity_id = $commodity->unique_commodity_id;
                 $bulkCommodity->save();
-
-                // 判断小包商品是否存在保留类型的产品处理计划
-                $commodityPlan =  CommodityPlan::query()
-                    ->where('from_commodity_id', $commodity->id)
-                    ->where('plan_type', CommodityPlan::PLAN_TYPE_PRESERVE)
-                    ->first();
-
-                //  存在保留类型的产品处理计划，则把原来的保留计划更新为合并类型，并为小包商品创建一个合并类型的计划，目标商品和大宗商品保持一致
-                if ($commodityPlan) {
-                    $commodityPlan->plan_type = CommodityPlan::PLAN_TYPE_MERGE;
-                    $commodityPlan->save();
-
-                    CommodityPlan::create([
-                        'plan_type'         => CommodityPlan::PLAN_TYPE_MERGE,
-                        'state'             => CommodityPlan::STATE_PROCESSED,
-                        'user_id'           => $bulkCommodity->user_id,
-                        'from_commodity_id' => $bulkCommodity->id,
-                        'to_commodity_id'   => $commodityPlan->to_commodity_id,
-                        'from_SKU'          => $bulkCommodity->SKU,
-                        'from_barCode'      => $bulkCommodity->barCode,
-                    ]);
-
-                    // 把大宗商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
-                    $bulkCommodity->unique_commodity_id = $commodityPlan->to_commodity_id;
-                    $bulkCommodity->save();
-                } else {
-                    // 不存在保留计划，小包商品 unique_commodity_id 有值，把大宗商品的 unique_commodity_id 更新为该值
-                    if ($commodity->unique_commodity_id) {
-                        $bulkCommodity->unique_commodity_id = $commodity->unique_commodity_id;
-                        $bulkCommodity->save();
-                    } else {
-                        // 不存在保留计划且小包商品 unique_commodity_id 为 null 抛出错误
-                        throw new LogicException("小包商品没有对应的「唯一产品」请检查", 422);
-                    }
-                }
             }
 
             try {
