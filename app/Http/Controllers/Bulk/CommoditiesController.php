@@ -156,6 +156,10 @@ class CommoditiesController extends BaseController
         $commodity = $this->findResourceById($request->input('id'));
         $barcodes = $request->input('barcodes');
 
+        // 该功能会产生新的 SKU 重复的商品，查询 request_log 近半年没有使用，也不符合后期的 SKU 条码唯一的业务逻辑，暂时停用避免产生脏数据
+        throw new LogicException('该功能暂时停用');
+
+        /** @phpstan-ignore-next-line */
         $barcodes = explode("\n", $barcodes);
 
         $data = $commodity->toArray();
@@ -171,10 +175,6 @@ class CommoditiesController extends BaseController
             $data['barCode'] = trim($barcode);
             $newCommodity = new BulkCommodity($data);
             $newCommodity->save();
-            // 往「唯一产品」表插入一份
-            $uniqueCommodity = new UniqueCommodity($newCommodity->toArray());
-            $uniqueCommodity->id = $newCommodity->id;
-            $uniqueCommodity->save();
         }
 
         return $this->response();
