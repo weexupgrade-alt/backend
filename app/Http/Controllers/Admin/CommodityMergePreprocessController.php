@@ -28,6 +28,11 @@ class CommodityMergePreprocessController extends BaseController
         $categoryId = $request->input('categoryId');
         $userId = $request->input('userId');
 
+        // 筛选条件说明
+        // 1. 相同用户 SKU 重复
+        // 2. 没有创建产品处理计划
+        // 3. unique_commodity_id 为 null
+        // 4. deleted_at 为 null
         $query = Commodity::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->whereRaw('(user_id, "SKU") IN (
@@ -37,6 +42,7 @@ class CommodityMergePreprocessController extends BaseController
                 GROUP BY user_id, "SKU"
                 HAVING COUNT(*) > 1
             )')
+            ->whereNull('unique_commodity_id')
             ->whereDoesntHave('commodityPlan');
 
         if ($barCode) {
@@ -68,25 +74,6 @@ class CommodityMergePreprocessController extends BaseController
         $commodities = $query->orderBy('SKU')
             ->orderBy('id')
             ->paginate(50);
-
-        /** @psalm-suppress UndefinedInterfaceMethod  */
-        $collect = $commodities->getCollection()->transform(function ($commodity) {
-            // 如果商品 SKU 出现在产品处理计划表则返回 null
-            if (
-                CommodityPlan::query()
-                    ->where('from_SKU', $commodity->SKU)
-                    ->where('state', CommodityPlan::STATE_PROCESSED)
-                    ->exists()
-            ) {
-                return null;
-            }
-
-            return $commodity;
-        })
-        ->filter();
-
-        /** @psalm-suppress UndefinedInterfaceMethod  */
-        $commodities->setCollection($collect->values());
 
         return $this->response($commodities);
     }

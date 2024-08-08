@@ -322,7 +322,6 @@ class CommoditiesControllerTest extends FeatureTestCase
         $bulkCommodity = BulkCommodity::query()->where('SKU', $bodyList[0]['SKU'])->first();
         $this->assertNotNull($bulkCommodity);
         $this->assertNotNull($bulkCommodity->unique_commodity_id);
-
     }
 
     /**
