@@ -186,7 +186,7 @@ class CommodityPlan extends AppModel implements Auditable
             ->withoutGlobalScope(DataTypeScope::class)
             ->whereIn('id', $allCommodityId)
             ->get();
-        if ($allCommodity->count() <= 2) {
+        if ($allCommodity->count() <= 1) {
             return;
         }
         if ($allCommodity->pluck('user_id')->unique()->count() > 1) {
@@ -219,36 +219,38 @@ class CommodityPlan extends AppModel implements Auditable
             return $commodity->data_type == 'commodity';
         })->first();
 
-        // 拿取原本小包产品id
-        $minCommodityId = $commodity->id;
-        // 创建新的小包产品，同时删除原本的小包产品
-        $newCommodity = new Commodity($toCommodity->toArray());
-        $newCommodity->data_type = 'commodity';
+        if ($commodity) {
+            // 拿取原本小包产品id
+            $minCommodityId = $commodity->id;
+            // 创建新的小包产品，同时删除原本的小包产品
+            $newCommodity = new Commodity($toCommodity->toArray());
+            $newCommodity->data_type = 'commodity';
 
-        // 修改原本小包产品id
-        // 删除原本小包数据
-        $commodity->id = $newCommodity->id;
-        $commodity->save();
-        $commodity->delete();
+            // 修改原本小包产品id
+            // 删除原本小包数据
+            $commodity->id = $newCommodity->id;
+            $commodity->save();
+            $commodity->delete();
 
-        // 修改新建产品的id为原本小包产品id
-        $newCommodity->id = $minCommodityId;
+            // 修改新建产品的id为原本小包产品id
+            $newCommodity->id = $minCommodityId;
 
-        // 设置新建小包产品的 unique_commodity_id 为计划的 to_commodity_id
-        $newCommodity->unique_commodity_id = $toCommodity->id;
+            // 设置新建小包产品的 unique_commodity_id 为计划的 to_commodity_id
+            $newCommodity->unique_commodity_id = $toCommodity->id;
 
-        $newCommodity->save();
+            $newCommodity->save();
 
-        //小包产品处理完毕，去除产品锁定
-        $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$minCommodityId]);
-        Cache::forget($key);
-        // 合并计划改为已完成
-        $minCommodityPlan = $allCommodityPlan->filter(function ($item) use ($minCommodityId) {
-            return $item->from_commodity_id == $minCommodityId;
-        })->first();
-        $minCommodityPlan->state = CommodityPlan::STATE_PROCESSED;
-        $minCommodityPlan->save();
-        Helper::writeLog('commodity-run-merge', "【产品计划完成】计划id：{$minCommodityPlan->id}。产品ID：{$minCommodityPlan->from_commodity_id}");
+            //小包产品处理完毕，去除产品锁定
+            $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$minCommodityId]);
+            Cache::forget($key);
+            // 合并计划改为已完成
+            $minCommodityPlan = $allCommodityPlan->filter(function ($item) use ($minCommodityId) {
+                return $item->from_commodity_id == $minCommodityId;
+            })->first();
+            $minCommodityPlan->state = CommodityPlan::STATE_PROCESSED;
+            $minCommodityPlan->save();
+            Helper::writeLog('commodity-run-merge', "【产品计划完成】计划id：{$minCommodityPlan->id}。产品ID：{$minCommodityPlan->from_commodity_id}");
+        }
 
         // 开始处理大宗产品，直接创建大宗产品，删除其他大宗产品
         $bulkCommodityIds = [];
