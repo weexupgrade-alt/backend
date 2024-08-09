@@ -73,6 +73,8 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse303;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse304;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse305;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
@@ -139,6 +141,7 @@ use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
 use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
 use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
+use App\Console\Commands\Sys\CommodityMerge\Statisical\CommodityMergeProgress;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -320,6 +323,8 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewBulkWarehouse305::class,
         AddPermissionsToRoleNewBulkWarehouse306::class,
         AddPermissionsToRoleNewBulkWarehouse20240719::class,
+        AddPermissionsToRoleNewCommodityPreprocess01::class,
+        AddPermissionsToRoleNewCommodityPreprocess02::class,
 
         // 商品合并预处理
         InsertUniqueCommodities::class,
@@ -432,6 +437,8 @@ class Kernel extends ConsoleKernel
         CheckContainerSupplyCommand::class,
         CheckOnlineChargeOrder::class,
         UpdateChargeOrdersSubPaymentName::class,
+
+        CommodityMergeProgress::class,
     ];
 
     /**
@@ -541,6 +548,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:commodity-merge:check-one-to-many-merge-result')->everyFourHours()->runInBackground();
         $schedule->command('sys:commodity-merge:check-plan-state')->everyFourHours()->runInBackground();
         $schedule->command(CheckContainerSupplyCommand::class)->dailyAt("20:20");
+
+        // 每日产品合并进度报告
+        $schedule->command(CommodityMergeProgress::class)->dailyAt('22:00');
     }
 
     /**

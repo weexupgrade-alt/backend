@@ -67,9 +67,9 @@ class StockTakeRequest extends FormRequest
                 'min:0',
             ];
             $rules['commodities.*.count'] = [
-                'required',
+//                'required',
                 'numeric',
-                'min:1',
+                'min:0',
                 'max:100000'
             ];
             $weightAndLenghtRule = [
