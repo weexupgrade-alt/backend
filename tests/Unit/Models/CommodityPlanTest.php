@@ -188,7 +188,7 @@ class CommodityPlanTest extends FeatureTestCase
             ->first());
 
         // 断言来源商品的 unique_commodity_id 符合预期
-        $this->assertEquals($fromCommodity1Id, $commodityPlan1->fromCommodity()->withTrashed()->first()->unique_commodity_id);
-        $this->assertEquals($fromCommodity2Id, $commodityPlan2->fromCommodity()->withTrashed()->first()->unique_commodity_id);
+        $this->assertEquals($uniqueCommodity->id, $commodityPlan1->fromCommodity()->withTrashed()->first()->unique_commodity_id);
+        $this->assertEquals($uniqueCommodity->id, $commodityPlan2->fromCommodity()->withTrashed()->first()->unique_commodity_id);
     }
 }
