@@ -269,6 +269,8 @@ class CommodityPlan extends AppModel implements Auditable
         $newBulkCommodity->save();
 
         // 处理出入库日志
+        // 记录每个仓库的库存数量, 都是相同仓库，那么出入库日志记录的剩余数量是要累加的。
+        $inventoryQuantity = [];
         foreach ($bulkCommodityIds as $bulkCommodityId) {
             $bulkCommodity = $allCommodity->filter(function ($item) use ($bulkCommodityId) {
                 return $item->id == $bulkCommodityId;
@@ -289,8 +291,11 @@ class CommodityPlan extends AppModel implements Auditable
             $request_id = SnowflakeService::getInstance()->getRequestId();
 
             foreach ($commodityStorageItems as $warehouseId => $items) {
-                // 记录每个仓库的库存数量, 都是相同仓库，那么出入库日志记录的剩余数量是要累加的。
-                $inventoryQuantity = [];
+                // 记录当前仓库总的库存数
+                $allMountedCount = 0;
+                foreach ($items as $tempCommodityItem) {
+                    $allMountedCount += $tempCommodityItem->mounted_count;
+                }
                 foreach ($items as $commodityItem) {
                     // 整理数据：
                     // 查询对应储位
@@ -331,12 +336,13 @@ class CommodityPlan extends AppModel implements Auditable
                     $log->commodity_id = $bulkCommodityId;
                     $log->user_id = $newBulkCommodity->user_id;
                     $log->warehouse_id = $commodityItem->warehouse_id;
-                    $log->before_quantity = $commodityItem->mounted_count;
-                    $log->after_quantity = 0;
+                    $log->before_quantity = $allMountedCount;
+//                    $log->before_quantity = $commodityItem->mounted_count;
+                    $log->after_quantity = ($allMountedCount - $commodityItem->mounted_count);
                     $log->add_quantity = 0;
                     $log->deduce_quantity = $commodityItem->mounted_count;
                     $log->remark = $delintingRemark;
-                    $log->total_quantity = "0";
+                    $log->total_quantity = strval($allMountedCount - $commodityItem->mounted_count);
                     $log->before_maxcount = $storage->maxcount;
                     $log->after_maxcount = $storage->maxcount;
                     $log->data_type = 'bulk_commodity';
@@ -346,17 +352,21 @@ class CommodityPlan extends AppModel implements Auditable
                     $log->meta = [];
                     $log->save();
 
+                    $allMountedCount -= $commodityItem->mounted_count;
+
                     // 记录产品在对应储位的累加数据
                     // 初始化存储数据
-                    $inventoryQuantity = count($inventoryQuantity) == 0 ? [0] : $inventoryQuantity;
+                    if (empty($inventoryQuantity[$warehouseId])) {
+                        $inventoryQuantity[$warehouseId] = [0];
+                    }
                     // 获取上一次的数量
-                    $lastQuantityIndex = count($inventoryQuantity) - 1;
+                    $lastQuantityIndex = count($inventoryQuantity[$warehouseId]) - 1;
                     // 现在需要存入的数量
-                    $nowQuantity = $inventoryQuantity[$lastQuantityIndex] + intval($commodityItem->mounted_count);
-                    $inventoryQuantity[] = $nowQuantity;
+                    $nowQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex] + intval($commodityItem->mounted_count);
+                    $inventoryQuantity[$warehouseId][] = $nowQuantity;
 
-                    $beforeQuantity = $inventoryQuantity[$lastQuantityIndex];
-                    $afterQuantity = $inventoryQuantity[$lastQuantityIndex + 1];
+                    $beforeQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex];
+                    $afterQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex + 1];
 
                     // 对应的下架之后，要在进行上架，使用新产品上架，
                     $log = new BulkWarehouseInventoryLog();

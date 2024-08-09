@@ -156,11 +156,11 @@ class OneToManyMergeTest extends UnitTestCase
             'maxcount' => 5,
         ]);
         $storage2 = factory(BulkWarehouseStorage::class)->create([
-            'commodity_id' => $bulkCommodity1,
+            'commodity_id' => $bulkCommodity2,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'container_id' => 2,
-            'maxcount' => 5,
+            'maxcount' => 6,
         ]);
         $storage3 = factory(BulkWarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity1,
@@ -207,8 +207,8 @@ class OneToManyMergeTest extends UnitTestCase
             'commodity_id' => $storage2->commodity_id,
             'container_id' => $storage2->container_id,
             'box_id' => $box2->id,
-            'count' => 5,
-            'mounted_count' => 5,
+            'count' => 6,
+            'mounted_count' => 6,
         ]);
         $item3 = factory(BulkStorageBoxItem::class)->create([
             'warehouse_id' => $storage3->warehouse_id,
@@ -267,6 +267,12 @@ class OneToManyMergeTest extends UnitTestCase
         $this->assertCount(1, $newBigCommodity);
 
         $newLog = BulkWarehouseInventoryLog::query()
+            ->where('commodity_id', $bulkCommodity1->id)
+            ->orderByDesc('id')
+            ->get();
+        $this->assertCount(3, $newLog);
+
+        $newLog = BulkWarehouseInventoryLog::query()
             ->where('commodity_id', $newBigCommodity[0]->id)
             ->orderByDesc('id')
             ->get();
@@ -274,8 +280,8 @@ class OneToManyMergeTest extends UnitTestCase
 
         $newLog->unique('warehouse_id')->each(function ($item) {
             if ($item->warehouse_id == 1) {
-                $this->assertEquals(10, $item->total_quantity);
-                $this->assertEquals(10, $item->after_quantity);
+                $this->assertEquals(11, $item->total_quantity);
+                $this->assertEquals(11, $item->after_quantity);
             } elseif ($item->warehouse_id == 3) {
                 $this->assertEquals(13, $item->total_quantity);
                 $this->assertEquals(13, $item->after_quantity);
