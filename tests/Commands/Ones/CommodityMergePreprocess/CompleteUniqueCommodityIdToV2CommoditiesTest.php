@@ -134,7 +134,7 @@ class CompleteUniqueCommodityIdToV2CommoditiesTest extends FeatureTestCase
 
         // Run the artisan command
         $this->artisan('ones:commodityMergePreprocess:complete-uniqueCommodityId-to-v2Commodities')
-             ->expectsOutput('不存在有已完成处理计划 unique_commodity_id 为 null 的商品')
+             ->expectsOutput('不存在有已处理、处理中、等待业务完成状态的处理计划 unique_commodity_id 为 null 的商品')
              ->assertExitCode(0);
 
         // 一对一计划

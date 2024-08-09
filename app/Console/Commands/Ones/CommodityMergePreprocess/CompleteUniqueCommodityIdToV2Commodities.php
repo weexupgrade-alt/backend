@@ -27,10 +27,11 @@ class CompleteUniqueCommodityIdToV2Commodities extends Command
             SELECT COUNT(*) AS totalCount
             FROM commodity_plans cp
             LEFT JOIN v2_commodities v ON cp.from_commodity_id = v.id
-            WHERE v.unique_commodity_id IS NULL;
+            WHERE v.unique_commodity_id IS NULL
+            AND cp.state in ('processed', 'processing', 'waiting_for_business_end');
         EOF;
         $beforeCount = DB::selectOne($totalCountSql)->totalcount;
-        $this->handelMsg('补全之前有已完成处理计划 unique_commodity_id 为 null 的商品数量:' . $beforeCount);
+        $this->handelMsg('补全之前有已处理、处理中、等待业务完成状态的处理计划 unique_commodity_id 为 null 的商品数量:' . $beforeCount);
 
         DB::transaction(function () {
             // 删除、修改、保留类型的计划 unique_commodity_id 等于自身 id
@@ -87,12 +88,12 @@ class CompleteUniqueCommodityIdToV2Commodities extends Command
 
         // 检查是否还存在有已完成的计划但是 unique_commodity_id 为 null 的商品
         $afterCount = DB::selectOne($totalCountSql)->totalcount;
-        $this->handelMsg('补全之后有已完成处理计划 unique_commodity_id 为 null 的商品数量:' . $afterCount);
+        $this->handelMsg('补全之后有已处理、处理中、等待业务完成状态的处理计划 unique_commodity_id 为 null 的商品数量:' . $afterCount);
 
         if (0 == $afterCount) {
-            $this->handelMsg('不存在有已完成处理计划 unique_commodity_id 为 null 的商品');
+            $this->handelMsg('不存在有已处理、处理中、等待业务完成状态的处理计划 unique_commodity_id 为 null 的商品');
         } else {
-            $this->handelMsg('还存在有已完成处理计划 unique_commodity_id 为 null 的商品：' . $afterCount, 'error');
+            $this->handelMsg('还存在有已处理、处理中、等待业务完成状态的处理计划 unique_commodity_id 为 null 的商品：' . $afterCount, 'error');
         }
     }
 
