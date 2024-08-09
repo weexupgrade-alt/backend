@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys\Check;
 
+use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -28,6 +29,7 @@ class CheckWeightSizeNegative extends Command
     protected $description = '检查有重量尺寸的字段是否有小于0的值存在异常';
 
     private const TABLE_OUTBOUND_ORDERS_NAME = 'outboundOrders';
+    private const TABLE_BULK_OUTBOUND_ORDER_DELIVERY_BOXES_NAME = 'bulkOutboundOrderDeliveryBoxes';
     private const TABLE_COMMODITIES_NAME = 'commodities';
     private const TABLE_PACKING_MATERIALS_NAME = 'packingMaterials';
     private const TABLE_WAREHOUSE_ENTRY_BOXES_NAME = 'warehouseEntryBoxes';
@@ -106,6 +108,9 @@ class CheckWeightSizeNegative extends Command
         $check = $this->checkOutboundOrders();
         $allCheck = array_merge($allCheck, $check);
 
+        $check = $this->checkBulkOutboundOrdersDeliveryBoxes();
+        $allCheck = array_merge($allCheck, $check);
+
         $table = $this->tabels[self::TABLE_COMMODITIES_NAME];
         $check = $this->checkOthderWeightSizeTable($table);
         $allCheck = array_merge($allCheck, $check);
@@ -131,7 +136,7 @@ class CheckWeightSizeNegative extends Command
         //最多只取10个月以前创建的数据，加快索引筛选数据
         $createdAt = Carbon::now()->subMonths(6);
 
-        //检查小包出库单重复尺寸字段是否有异常
+        //检查小包出库单重量尺寸字段是否有异常
         $sql = "select id from {$outboundOrdersTable} where created_at > ? and updated_at between ? and ?
                 and ((weight is not null and weight < 0)
                          or (actual_weight is not null and actual_weight < 0)
@@ -146,6 +151,18 @@ class CheckWeightSizeNegative extends Command
         return [$return];
     }
 
+    private function checkBulkOutboundOrdersDeliveryBoxes()
+    {
+        $bulkOutboundOrderDeliveryBoxesTable = $this->tabels[self::TABLE_BULK_OUTBOUND_ORDER_DELIVERY_BOXES_NAME];
+
+        //检查重量字段是否有异常
+        $sql = "select id from {$bulkOutboundOrderDeliveryBoxesTable} where weight is not null and weight < 0;";
+        $tables = [$bulkOutboundOrderDeliveryBoxesTable];
+        $return = $this->checkReturn(DB::select($sql), '检查大宗发货箱子重量尺寸字段数据', $sql, $tables);
+
+        return [$return];
+    }
+
     /**
      * @return array
      */
@@ -154,7 +171,7 @@ class CheckWeightSizeNegative extends Command
         $outboundOrdersTable = $this->tabels[self::TABLE_OUTBOUND_ORDERS_NAME];
         $createdAt = Carbon::now()->subMonths(10);
 
-        //检查重复尺寸字段是否有异常
+        //检查重量尺寸字段是否有异常
         $sql = "select id from {$table} where ((weight is not null and weight < 0)
                          or (weight is not null and weight < 0)
                          or (length is not null and length < 0)
@@ -174,11 +191,13 @@ class CheckWeightSizeNegative extends Command
             $commodityTable = (new Commodity())->getTable();
             $packingMaterialTable = (new PackingMaterial())->getTable();
             $warehouseEntryBoxTable = (new WarehouseEntryBox())->getTable();
+            $bulkOutboundOrderDeliveryBoxesTable = (new BulkOutboundOrderDeliveryBox())->getTable();
             $this->tabels = [
                 self::TABLE_OUTBOUND_ORDERS_NAME => $outboundOrderTable,
                 self::TABLE_COMMODITIES_NAME => $commodityTable,
                 self::TABLE_PACKING_MATERIALS_NAME => $packingMaterialTable,
                 self::TABLE_WAREHOUSE_ENTRY_BOXES_NAME => $warehouseEntryBoxTable,
+                self::TABLE_BULK_OUTBOUND_ORDER_DELIVERY_BOXES_NAME => $bulkOutboundOrderDeliveryBoxesTable
             ];
         }
         return true;
