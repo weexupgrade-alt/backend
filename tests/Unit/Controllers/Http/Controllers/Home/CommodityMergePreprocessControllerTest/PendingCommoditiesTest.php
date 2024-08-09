@@ -65,7 +65,9 @@ class PendingCommoditiesTest extends FeatureTestCase
 
         // 创建重复但是已经创建处理计划的商品
         $sku3 = 'SKU' . $this->user->id . '03';
-        $uniqueCommodity3 = factory(UniqueCommodity::class)->create();
+        $uniqueCommodity3 = factory(UniqueCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
         $commodity3 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'SKU' => $sku3,
@@ -87,6 +89,33 @@ class PendingCommoditiesTest extends FeatureTestCase
             'to_commodity_id' => $uniqueCommodity3->id,
         ]);
 
+        // 创建 SKU 重复，没有处理计划，unique_commodity_id 为 null 的商品
+        $sku4 = 'SKU' . $this->user->id . '04';
+        $bulkCommodity4 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku4,
+        ]);
+        $commodity4 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku4,
+        ]);
+
+        // 创建 SKU 重复，没有处理计划，unique_commodity_id 不为 null 的商品
+        $sku5 = 'SKU' . $this->user->id . '05';
+        $uniqueCommodity5 = factory(UniqueCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $bulkCommodity5 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku5,
+            'unique_commodity_id' => $uniqueCommodity5->id,
+        ]);
+        $commodity5 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku5,
+            'unique_commodity_id' => $uniqueCommodity5->id,
+        ]);
+
         $resposne = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.pending-commodities'));
         $resposne->assertOk();
 
@@ -98,6 +127,16 @@ class PendingCommoditiesTest extends FeatureTestCase
 
         // 已创建计划的SKU重复商品不应出现在查询结果
         $resposne->assertDontSee($sku3);
+
+        // 没有处理计划，unique_commodity_id 为 null 的商品应该出现在待处理列表
+        $resposne->assertSee($sku4);
+        $resposne->assertSee($bulkCommodity4->id);
+        $resposne->assertSee($commodity4->id);
+
+        // 没有处理计划，unique_commodity_id 不为 null 的商品不应该出现在待处理列表
+        $resposne->assertDontSee($sku5);
+        $resposne->assertDontSee($bulkCommodity5->id);
+        $resposne->assertDontSee($commodity5->id);
 
         // 测试查询条件
         $resposne1 = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.pending-commodities', [

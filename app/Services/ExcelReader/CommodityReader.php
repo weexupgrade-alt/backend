@@ -111,6 +111,10 @@ class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnE
         $uniqueCommodity = new UniqueCommodity($this->commodity->toArray());
         $uniqueCommodity->id = $this->commodity->id;
         $uniqueCommodity->save();
+
+        // 更新商品的 unique_commodity_id
+        $this->commodity->unique_commodity_id = $uniqueCommodity->id;
+        $this->commodity->save();
     }
 
     public function rules(): array

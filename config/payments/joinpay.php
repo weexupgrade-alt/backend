@@ -50,5 +50,11 @@ MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDYiDGOdMzIQOB95nq4905VNNPnk5CtRU2Z+7zSx9eK
     /**
      * 平台签名明文
      */
-    'public_sign_origin' => '1662731165694'
+    'public_sign_origin' => '1662731165694',
+
+    //微信支付相关配置
+    'wechat' => [
+        //是否启用微信支付
+        'enabled' => false,
+    ],
 ];

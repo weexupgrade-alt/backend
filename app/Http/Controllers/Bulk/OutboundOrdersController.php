@@ -44,18 +44,35 @@ class OutboundOrdersController extends BaseController
 
     protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
     {
-        $warehouseId    = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
-        $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');    //指定订单号/跟踪号
+        $relatesMultiFieldsEquals = $request->input('search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2');//指定参考号搜索
+        $state = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
+
+        // 导出Excel时设置的参数
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+        // 精准查询移除时间限制
+        $removeTime = false;
 
         $searchOpLimits = [
             'multiEquals' => ['orderId'],
             'relatesMultiEquals' => ['boxes|tracking_no'],
         ];
+
+        //指定参考号搜索
+        if ($relatesMultiFieldsEquals) {
+            $removeTime = true;
+        }
+
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
             ->where('is_mws', false);
+
+        if ($ids && $exportExcel) {
+            $removeTime = true;
+        }
 
         if ($state) {
             if ($state == 'deleted') {
@@ -69,14 +86,6 @@ class OutboundOrdersController extends BaseController
             $query->where('warehouse_id', $warehouseId);
         }
 
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to   = Carbon::parse($endDate)->endOfDay();
-
-            $query->whereBetween('created_at', [$from, $to]);
-        }
-
         if ($multiOrderIdOrTrackingNo) {
             $queryOrderIdsOrTrackingNos = explode(',', $multiOrderIdOrTrackingNo);
 
@@ -84,8 +93,9 @@ class OutboundOrdersController extends BaseController
                 $_query->whereHas('boxes', function ($__query) use ($queryOrderIdsOrTrackingNos) {
                     $__query->whereIn('tracking_no', $queryOrderIdsOrTrackingNos);
                 })
-                ->orWhereIn('orderId', $queryOrderIdsOrTrackingNos);
+                    ->orWhereIn('orderId', $queryOrderIdsOrTrackingNos);
             });
+            $removeTime = true;
         }
 
         if ($multiSkuOrBarCode) {
@@ -103,6 +113,24 @@ class OutboundOrdersController extends BaseController
             );
         }
 
+        //订单号/跟踪号”、“参考号”有值时会去掉时间搜索
+        if (!$removeTime) {
+            // 默认时间查询范围
+            $from = Carbon::now()->subMonths(3)->startOfDay();
+            $to = Carbon::now()->endOfDay();
+            $startDate = $from->toDateString();
+            $endDate = $to->toDateString();
+            if ($queryDateRange) {
+                [$startDate, $endDate] = explode(' - ', $queryDateRange);
+                $from = Carbon::parse($startDate)->startOfDay();
+                $to = Carbon::parse($endDate)->endOfDay();
+                if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
+                    throw new LogicException('查询时间范围不能超过三个月');
+                }
+            }
+            $query->whereBetween('created_at', [$from, $to]);
+        }
+
         $query->setEagerLoads([]);
 
         return $query;
@@ -110,10 +138,10 @@ class OutboundOrdersController extends BaseController
 
     public function index(Request $request)
     {
-        $search         = $request->all();
-        $exportExcel    = $request->input('exportExcel', false);
-        $ids            = $request->input('ids', null);
-        $customChannel            = $request->input('custom_channel', null); //是否自提
+        $search = $request->all();
+        $exportExcel = $request->input('exportExcel', false);
+        $ids = $request->input('ids', null);
+        $customChannel = $request->input('custom_channel', null); //是否自提
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
@@ -151,7 +179,7 @@ class OutboundOrdersController extends BaseController
                 $trackingsArr = $order->makeCachedTrackings(true);
                 // 转化为前端使用的格式
                 $order->trackings = $order->trackings(true, 2, $trackingsArr);
-                $order->skus      = $order->getCachedSkus(true, 2);
+                $order->skus = $order->getCachedSkus(true, 2);
 
                 $references = [];
                 $has_custom_channel = false;
@@ -375,7 +403,7 @@ class OutboundOrdersController extends BaseController
     {
         $this->validate($request, [
             'warehouseId' => 'integer|max:999999999999999999',
-            'refNo'       => 'string|max:255',
+            'refNo' => 'string|max:255',
         ]);
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
@@ -434,7 +462,7 @@ class OutboundOrdersController extends BaseController
     {
         $this->validate($request, [
             'warehouseId' => 'integer|max:999999999999999999',
-            'refNo'       => 'string|max:255',
+            'refNo' => 'string|max:255',
         ]);
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
@@ -515,7 +543,7 @@ class OutboundOrdersController extends BaseController
     public function changeState($id, Request $request)
     {
         /** @var BulkOutboundOrder $order */
-        $order   = $this->findOrder($id);
+        $order = $this->findOrder($id);
         $message = null;
 
         $eventName = $request->input('event');

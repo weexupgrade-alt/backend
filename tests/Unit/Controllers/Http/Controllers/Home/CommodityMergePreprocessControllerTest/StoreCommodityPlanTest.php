@@ -5,6 +5,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
 use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
+use App\Models\WarehouseStorageTask;
 use App\UniqueCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -383,6 +384,27 @@ class StoreCommodityPlanTest extends FeatureTestCase
         ]));
         $resposne->assertExactJson([
             'message' => '来源产品 - ' . $commodity->SKU . ' - 不属于当前客户',
+            'code' => 400,
+        ]);
+
+        // 创建有业务的产品
+        $commodity->user_id = $this->user->id;
+        $commodity->save();
+        factory(WarehouseStorageTask::class)->create([
+            'user_id' => $this->user->id,
+            'status' => WarehouseStorageTask::STATUS_PICKING,
+            'commodity_id' => $commodity->id,
+        ]);
+
+        $resposne = $this->signIn($this->user)->post(route('home.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id
+            ],
+            'planType' => CommodityPlan::PLAN_TYPE_DELETE,
+        ]));
+
+        $resposne->assertExactJson([
+            'message' => '来源产品 - ' . $commodity->SKU . ' - 存在未完成的业务 - 不支持删除',
             'code' => 400,
         ]);
 

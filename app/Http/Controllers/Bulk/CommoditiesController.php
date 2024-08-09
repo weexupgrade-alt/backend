@@ -8,6 +8,7 @@ use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\InventoryException;
@@ -95,6 +96,19 @@ class CommoditiesController extends BaseController
 
         // 如果小包商品不存在，在此新建
         if (!$commonCommodity) {
+            if (
+                CommodityPlan::query()
+                    ->where('from_commodity_id', $bulkCommodity->id)
+                    ->whereIn('state', [
+                        CommodityPlan::STATE_DRAFT,
+                        CommodityPlan::STATE_PROCESSING,
+                        CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
+                    ])
+                    ->exists()
+            ) {
+                throw new LogicException("不能进行转换，大宗商品有进行中的产品处理计划", 422);
+            }
+
             $data = $bulkCommodity->toArray();
             $attributes = BulkCommodity::changeAbleColumns();
 
@@ -104,12 +118,9 @@ class CommoditiesController extends BaseController
             }, ARRAY_FILTER_USE_BOTH);
 
             $commonCommodity = new Commodity($data);
+            // 后期通过 unique_commodity_id 关联关系来进行最终合并
+            $commonCommodity->unique_commodity_id = $bulkCommodity->unique_commodity_id;
             $commonCommodity->save();
-
-            // 往「唯一产品」表插入一份
-            $uniqueCommodity = new UniqueCommodity($commonCommodity->toArray());
-            $uniqueCommodity->id = $commonCommodity->id;
-            $uniqueCommodity->save();
         }
 
         // 到这里就行，创建一个任务就结束
@@ -125,6 +136,10 @@ class CommoditiesController extends BaseController
         $commodity = $this->findResourceById($request->input('id'));
         $barcodes = $request->input('barcodes');
 
+        // 该功能会产生新的 SKU 重复的商品，查询 request_log 近半年没有使用，也不符合后期的 SKU 条码唯一的业务逻辑，暂时停用避免产生脏数据
+        throw new LogicException('该功能暂时停用');
+
+        /** @phpstan-ignore-next-line */
         $barcodes = explode("\n", $barcodes);
 
         $data = $commodity->toArray();
@@ -140,10 +155,6 @@ class CommoditiesController extends BaseController
             $data['barCode'] = trim($barcode);
             $newCommodity = new BulkCommodity($data);
             $newCommodity->save();
-            // 往「唯一产品」表插入一份
-            $uniqueCommodity = new UniqueCommodity($newCommodity->toArray());
-            $uniqueCommodity->id = $newCommodity->id;
-            $uniqueCommodity->save();
         }
 
         return $this->response();

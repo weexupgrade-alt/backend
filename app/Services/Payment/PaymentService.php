@@ -14,17 +14,26 @@ class PaymentService
     const JOINPAY_NAME = 'joinpay';
     const PAYPAY_NAME = 'paypay';
 
+    //汇聚平台支付方式
+    const JOINPAY_SUB_PAYMENT_BANK = 'bank';          //网银支付
+    const JOINPAY_SUB_PAYMENT_WECHAT = 'wechat';      //微信支付
+
     //支付状态
     const PAY_STATE_UNPAID = "unpaid";
     const PAY_STATE_PAID = "paid";
     const PAY_STATE_PAID_FAILED = "paid_failed";
 
     private $payment;
+    private string|null $subPaymentName;
     private $chargeOrderId;
 
-    public function __construct($payment)
+    private string|null $chargeAt;
+    private float|null $reqPaymentAmount;
+
+    public function __construct($payment, $subPaymentName = null)
     {
         $this->payment = $payment;
+        $this->subPaymentName = $subPaymentName;
     }
 
     /**
@@ -53,11 +62,13 @@ class PaymentService
         $accountChargeOrder = new AccountChargeOrder([
             'pay_state' => self::PAY_STATE_UNPAID,
             'amount' => $amount,
+            'req_payment_amount' => $this->reqPaymentAmount ?? null,
             'currency' => $currency,
             'payment' => $this->payment,
+            'sub_payment_name' => $this->subPaymentName,
             'user_id' => $userId,
             'charge_order_id' => $this->chargeOrderId,
-            'charge_at' => Carbon::now(),
+            'charge_at' => $this->chargeAt ?? Carbon::now(),
             'payment_id' => $this->chargeOrderId,
         ]);
         $accountChargeOrder->save();
@@ -118,9 +129,175 @@ class PaymentService
             }
 
             $orderCharge->pay_state = self::PAY_STATE_PAID_FAILED;
-            $orderCharge->payment_id = $paymentId;
+            if (!empty($paymentId)) {
+                $orderCharge->payment_id = $paymentId;
+            }
             $orderCharge->meta = $meta;
             $orderCharge->save();
         });
+    }
+
+    /**
+     * 设置发起支付时间，格式 Y-m-d H:i:s
+     * @param $dataTime
+     * @return void
+     */
+    public function setChargeAtTime($dataTime): void
+    {
+        $this->chargeAt = $dataTime;
+    }
+
+    /**
+     * 设置发给支付平台的金额
+     * @param $amount
+     * @return void
+     */
+    public function setReqPaymentAmount($amount): void
+    {
+        $this->reqPaymentAmount = $amount;
+    }
+
+    /**
+     * 从支付平台获取对应充值记录的信息数据，方便检查数据是否正常
+     * @param AccountChargeOrder $accountChargeOrder
+     * @param array $apiResponse API接口返回信息，方便单元测试
+     * @return array
+     */
+    public function orderQueryStrategy(AccountChargeOrder $accountChargeOrder, array $apiResponse = []): array
+    {
+        $return = [
+            'state' => false,
+            'code' => 500,
+            'data' => [],
+            'msg' => '',
+        ];
+        $resData = [
+            'amount_exist' => false,            //返回是否存在金额字段
+            'amount' => 0,                      //支付金额
+            'my_order_no' => '',                //我们的支付订单号
+            'payment_order_no' => '',           //支付平台唯一性ID
+            'success_order_status' => false,            //支付成功失败的状态
+            'pay_state' => PaymentService::PAY_STATE_UNPAID,  //支付对应状态，未支付、已支付、支付失败
+            'payment_order_status' => '',       //支付平台完整的支付状态
+            'pay_time' => '',                   //支付时间
+            'payment_data' => [],               //支付平台返回完整数据
+        ];
+        try {
+            //汇聚支付
+            if ($this->payment == PaymentService::JOINPAY_NAME) {
+                switch ($this->subPaymentName) {
+                    case PaymentService::JOINPAY_SUB_PAYMENT_BANK:
+                        $res = $apiResponse;
+                        if (empty($apiResponse)) {
+                            $res = JoinPayBankQueryService::queryOrderRequest($accountChargeOrder->charge_order_id, $accountChargeOrder->charge_at);
+                        }
+                        if (!$res['state']) {
+                            //请求失败
+                            $return = [
+                                'state' => false,
+                                'code' => 501,
+                                'data' => $res['data'],
+                                'msg' => $res['msg']
+                            ];
+                        } else {
+                            if (!in_array($res['data']['body']['biz_code'], ['JS000000', 'JS100000', 'JS300000'])) {
+                                $return = [
+                                    'state' => false,
+                                    'code' => 502,
+                                    'data' => $res['data']['body'],
+                                    'msg' => $res['data']['body']['biz_msg'],
+                                ];
+                            } else {
+                                $bodyData = $res['data']['data'];
+                                $resData['my_order_no'] = $bodyData['mch_order_no'];
+                                $resData['payment_order_no'] = $bodyData['jp_order_no'];
+                                //P1000=交易成功 交易失败=P2000 交易处理中=P3000 订单已取消=P4000 风控阻断=P5000  订单已关闭=P6000
+                                $resData['payment_order_status'] = $bodyData['order_status'];
+                                if ($bodyData['order_status'] == 'P1000') {
+                                    $resData['order_status'] = true;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID;
+                                } elseif ($bodyData['order_status'] == 'P3000') {
+                                    //交易处理中=P3000
+                                    $resData['order_status'] = false;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_UNPAID;
+                                } else {
+                                    //其它全部当做失败
+                                    $resData['order_status'] = false;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID_FAILED;
+                                }
+                                $resData['pay_time'] = $bodyData['pay_success_time'] ?? ""; //订单支付成功时间非必返回
+                                $resData['payment_data'] = $bodyData;
+                                $return = [
+                                    'state' => true,
+                                    'code' => 200,
+                                    'data' => $resData,
+                                ];
+                            }
+                        }
+                        break;
+                    case PaymentService::JOINPAY_SUB_PAYMENT_WECHAT:
+                        $res = $apiResponse;
+                        if (empty($apiResponse)) {
+                            $res = JoinPayUniQueryService::queryOrderRequest($accountChargeOrder->charge_order_id);
+                        }
+                        if (!$res['state']) {
+                            //请求失败
+                            $return = [
+                                'state' => false,
+                                'code' => 501,
+                                'data' => $res['data'],
+                                'msg' => $res['msg']
+                            ];
+                        } else {
+                            $bodyData = $res['data']['body'];
+                            if (!in_array($bodyData['rb_Code'], ['100', '101', '102'])) {
+                                $return = [
+                                    'state' => false,
+                                    'code' => 502,
+                                    'data' => $bodyData,
+                                    'msg' => $bodyData['rc_CodeMsg']
+                                ];
+                            } else {
+                                //100=成功  101=失败  102=订单处理中，表示平台方已创建订单但未支付成功
+                                $resData['amount_exist'] = true;
+                                $resData['amount'] = $bodyData['r3_Amount'];
+                                $resData['my_order_no'] = $bodyData['r2_OrderNo'];
+                                $resData['payment_order_no'] = $bodyData['r5_TrxNo'];
+                                //100:成功，101:失败，102:已创建
+                                $resData['payment_order_status'] = $bodyData['ra_Status'];
+                                if ($bodyData['ra_Status'] == '100') {
+                                    //100:成功
+                                    $resData['order_status'] = true;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID;
+                                } elseif ($bodyData['ra_Status'] == '101') {
+                                    //101:失败
+                                    $resData['order_status'] = false;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_PAID_FAILED;
+                                } else {
+                                    //102:已创建 或其它全部为支付中
+                                    $resData['order_status'] = false;
+                                    $resData['pay_state'] = PaymentService::PAY_STATE_UNPAID;
+                                }
+                                $resData['pay_time'] = $bodyData['rf_PayTime'];
+                                $resData['payment_data'] = $bodyData;
+                                $return = [
+                                    'state' => true,
+                                    'code' => 200,
+                                    'data' => $resData,
+                                ];
+                            }
+                        }
+                        break;
+                }
+            }
+        } catch (\Throwable $e) {
+            $return = [
+                'state' => false,
+                'code' => 550,
+                'data' => ['trace' => $e->getTraceAsString(), 'message' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()],
+                'msg' => '程序异常，异常内容：' . $e->getMessage()
+            ];
+        }
+        return $return;
     }
 }

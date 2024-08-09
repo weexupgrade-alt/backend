@@ -43,6 +43,9 @@ class CommoditiesControllerTest extends FeatureTestCase
         $warehouseId = 1;
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $userId,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => 80000
+            ])->id,
         ]);
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => $warehouseId,
@@ -315,6 +318,10 @@ class CommoditiesControllerTest extends FeatureTestCase
         }
         // 断言是否往「唯一产品表」添加了商品
         $this->assertTrue(UniqueCommodity::query()->where('SKU', $bodyList[0]['SKU'])->exists());
+
+        $bulkCommodity = BulkCommodity::query()->where('SKU', $bodyList[0]['SKU'])->first();
+        $this->assertNotNull($bulkCommodity);
+        $this->assertNotNull($bulkCommodity->unique_commodity_id);
     }
 
     /**

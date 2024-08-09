@@ -11,6 +11,7 @@ use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\PackingMaterial;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
@@ -18,10 +19,10 @@ use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Support\Collection;
 
 class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
 {
@@ -60,6 +61,8 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
 
     // 每次拿取的数据条数
     private int $dataCountNum = 1000;
+
+    private Collection|null $allPackingMaterials = null;
 
     public function handle(): void
     {
@@ -182,13 +185,13 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         if (!isset($invoicesData[$row->id])) {
             // 扣费了，但是用户面板没有记录，进行错误推送
             $this->errorsMsg[] = '订单类型：' . $classModel . '；订单ID：' . $row->id . '，扣费了但是用户面板没有记录！';
-            return;
-        }
-        // 正常扣费查看币种是否一致
-        foreach ($invoicesData[$row->id] as $invoice) {
-            if ($invoice['currency'] != $row->currency) {
-                // 币种不一致，进行错误推送
-                $this->errorsMsg[] = '订单类型：' . $classModel . '；订单ID：' . $row->id . '，订单币种和用户面板记录币种不一致！';
+        } else {
+            // 正常扣费查看币种是否一致
+            foreach ($invoicesData[$row->id] as $invoice) {
+                if ($invoice['currency'] != $row->currency) {
+                    // 币种不一致，进行错误推送
+                    $this->errorsMsg[] = '订单类型：' . $classModel . '；订单ID：' . $row->id . '，订单币种和用户面板记录币种不一致！';
+                }
             }
         }
         // 正常扣费，回查订单仓库，查看是否币种一致
@@ -196,6 +199,35 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         if ($currency != $row->currency) {
             //  订单币种 和 仓库币种 不一致 进行报错
             $this->errorsMsg[] = '订单类型：' . $classModel . '；订单ID：' . $row->id . '，订单币种和仓库币种不一致！';
+        }
+        //包材币种验证
+        $checkPackageIds = [];
+        if ($classModel == OutboundOrder::class) {
+            if ($row->package_id > 0) {
+                $checkPackageIds[] = $row->package_id;
+            }
+        } else if ($classModel == BulkOutboundOrder::class) {
+            $boxes = $row->deliveryBoxes();
+            foreach ($boxes as $boxRow) {
+                if ($boxRow->packing_material_id > 0) {
+                    $checkPackageIds[] = $boxRow->packing_material_id;
+                }
+            }
+        }
+        if (!empty($checkPackageIds)) {
+            if (is_null($this->allPackingMaterials)) {
+                $this->allPackingMaterials = PackingMaterial::query()->get()->keyBy('id');
+            }
+            $checkPackageIds = array_filter(array_unique($checkPackageIds));
+            foreach ($checkPackageIds as $packageId) {
+                if (isset($this->allPackingMaterials[$packageId])) {
+                    $packInfo = $this->allPackingMaterials[$packageId];
+                    if ($currency != $packInfo->currency) {
+                        //  订单币种 和 仓库币种 不一致 进行报错
+                        $this->errorsMsg[] = '订单类型：' . $classModel . '；订单ID：' . $row->id . '；包材条码' . $packInfo->barcode . '，订单币种和包材币种不一致！';
+                    }
+                }
+            }
         }
     }
 
