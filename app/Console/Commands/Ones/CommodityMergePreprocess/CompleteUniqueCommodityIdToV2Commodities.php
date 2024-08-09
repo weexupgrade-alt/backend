@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands\Ones\CommodityMergePreprocess;
 
+use App\BulkCommodity;
+use App\CommodityPlan;
 use App\Helper;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
@@ -31,37 +33,59 @@ class CompleteUniqueCommodityIdToV2Commodities extends Command
         $this->handelMsg('补全之前有已完成处理计划 unique_commodity_id 为 null 的商品数量:' . $beforeCount);
 
         DB::transaction(function () {
-            // Step 1: 批量补齐为创建了计划的商品补齐 unique_commodity_id
+            // 删除、修改、保留类型的计划 unique_commodity_id 等于自身 id
+            // 已处理、处理中、等待业务完成状态
+            $this->handelMsg('删除、修改、保留类型计划来源商品的 unique_commodity_id 更新为自身 id - 开始');
             DB::statement(<<<EOF
                 UPDATE v2_commodities
-                SET unique_commodity_id = cp.to_commodity_id
+                SET unique_commodity_id = cp.from_commodity_id
                 FROM commodity_plans cp
                 WHERE v2_commodities.id = cp.from_commodity_id
-                AND cp.state = 'processed'
+                AND cp.plan_type in ('delete', 'preserve', 'modify')
+                AND cp.state in ('processed', 'processing', 'waiting_for_business_end')
                 AND cp.deleted_at IS NULL;
             EOF);
-            $this->handelMsg('补全成功');
+            $this->handelMsg('删除、修改、保留类型计划来源商品的 unique_commodity_id 更新为自身 id - 完成');
 
-            // Step 2: 查询「merge/合并」类型的已完成的计划，按照 from_SKU 筛选 unique_commodity_id 为 null 的商品，将其 unique_commodity_id 补齐为计划的 to_commodity_id
-            DB::statement(<<<EOF
-                -- 查询符合条件的 commodity_plans 记录
-                WITH processed_plans AS (
-                    SELECT cp.to_commodity_id, cp."from_SKU"
-                    FROM commodity_plans cp
-                    WHERE cp.plan_type = 'merge'
-                    AND cp.state = 'processed'
-                    AND cp.deleted_at IS NULL
-                )
-                -- 更新 v2_commodities 表中 unique_commodity_id 为 null 的记录
-                UPDATE v2_commodities v
-                SET unique_commodity_id = pp.to_commodity_id
-                FROM processed_plans pp
-                WHERE v.unique_commodity_id IS NULL
-                AND v."SKU" = pp."from_SKU";
-            EOF);
+            // 单独处理合并类型
+            // 已处理、处理中、等待业务完成状态
+            $this->handelMsg('合并类型计划来源商品的 unique_commodity_id 更新为计划的 to_commodity_id - 开始');
+            CommodityPlan::query()
+                ->where('plan_type', CommodityPlan::PLAN_TYPE_MERGE)
+                ->whereIn('state', [
+                    CommodityPlan::STATE_PROCESSED,
+                    CommodityPlan::STATE_PROCESSING,
+                    CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
+                ])
+                ->chunk(100, function ($commodityPlans) {
+                    foreach ($commodityPlans as $commodityPlan) {
+                        $fromCommodity = $commodityPlan->fromCommodity;
+                        $toCommodity = $commodityPlan->toCommodity;
+
+                        // 更新来源商品的 unique_commodity_id 为目标商品 id
+                        $fromCommodity->unique_commodity_id = $toCommodity->id;
+                        $fromCommodity->save();
+                        $this->handelMsg($fromCommodity->id . ' - unique_commodity_id - update - to - ' . $toCommodity->id);
+
+                        // 查询一对多合并新增的大宗商品如果有，更新 unique_commodity_id 为目标商品 id
+                        $bulkCommodity = BulkCommodity::query()
+                            ->where('SKU', $toCommodity->SKU)
+                            ->where('barCode', $toCommodity->barCode)
+                            ->where('user_id', $toCommodity->user_id)
+                            ->whereNull('unique_commodity_id')
+                            ->first();
+
+                        if ($bulkCommodity) {
+                            $bulkCommodity->unique_commodity_id = $toCommodity->id;
+                            $bulkCommodity->save();
+                            $this->handelMsg('bulkCommodity - ' . $fromCommodity->id . ' - unique_commodity_id - update - to - ' . $toCommodity->id);
+                        }
+                    }
+                });
+            $this->handelMsg('合并类型计划来源商品的 unique_commodity_id 更新为计划的 to_commodity_id - 完成');
         });
 
-        // Step 2: 检查是否还存在有已完成的计划但是 unique_commodity_id 为 null 的商品
+        // 检查是否还存在有已完成的计划但是 unique_commodity_id 为 null 的商品
         $afterCount = DB::selectOne($totalCountSql)->totalcount;
         $this->handelMsg('补全之后有已完成处理计划 unique_commodity_id 为 null 的商品数量:' . $afterCount);
 
