@@ -320,6 +320,11 @@ trait CommoditiesController
         $uniqueCommodity = new UniqueCommodity($commodity->toArray());
         $uniqueCommodity->id = $commodity->id;
         $uniqueCommodity->save();
+
+        // 更新商品的 unique_commodity_id
+        $commodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodity->save();
+
         return $commodity;
     }
 

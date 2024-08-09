@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Home;
 
 use App\BulkCommodity;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\MessageHelper;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\UniqueCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -48,6 +48,19 @@ class CommoditiesController extends BaseController
 
             // 如果大宗商品不存在，在此新建
             if (!$bulkCommodity) {
+                if (
+                    CommodityPlan::query()
+                        ->where('from_commodity_id', $commodity->id)
+                        ->whereIn('state', [
+                            CommodityPlan::STATE_DRAFT,
+                            CommodityPlan::STATE_PROCESSING,
+                            CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
+                        ])
+                        ->exists()
+                ) {
+                    throw new LogicException("不能进行转换，小包商品有进行中的产品处理计划", 422);
+                }
+
                 $data = $commodity->toArray();
                 $attributes = Commodity::changeAbleColumns();
 
@@ -58,11 +71,9 @@ class CommoditiesController extends BaseController
                 $bulkCommodity = new BulkCommodity($data);
                 $bulkCommodity->barCode = $commodity->barCode;
                 $bulkCommodity->SKU = $commodity->SKU;
+                // 后期通过 unique_commodity_id 关联关系来进行最终合并
+                $bulkCommodity->unique_commodity_id = $commodity->unique_commodity_id;
                 $bulkCommodity->save();
-                // 往「唯一产品」表插入一份
-                $uniqueCommodity = new UniqueCommodity($bulkCommodity->toArray());
-                $uniqueCommodity->id = $bulkCommodity->id;
-                $uniqueCommodity->save();
             }
 
             try {

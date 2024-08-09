@@ -27,6 +27,11 @@ class CommodityMergePreprocessController extends BaseController
         $name = $request->input('name');
         $categoryId = $request->input('categoryId');
 
+        // 筛选条件说明
+        // 1. 相同用户 SKU 重复
+        // 2. 没有创建产品处理计划
+        // 3. unique_commodity_id 为 null
+        // 4. deleted_at 为 null
         $query = Commodity::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->whereRaw('(user_id, "SKU") IN (
@@ -36,6 +41,7 @@ class CommodityMergePreprocessController extends BaseController
                 GROUP BY user_id, "SKU"
                 HAVING COUNT(*) > 1
             )')
+            ->whereNull('unique_commodity_id')
             ->whereDoesntHave('commodityPlan')
             ->where('user_id', \auth()->id());
 

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\CommodityMergePreprocessController;
 
 use App\Commodity;
 use App\CommodityPlan;
+use App\Services\CommodityMerge\BaseData;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
@@ -54,6 +55,22 @@ class StoreCommodityPlanRequest extends FormRequest
                                 if ($totalMountedCount > 0) {
                                     return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' - 仓库 ' . $warehouse->code . ' - 库存数为：' . $totalMountedCount . ' - 不支持删除');
                                 }
+                            }
+
+                            // 判断是否有未完成的业务
+                            $modelList = BaseData::getModelList();
+
+                            // 同步查询
+                            $results = BaseData::queryData($modelList, $commodity->id);
+                            // 清除查询为空的数据
+                            foreach ($results as $modelName => $result) {
+                                if (count($result) == 0) {
+                                    unset($results[$modelName]);
+                                }
+                            }
+
+                            if (!empty($results)) {
+                                return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' - 存在未完成的业务 - 不支持删除');
                             }
                         }
                     }
