@@ -131,13 +131,19 @@ class SystemReconcile extends Command
                         ReconcileLog::record($item, '原始订单price_table 记录不存在');
                         continue;
                     }
-                    if (!Arr::has($item->price_table, 'items')) {
+                    $priceTable = $item->price_table;
+
+                    //存在错误则跳出不进行检查
+                    if (isset($priceTable['error']) && isset($priceTable['code'])) {
+                        continue;
+                    }
+                    if (!Arr::has($priceTable, 'items')) {
                         ReconcileLog::record($item, '原始订单price_table.items 字段不存在');
                         continue;
                     }
 
                     // 分拣细致的错误
-                    $errMsg = $this->sortingError($item, $item->price_table['items']);
+                    $errMsg = $this->sortingError($item, $priceTable['items']);
 
                     if (0 === count($errMsg)) {
                         $errMsg[] = '未知错误';
