@@ -47,7 +47,8 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');    //指定订单号/跟踪号
+        $relatesMultiFieldsEquals = $request->input('search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2');//指定参考号搜索
         $state = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         // 导出Excel时设置的参数
@@ -61,21 +62,9 @@ class OutboundOrdersController extends BaseController
             'relatesMultiEquals' => ['boxes|tracking_no'],
         ];
 
-        //参考 和$this->chainQueryFromSearch() 方法内的写法一样，有对应参数指定方法则会加上查询条件
-        foreach ($search ?? [] as $key => $v) {
-            if (!str_contains($key, "-")) {
-                continue;
-            }
-
-            list($temp, $op, $k) = explode('-', $key);
-            if ($temp == 'search') {
-                if (isset($searchOpLimits[$op]) && !in_array($k, $searchOpLimits[$op])) {
-                    continue;
-                }
-                if (isset($this->operationHandlers[$op])) {
-                    $removeTime = true;
-                }
-            }
+        //指定参考号搜索
+        if ($relatesMultiFieldsEquals) {
+            $removeTime = true;
         }
 
         $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
@@ -124,6 +113,7 @@ class OutboundOrdersController extends BaseController
             );
         }
 
+        //订单号/跟踪号”、“参考号”有值时会去掉时间搜索
         if (!$removeTime) {
             // 默认时间查询范围
             $from = Carbon::now()->subMonths(3)->startOfDay();
