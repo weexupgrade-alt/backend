@@ -135,6 +135,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
+use App\Console\Commands\Sys\CommodityMerge\CheckMergeResult;
 use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
 use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
@@ -428,6 +429,7 @@ class Kernel extends ConsoleKernel
         CheckOneToManyMergeResult::class, // 检查一对多合并不完全的情况
         CheckPlanState::class, // 检查合并计划状态，避免出现一对一，或者一对多合并出现 状态不一致的情况
         CheckContainerSupplyCommand::class,
+        CheckMergeResult::class, // 产品合并可用性检查
     ];
 
     /**
