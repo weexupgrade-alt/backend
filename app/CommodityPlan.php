@@ -246,6 +246,8 @@ class CommodityPlan extends AppModel implements Auditable
         $newBulkCommodity->save();
 
         // 处理出入库日志
+        // 记录每个仓库的库存数量, 都是相同仓库，那么出入库日志记录的剩余数量是要累加的。
+        $inventoryQuantity = [];
         foreach ($bulkCommodityIds as $bulkCommodityId) {
             $bulkCommodity = $allCommodity->filter(function ($item) use ($bulkCommodityId) {
                 return $item->id == $bulkCommodityId;
@@ -271,8 +273,6 @@ class CommodityPlan extends AppModel implements Auditable
                 foreach ($items as $tempCommodityItem) {
                     $allMountedCount += $tempCommodityItem->mounted_count;
                 }
-                // 记录每个仓库的库存数量, 都是相同仓库，那么出入库日志记录的剩余数量是要累加的。
-                $inventoryQuantity = [];
                 foreach ($items as $commodityItem) {
                     // 整理数据：
                     // 查询对应储位
@@ -333,15 +333,17 @@ class CommodityPlan extends AppModel implements Auditable
 
                     // 记录产品在对应储位的累加数据
                     // 初始化存储数据
-                    $inventoryQuantity = count($inventoryQuantity) == 0 ? [0] : $inventoryQuantity;
+                    if (empty($inventoryQuantity[$warehouseId])) {
+                        $inventoryQuantity[$warehouseId] = [0];
+                    }
                     // 获取上一次的数量
-                    $lastQuantityIndex = count($inventoryQuantity) - 1;
+                    $lastQuantityIndex = count($inventoryQuantity[$warehouseId]) - 1;
                     // 现在需要存入的数量
-                    $nowQuantity = $inventoryQuantity[$lastQuantityIndex] + intval($commodityItem->mounted_count);
-                    $inventoryQuantity[] = $nowQuantity;
+                    $nowQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex] + intval($commodityItem->mounted_count);
+                    $inventoryQuantity[$warehouseId][] = $nowQuantity;
 
-                    $beforeQuantity = $inventoryQuantity[$lastQuantityIndex];
-                    $afterQuantity = $inventoryQuantity[$lastQuantityIndex + 1];
+                    $beforeQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex];
+                    $afterQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex + 1];
 
                     // 对应的下架之后，要在进行上架，使用新产品上架，
                     $log = new BulkWarehouseInventoryLog();
