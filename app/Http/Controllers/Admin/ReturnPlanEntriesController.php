@@ -22,7 +22,6 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\SnowflakeService;
@@ -108,29 +107,26 @@ class ReturnPlanEntriesController extends BaseController
 
             //创建任务
             $user = Auth::guard('admin')->user();
-
+            $dataRedis['list'] = (new ReturnPlanEntryWriter($ordersQuery->with('warehouse')->get(), '退仓入库清单.csv'))->toDataArray();
             try {
                 $makeData = AdminReturnPlanEntriesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
                         'taskHash' => [
-                            'queryUserId' => $queryUserId,
-                            'queryState' => $queryState,
-                            'queryDateRange' => $queryDateRange,
+                            'queryUserId'              => $queryUserId,
+                            'queryState'               => $queryState,
+                            'queryDateRange'           => $queryDateRange,
                             'multiOrderIdOrTrackingNo' => $multiOrderIdOrTrackingNo,
-                            'warehouseId' => $warehouseId,
-                            'ids' => $ids,
+                            'warehouseId'              => $warehouseId,
+                            'ids'                      => $ids,
                         ],
                     ]
                 );
-                $dataRedis = [
-                    'id' => $makeData->getModelId(),
-                    'exportName' => '退仓入库清单.csv',
-                    'list' => (new ReturnPlanEntryWriter($ordersQuery->with('warehouse')->get(), '退仓入库清单.csv'))->toDataArray()
-                ];
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = '退仓入库清单.csv';
                 return $this->response((new AsyncTaskService())->redisLPush('ReturnPlanEntriesExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

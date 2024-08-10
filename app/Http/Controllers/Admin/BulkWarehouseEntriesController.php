@@ -2,15 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Commodity;
-use App\Exceptions\InventoryException;
-use App\InventoryLog;
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseBox;
-use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -18,7 +13,6 @@ use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Rules\SnowflakeId;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -434,12 +428,13 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             $warehouse = Warehouse::query()->find($warehouseId);
             //创建任务
             $user = Auth::guard('admin')->user();
+            $dataRedis['list'] = (new BulkWarehouseCommodityWriter(['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code], '大宗库存列表.csv'))->toDataArray();
             try {
                 $makeData = BulkWarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash' => [
+                        'taskHash'    => [
                             'multiSkuOrBarCode' => $multiSkuOrBarCode,
                             'categoryId'        => $categoryId,
                             'name'              => $name,
@@ -457,10 +452,9 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $warehouse->code . '-' . $userId . '-大宗库存列表.csv';
-                $dataRedis['list'] = (new BulkWarehouseCommodityWriter(['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code], '大宗库存列表.csv'))->toDataArray();
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('BulkWarehouseCommoditiesExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

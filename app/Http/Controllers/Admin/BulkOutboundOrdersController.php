@@ -159,6 +159,7 @@ class BulkOutboundOrdersController extends BaseController
 
             //创建任务
             $user = Auth::guard('admin')->user();
+            $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->toDataArray();
             try {
                 $makeData = BulkOutboundOrdersExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -175,7 +176,6 @@ class BulkOutboundOrdersController extends BaseController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = '大宗订单列表.csv';
-                $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->toDataArray();
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('BulkOutboundOrdersExcelWriter', $dataRedis));
             } catch (LogicException | Exception $e) {

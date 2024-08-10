@@ -7,19 +7,14 @@ use App\Commodity;
 use App\CommodityChangeLog;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
-use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\SnowflakeService;
-use App\Traits\Role;
 use App\Traits\RoleUser;
 use Exception;
 use Illuminate\Http\Request;
-use App\Services\ExcelWriter\CommodityWriter;
 use App\Warehouse;
 use Auth;
 use DB;
@@ -235,6 +230,13 @@ trait AdminCommoditiesController
             //创建任务
             $user = Auth::guard('admin')->user();
             try {
+                $list = $commoditiesQuery->get();
+                $model = new Warehouse();
+                foreach ($list as &$v) {
+                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
+                    $v->category = $v->category_name;
+                }
+                $dataRedis['list'] = $list;
                 $makeData = AdminCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
@@ -257,17 +259,10 @@ trait AdminCommoditiesController
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] = $warehouse->code . '-' . \auth()->id() . '-产品列表.csv';
-                $list = $commoditiesQuery->get();
-                $model = new Warehouse();
-                foreach ($list as &$v) {
-                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
-                    $v->category = $v->category_name;
-                }
-                $dataRedis['list'] = $list;
+                $dataRedis['exportName'] = $warehouse->code . '-' . auth()->id() . '-产品列表.csv';
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('AdminCommoditiesExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

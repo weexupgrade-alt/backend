@@ -8,7 +8,6 @@ use App\Exceptions\LogicException;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
-use App\MessageHelper;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
@@ -146,11 +145,12 @@ trait AdminWarehouseEntriesController
 
         if ($exportExcel) {
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
-            $entries = $resourcesQuery->with(['items.commodity','warehouse'])->limit(8000)->get();
+            $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
             $entries = $this->getResourceModelName() == WarehouseEntry::class
                 ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
                 : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
             //创建任务
+            $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
             $user = Auth::guard('admin')->user();
             try {
                 $makeData = WarehouseEntryExcelWriter::makeNew(
@@ -170,10 +170,9 @@ trait AdminWarehouseEntriesController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
-                $dataRedis['list'] = $entries->toArray();
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('WarehouseEntryExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

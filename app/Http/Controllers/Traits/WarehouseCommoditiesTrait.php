@@ -17,7 +17,6 @@ use App\WarehousesStorageCommodity;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use LogicException;
 
 trait WarehouseCommoditiesTrait
@@ -203,18 +202,18 @@ trait WarehouseCommoditiesTrait
             $warehouse = Warehouse::query()->find($warehouseId);
             $filename = $isUser ? (string)$userId . '-库存列表.csv' : '仓库库存列表.csv';
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
-            $resultIds = $result->pluck('id')->toArray();
             if ($isUser) {
                 return (new WarehouseCommodityHomeWriter($data, $filename))->download();
             }
             //创建任务
             $user = Auth::guard('admin')->user();
             try {
+                $dataRedis['list'] = (new WarehouseCommodityWriter($data, $filename))->toDataArray();
                 $makeData = WarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash' => [
+                        'taskHash'    => [
                             'barCode'     => $barCode,
                             'enabled'     => $isEnabled,
                             'exportExcel' => $exportExcel,
@@ -230,23 +229,9 @@ trait WarehouseCommoditiesTrait
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $filename;
-                $dataRedis['list'] = $data;
-                // 整理仓储数据
-                $storage = WarehousesStorage::query()->whereIn('commodity_id', $resultIds)->where([
-                    'warehouse_id' => 1,
-                    'storage_area' => Warehouse::AREA_STACK,
-                ])->get()->toArray();
-                $storageArr = [];
-                foreach ($storage as $v) {
-                    if (!isset($storageArr[$v['commodity_id']])) {
-                        $storageArr[$v['commodity_id']] = [];
-                    }
-                    $storageArr[$v['commodity_id']][] = $v;
-                }
-                $dataRedis['storageArr'] = $storageArr;
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('WarehouseCommoditiesExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

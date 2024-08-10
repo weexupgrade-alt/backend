@@ -15,12 +15,9 @@ use App\Models\RobotOrderJob;
 use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\SnowflakeService;
-use App\Warehouse;
-use App\WarehousesStorage;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -244,6 +241,7 @@ class OutboundOrdersController extends BaseController
             }
             //创建任务
             $user = Auth::guard('admin')->user();
+            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), '订单列表.csv', 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -266,18 +264,10 @@ class OutboundOrdersController extends BaseController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = '订单列表.csv';
-                $list = $ordersQuery->with(['warehouse','shipTo'])->get();
-                $model = new OutboundOrder();
-                foreach ($list as &$v) {
-                    $v->state = $model->humanStateAir($v->state);
-                    $v->getDeliveredTime = $model->getDeliveredTime($v);
-                }
-
-                $dataRedis['list'] = $list;
-                $dataRedis['deleted'] = $queryState ? true : false;
+                $dataRedis['deleted'] = (bool)$queryState;
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('OutboundOrdersExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

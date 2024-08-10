@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\AdminUser;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -9,14 +10,11 @@ use App\Http\Requests\Admin\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Admin\ReturnOrdersController\PutAwayRequest;
 use App\Http\Requests\Admin\ReturnOrdersController\ShowRequest;
 use App\InventoryLog;
-use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
-use App\Services\BackendTask\BackendTaskService;
 use App\Services\ExcelWriter\ReturnOrderWriter;
-use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
@@ -150,16 +148,16 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $orders_query->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['list'] = $orders_query->with('warehouse')->get();
+            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')->get(), '退件订单列表.csv'))->toDataArray();
             //创建任务
-            /** @var \App\AdminUser $user */
+            /** @var AdminUser $user */
             $user = Auth::guard('admin')->user();
             try {
                 $makeData = ReturnOrderExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash' => [
+                        'taskHash'    => [
                             'queryOrderId'   => $queryOrderId,
                             'queryUserId'    => $queryUserId,
                             'state'          => $queryState,
@@ -172,7 +170,7 @@ class ReturnOrdersController extends BaseController
                 $data['id'] = $makeData->getModelId();
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('ReturnOrderExcelWriter', $data));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }
