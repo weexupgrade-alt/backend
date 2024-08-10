@@ -160,13 +160,14 @@ class BulkOutboundOrdersController extends BaseController
             //创建任务
             $user = Auth::guard('admin')->user();
             $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->toDataArray();
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
             try {
                 $makeData = BulkOutboundOrdersExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash' => [
-                            'warehouseId'              => $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse()),
+                        'taskHash'    => [
+                            'warehouseId'              => $warehouseId,
                             'state'                    => $request->input('search-equals-state'),
                             'multiSkuOrBarCode'        => $request->input('multiSkuOrBarCode'),
                             'multiOrderIdOrTrackingNo' => $request->input('multiSkuOrBarCode'),
@@ -177,7 +178,8 @@ class BulkOutboundOrdersController extends BaseController
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = '大宗订单列表.csv';
                 // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('BulkOutboundOrdersExcelWriter', $dataRedis));
+                return $this->response((new AsyncTaskService())
+                    ->redisLPush('BulkOutboundOrdersExcelWriter', $dataRedis));
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
@@ -367,7 +369,8 @@ class BulkOutboundOrdersController extends BaseController
                     if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
                         continue;
                     }
-                    $storageItems .= $box->tracking_no . ':' . $container->join_container_id . ':' . $storageItem->count . '; ';
+                    $storageItems .= $box->tracking_no . ':' .
+                        $container->join_container_id . ':' . $storageItem->count . '; ';
                 }
                 $item->storage_infos = $storageItems;
             });
