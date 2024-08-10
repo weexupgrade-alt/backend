@@ -35,7 +35,7 @@ trait BackendTaskController
         foreach ($data as &$v) {
             BackendTask::decorateTask($v);
         }
-
+        BackendTask::putExcelIsRead($user);
         return $this->response($data);
     }
 

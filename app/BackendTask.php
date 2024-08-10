@@ -137,21 +137,20 @@ class BackendTask extends Model implements Auditable
         $now = Carbon::now();
         $activeStatusList = BackendTask::activeStatusList();
         $selects = static::decoratedSelects();
-
         $query = BackendTask::query()->select($selects);
         $backendTaskTypes = config('backend_task.typeGroupsWriter');
         $query->where(function ($_query) use ($activeStatusList, $now, $backendTaskTypes) {
             $_query->whereIn('status', $activeStatusList)
-                ->orWhere(['ended_at', '>', Carbon::parse($now)->subSeconds(1800)])// 已结束的保留显示半小时
+                ->orWhere(function ($_query) use ($now) {
+                    $_query->where('ended_at', '>', Carbon::parse($now)->subSeconds(1800)); // 已结束的保留显示半小时
+                })
                 ->orWhere(function ($_query) use ($backendTaskTypes, $now) {
                     $_query->whereIn('type', $backendTaskTypes)
                         ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
                 });
         });
-
         $tasksQuery = $query->orderBy('status', 'asc')
             ->orderBy('created_at', 'desc');
-
         return $tasksQuery;
     }
 
