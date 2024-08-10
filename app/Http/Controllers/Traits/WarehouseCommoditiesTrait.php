@@ -231,7 +231,7 @@ trait WarehouseCommoditiesTrait
                 $dataRedis['exportName'] = $filename;
                 // 抛入异步服务处理excel导出
                 return $this->response((new AsyncTaskService())->redisLPush('WarehouseCommoditiesExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

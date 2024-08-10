@@ -126,7 +126,7 @@ class ReturnPlanEntriesController extends BaseController
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = '退仓入库清单.csv';
                 return $this->response((new AsyncTaskService())->redisLPush('ReturnPlanEntriesExcelWriter', $dataRedis));
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }
