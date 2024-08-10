@@ -140,7 +140,9 @@ use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
+use App\Console\Commands\Sys\CommodityMerge\CheckMergeDeleteResult;
 use App\Console\Commands\Sys\CommodityMerge\CheckMergeResult;
+use App\Console\Commands\Sys\CommodityMerge\CheckMergeResult2;
 use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
 use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
 use App\Console\Commands\Sys\CommodityMerge\Statisical\CommodityMergeProgress;
@@ -443,6 +445,8 @@ class Kernel extends ConsoleKernel
         UpdateChargeOrdersSubPaymentName::class,
 
         CommodityMergeProgress::class,
+        CheckMergeDeleteResult::class, // 产品合并可用性检查（删除产品可用性）
+        CheckMergeResult2::class, // 产品合并可用性检查 2
     ];
 
     /**
@@ -555,6 +559,9 @@ class Kernel extends ConsoleKernel
 
         // 每日产品合并进度报告
         $schedule->command(CommodityMergeProgress::class)->dailyAt('22:00');
+        $schedule->command('sys:commodity-merge:check-merge-result --sendFeishu=1')->dailyAt('08:00')->runInBackground();
+        $schedule->command('sys:commodity-merge:check-merge-result2 --sendFeishu=1')->dailyAt('08:30')->runInBackground();
+        $schedule->command('sys:commodity-merge:check-merge-delete-result --sendFeishu=1')->dailyAt('09:00')->runInBackground();
     }
 
     /**
