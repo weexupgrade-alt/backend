@@ -148,7 +148,7 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $orders_query->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')->get(), '退件订单列表.csv'))->toDataArray();
+            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')->get(), ReturnOrderExcelWriter::$name))->toDataArray();
             //创建任务
             /** @var AdminUser $user */
             $user = Auth::guard('admin')->user();
@@ -168,8 +168,9 @@ class ReturnOrdersController extends BaseController
                     ]
                 );
                 $data['id'] = $makeData->getModelId();
-                // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('ReturnOrderExcelWriter', $data));
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush(ReturnOrderExcelWriter::TYPE, $data));
+                return ['res' => $res, 'task_name' => ReturnOrderExcelWriter::$name];
             } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }

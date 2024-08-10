@@ -110,6 +110,7 @@ class UserStatementsController extends BaseController
             //创建任务
             $user = Auth::guard('admin')->user();
             try {
+                $dataRedis['list'] = (new UserStatementWriter($statementsQuery->get(), HostUserStatementsExcelWriter::$name))->toDataArray();
                 $makeData = HostUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
@@ -126,10 +127,10 @@ class UserStatementsController extends BaseController
                     ]
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = '金额流水.csv';
-                $dataRedis['list'] = (new UserStatementWriter($statementsQuery->get(), '金额流水.csv'))->toDataArray();
-                // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('HostUserStatements', $dataRedis));
+                $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis));
+                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

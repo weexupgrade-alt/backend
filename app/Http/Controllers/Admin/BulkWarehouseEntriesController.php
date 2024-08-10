@@ -428,7 +428,12 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             $warehouse = Warehouse::query()->find($warehouseId);
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new BulkWarehouseCommodityWriter(['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code], '大宗库存列表.csv'))->toDataArray();
+            $dataRedis['list'] = (new BulkWarehouseCommodityWriter(
+                [
+                    'resources'     => $resources,
+                    'warehouseId'   => $warehouseId,
+                    'warehouseCode' => $warehouse->code
+                ], BulkWarehouseCommoditiesExcelWriter::$name))->toDataArray();
             try {
                 $makeData = BulkWarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -451,9 +456,12 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     ]
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = $warehouse->code . '-' . $userId . '-大宗库存列表.csv';
+                $dataRedis['exportName'] = $warehouse->code .
+                    '-' . $userId . '-'.BulkWarehouseCommoditiesExcelWriter::$name;
                 // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('BulkWarehouseCommoditiesExcelWriter', $dataRedis));
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush(BulkWarehouseCommoditiesExcelWriter::TYPE, $dataRedis));
+                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
             } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }

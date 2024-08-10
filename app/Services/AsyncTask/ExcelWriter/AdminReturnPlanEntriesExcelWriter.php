@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AdminReturnPlanEntriesExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'AdminReturnPlanEntriesExcelWriter';
+    public const TYPE = 'ReturnPlanEntriesExcelWriter';
 
     protected static $type = self::TYPE;
 
@@ -24,6 +24,8 @@ class AdminReturnPlanEntriesExcelWriter extends BackendTaskService
     protected static $action = 'print';
 
     public static $concurrency = 1; //并发任务数
+
+    public static string $name = 'host 退仓计划导出'; //并发任务数
 
     public static function validTargetsQuery(Builder $query)
     {

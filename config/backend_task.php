@@ -210,38 +210,39 @@ return [
         ],
         ReturnOrderExcelWriter::TYPE => [
             'class' => ReturnOrderExcelWriter::class,
-            'name'  => 'host 退件订单列表导出',
+            'name'  => ReturnOrderExcelWriter::$name,
         ],
         OutboundOrdersExcelWriter::TYPE => [
             'class' => OutboundOrdersExcelWriter::class,
-            'name'  => 'host 出库订单列表导出',
+            'name'  => OutboundOrdersExcelWriter::$name,
         ],
         WarehouseCommoditiesExcelWriter::TYPE => [
             'class' => WarehouseCommoditiesExcelWriter::class,
-            'name'  => 'host 库存查询列表导出',
+            'name'  => WarehouseCommoditiesExcelWriter::$name,
         ],
         WarehouseEntryExcelWriter::TYPE => [
             'class' => WarehouseEntryExcelWriter::class,
-            'name'  => 'host 预报入库清单导出',
+            'name'  => WarehouseEntryExcelWriter::$name,
         ],
         AdminCommoditiesExcelWriter::TYPE => [
             'class' => AdminCommoditiesExcelWriter::class,
-            'name'  => 'host 产品管理列表导出',
+            'name'  => AdminCommoditiesExcelWriter::$name,
         ],
         BulkWarehouseCommoditiesExcelWriter::TYPE => [
             'class' => BulkWarehouseCommoditiesExcelWriter::class,
-            'name'  => 'host 大宗库存列表导出',
+            'name'  => BulkWarehouseCommoditiesExcelWriter::$name,
         ],
         BulkOutboundOrdersExcelWriter::TYPE => [
             'class' => BulkOutboundOrdersExcelWriter::class,
-            'name'  => 'host 大宗订单列表导出',
+            'name'  => BulkOutboundOrdersExcelWriter::$name,
         ],
         AdminReturnPlanEntriesExcelWriter::TYPE => [
             'class' => AdminReturnPlanEntriesExcelWriter::class,
-            'name'  => 'host 退仓计划列表导出',
-        ],HostUserStatementsExcelWriter::TYPE => [
+            'name'  => AdminReturnPlanEntriesExcelWriter::$name,
+        ],
+        HostUserStatementsExcelWriter::TYPE => [
             'class' => HostUserStatementsExcelWriter::class,
-            'name'  => 'host 金额流水导出',
+            'name'  => HostUserStatementsExcelWriter::$name,
         ],
     ],
     // 导出下载任务type配置组

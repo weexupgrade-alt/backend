@@ -21,6 +21,8 @@ class WarehouseEntryExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    public static string $name = 'host 预报入库清单导出';
+
     public static function validTargetsQuery(Builder $query)
     {
         //unused

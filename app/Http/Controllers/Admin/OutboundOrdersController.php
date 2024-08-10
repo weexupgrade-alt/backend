@@ -241,7 +241,7 @@ class OutboundOrdersController extends BaseController
             }
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), '订单列表.csv', 'deleted' == $queryState))->toDataArray();
+            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -263,10 +263,12 @@ class OutboundOrdersController extends BaseController
                     ]
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = '订单列表.csv';
+                $dataRedis['exportName'] = OutboundOrdersExcelWriter::$name;
                 $dataRedis['deleted'] = (bool)$queryState;
                 // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('OutboundOrdersExcelWriter', $dataRedis));
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis));
+                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
             } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }

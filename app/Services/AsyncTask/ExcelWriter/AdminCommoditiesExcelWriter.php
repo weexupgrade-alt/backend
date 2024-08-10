@@ -21,6 +21,8 @@ class AdminCommoditiesExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    public static string $name = 'host 产品管理导出';
+
     public static function validTargetsQuery(Builder $query)
     {
         //unused

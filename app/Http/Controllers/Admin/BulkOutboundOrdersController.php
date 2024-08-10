@@ -19,11 +19,9 @@ use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\ShowRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
@@ -37,7 +35,6 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use App\BackendTask;
 use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest;
@@ -120,6 +117,9 @@ class BulkOutboundOrdersController extends BaseController
         return $query;
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $search         = $request->all();
@@ -159,7 +159,7 @@ class BulkOutboundOrdersController extends BaseController
 
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->toDataArray();
+            $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, BulkOutboundOrdersExcelWriter::$name))->toDataArray();
             $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
             try {
                 $makeData = BulkOutboundOrdersExcelWriter::makeNew(
@@ -176,10 +176,11 @@ class BulkOutboundOrdersController extends BaseController
                     ]
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = '大宗订单列表.csv';
+                $dataRedis['exportName'] = BulkOutboundOrdersExcelWriter::$name;
                 // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())
-                    ->redisLPush('BulkOutboundOrdersExcelWriter', $dataRedis));
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush(BulkOutboundOrdersExcelWriter::TYPE, $dataRedis));
+                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

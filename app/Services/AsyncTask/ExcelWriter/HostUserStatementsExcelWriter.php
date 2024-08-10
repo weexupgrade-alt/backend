@@ -21,6 +21,8 @@ class HostUserStatementsExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    public static string $name = 'host 金额流水导出'; //并发任务数
+
     public static function validTargetsQuery(Builder $query)
     {
         //unused

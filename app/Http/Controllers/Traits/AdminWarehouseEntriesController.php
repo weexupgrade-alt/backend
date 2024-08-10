@@ -144,7 +144,8 @@ trait AdminWarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+//            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            $exportName = WarehouseEntryExcelWriter::$name;
             $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
             $entries = $this->getResourceModelName() == WarehouseEntry::class
                 ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
@@ -171,7 +172,9 @@ trait AdminWarehouseEntriesController
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
                 // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('WarehouseEntryExcelWriter', $dataRedis));
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush('WarehouseEntryExcelWriter', $dataRedis));
+                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
             } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }

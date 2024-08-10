@@ -107,7 +107,10 @@ class ReturnPlanEntriesController extends BaseController
 
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new ReturnPlanEntryWriter($ordersQuery->with('warehouse')->get(), '退仓入库清单.csv'))->toDataArray();
+            $dataRedis['list'] = (new ReturnPlanEntryWriter(
+                $ordersQuery->with('warehouse')->get(),
+                AdminReturnPlanEntriesExcelWriter::$name
+            ))->toDataArray();
             try {
                 $makeData = AdminReturnPlanEntriesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -124,8 +127,10 @@ class ReturnPlanEntriesController extends BaseController
                     ]
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = '退仓入库清单.csv';
-                return $this->response((new AsyncTaskService())->redisLPush('ReturnPlanEntriesExcelWriter', $dataRedis));
+                $dataRedis['exportName'] = AdminReturnPlanEntriesExcelWriter::$name;
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush(AdminReturnPlanEntriesExcelWriter::TYPE, $dataRedis));
+                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
             } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }

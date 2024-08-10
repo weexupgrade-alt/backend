@@ -200,14 +200,15 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $filename = $isUser ? (string)$userId . '-库存列表.csv' : '仓库库存列表.csv';
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
+                $filename = (string)$userId . '-库存列表.csv';
                 return (new WarehouseCommodityHomeWriter($data, $filename))->download();
             }
             //创建任务
             $user = Auth::guard('admin')->user();
             try {
+                $filename = WarehouseCommoditiesExcelWriter::$name;
                 $dataRedis['list'] = (new WarehouseCommodityWriter($data, $filename))->toDataArray();
                 $makeData = WarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -230,7 +231,9 @@ trait WarehouseCommoditiesTrait
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $filename;
                 // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('WarehouseCommoditiesExcelWriter', $dataRedis));
+                $res = $this->response((new AsyncTaskService())
+                    ->redisLPush(WarehouseCommoditiesExcelWriter::TYPE, $dataRedis));
+                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
             } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }

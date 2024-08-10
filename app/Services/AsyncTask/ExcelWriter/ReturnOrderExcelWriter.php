@@ -22,6 +22,8 @@ class ReturnOrderExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    public static string $name = 'host 退件订单导出';
+
     public static function validTargetsQuery(Builder $query)
     {
         //unused
