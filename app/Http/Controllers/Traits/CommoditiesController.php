@@ -104,35 +104,10 @@ trait CommoditiesController
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
 
-            $redis = Redis::connection()->client();
-            $queue_waiting = '{redis-queue}-waiting';
-            $now = time();
-            $queue = 'CommoditiesExcelWriter';
-            $package_str = json_encode([
-                'id'       => rand(),
-                'time'     => $now,
-                'delay'    => 0,
-                'attempts' => 0,
-                'queue'    => $queue,
-                'data'     => [
-                    'barCode' => $barCode,
-                    'full' => $full,
-                    'categoryId' => $categoryId,
-                    'name' => $name,
-                    'isEnabled' => $isEnabled,
-                    'warehouseId' => $warehouseId,
-                    'needStorage' => $needStorage,
-                    'exportExcel' => true,
-                    'ids' => $ids,
-                    'userId' => Auth::user()->id
-                ]
-            ]);
-            return $redis->lPush($queue_waiting . $queue, $package_str);
-//
-//            return (new CommodityWriter(
-//                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-//                $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv'
-//            ))->download();
+            return (new CommodityWriter(
+                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
+                $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv'
+            ))->download();
         }
 
         if ($full) {
