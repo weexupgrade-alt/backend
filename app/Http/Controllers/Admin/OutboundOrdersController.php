@@ -269,14 +269,24 @@ class OutboundOrdersController extends BaseController
                 $res = (new AsyncTaskService())
                     ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);
                 return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }
 
-        $pagination = $this->paginate($ordersQuery, request('page', 1), request('perPage', 20), [
-                'fule_rate', 'service_charge_rate', 'price_table', 'prices_table', 'has_volume_weight', 'label_image_url'
-            ]);
+        $pagination = $this->paginate(
+            $ordersQuery,
+            request('page', 1),
+            request('perPage', 20),
+            [
+                'fule_rate',
+                'service_charge_rate',
+                'price_table',
+                'prices_table',
+                'has_volume_weight',
+                'label_image_url'
+            ]
+        );
 
         return $this->response($pagination);
     }

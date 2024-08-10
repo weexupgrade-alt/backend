@@ -9,10 +9,13 @@ use App\Exceptions\LogicException;
 use App\Http\Requests\Traits\CommoditiesController\EditRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelWriter\CommodityWriter;
-use App\UniqueCommodity;
+use App\Services\SnowflakeService;
 use App\Warehouse;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +38,9 @@ trait CommoditiesController
         view()->share('modelName', $this->getResourceModel()->modelName());
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $barCode = $request->input('barCode');
@@ -103,13 +109,41 @@ trait CommoditiesController
 
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-
-            return (new CommodityWriter(
-                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv'
-            ))->download();
+            try {
+                $makeData = CommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    Auth::user(),
+                    [
+                        'taskHash' => [
+                            'barCode'     => $barCode,
+                            'full'        => $full,
+                            'categoryId'  => $categoryId,
+                            'name'        => $name,
+                            'isEnabled'   => $isEnabled,
+                            'needStorage' => $needStorage,
+                            'exportExcel' => $exportExcel,
+                            'ids'         => $ids
+                        ],
+                        'concurrency' => CommoditiesExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['warehouseId'] = $warehouseId;
+                $dataRedis['warehouseCode'] = $warehouse->code;
+                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv';
+                $list = $commoditiesQuery->get();
+                $model = new Warehouse();
+                foreach ($list as &$v) {
+                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
+                    $v->category = $v->category_name;
+                }
+                $dataRedis['list'] = $list;
+                return $this->response((new AsyncTaskService())
+                    ->redisLPush('CommoditiesExcelWriter', $dataRedis));
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
-
         if ($full) {
             $commodities = $commoditiesQuery->get();
         } else {

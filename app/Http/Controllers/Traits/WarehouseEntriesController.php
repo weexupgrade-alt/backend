@@ -6,7 +6,11 @@ use App\Helper;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorageCommodity;
@@ -21,6 +25,7 @@ use App\ReturnPlanEntryBox;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -170,7 +175,28 @@ trait WarehouseEntriesController
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
             $entries = $resourcesQuery->limit(8000)->get();
             $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
-            return (new WarehouseEntryWriter($entries, $exportName))->download();
+            $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
+            $user = Auth::user();
+            try {
+                $makeData = ClientWarehouseEntryExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'state'          => $state,
+                            'resourcesQuery' => $resourcesQuery,
+                        ],
+                        'concurrency' => ClientWarehouseEntryExcelWriter::$concurrency
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $exportName;
+                // 抛入异步服务处理excel导出
+                return $this->response((new AsyncTaskService())->redisLPush('WarehouseEntryExcelWriter', $dataRedis));
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
+            //            return (new WarehouseEntryWriter($entries, $exportName))->download();
         }
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
@@ -298,7 +324,7 @@ trait WarehouseEntriesController
             $sheetsReader = new MutipleSheetReader($warehouseEntryReader);
             Excel::import($sheetsReader, $request->file('file'));
             $count = $warehouseEntryReader->getRowCount();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             throw new LogicException($e->getMessage());
         }
 

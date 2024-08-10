@@ -266,7 +266,7 @@ trait AdminCommoditiesController
                     ->redisLPush('AdminCommoditiesExcelWriter', $dataRedis);
                 return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
 
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

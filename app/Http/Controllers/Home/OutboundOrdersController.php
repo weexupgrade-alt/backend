@@ -16,6 +16,9 @@ use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
@@ -24,9 +27,12 @@ use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\OutboundOrderWriter;
+use App\Services\SnowflakeService;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -274,6 +280,10 @@ class OutboundOrdersController extends BaseController
         return [$ordersQuery, $returnParams];
     }
 
+    /**
+     * @throws BindingResolutionException
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
@@ -288,7 +298,35 @@ class OutboundOrdersController extends BaseController
 
         if ($exportExcel) {
             // 导出范围与查询范围统一为3个月内
-            return (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), \auth()->id() . '-订单列表.csv', 'deleted' == $currentState ? true : false))->download();
+            $user = Auth::user();
+            $dataRedis['exportName'] = '出库订单列表.csv';
+            $dataRedis['list'] = (new OutboundOrderWriter(
+                $ordersQuery->with('warehouse')->get(), $dataRedis['exportName'], 'deleted' == $currentState))
+                ->toDataArray();
+            try {
+                $makeData = OutboundOrdersHomeExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId' => $request->input('queryMultiOrderId'),
+                            'queryState'        => $request->input('queryState'),
+                            'queryChannel'      => $request->input('queryChannel'),
+                            'queryShopName'     => $request->input('queryShopName'),
+                            'queryIsMultiOrder' => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'    => $request->input('queryDateRange'),
+                            'queryRefNo'        => $request->input('queryRefNo'),
+                            'SKU'               => $request->input('SKU'),
+                        ],
+                        'concurrency' => OutboundOrdersHomeExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['deleted'] = 'deleted' == $currentState;
+                return $this->response((new AsyncTaskService())->redisLPush('OutboundOrdersHomeExcelWriter', $dataRedis));
+            }catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $pagination = $this->paginate(
@@ -764,7 +802,7 @@ class OutboundOrdersController extends BaseController
             $sheetsReader = new MutipleSheetReader($orderReader);
             Excel::import($sheetsReader, $request->file('file'));
             $count = $orderReader->getRowCount();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             throw new LogicException($e->getMessage());
         }
 

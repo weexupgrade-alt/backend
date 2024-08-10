@@ -4,10 +4,15 @@ use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
@@ -244,6 +249,26 @@ return [
             'class' => HostUserStatementsExcelWriter::class,
             'name'  => HostUserStatementsExcelWriter::$name,
         ],
+        CommoditiesExcelWriter::TYPE => [
+            'class' => CommoditiesExcelWriter::class,
+            'name'  => '产品管理列表导出',
+        ],
+        WarehouseCommoditiesHomeExcelWriter::TYPE => [
+            'class' => WarehouseCommoditiesHomeExcelWriter::class,
+            'name'  => '库存列表导出',
+        ],
+        ClientWarehouseEntryExcelWriter::TYPE => [
+            'class' => ClientWarehouseEntryExcelWriter::class,
+            'name'  => '入库单导出',
+        ],
+        ReturnOrderHomeExcelWriter::TYPE => [
+            'class' => ClientWarehouseEntryExcelWriter::class,
+            'name'  => '退件订单导出',
+        ],
+        OutboundOrdersHomeExcelWriter::TYPE => [
+            'class' => OutboundOrdersHomeExcelWriter::class,
+            'name'  => '出库订单导出',
+        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -255,6 +280,12 @@ return [
         BulkWarehouseCommoditiesExcelWriter::TYPE,
         BulkOutboundOrdersExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
+        //client
+        CommoditiesExcelWriter::TYPE,
+        ClientWarehouseEntryExcelWriter::TYPE,
+        WarehouseCommoditiesHomeExcelWriter::TYPE,
+        ReturnOrderHomeExcelWriter::TYPE,
+        OutboundOrdersHomeExcelWriter::TYPE,
     ],
     // 回调标识
     'asyncTaskIdentifying' => 'AsyncTask',
