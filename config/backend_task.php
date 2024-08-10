@@ -234,14 +234,14 @@ return [
         ],
         BulkOutboundOrdersExcelWriter::TYPE => [
             'class' => BulkOutboundOrdersExcelWriter::class,
-            'name'  => 'host 大宗订单列表',
+            'name'  => 'host 大宗订单列表导出',
         ],
         AdminReturnPlanEntriesExcelWriter::TYPE => [
             'class' => AdminReturnPlanEntriesExcelWriter::class,
-            'name'  => 'host 退仓计划列表',
+            'name'  => 'host 退仓计划列表导出',
         ],HostUserStatementsExcelWriter::TYPE => [
             'class' => HostUserStatementsExcelWriter::class,
-            'name'  => 'host 金额流水',
+            'name'  => 'host 金额流水导出',
         ],
     ],
     // 导出下载任务type配置组

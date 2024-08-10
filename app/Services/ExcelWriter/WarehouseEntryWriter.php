@@ -50,7 +50,7 @@ class WarehouseEntryWriter extends DefaultWriter
                 $item->total_items_real_count,
                 $item->trackingNumber,
                 $commoditySku,
-                $item->created_at,
+                $item->created_at->format('Y-m-d H:i:s'),
                 $item->put_on_at,
                 $item->remark,
 //                $item->sender
