@@ -459,9 +459,9 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 $dataRedis['exportName'] = $warehouse->code .
                     '-' . $userId . '-'.BulkWarehouseCommoditiesExcelWriter::$name;
                 // 抛入异步服务处理excel导出
-                $res = $this->response((new AsyncTaskService())
-                    ->redisLPush(BulkWarehouseCommoditiesExcelWriter::TYPE, $dataRedis));
-                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
+                $res = (new AsyncTaskService())
+                    ->redisLPush(BulkWarehouseCommoditiesExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             } catch (LogicException|Exception $e) {
                 throw new LogicException($e->getMessage());
             }

@@ -178,9 +178,9 @@ class BulkOutboundOrdersController extends BaseController
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = BulkOutboundOrdersExcelWriter::$name;
                 // 抛入异步服务处理excel导出
-                $res = $this->response((new AsyncTaskService())
-                    ->redisLPush(BulkOutboundOrdersExcelWriter::TYPE, $dataRedis));
-                return ['res' => $res, 'task_name' => $dataRedis['exportName']];
+                $res = (new AsyncTaskService())
+                    ->redisLPush(BulkOutboundOrdersExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
