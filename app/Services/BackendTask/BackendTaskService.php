@@ -320,7 +320,9 @@ abstract class BackendTaskService
             throw new \Exception('The backend task status failed to process job. | id=' . $this->model->id);
         }
         $target = $this->model->targets[$targetId];
-        if (BackendTask::TARGET_STATUS_ENDED == $target['status']) {
+        //BackendTask 的子任务执行之后，不允许再次重试
+        //https://github.com/zipto/backend-app/issues/2985
+        if (BackendTask::TARGET_STATUS_INIT != $target['status']) {
             return true;
         }
 
