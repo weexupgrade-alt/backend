@@ -299,7 +299,7 @@ class OutboundOrdersController extends BaseController
         if ($exportExcel) {
             // 导出范围与查询范围统一为3个月内
             $user = Auth::user();
-            $dataRedis['exportName'] = '出库订单列表.csv';
+            $dataRedis['exportName'] = OutboundOrdersHomeExcelWriter::$name;
             $dataRedis['list'] = (new OutboundOrderWriter(
                 $ordersQuery->with('warehouse')->get(), $dataRedis['exportName'], 'deleted' == $currentState))
                 ->toDataArray();
@@ -323,7 +323,8 @@ class OutboundOrdersController extends BaseController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['deleted'] = 'deleted' == $currentState;
-                return $this->response((new AsyncTaskService())->redisLPush('OutboundOrdersHomeExcelWriter', $dataRedis));
+                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             }catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

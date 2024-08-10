@@ -8,11 +8,9 @@ use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use App\Commodity;
@@ -172,9 +170,11 @@ trait WarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程" : "大宗头程";
             $entries = $resourcesQuery->limit(8000)->get();
-            $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = $this->getResourceModelName() == WarehouseEntry::class ?
+                WarehouseEntry::getFirstPutOnTimeBatch($entries) :
+                BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
             $user = Auth::user();
             try {
@@ -191,8 +191,9 @@ trait WarehouseEntriesController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
-                // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('WarehouseEntryExcelWriter', $dataRedis));
+                $res =(new AsyncTaskService())
+                    ->redisLPush(ClientWarehouseEntryExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

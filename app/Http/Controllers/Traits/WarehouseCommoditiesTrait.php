@@ -201,7 +201,7 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $filename = $isUser ? (string)$userId . '-库存列表.csv' : '仓库库存列表.csv';
+            $filename = $isUser ? (string)$userId . '-库存导出' : '仓库库存导出';
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
@@ -227,7 +227,8 @@ trait WarehouseCommoditiesTrait
                     $dataRedis['id'] = $makeData->getModelId();
                     $dataRedis['exportName'] = $filename;
                     // 抛入异步服务处理excel导出
-                    return $this->response((new AsyncTaskService())->redisLPush('WarehouseCommoditiesHomeExcelWriter', $dataRedis));
+                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHomeExcelWriter::TYPE, $dataRedis);
+                    return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
                 } catch (LogicException | Exception $e) {
                     throw new LogicException($e->getMessage());
                 }

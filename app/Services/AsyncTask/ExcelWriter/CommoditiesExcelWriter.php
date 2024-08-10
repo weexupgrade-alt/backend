@@ -22,6 +22,8 @@ class CommoditiesExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    public static $name = '产品导出';
+
     public static function validTargetsQuery(Builder $query)
     {
         //unused

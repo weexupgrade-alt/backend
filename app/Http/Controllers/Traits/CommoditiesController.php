@@ -110,6 +110,16 @@ trait CommoditiesController
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
             try {
+                $dataRedis['warehouseId'] = $warehouseId;
+                $dataRedis['warehouseCode'] = $warehouse->code;
+                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id . '-产品导出';
+                $list = $commoditiesQuery->get();
+                $model = new Warehouse();
+                foreach ($list as &$v) {
+                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
+                    $v->category = $v->category_name;
+                }
+                $dataRedis['list'] = $list;
                 $makeData = CommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     Auth::user(),
@@ -128,18 +138,9 @@ trait CommoditiesController
                     ]
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['warehouseId'] = $warehouseId;
-                $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv';
-                $list = $commoditiesQuery->get();
-                $model = new Warehouse();
-                foreach ($list as &$v) {
-                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
-                    $v->category = $v->category_name;
-                }
-                $dataRedis['list'] = $list;
-                return $this->response((new AsyncTaskService())
-                    ->redisLPush('CommoditiesExcelWriter', $dataRedis));
+                $res =(new AsyncTaskService())
+                    ->redisLPush(CommoditiesExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

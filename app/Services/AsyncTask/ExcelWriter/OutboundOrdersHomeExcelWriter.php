@@ -22,6 +22,8 @@ class OutboundOrdersHomeExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
+    public static string $name = '出库订单导出'; //并发任务数
+
     public static function validTargetsQuery(Builder $query)
     {
         //unused

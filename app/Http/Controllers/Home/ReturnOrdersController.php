@@ -6,7 +6,6 @@ use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
 use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\SnowflakeService;
@@ -141,7 +140,7 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['exportName'] = '退件订单导出.csv';
+            $data['exportName'] = ReturnOrderHomeExcelWriter::$name;
             $data['list'] = (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), $data['exportName']))->toDataArray();
             try {
                 $makeData = ReturnOrderHomeExcelWriter::makeNew(
@@ -158,8 +157,8 @@ class ReturnOrdersController extends BaseController
                     ]
                 );
                 $data['id'] = $makeData->getModelId();
-                // 抛入异步服务处理excel导出
-                return $this->response((new AsyncTaskService())->redisLPush('ReturnOrderHomeExcelWriter', $data));
+                $res = (new AsyncTaskService())->redisLPush(ReturnOrderHomeExcelWriter::TYPE, $data);
+                return $this->response(['res' => $res, 'task_name' => $data['exportName']]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

@@ -21,7 +21,7 @@ class BulkOutboundOrdersExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = 'host 大宗订单导出';
+    public static string $name = 'host 大宗出库订单导出';
 
     public static function validTargetsQuery(Builder $query)
     {

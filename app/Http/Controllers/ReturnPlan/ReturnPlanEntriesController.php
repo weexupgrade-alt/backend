@@ -9,8 +9,13 @@
 
 namespace App\Http\Controllers\ReturnPlan;
 
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
+use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\ExcelWriter\UserReturnPlanEntryWriter;
+use App\Services\SnowflakeService;
 use DB;
 use Excel;
 use App\BulkCommodity;
@@ -20,6 +25,7 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Services\ExcelReader\ReturnPlanEntryReader;
@@ -47,7 +53,7 @@ class ReturnPlanEntriesController extends BaseController
             $sheetsReader = new MutipleSheetReader($returnPlanEntryReader);
             Excel::import($sheetsReader, $request->file('file'));
             $count = $returnPlanEntryReader->getRowCount();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             throw new LogicException($e->getMessage());
         }
 
@@ -78,6 +84,9 @@ class ReturnPlanEntriesController extends BaseController
         ]);
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(Request $request)
     {
         $state = $request->input('state');
@@ -106,10 +115,34 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         if ($request->input('exportExcel')) {
-            return (new UserReturnPlanEntryWriter(
+            //创建任务
+            $dataRedis['exportName'] = UserReturnPlanEntryExcelWriter::$name;
+            $dataRedis['list'] = (new UserReturnPlanEntryWriter(
                 ['resources' => $resourcesQuery->with('warehouse')->get()],
-                '我的退仓计划.csv'
-            ))->download();
+                $dataRedis['exportName']
+            ))->toDataArray();
+            try {
+                $makeData = UserReturnPlanEntryExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    \auth()->user(),
+                    [
+                        'taskHash' => [
+                            'state'       => $state,
+                            'entryId'     => $entryId,
+                            'warehouseId' => $warehouseId,
+
+                        ],
+                        'concurrency' => UserReturnPlanEntryExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(UserReturnPlanEntryExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $resources = $resourcesQuery->paginate(50);
@@ -192,7 +225,7 @@ class ReturnPlanEntriesController extends BaseController
             try {
                 $this->confirmEntry($plan);
                 $res['success'] += 1;
-            } catch (\Exception $exception) {
+            } catch (Exception $exception) {
                 $res['fail'] += 1;
             }
         }

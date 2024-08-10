@@ -6,9 +6,16 @@ use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Exceptions\LogicException;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommodityHomeExcelWriter;
+use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\ExcelWriter\BulkWarehouseCommodityHomeWriter;
+use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
+use Exception;
 use Illuminate\Support\Facades\Auth;
 use DB;
 use Illuminate\Http\Request;
@@ -16,6 +23,9 @@ use Illuminate\Http\Request;
 class WarehouseCommoditiesController extends BaseController
 {
     // 大宗库存查询
+    /**
+     * @throws LogicException
+     */
     public function index(Request $request)
     {
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
@@ -117,10 +127,34 @@ class WarehouseCommoditiesController extends BaseController
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            return (new BulkWarehouseCommodityHomeWriter(
-                ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                $warehouse->code . '-' . Auth::user()->id . '-大宗库存列表.csv'
-            ))->download();
+            try {
+                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id .
+                    BulkWarehouseCommodityHomeExcelWriter::$name;
+                $dataRedis['list'] =  (new BulkWarehouseCommodityHomeWriter(
+                    ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
+                    $warehouse->code . '-' . Auth::user()->id . '-' . $dataRedis['exportName']
+                ))->toDataArray();
+                $makeData = BulkWarehouseCommodityHomeExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    auth()->user(),
+                    [
+                        'taskHash' => [
+                            'multiSkuOrBarCode' => $multiSkuOrBarCode,
+                            'categoryId'        => $categoryId,
+                            'name'              => $name,
+                            'warehouseId'       => $warehouseId,
+                            'exportExcel'       => $exportExcel,
+                        ],
+                        'concurrency' => BulkWarehouseCommodityHomeExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $res = (new AsyncTaskService())
+                    ->redisLPush(BulkWarehouseCommodityHomeExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'exportName' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         return $this->response($resources);

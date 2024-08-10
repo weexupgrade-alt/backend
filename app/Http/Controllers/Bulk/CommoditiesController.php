@@ -17,15 +17,20 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehouseStorageTask;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\SnowflakeService;
 use App\UniqueCommodity;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
 use Auth;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -90,7 +95,7 @@ class CommoditiesController extends BaseController
         // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
         $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
 
-        if ($commonCommodity && $commonCommodity->user_id != \auth()->id()) {
+        if ($commonCommodity && $commonCommodity->user_id != auth()->id()) {
             throw new LogicException("SKU is exists, please choose new one.");
         }
 
@@ -162,6 +167,7 @@ class CommoditiesController extends BaseController
 
     /**
      * 大宗商品出入库记录
+     * @throws LogicException
      */
     public function storageRecords(Request $request)
     {
@@ -178,7 +184,7 @@ class CommoditiesController extends BaseController
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_BULK_SCATTERED_CHANGE
             ])
-            ->where('warehouse_id', $warehouseId)->where('user_id', \auth()->id());
+            ->where('warehouse_id', $warehouseId)->where('user_id', auth()->id());
 
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
@@ -231,7 +237,33 @@ class CommoditiesController extends BaseController
             }
 
             $records = $query->get();
-            return (new BulkCommodityStorageRecordsWriter($records, \auth()->id() . '-' . $warehouseId . '-' . $queryDateRange . '-大宗商品出入库记录.csv'))->download();
+            try {
+                $dataRedis['exportName'] = \auth()->id() .
+                    '-' . $warehouseId . '-' . $queryDateRange . '-' . BulkCommodityStorageRecordsExcelWriter::$name;
+                $dataRedis['list'] = (new BulkCommodityStorageRecordsWriter($records, $dataRedis['exportName'])
+                )->toDataArray();
+                $makeData = BulkCommodityStorageRecordsExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    auth()->user(),
+                    [
+                        'taskHash' => [
+                            'barCode'     => $multiSkuOrBarCode,
+                            'full'        => $changeMethod,
+                            'categoryId'  => $queryType,
+                            'name'        => $warehouseId,
+                            'isEnabled'   => $queryDateRange,
+                            'exportExcel' => $exportExcel,
+                        ],
+                        'concurrency' => BulkCommodityStorageRecordsExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $res = (new AsyncTaskService())
+                    ->redisLPush(BulkCommodityStorageRecordsExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'exportName' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $query->orderBy('id', 'desc');
