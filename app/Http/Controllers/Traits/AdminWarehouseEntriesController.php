@@ -173,7 +173,7 @@ trait AdminWarehouseEntriesController
                 $dataRedis['exportName'] = $exportName;
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
-                    ->redisLPush('WarehouseEntryExcelWriter', $dataRedis);
+                    ->redisLPush(WarehouseEntryExcelWriter::TYPE, $dataRedis);
                 return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());

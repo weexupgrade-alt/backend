@@ -146,9 +146,11 @@ class ReturnOrdersController extends BaseController
              * 此功能前端暂时没有关于时间的筛选，直接查询最近三个月的数据进行导出
              */
             if (!$removeTime) {
-                $orders_query->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
+                $orders_query->where('created_at', '<', now())
+                    ->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')->get(), ReturnOrderExcelWriter::$name))->toDataArray();
+            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')
+                ->get(), ReturnOrderExcelWriter::$name))->toDataArray();
             //创建任务
             /** @var AdminUser $user */
             $user = Auth::guard('admin')->user();
@@ -162,7 +164,8 @@ class ReturnOrdersController extends BaseController
                             'queryUserId'    => $queryUserId,
                             'state'          => $queryState,
                             'warehouseId'    => $warehouseId,
-                            'queryDateRange' => $queryDateRange, 'ids' => $ids, 'reference' => $reference, 'userId' => $user->id
+                            'queryDateRange' => $queryDateRange,
+                            'ids' => $ids, 'reference' => $reference, 'userId' => $user->id
                         ],
                         'concurrency' => ReturnOrderExcelWriter::$concurrency
                     ]
@@ -211,7 +214,14 @@ class ReturnOrdersController extends BaseController
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
-        \DB::transaction(function () use ($order, $storageNumberList, $storageManager, $shelvesData, $warehouseId, &$res) {
+        \DB::transaction(function () use (
+            $order,
+            $storageNumberList,
+            $storageManager,
+            $shelvesData,
+            $warehouseId,
+            &$res
+        ) {
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
                 WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
@@ -251,7 +261,11 @@ class ReturnOrdersController extends BaseController
                 }
 
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN);
+                $storageManager->batchStorageDeleteLock(
+                    $storageNumberList,
+                    $warehouseId,
+                    StorageManager::SOURCE_TYPE_RETURN_PLAN
+                );
 
                 // 指定使用退件订单类型的扣费
                 $order->chargeOrderType = OutboundOrder::TYPE_RETURN_ORDER;
@@ -261,10 +275,17 @@ class ReturnOrdersController extends BaseController
                 $chargeManager->doCharge();
             } catch (\Throwable $e) {
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN);
+                $storageManager->batchStorageDeleteLock(
+                    $storageNumberList,
+                    $warehouseId,
+                    StorageManager::SOURCE_TYPE_RETURN_PLAN
+                );
                 // 记录下系统级异常错误信息
                 if ($e instanceof Exception) {
-                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                    Helper::writeLog(
+                        'warehouse_3_0_error_info',
+                        json_encode(['退件上架异常', $e->getMessage(), $e->getTraceAsString()])
+                    );
                 }
                 throw $e;
             }

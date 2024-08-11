@@ -186,7 +186,10 @@ class ReturnPlanEntriesController extends BaseController
         $now = Carbon::now();
 
         Helper::writeLog('return-plan-batch-putaway', '------------------------------------');
-        Helper::writeLog('return-plan-batch-putaway', '开始准备进行批量上架，清点id：' . $stockTakeId . '，上架数据' . json_encode($shelvesData));
+        Helper::writeLog(
+            'return-plan-batch-putaway',
+            '开始准备进行批量上架，清点id：' . $stockTakeId . '，上架数据' . json_encode($shelvesData)
+        );
         /**
          * 大宗的货物独有逻辑，大宗的货物不能上架流通区
          */
@@ -238,7 +241,16 @@ class ReturnPlanEntriesController extends BaseController
         $stockTakeItemsArray = $stockTakeItems->toArray();
 
         // 执行上架
-        DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $stockTakeItemsArray, &$res, $now, $warehouseId, $stockTakeItems) {
+        DB::transaction(function () use (
+            $shelvesData,
+            $storageNumberList,
+            $storageManager,
+            $stockTakeItemsArray,
+            &$res,
+            $now,
+            $warehouseId,
+            $stockTakeItems
+        ) {
             // 每个循环的count就是可上架的数量，执行上架之后，减少count
             $index = 0;
             foreach ($shelvesData as $data) {
@@ -248,7 +260,10 @@ class ReturnPlanEntriesController extends BaseController
                 $commodityId = $data['commodity_id'];
                 // 要上架的数量
                 $putCount = $data['count'];
-                Helper::writeLog('return-plan-batch-putaway', '产品ID：' . $commodityId . '；需要上架的数量：' . $putCount . '；开始进行储位分配');
+                Helper::writeLog(
+                    'return-plan-batch-putaway',
+                    '产品ID：' . $commodityId . '；需要上架的数量：' . $putCount . '；开始进行储位分配'
+                );
                 // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
                 // 如果某一个清点单里面的商品只够上架一部分，那么这一部分就也先上。
                 $index2 = 0;
@@ -267,7 +282,11 @@ class ReturnPlanEntriesController extends BaseController
                         }
                         if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
                             $index3++;
-                            Helper::writeLog('return-plan-batch-putaway', "----|清点详情分配第{$index3}轮：，清点详情可分配数量：{$stockTakeItem['count']}，清点详情详细数据：" . json_encode($stockTakeItem));
+                            Helper::writeLog(
+                                'return-plan-batch-putaway',
+                                "----|清点详情分配第{$index3}轮：，清点详情可分配数量：{$stockTakeItem['count']}，清点详情详细数据：" .
+                                json_encode($stockTakeItem)
+                            );
                             // 这种情况下，肯定会执行上架操作，所以提前整理上架数据
                             $putShelvesData = [];
                             // 清点id
@@ -287,7 +306,11 @@ class ReturnPlanEntriesController extends BaseController
                                 $stockTakeItemsArray[$key]['count'] -= $putCount;
                                 // 这个上架数据的数量清零。
                                 $putCount = 0;
-                                Helper::writeLog('return-plan-batch-putaway', "----|清点详情分配第{$index3}轮：清点详情数据满足数量要求，剩余上架数量：{$putCount}：整理后的上架数据为：" . json_encode($putData));
+                                Helper::writeLog(
+                                    'return-plan-batch-putaway',
+                                    "----|清点详情分配第{$index3}轮：清点详情数据满足数量要求，剩余上架数量：{$putCount}：整理后的上架数据为：" .
+                                    json_encode($putData)
+                                );
                             } elseif ($stockTakeItem['count'] < $putCount) {
                                 // 如果清点单里面的数量小于需要上架的数量，那么也给上了，剩下需要上架的数量从其他地方去找
                                 $putData = $data;
@@ -298,7 +321,11 @@ class ReturnPlanEntriesController extends BaseController
                                 $putCount -= $stockTakeItem['count'];
                                 // 这个清点数据的数量清零。
                                 $stockTakeItemsArray[$key]['count'] = 0;
-                                Helper::writeLog('return-plan-batch-putaway', "----|清点详情分配第{$index3}轮：清点详情数据【不满足】数量要求！剩余上架数量：{$putCount}：整理后的上架数据为：" . json_encode($putData));
+                                Helper::writeLog(
+                                    'return-plan-batch-putaway',
+                                    "----|清点详情分配第{$index3}轮：清点详情数据【不满足】数量要求！剩余上架数量：{$putCount}：整理后的上架数据为：" .
+                                    json_encode($putData)
+                                );
                             }
 
                             $userId = $entry->user_id;
@@ -341,12 +368,15 @@ class ReturnPlanEntriesController extends BaseController
                                     // 库存变更
                                     /** @psalm-suppress UndefinedPropertyAssignment */
                                     $commodity->transferCount = $count;
-                                    $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY);
+                                    $manager = $commodity->getInventoryManager(
+                                        InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY
+                                    );
                                     $manager->setExternalData(
                                         array_merge(
                                             $shelves,
                                             [
-                                                'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
+                                                'container_type' => $shelves['container_type'] ??
+                                                    Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                                                 'warehouse_id' => $warehouseId,
                                                 'stocktake_id' => $stockTakeId,
                                                 'storageBatch' => $storageBatch,
@@ -368,13 +398,24 @@ class ReturnPlanEntriesController extends BaseController
 //                                $returnBox->performCheck();
 //                                $returnBox->charge();
 
-                                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                                $storageManager->batchStorageDeleteLock(
+                                    $storageNumberList,
+                                    $warehouseId,
+                                    StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES
+                                );
                             } catch (\Throwable $e) {
                                 // 解除储位锁定
-                                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                                $storageManager->batchStorageDeleteLock(
+                                    $storageNumberList,
+                                    $warehouseId,
+                                    StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES
+                                );
                                 // 记录下系统级异常错误信息
                                 if ($e instanceof \Exception) {
-                                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓入库批量上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                                    Helper::writeLog(
+                                        'warehouse_3_0_error_info',
+                                        json_encode(['大宗退仓入库批量上架异常', $e->getMessage(), $e->getTraceAsString()])
+                                    );
                                 }
                                 throw $e;
                             }
@@ -435,7 +476,17 @@ class ReturnPlanEntriesController extends BaseController
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $warehouseId);
 
-        DB::transaction(function () use ($shelvesData, $storageNumberList, $storageManager, $stockTakeId, &$res, $now, $warehouseId, $entry, $returnBox) {
+        DB::transaction(function () use (
+            $shelvesData,
+            $storageNumberList,
+            $storageManager,
+            $stockTakeId,
+            &$res,
+            $now,
+            $warehouseId,
+            $entry,
+            $returnBox
+        ) {
             $userId = $entry->user_id;
 
             // 储位排他锁
@@ -481,7 +532,8 @@ class ReturnPlanEntriesController extends BaseController
                         array_merge(
                             $shelves,
                             [
-                                'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
+                                'container_type' => $shelves['container_type']
+                                    ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                                 'warehouse_id' => $warehouseId,
                                 'stocktake_id' => $stockTakeId,
                                 'storageBatch' => $storageBatch,
@@ -506,13 +558,24 @@ class ReturnPlanEntriesController extends BaseController
                 $returnBox->performCheck();
                 $returnBox->charge();
 
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                $storageManager->batchStorageDeleteLock(
+                    $storageNumberList,
+                    $warehouseId,
+                    StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES
+                );
             } catch (\Throwable $e) {
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES);
+                $storageManager->batchStorageDeleteLock(
+                    $storageNumberList,
+                    $warehouseId,
+                    StorageManager::SOURCE_TYPE_RETURN_PLAN_ENTRIES
+                );
                 // 记录下系统级异常错误信息
                 if ($e instanceof \Exception) {
-                    Helper::writeLog('warehouse_3_0_error_info', json_encode(['大宗退仓入库上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                    Helper::writeLog(
+                        'warehouse_3_0_error_info',
+                        json_encode(['大宗退仓入库上架异常', $e->getMessage(), $e->getTraceAsString()])
+                    );
                 }
                 throw $e;
             }
