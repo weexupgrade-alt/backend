@@ -162,7 +162,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $changePercent = ($commodity->$property - $origin) / $origin * 100;
             if (abs($changePercent) > 49) {
                 $lockTime = 10; // 设置不重复推送的时间
-                $lockKey = sprintf(self::PROPERTY_WATCH_LOCK_KEY, $commodity->id, $property, $origin, $commodity->$property);// 短时间内，同样产品ID，同属性，同样变动不重复推送
+                $lockKey = sprintf(
+                    self::PROPERTY_WATCH_LOCK_KEY,
+                    $commodity->id,
+                    $property,
+                    $origin,
+                    $commodity->$property
+                );// 短时间内，同样产品ID，同属性，同样变动不重复推送
                 $lockVal = Redis::get($lockKey);
                 if ($lockVal != 1) {
                     Redis::setex($lockKey, $lockTime, 1);
@@ -470,7 +476,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function addSortingCount($count, $warehouseId)
     {
-        \DB::transaction(function () use ($count, $warehouseId) {
+        DB::transaction(function () use ($count, $warehouseId) {
             $warehouse = $this->warehouses()
                 ->where('warehouse_id', $warehouseId)
                 ->lockForUpdate()
@@ -490,7 +496,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function deduceSortingCount($count, $warehouseId)
     {
-        \DB::transaction(function () use ($count, $warehouseId) {
+        DB::transaction(function () use ($count, $warehouseId) {
             $warehouse = $this->warehouses()
                 ->where('warehouse_id', $warehouseId)
                 ->lockForUpdate()
@@ -538,7 +544,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 小转大
     public function toBulkCommodity($changeCount, $warehouseId)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId) {
+        DB::transaction(function () use ($changeCount, $warehouseId) {
             // 1, 先生成一下下架任务，但不生成下架方案，管理员开始操作时，再生成方案
             $task = WarehouseStorageTask::generate(
                 $this->id,
@@ -584,7 +590,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function taskToFinishBulkCommodity($changeCount, $warehouseId, $commonBulkCommodity, $shelvesData, $taskId)
     {
         $now = Carbon::now();
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonBulkCommodity, $shelvesData, $now, $taskId) {
+        DB::transaction(function () use (
+            $changeCount,
+            $warehouseId,
+            $commonBulkCommodity,
+            $shelvesData,
+            $now,
+            $taskId
+        ) {
             $this->transferCount = $changeCount;
 
             $storageBatch = new BulkWarehousesPutStorageBatch();
@@ -673,15 +686,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->fillWarehouse();
             }
             RobotTrait::checkBarcodeIsReserve($model->barCode);
-            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
 
-            $model->declareChineseName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName = preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\|,.<>\/?]+/u", "", $model->declareEnglishName);
         });
 
         self::observe(CreateDataTypeObserver::class);
