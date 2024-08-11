@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Http\Controllers\Home;
+namespace Tests\Feature\Home;
 
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
@@ -12,7 +12,6 @@ use App\StorageHistory;
 use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
-use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -93,7 +92,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         //测试修改
         $params['declareChineseName'] = "测\n试2!@#";
         $params['declareEnglishName'] = "ce\nshi2!@#";
-        $response = $this->signIn($this->user)->putJson("/home/commodities/".$warehouseFirst['id'], $params);
+        $response = $this->signIn($this->user)->putJson("/home/commodities/" . $warehouseFirst['id'], $params);
         $response->assertStatus(200);
         $warehouseFirst = Commodity::latest()->first();
         $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
@@ -102,7 +101,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $bulk_params = [
             'state' => 'enabled',
             'hasBattery' => false,
-            'SKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/').'DZ',
+            'SKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
             'category_id' => 3,
             'declareChineseName' => "测\n试!@#",
             'declareEnglishName' => "ce\nshi!@#",
@@ -111,9 +110,9 @@ class CommoditiesControllerTest extends FeatureTestCase
             'weight' => $this->faker->numberBetween(1, 100),
             'length' => $this->faker->numberBetween(1, 100),
             'width' => $this->faker->numberBetween(1, 100),
-            'height' =>$this->faker->numberBetween(1, 100),
-            'platformSKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/').'DZ',
-            'barCode' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/').'DZ',
+            'height' => $this->faker->numberBetween(1, 100),
+            'platformSKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
+            'barCode' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
             'provenance' => 'cn',
         ];
 
@@ -126,12 +125,12 @@ class CommoditiesControllerTest extends FeatureTestCase
         //测试大宗修改
         $bulk_params['declareChineseName'] = "测\n试2!@#";
         $bulk_params['declareEnglishName'] = "ce\nshi2!@#";
-        $response = $this->signIn($this->user)->putJson("bulk-service/commodities/".$warehouseFirst['id'], $bulk_params);
+        $response = $this->signIn($this->user)
+            ->putJson("bulk-service/commodities/" . $warehouseFirst['id'], $bulk_params);
         $response->assertStatus(200);
         $warehouseFirst = BulkCommodity::latest()->first();
         $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
         $this->assertEquals('ceshi2', $warehouseFirst->declareEnglishName);
-
     }
     /**
      * @test
@@ -304,6 +303,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )
         ->assertStatus(422)
-        ->assertSee('\u6ca1\u627e\u5230\u4ea7\u54c1\u4fe1\u606f\uff0c\u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u63d0\u4ea4'); // 没找到产品信息，请检查后重新提交
+        ->assertSee('\u6ca1\u627e\u5230\u4ea7\u54c1\u4fe1\u606f\uff0c\
+        u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u63d0\u4ea4'); // 没找到产品信息，请检查后重新提交
     }
 }
