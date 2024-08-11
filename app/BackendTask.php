@@ -119,7 +119,7 @@ class BackendTask extends Model implements Auditable
             ->where('user_type', $user->getMorphClass());
         $query->where(function ($_query) use ($activeStatusList, $now, $backendTaskTypes) {
             $_query->whereIn('status', $activeStatusList)
-                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600 * 1)) // 已结束的保留显示1小时
+                ->orWhere('ended_at', '>', Carbon::parse($now)->subSeconds(3600)) // 已结束的保留显示1小时
                 ->orWhere(function ($_query) use ($backendTaskTypes, $now) {
                     $_query->whereIn('type', $backendTaskTypes)
                         ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
@@ -212,7 +212,14 @@ class BackendTask extends Model implements Auditable
             ->where('is_read', 0)
             ->where('user_type', $user->getMorphClass())
             ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
-        return ['count' => $query->count()];
+        $task_name_arr = $query->pluck('type')->map(function ($item) {
+            return BackendTaskService::types($item)['name'];
+        });
+        self::putExcelIsRead($user);
+        return [
+            'count' => $query->count(),
+            'task_name_arr' => $task_name_arr->toArray()
+        ];
     }
 
     public static function putExcelIsRead($user): int

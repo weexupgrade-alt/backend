@@ -55,7 +55,6 @@ class UserStatementsController extends BaseController
     }
     public function index(IndexRequest $request)
     {
-        dd(123);
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryStatementId = $request->input('queryStatementId');
@@ -110,7 +109,10 @@ class UserStatementsController extends BaseController
             //创建任务
             $user = Auth::guard('admin')->user();
             try {
-                $dataRedis['list'] = (new UserStatementWriter($statementsQuery->get(), HostUserStatementsExcelWriter::$name))->toDataArray();
+                $dataRedis['list'] = (new UserStatementWriter(
+                    $statementsQuery->get(),
+                    HostUserStatementsExcelWriter::$name
+                ))->toDataArray();
                 $makeData = HostUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,

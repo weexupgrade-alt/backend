@@ -437,17 +437,13 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         /** @var BulkCommodity $info */
         foreach ($resources as $info) {
-            $info['in_stock_count_detail'] = $countGroupByType[$info->id];
-            $info['in_stock_count'] = $countGroupByType[$info->id]['total'];
+            $info->in_stock_count_detail = $countGroupByType[$info->id];
+            $info->in_stock_count = $countGroupByType[$info->id]['total'];
 
             // 储位信息
-            /** @psalm-suppress UndefinedPropertyAssignment */
-            $info->has_container_rack  = key_exists($info->id, $rackContainers); /** @phpstan-ignore-line */
-            /** @psalm-suppress UndefinedPropertyAssignment */
-            $info->container_rack      =
-                $info->has_container_rack ? $rackContainers[$info->id] : null; /** @phpstan-ignore-line */
-            /** @psalm-suppress UndefinedPropertyAssignment */
-            $info->has_container_stack = key_exists($info->id, $stackContainers); /** @phpstan-ignore-line */
+            $info->has_container_rack = key_exists($info->id, $rackContainers);
+            $info->container_rack = $info->has_container_rack ? $rackContainers[$info->id] : null;
+            $info->has_container_stack = key_exists($info->id, $stackContainers);
         }
 
         if ($exportExcel) {
@@ -581,8 +577,8 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     ];
 
                     // 获取上架情况
-                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id)
-                        ->where("user_id", $warehouseEntry->user_id) /** @phpstan-ignore-line */
+                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->getAttribute('warehouse_id'))
+                        ->where("user_id", $warehouseEntry->getAttribute('user_id'))
                         ->where("commodity_id", $item->commodity_id)->first();
 
                     if ($info) {
