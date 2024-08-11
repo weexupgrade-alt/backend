@@ -437,12 +437,17 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         /** @var BulkCommodity $info */
         foreach ($resources as $info) {
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->in_stock_count_detail = $countGroupByType[$info->id];
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->in_stock_count = $countGroupByType[$info->id]['total'];
 
             // 储位信息
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->has_container_rack = key_exists($info->id, $rackContainers);
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->container_rack = $info->has_container_rack ? $rackContainers[$info->id] : null;
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->has_container_stack = key_exists($info->id, $stackContainers);
         }
 
