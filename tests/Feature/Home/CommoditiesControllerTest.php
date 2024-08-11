@@ -62,6 +62,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->postJson("home/commodities", $params);
         $response->assertStatus(200)->assertJson(['code' => 200]);
     }
+
     /**
      * User: Yan
      * DateTime: 2024/7/25
