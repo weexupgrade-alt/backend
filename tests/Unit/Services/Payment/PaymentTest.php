@@ -62,12 +62,14 @@ class PaymentTest extends \Tests\TestCase
 
         $params['currency'] = Warehouse::CURRENCY_USD;
 
-        $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
-        $response->assertStatus(200);
+        if (config('payments.joinpay.wechat.enabled', true)) {
+            $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+            $response->assertStatus(200);
 
-        $params['currency'] = Warehouse::CURRENCY_CAD;
-        $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
-        $response->assertStatus(200);
+            $params['currency'] = Warehouse::CURRENCY_CAD;
+            $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+            $response->assertStatus(200);
+        }
     }
 
     /**
@@ -102,16 +104,78 @@ class PaymentTest extends \Tests\TestCase
             'hmac' => '7215a01e85ad146a9e016bdefe3daba8',
         ];
 
+
         $response = $this->get(route('home.online-charge.joinpay-callback', $params));
         $response->assertOk();
-        $response->assertSee('success');
 
-        // 查看回调之后 保存的订单，具体字段是否保存正常
-        $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
-        $this->assertEquals(100.00, $order['amount']);
-        $this->assertEquals(727.31, $order['meta']['r3_Amount']);
-        $this->assertEquals('paid', $order['pay_state']);
-        $this->assertEquals(Warehouse::CURRENCY_CAD, $order['currency']);
+        if (!config('payments.joinpay.wechat.enabled', true)) {
+            $response->assertSee('false');
+        } else {
+            $response->assertSee('success');
+
+            // 查看回调之后 保存的订单，具体字段是否保存正常
+            $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
+            $this->assertEquals(100.00, $order['amount']);
+            $this->assertEquals(727.31, $order['meta']['r3_Amount']);
+            $this->assertEquals('paid', $order['pay_state']);
+            $this->assertEquals(Warehouse::CURRENCY_CAD, $order['currency']);
+
+            $user = User::query()->where(['id' => 80000])->first();
+            $response = $this->signIn($user)->get(route('home.online-charge.search', ['charge_order_id' => $accountChargeOrder->charge_order_id]));
+            $response->isOk();
+            $resData = json_decode($response->getContent(), true);
+            $this->assertEquals('paid', $resData['data']['pay_state']);
+        }
+    }
+
+    /**
+     * 微信支付失败回调
+     * @test
+     * @group test-payment
+     */
+    public function testWxPayCallBackFailed()
+    {
+
+        $user = User::query()->where(['id' => 80000])->first();
+        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+            'charge_order_id' => "240727828920001",
+            "pay_state" => 'unpaid',
+            'user_id' => $user->id,
+            'currency' => Warehouse::CURRENCY_USD,
+            'amount' => 200,
+        ]);
+        $params = [
+            'r1_MerchantNo' => '888106900005727',
+            'r2_OrderNo' => $accountChargeOrder->charge_order_id,
+            "r3_Amount" => "1454.24",
+            "r4_Cur" => "1",
+            "r5_Mp" => "200%7C82892%7CUSD",
+            "r6_Status" => "101",
+            "r8_BankOrderNo" => "201024072732248021",
+            "rb_DealTime" => "2024-07-27+11%3A18%3A29",
+            "hmac" => "eb58d6a8aa8ba4b578c1dd89f0345d83"
+        ];
+
+        $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+        $response->assertOk();
+        if (!config('payments.joinpay.wechat.enabled', true)) {
+            $response->assertSee('false');
+        } else {
+            $response->assertSee('success');
+
+            // 查看回调之后 保存的订单，具体字段是否保存正常
+            $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
+            $this->assertEquals(200.00, $order['amount']);
+            $this->assertEquals(1454.24, $order['meta']['r3_Amount']);
+            $this->assertEquals('paid_failed', $order['pay_state']);
+            $this->assertEquals(Warehouse::CURRENCY_USD, $order['currency']);
+
+            $user = User::query()->where(['id' => 80000])->first();
+            $response = $this->signIn($user)->get(route('home.online-charge.search', ['charge_order_id' => $accountChargeOrder->charge_order_id]));
+            $response->isOk();
+            $resData = json_decode($response->getContent(), true);
+            $this->assertEquals('paid_failed', $resData['data']['pay_state']);
+        }
     }
 
     /**
@@ -171,6 +235,65 @@ class PaymentTest extends \Tests\TestCase
         $response->assertSee('success');
         $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
         $this->assertEquals('paid', $order['pay_state']);
+
+        $user = User::query()->where(['id' => 80000])->first();
+        $response = $this->signIn($user)->get(route('home.online-charge.search', ['charge_order_id' => $accountChargeOrder->charge_order_id]));
+        $response->isOk();
+        $resData = json_decode($response->getContent(), true);
+        $this->assertEquals('paid', $resData['data']['pay_state']);
+    }
+
+    /**
+     * 银行卡支付回调失败
+     * @test
+     * @group test-payment
+     */
+    public function testBankCallBackFailed()
+    {
+        $user = User::query()->where(['id' => 80000])->first();
+        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+            'charge_order_id' => "240727832250006",
+            "pay_state" => 'unpaid',
+            'user_id' => $user->id,
+            'currency' => 'CAD',
+            'amount' => 20,
+        ]);
+        $params = [
+            "biz_code" => "JS000000",
+            "biz_msg" => "成功",
+            "data" => json_encode([
+                "bank_code" => "CCB",
+                "bank_trx_no" => "202407271055840000003951010114061722067188300731_0",
+                "callback_param" => "83225|20|USD",
+                "jp_order_no" => "100320240727700736631627358208",
+                "mch_order_no" => "240727832250006",
+                "order_amount" => 145.43,
+                "order_status" => "P2000",
+                "pay_success_time" => "2024-07-27 15:59:49",
+                "product_type" => "NET_B2C"
+            ]),
+            "mch_no" => "888106900005727",
+            "rand_str" => "nktpnjucsihqnbtjewzzukdkczzfmxlb",
+            "sign" => "PUrCRDcUih1H1jKtp0tfDzVZWiiM0imd/gL0SLqsG3/nYlMHtOMeido4wVUDodPOxkuxxsf0Q6j4gHMzag0Eul5wElgtHZhxApIS2hyclrGnF6eam/XiPGUehJTPFGIyw4MV+Tda9WUz3+AL/5u5e7qUt3ZVgZbI4XIMofQN3cI=",
+            "sign_type" => "2"
+        ];
+
+        $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
+        $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
+        $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
+        $verify->expects($this->any())->willReturn(1);
+
+        $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);
+        $response->assertStatus(200);
+        $response->assertSee('success');
+        $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
+        $this->assertEquals('paid_failed', $order['pay_state']);
+
+        $user = User::query()->where(['id' => 80000])->first();
+        $response = $this->signIn($user)->get(route('home.online-charge.search', ['charge_order_id' => $accountChargeOrder->charge_order_id]));
+        $response->isOk();
+        $resData = json_decode($response->getContent(), true);
+        $this->assertEquals('paid_failed', $resData['data']['pay_state']);
     }
 
     /**

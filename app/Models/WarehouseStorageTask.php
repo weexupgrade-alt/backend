@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
@@ -16,6 +17,9 @@ use App\MessageHelper;
 use App\OutboundOrder;
 use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\Services\CommodityMerge\BaseData;
+use App\Services\CommodityMerge\MergeCommodity;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
@@ -38,6 +42,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
  * @property BulkCommodity $bulkCommodity
+ * @property int $user_id
  */
 class WarehouseStorageTask extends Model implements Auditable
 {
@@ -518,17 +523,43 @@ class WarehouseStorageTask extends Model implements Auditable
             }
             $fromContainer->tryRelease($releaseFrom);
         });
+
+        // 逻辑执行结束，尝试进行产品合并
+        $commodityIds = BaseData::getBuCommodityIds(self::class, $this->id);
+        // 查看产品合并表，找到有需要合并的产品来进行最终合并
+        CommodityPlan::query()
+            ->whereIn('from_commodity_id', $commodityIds)
+            ->whereIn('state', [CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
+            ->get()
+            ->each(function ($item) use ($commodityIds) {
+                // 查看现在待处理的产品 有没有现在业务完成的。
+                $toCommodityId = $item->from_commodity_id;
+                if (in_array($toCommodityId, $commodityIds)) {
+                    $mergeManager = new MergeCommodity($item->id, $item);
+                    $mergeManager->merge();
+                }
+            });
     }
 
-    private function getBulkFromNewBarcode($newBarCode, $userId)
+    private function getBulkFromNewBarcode($SKU, $userId)
     {
-        $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)
+        $bulkCommodity = null;
+        $mountedCount = 0;
+        BulkCommodity::where('SKU', $SKU)
             ->where('user_id', $userId)
-            ->first();
+            ->get()
+            ->each(function ($item) use (&$bulkCommodity, &$mountedCount) {
+                // 小转大 往库存最多的产品上面转移
+                $mountedCountReal = $item->warehouseMountedCountRealTime($this->warehouse_id);
+                if ($mountedCountReal >= $mountedCount) {
+                    $mountedCount = $mountedCountReal;
+                    $bulkCommodity = $item;
+                }
+            });
 
         if (!$bulkCommodity) {
-            Feishu::sendNotifyText("小转大，大宗商品不存在, 条码：{$newBarCode}", Feishu::LEVEL_ERROR);
-            throw new LogicException("条码为{$newBarCode}的大宗商品不存在，无法转换");
+            Feishu::sendNotifyText("小转大，大宗商品不存在, SKU：{$SKU}", Feishu::LEVEL_ERROR);
+            throw new LogicException("SKU为{$SKU}的大宗商品不存在，无法转换");
         }
         return $bulkCommodity;
     }
@@ -568,7 +599,7 @@ class WarehouseStorageTask extends Model implements Auditable
             // 整理数据
             $log = $this->log;
             $commodity = Commodity::find($log->meta['commodity_id']);
-            $commonBulkCommodity = $this->getBulkFromNewBarcode($log->meta['new_barCode'], $commodity->user_id);
+            $commonBulkCommodity = $this->getBulkFromNewBarcode($commodity->SKU, $commodity->user_id);
 
             // 更新一下商品id
             foreach ($shelvesData as &$data) {
@@ -937,7 +968,7 @@ class WarehouseStorageTask extends Model implements Auditable
         } elseif (in_array($this->source_type, $putAwayBulkCommoditySource)) {
             //小转大，小包下架：小包下架方案，大宗上架：大宗储位推荐
             $commodity = Commodity::query()->where('id', $this->commodity_id)->first();
-            $bulkCommodity = BulkCommodity::query()->where('barCode', $this->log->meta['new_barCode'])->first();
+            $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
             //由于现在是申请时就创建好转换产品，所以对应产品肯定是存在的
             if ($commodity == null || $bulkCommodity == null) {
                 throw new LogicException("小转大对应的产品信息查找不到，不能继续操作");
@@ -954,12 +985,12 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(Commodity::class);
+        return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
     public function bulkCommodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
     }
 
     public static function getChangeTypeName($type)
@@ -1158,5 +1189,13 @@ class WarehouseStorageTask extends Model implements Auditable
             }
         }
         return '-';
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        // 进行创建和删除时，查看准备创建的业务内是否存在准备合并的产品
+        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

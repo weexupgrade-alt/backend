@@ -127,11 +127,11 @@ class InventoryCheck2 extends Command
         $changedCommodities->each(function ($item) use ($type, &$errCount) {
             if ($type == 'bulk') {
                 /** @var BulkCommodity $commodity */
-                $commodity = BulkCommodity::find($item->commodity_id);
+                $commodity = BulkCommodity::withTrashed()->find($item->commodity_id);
                 $currentCount = $commodity->warehouseMountedCountRealTime($item->warehouse_id);
             } else {
                 /** @var Commodity $commodity */
-                $commodity = Commodity::find($item->commodity_id);
+                $commodity = Commodity::withTrashed()->find($item->commodity_id);
                 $currentCount = $commodity->totalCountByWarehouse($item->warehouse_id);
             }
             // 今天之前的库存

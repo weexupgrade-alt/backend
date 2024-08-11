@@ -8,7 +8,7 @@ on:
       - "develop"
       - "master"
       - "subject/**"
-      
+
 jobs:
   #############
   # Run tests
@@ -18,8 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         php-version: [ '8.0' ]
-        postgres-version: [ '9.6' ]
-        testsuite: [ Api, Feature, Feature-Http, Commands, Unit-Models, Unit-Services ]
+        postgres-version: [ '15.3' ]
+        testsuite: [ Api, Feature, Feature-Http, Commands, Unit-Models-Default, Unit-Models-HttpControllers-Default, Unit-Models-HttpControllers-Admin, Unit-Services ]
 
     name: "Zipto Unit Test"
     runs-on: ubuntu-latest
@@ -42,7 +42,7 @@ jobs:
 
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       # PHP
       - name: Setup PHP ${{ matrix.php-version }}
@@ -64,7 +64,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
       - name: Cache composer dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           # Use composer.json for key, if composer.lock is not committed.
@@ -111,9 +111,9 @@ jobs:
         working-directory: results
       - name: Store results
         if: always()
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
-          name: results
+          name: results-${{ matrix.testsuite }}
           path: results
 
   ###########################
@@ -126,15 +126,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
 
       - name: Download results
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v4
         with:
           path: results
-          name: results
+          pattern: results-*
+          merge-multiple: true
 
       # Yarn
       - name: Setup Node.js
@@ -145,7 +146,7 @@ jobs:
         id: yarn-cache
         run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
       - name: Cache yarn files
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ${{ steps.yarn-cache.outputs.dir }}
           key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}

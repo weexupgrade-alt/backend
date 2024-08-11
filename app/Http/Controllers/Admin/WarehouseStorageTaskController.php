@@ -341,6 +341,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var WarehousesStorage|BulkWarehouseStorage $storageClass */
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
 
+        /** @var WarehousesStorage|BulkWarehouseStorage[] $containers */
         $containers = $storageClass::whereIn('id', explode(',', $ids))->get();
         $tasks = [];
         \DB::transaction(function () use ($containers, &$tasks, $isBulk) {
@@ -354,6 +355,10 @@ class WarehouseStorageTaskController extends BaseController
                 if (!$task) {
                     // 如果该储位有其他未完成的下架任务，不能发起补货
                     if ($container->backlogs()->sum('count') > 0) {
+                        /**
+                         * @psalm-suppress UndefinedMagicPropertyFetch
+                         * @psalm-suppress UndefinedMagicMethod
+                         */
                         throw new LogicException($container->backlogTypeAndCountToMsg($commodity->barCode));
                     }
 
@@ -702,6 +707,7 @@ class WarehouseStorageTaskController extends BaseController
         $orderArea = request('order_area', null);
 
         $storageClass = $isBulk ? BulkWarehouseStorage::class : WarehousesStorage::class;
+        /** @var BulkWarehouseStorage|WarehousesStorage|null $targetContainer */
         $targetContainer = $storageClass::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->where([

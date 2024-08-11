@@ -87,7 +87,7 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'id' => $targetId,
             'state' => CommodityDiscard::STATE_FINISHED
         ])
-        ->count();
+            ->count();
         $this->assertEquals(1, $count);
     }
 
@@ -104,20 +104,32 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
     public function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
     {
         // 构造仓储货物
-        $container = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodity->id,
-            'storage_area' => $storageArea,
-            'warehouse_id' => $warehouseId,
-        ]);
-        factory(StorageBox::class)->create([
-            'container_id' => $container->id,
-        ]);
-        factory(StorageHistory::class)->create([
-            'user_id' => $commodity->user_id,
-            'type' => WarehousesStorage::TYPE_BOX,
-            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-            'container_id' => $container->id,
-        ]);
+        $container = null;
+        if ($storageArea == Warehouse::AREA_RACK) {
+            //流通区只有一个储位
+            $container = WarehousesStorage::query()->where([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $warehouseId,
+            ])->first();
+        }
+        if (!$container) {
+            $container = factory(WarehousesStorage::class)->create([
+                'commodity_id' => $commodity->id,
+                'storage_area' => $storageArea,
+                'warehouse_id' => $warehouseId,
+                'container_id' => mt_rand(78000, 88000),
+            ]);
+            factory(StorageBox::class)->create([
+                'container_id' => $container->id,
+            ]);
+            factory(StorageHistory::class)->create([
+                'user_id' => $commodity->user_id,
+                'type' => WarehousesStorage::TYPE_BOX,
+                'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+                'container_id' => $container->id,
+            ]);
+        }
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -144,9 +156,10 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'storage_area' => $storageArea,
         ]);
 
-        return [$container,$batch];
+        return [$container, $batch];
     }
 }
+
 // @codingStandardsIgnoreStart
 class FakeClassCommodityDiscardFinish extends BTaskAdminCommodityDiscardFinish
 {
@@ -154,6 +167,7 @@ class FakeClassCommodityDiscardFinish extends BTaskAdminCommodityDiscardFinish
     {
         parent::__construct([]);
     }
+
     public function doJobTest($targetId, $target)
     {
         return parent::doJob($targetId, $target);

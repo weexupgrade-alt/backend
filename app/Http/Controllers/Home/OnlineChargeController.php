@@ -70,6 +70,9 @@ class OnlineChargeController extends Controller
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount, $currency);
         } elseif ($payment == self::JOINPAY_WECHAT) {
+            if (!config('payments.joinpay.wechat.enabled', true)) {
+                return $this->response([], '接口维护中. ', 400);
+            }
             return $this->requestJoinpayWechat($amount, $currency);
         } else {
             return $this->requestJoinpayBank($amount, $bank, $currency);
@@ -78,18 +81,33 @@ class OnlineChargeController extends Controller
 
     public function search(SearchRequest $request)
     {
-        $orderNumber = $request->input('paymentId');
+        $orderNumber = $request->input('charge_order_id');
         $order = null;
 
         if ($orderNumber) {
-            $order = AccountChargeOrder::query()->where('payment_id', $orderNumber)->first();
+            $order = AccountChargeOrder::query()->where([
+                'charge_order_id' => $orderNumber,
+                'user_id' => \auth()->id()
+            ])->first();
         }
 
         if (!$orderNumber || !$order) {
-            return response()->json(['message' => '等待回调', 'result' => 'pending']);
+            return $this->response([], '参数异常，请检查参数', 400);
         }
-
-        return response()->json(['message' => '支付成功', 'result' => 'success']);
+        $resData = [
+            'charge_order_id' => $order->charge_order_id,
+            'user_id' => $order->user_id,
+            'amount' => $order->amount,
+            'pay_state' => $order->pay_state,
+        ];
+        switch ($order->pay_state) {
+            case PaymentService::PAY_STATE_UNPAID:
+                return $this->response($resData, '等待回调');
+            case PaymentService::PAY_STATE_PAID:
+                return $this->response($resData, '支付成功');
+            default:
+                return $this->response($resData, '支付失败');
+        }
     }
 
     /**
@@ -99,6 +117,10 @@ class OnlineChargeController extends Controller
      */
     public function joinpayCallback(Request $request)
     {
+        if (!config('payments.joinpay.wechat.enabled', true)) {
+            return response('false');
+        }
+
         $url = Helper::frontendUrl();
         $params = $request->all();
 
@@ -124,22 +146,49 @@ class OnlineChargeController extends Controller
             return response('false');
         }
 
-        try {
-            $orderNumber = $params['r2_OrderNo'];
-            $remark = "joinpay: 微信支付，订单号: " . $orderNumber;
-            $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
-            $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $params, $remark);
-            if ($request->method() == 'GET' && \Auth::user()) {
-                return redirect()->to($url . route('home.online-charge.index', [], false));
+        // 没有status返回false，不返回success 汇聚会持续回调
+        if (!isset($params['r6_Status'])) {
+            Helper::writeLog('payment', 'joinpay-callback-wechat-no-r6_Status : ' . json_encode($params));
+            return response('false');
+        }
+
+        // 非100状态码也会返回success
+        // 官方文档地址：https://www.joinpay.com/open-platform/pages/document.html?apiName=%E8%81%9A%E5%90%88%E6%94%AF%E4%BB%98&id=6
+        if ($params['r6_Status'] == '100') {
+            //r6_Status=100才为支付成功
+            try {
+                $orderNumber = $params['r2_OrderNo'];
+                $remark = "joinpay: 微信支付，订单号: " . $orderNumber;
+                $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
+                $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $params, $remark);
+                if ($request->method() == 'GET' && \Auth::user()) {
+                    return redirect()->to($url . route('home.online-charge.index', [], false));
+                }
+            } catch (\Throwable $exception) {
+                $message = $exception->getMessage();
+                \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+                Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
+                NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
+                    Feishu::TAG_RECHARGE
+                ], Feishu::LEVEL_ERROR);
+                return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
             }
-        } catch (\Throwable $exception) {
-            $message = $exception->getMessage();
-            \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
-            Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
-            NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
-                Feishu::TAG_RECHARGE
-            ], Feishu::LEVEL_ERROR);
-            return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
+        } else {
+            //非100状态直接标识充值记录状态为失败
+            Helper::writeLog('payment', 'joinpay-callback-wechat-r6_Status : ' . json_encode($params) . ',r6_Status!=100');
+            try {
+                $orderNumber = $params['r2_OrderNo'];
+                $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
+                $paymentService->callbackChargeFailed($orderNumber, $orderNumber, $params);
+            } catch (\Throwable $exception) {
+                $message = $exception->getMessage();
+                \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+                Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
+                NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
+                    Feishu::TAG_RECHARGE
+                ], Feishu::LEVEL_ERROR);
+                return response('false');
+            }
         }
 
         return 'success';
@@ -219,7 +268,7 @@ class OnlineChargeController extends Controller
 
         try {
             $client = new Client();
-            $response = $client->request('POST', JoinPayUniService::ENDPOINT, [
+            $response = $client->request('POST', JoinPayUniService::URL_PAY_ENDPOINT, [
                 'form_params' => $params
             ]);
 

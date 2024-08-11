@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands\Sys\Check;
 
+use App\Commodity;
 use App\Helper;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehousesStorage;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
 
@@ -19,27 +21,43 @@ class CheckContainerSupplyCommand extends Command
     {
         Helper::writeLog('check-container-supply', "开始检测流通区储位是否在24小时内有补货");
         $hgetall = Redis::hgetall("container_supply");
-        $msg = [];
+        $data = [];
         foreach ($hgetall as $key => $timestamp) {
-            if (time() > $timestamp) {
-                // 删除已经检测过的key
-                Redis::hdel("container_supply", [$key]);
-
-                list($commodityId, $warehouseId) = explode("-", $key);
-                $existRack = WarehousesStorage::query()
-                    ->where('commodity_id', $commodityId)
-                    ->where('warehouse_id', $warehouseId)
-                    ->where('storage_area', Warehouse::AREA_RACK)
-                    ->exists();
-                if (!$existRack) { //如果储位被释放了，跳过
-                    continue;
-                }
-                Helper::writeLog('check-container-supply', "商品 {$commodityId} 在仓库 {$warehouseId} 的流通区储位在24小时内没有补货");
-                $msg[] = "商品 {$commodityId} 在仓库 {$warehouseId} 的流通区储位在24小时内没有补货";
+            list($commodityId, $warehouseId) = explode("-", $key);
+            $existRack = WarehousesStorage::query()
+                ->where('commodity_id', $commodityId)
+                ->where('warehouse_id', $warehouseId)
+                ->where('storage_area', Warehouse::AREA_RACK)
+                ->exists();
+            if (!$existRack) { //如果储位被释放了，跳过
+                Redis::hdel("container_supply", $key);
+                continue;
             }
+
+            $commodity = Commodity::query()->find($commodityId);
+            $data[] = [
+                'timestamp' => $timestamp,
+                'barcode' => $commodity->barCode,
+                'warehouse' => $warehouseId,
+            ];
         }
-        if (count($msg) > 0) {
-            Feishu::sendNotifyText(implode("\n", $msg));
+
+        // 按时间戳排序，最早的在前面
+        usort($data, function ($a, $b) {
+            return $a['timestamp'] - $b['timestamp'];
+        });
+        // 只推送最早的30 条， 避免消息过长
+        $data = array_slice($data, 0, 30);
+
+        if (!empty($data)) {
+            $messages = [];
+            foreach ($data as $item) {
+                $hours = Carbon::createFromTimestamp($item['timestamp'])->diffInHours();
+                $message = "商品{$item['barcode']} 在仓库 {$item['warehouse']} 自从转密集区发货后，已经有 {$hours} 小时还没有补货";
+                $messages[] = $message;
+                Helper::writeLog('check-container-supply', $messages);
+            }
+            Feishu::sendNotifyText(implode("\n", $messages));
         }
     }
 }

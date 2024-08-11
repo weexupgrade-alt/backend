@@ -9,6 +9,7 @@ use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
 use App\StorageBox;
 use App\StorageHistory;
+use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -179,6 +180,9 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => $this->user->id,
+            ])->id
         ]);
 
         $container = factory(WarehousesStorage::class)->create([

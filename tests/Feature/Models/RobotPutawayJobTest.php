@@ -3,22 +3,22 @@
 namespace Tests\Feature\Models;
 
 use App\Commodity;
-use App\Warehouse;
-use Carbon\Carbon;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\WarehouseEntryBox;
-use Tests\FeatureTestCase;
-use App\WarehouseEntryBoxItem;
-use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
+use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
+use App\Services\Inventory\StorageManager\StorageManager;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
+use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
-use App\WarehouseEntriesStocktakeItem;
-use App\Services\Inventory\StorageManager\StorageManager;
+use Tests\FeatureTestCase;
 
 class RobotPutawayJobTest extends FeatureTestCase
 {
@@ -28,6 +28,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
     }
+
     /**
      * 测试创建时仓库不支持机器人
      * @group Robots
@@ -43,6 +44,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'job_data' => Carbon::now()
         ]);
     }
+
     /**
      * 测试创建时获取料箱编码
      * @group Robots
@@ -57,6 +59,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'job_data' => Carbon::now()
         ]);
     }
+
     /**
      * 测试提交上架任务成功
      * @group Robots
@@ -68,6 +71,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job->confirmJob();
         $this->expectNotToPerformAssertions();
     }
+
     /**
      * 测试提交上架任务失败 - 任务状态错误
      * @group Robots
@@ -81,6 +85,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectExceptionMessage('当前任务状态不允许确认');
         $job->confirmJob();
     }
+
     /**
      * 测试提交上架任务失败 - 没有子任务
      * @group Robots
@@ -92,6 +97,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectExceptionMessage('没有找到关联的子任务');
         $job->confirmJob();
     }
+
     /**
      * 测试取消上架任务成功
      * @group Robots
@@ -105,6 +111,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job->tryCancelJob();
         $this->assertEquals(RobotPutawayJob::STATE_CANCELING_FROM_ACCEPT, $job->refresh()->currentState());
     }
+
     /**
      * 测试取消上架任务成功
      * @group Robots
@@ -118,6 +125,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job->tryCancelJob();
         $this->assertEquals(RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING, $job->refresh()->currentState());
     }
+
     /**
      * 测试取消上架任务失败
      * @group Robots
@@ -129,6 +137,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectExceptionMessage('当前任务状态不能取消');
         $job->tryCancelJob();
     }
+
     /**
      * 测试拒绝上架任务成功
      * @group Robots
@@ -140,6 +149,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $job->rejectJob('TESTREASON');
         $this->expectNotToPerformAssertions();
     }
+
     /**
      * 测试完成上架任务失败 - 没有找到头程
      * @group Robots
@@ -164,6 +174,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectExceptionMessage('订单不存在');
         $job->completeJob();
     }
+
     /**
      * 测试完成上架任务失败 - 上架商品为空
      * @group Robots
@@ -197,6 +208,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectExceptionMessage('清点数据不存在');
         $job->completeJob();
     }
+
     /**
      * 测试完成上架任务失败 - 上架数量为0
      * @group Robots
@@ -241,6 +253,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+            'container_id' => mt_rand(81000, 91000),
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
@@ -274,6 +287,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectExceptionMessage('订单没有实际上架的商品');
         $job->warehouseEntryDoPutaway();
     }
+
     /**
      * 测试完成上架任务失败 - 储位被其他管理员锁定
      * @group Robots
@@ -318,6 +332,7 @@ class RobotPutawayJobTest extends FeatureTestCase
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
+            'container_id' => $this->faker->numerify('#####'),
         ]);
         $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
@@ -356,6 +371,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         Cache::put($lockStr, 1, 30);
         $job->warehouseEntryDoPutaway();
     }
+
     /**
      * 测试完成上架任务失败 - 没有找到补货任务
      * @group Robots

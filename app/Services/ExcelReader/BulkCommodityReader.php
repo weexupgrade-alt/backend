@@ -4,6 +4,7 @@ namespace App\Services\ExcelReader;
 
 use App\BulkCommodity;
 use App\Exceptions\LogicException;
+use App\UniqueCommodity;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Row;
@@ -11,13 +12,14 @@ use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterImport;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithValidation, WithEvents, WithCustomValueBinder
+class BulkCommodityReader extends DefaultValueBinder implements WithColumnLimit, OnEachRow, WithHeadingRow, WithValidation, WithEvents, WithCustomValueBinder
 {
     private $commodity = null;
     private $rowsCount = 0;
@@ -45,6 +47,16 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
         });
     }
 
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
+    }
+
     public function bindValue(Cell $cell, $value)
     {
         return parent::bindValue($cell, $value);
@@ -55,7 +67,7 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
         ++$this->rowsCount;
 
         $rowIndex = $row->getIndex();
-        $row = $row->toArray();
+        $row = $row->toArray(null, false, true, $this->endColumn());
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
@@ -92,6 +104,15 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
 
         $this->commodity = new BulkCommodity($row);
         $this->commodity->save();
+
+        // 往「唯一产品」表插入一份
+        $uniqueCommodity = new UniqueCommodity($this->commodity->toArray());
+        $uniqueCommodity->id = $this->commodity->id;
+        $uniqueCommodity->save();
+
+        // 更新商品的 unique_commodity_id
+        $this->commodity->unique_commodity_id = $uniqueCommodity->id;
+        $this->commodity->save();
     }
 
     public function rules(): array
@@ -101,6 +122,11 @@ class BulkCommodityReader extends DefaultValueBinder implements OnEachRow, WithH
         $rules['barCode'][] = Rule::unique((new BulkCommodity())->getTable())->where(function ($query) {
             return $query->where('data_type', 'bulk_commodity');
         });
+        // 添加 SKU 唯一性校验
+        $rules['SKU'][] = Rule::unique((new BulkCommodity())->getTable())->where(function ($query) {
+            return $query->where('data_type', 'bulk_commodity');
+        });
+
         // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
         unset($rules['category_id']);
         return $rules;

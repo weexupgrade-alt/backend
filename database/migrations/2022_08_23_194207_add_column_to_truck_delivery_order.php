@@ -18,7 +18,7 @@ class AddColumnToTruckDeliveryOrder extends Migration
             $table->string('punumber')->nullable();
             $table->string('pod')->nullable()->comment('Proof Of Delivery');
             $table->string('eir')->nullable()->comment('Equipment Interchange Receipt');
-            $table->timestampTz('freePerDiemUntil')->nullable();
+            $table->timestamp('freePerDiemUntil')->nullable();
         });
     }
 

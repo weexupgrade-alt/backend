@@ -24,6 +24,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property int|null $commodity_id
  * @property int|string $containerId
+ * @property bool $is_transport
  * @property Collection|null $storageBoxes
  */
 class BulkWarehouseStorage extends Storage implements Auditable

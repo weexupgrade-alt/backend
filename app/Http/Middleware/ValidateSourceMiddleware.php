@@ -53,6 +53,11 @@ class ValidateSourceMiddleware
         // 子账号登录
         'ram-login',
 
+        // 对外短链接
+        'external.short-link',
+        'external.truck-delivery-order-detail',
+        'external.truck-delivery-order-upload',
+
         // 以下链接都是以a标签或者form提交后的redirect链接的形式表示，需要排除
         'admin.batch-outbound-orders.print-pick-list',
         'admin.batch-outbound-orders.print-labels',
@@ -132,6 +137,11 @@ class ValidateSourceMiddleware
 
     public function handle(Request $request, Closure $next)
     {
+        // 未开启来源验证
+        if (!config('others.validate_source')) {
+            return $next($request);
+        }
+
         $this->tempList = (array)Cache::get('validateSourceRouteTempList');
         $routeName = $request->route()->getName();
 

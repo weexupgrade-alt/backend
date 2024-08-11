@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\V2\ApiController;
 use App\OutboundOrder;
+use App\UniqueCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,14 @@ class CommoditiesController extends ApiController
                         'declareValue' => $val['CustomsDeclaration']['DeclaredValue']['Amount'],
                         'user_id' => Auth::user()->id,
                     ]);
+                    $commodity->save();
+                    // 往「唯一产品」表插入一份
+                    $uniqueCommodity = new UniqueCommodity($commodity->toArray());
+                    $uniqueCommodity->id = $commodity->id;
+                    $uniqueCommodity->save();
+
+                    // 更新商品的 unique_commodity_id
+                    $commodity->unique_commodity_id = $uniqueCommodity->id;
                     $commodity->save();
                 }
             }, 1);

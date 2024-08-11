@@ -24,10 +24,10 @@ class CreateTruckDeliveryOrdersTable extends Migration
             $table->json('deliveryFiles')->nullable();
             $table->json('chargeTable')->nullable();
             $table->string('dourl')->nullable();
-            $table->timestampTz('arrivedAt')->nullable();
-            $table->timestampTz('shipUnloadAt')->nullable();
-            $table->timestampTz('freeChargeUntil')->nullable();
-            $table->timestampsTz();
+            $table->timestamp('arrivedAt')->nullable();
+            $table->timestamp('shipUnloadAt')->nullable();
+            $table->timestamp('freeChargeUntil')->nullable();
+            $table->timestamps();
             $table->foreign('queryId')->references('id')->on('truck_query_orders');
             $table->foreign('userId')->references('id')->on('users');
         });
