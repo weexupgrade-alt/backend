@@ -4,7 +4,6 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseEntriesStockTakeBox;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
@@ -14,8 +13,6 @@ use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
-
 
 class WarehouseEntryManager extends InventoryManager
 {
@@ -28,7 +25,7 @@ class WarehouseEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
-        $sourceId = isset($this->externalData['warehouse_entry_id']) ? $this->externalData['warehouse_entry_id'] : null;
+        $sourceId = $this->externalData['warehouse_entry_id'] ?? null;
         $entry = $this->externalData['entry'];
 
         $now = $this->externalData['now'];
@@ -46,9 +43,10 @@ class WarehouseEntryManager extends InventoryManager
         // 在这一步整理转运的箱子数据，不同的上架形式转运的数据来源可能不用
         $transportBoxIds = $this->externalData['box_id'] ?? [];
         // 如果是转运 则走转运上架，如果是普通上架则走普通上架
-        if (!is_null($isTransport) && $isTransport == true) {
+        if (!is_null($isTransport) && $isTransport) {
             // 根据箱子号 去查询对应头程箱子数据
-            $warehouseBox = WarehouseEntryBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
+            $warehouseBox = WarehouseEntryBox::query()->with(['items'])
+                ->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
             $trackingNo = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . $entry->entryId;
             $this->result = $this->warehouseManager->transportPutAway(
