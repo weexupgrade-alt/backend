@@ -6,7 +6,10 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
+use App\Jobs\Temu\OrderShippingInfoPush;
+use App\Jobs\Temu\OrderStatusChange;
 use App\Models\OrderLogistics;
+use App\Models\Temu\TemuQueryOrderLists;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -359,6 +362,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     \DB::transaction(function () {
                         $this->tryLockItems();
                     });
+                    $this->notifyTemuOrderAccepted(static::STATE_WAITING_FOR_SORT);
                 },
             ],
             [
@@ -414,6 +418,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_SORTED,
                 'after' => function () {
                     $this->checkRevert();
+                    $this->temuOrderStatusChange(static::STATE_SORTED);
                 },
             ],
             [
@@ -438,6 +443,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->calCommodityWeight();
                     // 标记关联的机器人任务已出库
                     $this->markRobotOrderJobTasks();
+                    $this->temuOrderStatusChange(static::STATE_FINISHED);
                 },
             ],
             [
@@ -1075,6 +1081,28 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->actual_width = null;
         $this->actual_height = null;
         $this->save();
+    }
+
+    /**
+     * @return void
+     * 通知temu接单成功
+     */
+    public function notifyTemuOrderAccepted($state): void
+    {
+        if (TemuQueryOrderLists::where('outbound_order_id', $this->id)->exists()) {
+            OrderShippingInfoPush::dispatch($this, $state)->onQueue('temu:order-shipping-info-push');
+        }
+    }
+
+    /**
+     * @return void
+     * 通知temu订单状态变更
+     */
+    public function temuOrderStatusChange($state): void
+    {
+        if (TemuQueryOrderLists::where('outbound_order_id', $this->id)->exists()) {
+            OrderStatusChange::dispatch($this, $state)->onQueue('temu:order-status-change');
+        }
     }
 
     // 完成扫描

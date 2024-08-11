@@ -50,6 +50,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapApiForRobotRoutes();
 
         $this->mapMobileRoute();
+
+        $this->mapTemuRoute();
     }
 
     protected function mapBulkRoute()
@@ -124,5 +126,12 @@ class RouteServiceProvider extends ServiceProvider
         Route::middleware('web')
             ->namespace($this->namespace)
             ->group(base_path('routes/mobile.php'));
+    }
+
+    protected function mapTemuRoute()
+    {
+        Route::prefix('api/temu/')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/temu.php'));
     }
 }

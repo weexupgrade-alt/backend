@@ -1,0 +1,55 @@
+<?php
+
+Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () {
+    //  仓库域
+    //  8.1 仓库信息查询接口 bg.certified.warehouse.basic.get
+    Route::get('warehouse-list', ['as' => 'temu.warehouses.warehouse-list', 'uses' => 'WarehousesController@warehouseList']);
+
+    // 物流产品域
+    // 5.1 批量查询某个仓库支持的物流产品 bg.certified.warehouse.logistics.product.list.batch.get
+    Route::get('warehouse-shipping-channel-list', ['as' => 'temu.shipping-channels.warehouse-shipping-channel-list', 'uses' => 'ShippingChannelsController@warehouseShippingChannelList']);
+
+    // 备货域
+    // 11.1 备货入库委托单创建接口 bg.certified.warehouse.create.stock.apply
+    Route::post('warehouse-entries', ['as' => 'temu.warehouse-entries.store', 'uses' => 'WarehouseEntriesController@store']);
+
+    //商品域
+    //2.1 商品查询 bg.certified.warehouse.sku.infos.get
+    Route::get('commodity-list', ['as' => 'temu.commodities.commodity-list', 'uses' => 'CommoditiesController@commodityList']);
+
+    // 库存域
+    // 3.1 库存查询接口 bg.certified.warehouse.inventory.batch.get
+    Route::get('inventory-list', ['as' => 'temu.inventories.inventory-list', 'uses' => 'InventoryController@inventoryList']);
+    // 3.2 库存流水查询接口 bg.certified.warehouse.inventory.change.list.get
+    Route::get('inventory-change-list', ['as' => 'temu.inventory.change-list', 'uses' => 'InventoryController@inventoryChangeList']);
+
+    // 运费域
+    // 6.1 运费预估查询
+    Route::get('warehouse-delivery-fee-calc', ['as' => 'temu.delivery-fee-calc', 'uses' => 'DeliveryFeeController@deliveryFeeCalc']);
+    // 6.3 出库单费用查询接口
+    Route::get('outbound-order-fee-get', ['as' => 'temu.outbound-order-fee', 'uses' => 'OutboundOrderFeeController@getOutboundOrderFee']);
+
+    // 订单域
+    // 4.1 下单接口
+    Route::post('order-create', ['as' => 'temu.warehouse.order.create', 'uses' => 'OrdersController@orderCreate']);
+    // 4.5 下单 带面单
+    Route::post('order-create-with-label', ['as' => 'temu.warehouse.order.create.with.label', 'uses' => 'BulkOrdersController@orderCreateWithLabel']);
+    //  4.2 取消订单
+    Route::post('order-cancel', ['as' => 'temu.order.cancel', 'uses' => 'OrderCancelController@orderCancel']);
+
+    // 退单域
+    // 9.1 退货单推送合作仓接口
+    Route::post('return-orders-create', ['as' => 'temu.return-orders.create', 'uses' => 'ReturnOrdersController@returnOrdersCreate']);
+    //  9.2 退货单更新接口
+    Route::post('return-orders-update', ['as' => 'temu.return-orders.update', 'uses' => 'ReturnOrdersController@returnOrdersUpdate']);
+    // 9.3 退货单取消接口
+    Route::post('return-orders-cancel', ['as' => 'temu.return-orders.cancel', 'uses' => 'ReturnOrdersController@returnOrdersCancel']);
+
+    // 轨迹域
+    // 7.1 半托管合作对接仓轨迹查询接口
+    Route::get('order-tracking-get', ['as' => 'temu.order-tracking', 'uses' => 'OrderTrackingController@orderTracking']);
+
+
+
+    Route::get('test', ['as' => 'temu.warehouses.test', 'uses' => 'WarehousesController@test']);
+});

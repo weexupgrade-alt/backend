@@ -5,10 +5,13 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\Jobs\Temu\BulkOrderShippingInfoPush;
+use App\Jobs\Temu\BulkOrderStatusChange;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\Temu\TemuQueryBulkOrderLists;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
@@ -451,6 +454,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 'after' => function () {
                     $this->saveStateTable();
                     $this->performWarehouseHandleItems();
+                    $this->notifyTemuBulkOrderAccepted(static::STATE_WAITING_FOR_SUB_BOX);
                 }
             ],
             [
@@ -473,6 +477,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 'after' => function () {
                     $this->saveStateTable();
                     $this->performWarehouseHandleItems();
+                    $this->temuBulkOrderStatusChange(static::STATE_WAITING_FOR_SHIP);
                 }
             ],
             [
@@ -500,6 +505,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'after' => function () {
                     $this->saveStateTable();
+                    $this->notifyTemuBulkOrderAccepted(static::STATE_WAITING_FOR_SUB_BOX);
                 }
             ],
             [
@@ -571,6 +577,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 'after' => function () {
                     $this->scan_order_at = null;
                     $this->save();
+                    $this->temuBulkOrderStatusChange(static::STATE_WAITING_FOR_SHIP);
                 },
             ],
             [
@@ -594,6 +601,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                     $this->saveStateTable();
                     // 标记关联的机器人任务已出库
                     $this->markRobotOrderJobTasks();
+                    $this->temuBulkOrderStatusChange(static::STATE_FINISHED);
                 }
             ],
             [
@@ -3026,6 +3034,29 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
     {
         return app('admin_permission_guard')->can("admin.bulk-outbound-orders.full-access", $currentWarehouse);
     }
+
+    /**
+     * @return void
+     * 通知temu接单成功
+     */
+    public function notifyTemuBulkOrderAccepted($state): void
+    {
+        if (TemuQueryBulkOrderLists::where('bulk_outbound_order_id', $this->id)->exists()) {
+            BulkOrderShippingInfoPush::dispatch($this, $state)->onQueue('temu:bulk-order-shipping-info-push');
+        }
+    }
+
+    /**
+     * @return void
+     * 通知temu订单状态变更
+     */
+    public function temuBulkOrderStatusChange($state): void
+    {
+        if (TemuQueryBulkOrderLists::where('bulk_outbound_order_id', $this->id)->exists()) {
+            BulkOrderStatusChange::dispatch($this, $state)->onQueue('temu:bulk-order-status-change');
+        }
+    }
+
 
     public function performWarehouseHandleItems()
     {

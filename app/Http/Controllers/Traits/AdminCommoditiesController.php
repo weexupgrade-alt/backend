@@ -10,6 +10,8 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
+use App\Jobs\Temu\SkuInfoChangePush;
+use App\Models\TemuSkuMap;
 use App\Traits\Role;
 use App\Traits\RoleUser;
 use Illuminate\Http\Request;
@@ -303,6 +305,10 @@ trait AdminCommoditiesController
 
         try {
             $commodity->update($data);
+            // temu商品信息变更推送-管理端
+            if(TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:skuInfoChange');
+            }
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();
         }
