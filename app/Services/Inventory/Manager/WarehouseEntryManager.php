@@ -4,7 +4,6 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseEntriesStockTakeBox;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
@@ -13,6 +12,7 @@ use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
+use Illuminate\Database\QueryException;
 
 class WarehouseEntryManager extends InventoryManager
 {
@@ -25,7 +25,7 @@ class WarehouseEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
-        $sourceId = isset($this->externalData['warehouse_entry_id']) ? $this->externalData['warehouse_entry_id'] : null;
+        $sourceId = $this->externalData['warehouse_entry_id'] ?? null;
         $entry = $this->externalData['entry'];
 
         $now = $this->externalData['now'];
@@ -43,9 +43,10 @@ class WarehouseEntryManager extends InventoryManager
         // 在这一步整理转运的箱子数据，不同的上架形式转运的数据来源可能不用
         $transportBoxIds = $this->externalData['box_id'] ?? [];
         // 如果是转运 则走转运上架，如果是普通上架则走普通上架
-        if (!is_null($isTransport) && $isTransport == true) {
+        if (!is_null($isTransport) && $isTransport) {
             // 根据箱子号 去查询对应头程箱子数据
-            $warehouseBox = WarehouseEntryBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
+            $warehouseBox = WarehouseEntryBox::query()->with(['items'])
+                ->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
             $trackingNo = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . $entry->entryId;
             $this->result = $this->warehouseManager->transportPutAway(
@@ -142,13 +143,18 @@ class WarehouseEntryManager extends InventoryManager
             $stockTakeItem->put_item_count += $this->inventoryChangeCount;
             $stockTakeItem->save();
 
-            // 把上架数量回写到 头程items 表里面
+            // 使用悲观锁更新头程items表中的上架数量
             /** @psalm-suppress InaccessibleProperty */
             foreach ($entry->items as $item) {
                 if ($item->commodity_id == $this->inventoryable->id) {
-                    $item->real_count += $this->inventoryChangeCount;
-                    $item->save();
-                    break;
+                    try {
+                        $affected = WarehouseEntryBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
+                        $affected->real_count += $this->inventoryChangeCount;
+                        $affected->save();
+                        break;
+                    } catch (QueryException $e) {
+                        throw new LogicException('头程单更新数量数据异常，请稍后重试');
+                    }
                 }
             }
         }
