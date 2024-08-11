@@ -14,6 +14,7 @@ use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Lock\SimpleRoughLock;
 use App\StorageBox;
+use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -77,7 +78,10 @@ class BulkCommoditytoCommodityTest extends TestCase
         // 开始整理数据， 好多数据需要整理，
         // 整理出来一个大宗的商品
         $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => 80000
+            'user_id' => 80000,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => 80000,
+            ])->id
         ]);
         // 首先拿取一个大宗储位
         $bulkStorage = factory(BulkWarehouseStorage::class)->create([
@@ -252,7 +256,10 @@ class BulkCommoditytoCommodityTest extends TestCase
         // 开始整理数据， 好多数据需要整理，
         // 整理出来一个大宗的商品
         $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => 80000
+            'user_id' => 80000,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => 80000,
+            ])->id
         ]);
         // 首先拿取一个大宗储位
         $bulkStorage = factory(BulkWarehouseStorage::class)->create([
@@ -466,7 +473,10 @@ class BulkCommoditytoCommodityTest extends TestCase
     public function testBulkCommodityToCommodityiWhileCommodityNotExist()
     {
         $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => 80000
+            'user_id' => 80000,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => 80000,
+            ])->id
         ]);
         $bulkStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
@@ -504,7 +514,10 @@ class BulkCommoditytoCommodityTest extends TestCase
     public function testBulkCommodityToCommodityiWhenFinishButCommodityNotExist()
     {
         $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => 80000
+            'user_id' => 80000,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => 80000,
+            ])->id
         ]);
         $bulkStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,

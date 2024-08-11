@@ -38,6 +38,11 @@ class RequestMiddleware
             ]);
         }
 
+        // HEAD 方式的导出请求，直接响应 200， 避免进入控制器中，导致重复执行导出逻辑： https://github.com/zipto/dispatch-service/issues/69
+        if ($request->method() === 'HEAD' && $request->input('exportExcel', null)) {
+            return response()->json(['message' => 'ok'], 200);
+        }
+
         return $next($request);
     }
 

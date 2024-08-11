@@ -8,6 +8,7 @@ use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Exceptions\InventoryException;
@@ -16,8 +17,10 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
 use App\Models\WarehouseStorageTask;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\UniqueCommodity;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
@@ -72,6 +75,9 @@ class CommoditiesController extends BaseController
 
         $bulkCommodity = $this->findResourceById($id);
 
+        // 如果产品正处于合并期间，则不允许操作小转大
+        CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
+
         if (!$changeCount) {
             return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
         }
@@ -90,6 +96,19 @@ class CommoditiesController extends BaseController
 
         // 如果小包商品不存在，在此新建
         if (!$commonCommodity) {
+            if (
+                CommodityPlan::query()
+                    ->where('from_commodity_id', $bulkCommodity->id)
+                    ->whereIn('state', [
+                        CommodityPlan::STATE_DRAFT,
+                        CommodityPlan::STATE_PROCESSING,
+                        CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
+                    ])
+                    ->exists()
+            ) {
+                throw new LogicException("不能进行转换，大宗商品有进行中的产品处理计划", 422);
+            }
+
             $data = $bulkCommodity->toArray();
             $attributes = BulkCommodity::changeAbleColumns();
 
@@ -99,6 +118,8 @@ class CommoditiesController extends BaseController
             }, ARRAY_FILTER_USE_BOTH);
 
             $commonCommodity = new Commodity($data);
+            // 后期通过 unique_commodity_id 关联关系来进行最终合并
+            $commonCommodity->unique_commodity_id = $bulkCommodity->unique_commodity_id;
             $commonCommodity->save();
         }
 
@@ -115,6 +136,10 @@ class CommoditiesController extends BaseController
         $commodity = $this->findResourceById($request->input('id'));
         $barcodes = $request->input('barcodes');
 
+        // 该功能会产生新的 SKU 重复的商品，查询 request_log 近半年没有使用，也不符合后期的 SKU 条码唯一的业务逻辑，暂时停用避免产生脏数据
+        throw new LogicException('该功能暂时停用');
+
+        /** @phpstan-ignore-next-line */
         $barcodes = explode("\n", $barcodes);
 
         $data = $commodity->toArray();

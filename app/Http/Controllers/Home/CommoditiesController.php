@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Home;
 
 use App\BulkCommodity;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\MessageHelper;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -18,22 +20,16 @@ class CommoditiesController extends BaseController
     // 小转大
     public function changeType($id, Request $request)
     {
-        $newBarCode = $request->input('newBarCode');
         $changeCount = $request->input('count');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        // 验证大宗条码是否符合规则，避免出现条码为中文的情况
-        $this->validate($request, [
-            'newBarCode' => ['required', 'letters'],
-        ]);
-
         $commodity = $this->findResourceById($id);
 
-        if (!$changeCount || $changeCount <= 0 || !$newBarCode) {
+        // 如果产品正处于合并期间，则不允许操作小转大
+        CommodityMergeBuCreatedObserver::isCommodityExits($commodity->id);
+
+        if (!$changeCount || $changeCount <= 0) {
             return $this->response([], '转换失败, 转换数量必须大于0. 大宗条码必填. ', 400);
-        }
-        if (strlen($newBarCode) < 5 || strlen($newBarCode) > 35) {
-            return $this->response([], '大宗条码长度必须在5-35之间. ', 400);
         }
 
         $commodity->canDeduceCount($changeCount, $warehouseId);
@@ -43,15 +39,28 @@ class CommoditiesController extends BaseController
             throw new LogicException("可用库存不足（{$commodityTotalCount}），转换失败");
         }
 
-        DB::transaction(function () use ($commodity, $changeCount, $warehouseId, $newBarCode) {
-            $bulkCommodity = BulkCommodity::where('barCode', $newBarCode)->first();
+        DB::transaction(function () use ($commodity, $changeCount, $warehouseId) {
+            $bulkCommodity = BulkCommodity::where('SKU', $commodity->SKU)->first();
 
             if ($bulkCommodity && $bulkCommodity->user_id != \auth()->id()) {
-                throw new LogicException("Barcode is exists, please choose new one.");
+                throw new LogicException("SKU is exists, please choose new one.");
             }
 
             // 如果大宗商品不存在，在此新建
             if (!$bulkCommodity) {
+                if (
+                    CommodityPlan::query()
+                        ->where('from_commodity_id', $commodity->id)
+                        ->whereIn('state', [
+                            CommodityPlan::STATE_DRAFT,
+                            CommodityPlan::STATE_PROCESSING,
+                            CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
+                        ])
+                        ->exists()
+                ) {
+                    throw new LogicException("不能进行转换，小包商品有进行中的产品处理计划", 422);
+                }
+
                 $data = $commodity->toArray();
                 $attributes = Commodity::changeAbleColumns();
 
@@ -60,12 +69,15 @@ class CommoditiesController extends BaseController
                     return in_array($key, $attributes);
                 }, ARRAY_FILTER_USE_BOTH);
                 $bulkCommodity = new BulkCommodity($data);
-                $bulkCommodity->barCode = $newBarCode;
+                $bulkCommodity->barCode = $commodity->barCode;
+                $bulkCommodity->SKU = $commodity->SKU;
+                // 后期通过 unique_commodity_id 关联关系来进行最终合并
+                $bulkCommodity->unique_commodity_id = $commodity->unique_commodity_id;
                 $bulkCommodity->save();
             }
 
             try {
-                $commodity->toBulkCommodity($changeCount, $warehouseId, $newBarCode);
+                $commodity->toBulkCommodity($changeCount, $warehouseId);
             } catch (UserStatementException $exception) {
                 throw new LogicException($exception->getMessage());
             }

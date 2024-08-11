@@ -42,9 +42,9 @@ class AdminUsersController extends BaseController
         //要设置的用户
         /** @var AdminUser $admin */
         $admin = $request->input('admin');
+
         if ($request->input('batchAssign', false)) {
             $checkedIds = $request->input('checkedIds', null);
-            $uncheckedIds = $request->input('unckeckedIds', null);
 
             if ($checkedIds) {
                 $checkedIds = explode(',', $checkedIds);
@@ -52,16 +52,17 @@ class AdminUsersController extends BaseController
                     $item->admin_user_id = $id;
                     $item->save();
                 });
+            } else {
+                $checkedIds = [];
             }
 
-            if ($uncheckedIds) {
-                $uncheckedIds = explode(',', $uncheckedIds);
+            $uncheckedIds = array_diff($admin->assigned_users, $checkedIds);
+            if (count($uncheckedIds) > 0) {
                 User::whereIn('id', $uncheckedIds)->each(function ($item) {
                     $item->admin_user_id = null;
                     $item->save();
                 });
             }
-
             return $this->response();
         }
 

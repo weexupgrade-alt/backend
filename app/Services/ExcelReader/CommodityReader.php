@@ -4,18 +4,20 @@ namespace App\Services\ExcelReader;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\UniqueCommodity;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithValidation;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadingRow, WithValidation, WithCustomValueBinder
+class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnEachRow, WithHeadingRow, WithValidation, WithCustomValueBinder
 {
     private $commodity = null;
     private $rowsCount = 0;
@@ -43,6 +45,16 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
         });
     }
 
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
+    }
+
     public function bindValue(Cell $cell, $value)
     {
         return parent::bindValue($cell, $value);
@@ -53,7 +65,7 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
         ++$this->rowsCount;
 
         $rowIndex = $row->getIndex();
-        $row = $row->toArray();
+        $row = $row->toArray(null, false, true, $this->endColumn());
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
@@ -94,11 +106,24 @@ class CommodityReader extends DefaultValueBinder implements OnEachRow, WithHeadi
 
         $this->commodity = new Commodity($row);
         $this->commodity->save();
+
+        // 往「唯一产品」表插入一份
+        $uniqueCommodity = new UniqueCommodity($this->commodity->toArray());
+        $uniqueCommodity->id = $this->commodity->id;
+        $uniqueCommodity->save();
+
+        // 更新商品的 unique_commodity_id
+        $this->commodity->unique_commodity_id = $uniqueCommodity->id;
+        $this->commodity->save();
     }
 
     public function rules(): array
     {
         $rules = Commodity::$rules;
+        // 添加 barCode 唯一性校验
+        $rules['barCode'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
+            return $query->where('data_type', 'commodity');
+        });
         // 添加 SKU 唯一性校验
         $rules['SKU'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
             return $query->where('data_type', 'commodity');

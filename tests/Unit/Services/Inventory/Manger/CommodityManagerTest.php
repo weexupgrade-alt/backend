@@ -69,6 +69,7 @@ class CommodityManagerTest extends FeatureTestCase
 
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => 80000,
+            'SKU' => $commodity->SKU,
         ]);
         factory(BulkStorageBoxItem::class)->create([
             'box_id' => factory(BulkStorageBox::class)->create([
@@ -84,7 +85,7 @@ class CommodityManagerTest extends FeatureTestCase
             'total_mounted_count' => 1
         ]);
 
-        $commodity->toBulkCommodity(1, $warehouseId, $bulkCommodity->barCode);
+        $commodity->toBulkCommodity(1, $warehouseId);
         $storage = WarehousesStorage::query()->where([
             'warehouse_id' => $warehouseId,
             'storage_area' => Warehouse::AREA_STACK,
@@ -93,7 +94,7 @@ class CommodityManagerTest extends FeatureTestCase
         $adminUser = AdminUser::find(1);
         auth()->login($adminUser);
         $task->runEvent('start');
-        $commonBulkCommodity = BulkCommodity::query()->where(['barCode' => $task->log->meta['new_barCode'], 'user_id' => $commodity->user_id])->first();
+        $commonBulkCommodity = BulkCommodity::query()->where(['SKU' => $commodity->SKU, 'user_id' => $commodity->user_id])->first();
         $this->assertNotNull($commonBulkCommodity);
         $shelvesData = [
             [

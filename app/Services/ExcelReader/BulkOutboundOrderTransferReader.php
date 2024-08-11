@@ -12,11 +12,12 @@ use App\OrderAddress;
 use App\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 
-class BulkOutboundOrderTransferReader implements ToCollection, WithHeadingRow
+class BulkOutboundOrderTransferReader implements WithColumnLimit, ToCollection, WithHeadingRow
 {
     private $rowsCount = 0;
 
@@ -42,6 +43,16 @@ class BulkOutboundOrderTransferReader implements ToCollection, WithHeadingRow
 
             return $map[$value] ?? null;
         });
+    }
+
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
     }
 
     public function collection(Collection $collection)

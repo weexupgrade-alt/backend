@@ -2,12 +2,14 @@
 
 namespace Tests\Unit\Models;
 
-use App\BatchOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderAddress;
 use App\OrderItem;
@@ -20,19 +22,12 @@ use App\WarehouseCommoditiesArea;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
-use Tests\FeatureTestCase;
-use Tests\TestCase;
 use Mockery\MockInterface;
-use Illuminate\Foundation\Testing\WithFaker;
-use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobTask;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use SebastianBergmann\RecursionContext\InvalidArgumentException;
-use PHPUnit\Framework\ExpectationFailedException;
+use Tests\FeatureTestCase;
 
 class OutboundOrderTest extends FeatureTestCase
 {
@@ -78,7 +73,7 @@ class OutboundOrderTest extends FeatureTestCase
         });
         $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 
-        $return =  $outboundOrder->getLabel();
+        $return = $outboundOrder->getLabel();
 
         $this->assertEquals($return, true);
     }
@@ -251,7 +246,7 @@ class OutboundOrderTest extends FeatureTestCase
 
         $newChannel = 'UPS_GRD';
         $scene = 'change-channel';
-        $return =  $order->changeShippingChannel($newChannel);
+        $return = $order->changeShippingChannel($newChannel);
 
         \Queue::assertPushed(function (OutboundOrderLabelWatermark $job) use ($scene) {
             return $job->data['scene'] === $scene;
@@ -284,11 +279,12 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'storage_area' => $area,
             'release_at' => null,
+            'container_id' => $this->faker->numerify('#####')
         ]);
         return $container;
     }
 
-        /**
+    /**
      * @param $count
      * @param $commodity
      * @param $container
@@ -553,6 +549,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(76000, 86000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -647,6 +644,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(92000, 93000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -741,6 +739,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(92000, 93000),
         ]);
         $existBacklog = new WarehousesStorageCommoditiesBacklog([
             'source_id' => $order->id,
@@ -913,6 +912,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(93000, 94000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -979,6 +979,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(91000, 92000),
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -1000,7 +1001,6 @@ class OutboundOrderTest extends FeatureTestCase
         // 此时库存充足，stock_sufficiency 为 true ，且生成了下架方案
         $this->assertEquals(true, $order->stock_sufficiency);
         $this->assertTrue($item->backlogs()->isNotEmpty());
-        ;
 
         // 删除订单，那么订单的库存充足状态应该为 false， 且下架方案应该被删除
         $order->delete();

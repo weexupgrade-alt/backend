@@ -6,10 +6,14 @@ use App\Helper;
 use App\Services\ExchangeRate;
 use App\Warehouse;
 use Exception;
+use GuzzleHttp\Client;
 
 class JoinPayUniService
 {
-    public const ENDPOINT = 'https://www.joinpay.com/trade/uniPayApi.action';
+    //版本号
+    protected static string $apiVersion = '2.1';
+
+    public const URL_PAY_ENDPOINT = 'https://www.joinpay.com/trade/uniPayApi.action';
 
     public const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
 
@@ -38,7 +42,7 @@ class JoinPayUniService
         $amount = number_format($amount, 2, '.', '');
 
         $params = [
-            'p0_Version' => '2.1',
+            'p0_Version' => self::$apiVersion,
             'p1_MerchantNo' => config('payments.joinpay.MERCHANT_NO'),
             'p2_OrderNo' => $paymentService->getChargeOrderId($userId),
             'p3_Amount' => $amount,
@@ -60,6 +64,7 @@ class JoinPayUniService
             'qb_buyerId' => '',
             'qj_DJPlan' => '',
         ];
+        $paymentService->setReqPaymentAmount($amount);
 
         return [$paymentService, $params];
     }
@@ -90,6 +95,58 @@ class JoinPayUniService
 
     private static function paymentServiceClass()
     {
-        return new PaymentService(PaymentService::JOINPAY_NAME);
+        return new PaymentService(PaymentService::JOINPAY_NAME, PaymentService::JOINPAY_SUB_PAYMENT_WECHAT);
+    }
+
+    /**
+     * 请求封装
+     * @param string $url 地址
+     * @param array $params 参数
+     * @return array
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    public static function request(string $url, array $params): array
+    {
+        //统一返回数组
+        $return = [
+            'state' => false,
+            'code' => 500,
+            'data' => [],
+            'msg' => '',
+        ];
+        try {
+            $client = new Client();
+            $response = $client->request('POST', $url, [
+                'form_params' => $params
+            ]);
+
+            $body = json_decode((string)$response->getBody(), true);
+            $resBody = $body;
+
+            Helper::writeLog('payment', 'joinpay-uni-request url:' . $url . ',params:' . json_encode($params) . ',response:' . $response->getBody() . ',code' . $response->getStatusCode());
+
+            $hmac = $body['hmac'];
+            unset($body['hmac']);
+
+            $sign = JoinPayUniService::sign($body);
+
+            // hmac 可能为大写，而 sign 为小写， 所以都转为小写比较
+            if (strtolower($sign) != strtolower($hmac)) {
+                $return['msg'] = '签名验证失败';
+                $return['code'] = 501;
+                $return['data'] = ['body' => $resBody, 'status_code' => $response->getStatusCode(), 'sign' => $sign];
+                return $return;
+            }
+            $return['state'] = true;
+            $return['msg'] = '成功';
+            $return['code'] = 200;
+            $return['data'] = ['body' => $resBody, 'status_code' => $response->getStatusCode(), 'sign' => $sign];
+            return $return;
+        } catch (\Throwable  $exception) {
+            $return['msg'] = '请求出现异常，异常内容：' . $exception->getMessage();
+            $return['code'] = 550;
+            $return['data'] = ['url' => $url, 'params' => $params, 'trace' => $exception->getTraceAsString(), 'message' => $exception->getMessage()];
+            return $return;
+        }
     }
 }

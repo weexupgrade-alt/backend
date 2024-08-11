@@ -6,6 +6,9 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property string $pay_state
+ */
 class AccountChargeOrder extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -17,6 +20,7 @@ class AccountChargeOrder extends Model implements Auditable
 
     protected $fillable = [
         'amount',
+        'req_payment_amount',
         'currency',
         'exchange_rate',
         'payment',
@@ -25,6 +29,7 @@ class AccountChargeOrder extends Model implements Auditable
         'meta',
         'charge_order_id',
         'charge_at',
+        'sub_payment_name',
     ];
 
     public function user()

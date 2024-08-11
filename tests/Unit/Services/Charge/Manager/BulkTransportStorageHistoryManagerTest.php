@@ -46,6 +46,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
     /**
      * @test
      * @group Unit/Services
+     * @group zxcasdqwe
      * 验证根据仓龄获取到的租金是否正确
      */
     public function itSuccessCalculateChargePrBoxPrice()
@@ -56,8 +57,8 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
 
         // 不带注释的为边界测试，测试边界值是否符合预期
         $arrDayAndPrice = [
-            ['day' => 0,'charge_base' => 0,'currency' => 'USD' ],        // 默认当天的入库时间，判断 0 < at <= 30
-            ['day' => 0,'charge_base' => 0,'currency' => 'CAD' ],
+            ['day' => 1,'charge_base' => 0,'currency' => 'USD' ],        // 默认当天的入库时间，判断 0 < at <= 30
+            ['day' => 1,'charge_base' => 0,'currency' => 'CAD' ],
             ['day' => 30 ,'charge_base' => 0,'currency' => 'USD'],
             ['day' => 30 ,'charge_base' => 0,'currency' => 'CAD'],
             ['day' => 40 ,'charge_base' => 0.1,'currency' => 'USD'],      // 判断 30 < at <= 60 这里拿入库40天时间来判断

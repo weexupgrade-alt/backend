@@ -3,12 +3,8 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
 use App\BulkCommodity;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
-use App\InventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryError;
 use App\User;
 use App\WarehouseEntriesStocktake;
 use Database\Seeders\TestingSeeder;
@@ -48,6 +44,10 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
     {
         $bulk = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
+            'length' => 3,
+            'width' => 2,
+            'height' => 1,
+            'weight' => 4,
         ]);
         $returnPlan = factory(ReturnPlanEntry::class)->create([
             'warehouse_id' => 1,
@@ -76,9 +76,9 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
                     'id' => $bulk->id,
                     'count' => 10,
                     'unqualified_count' => 2,
-                    'length' => 1,
+                    'length' => 3,
                     'width' => 2,
-                    'height' => 3,
+                    'height' => 1,
                     'weight' => 4,
                 ],
             ],

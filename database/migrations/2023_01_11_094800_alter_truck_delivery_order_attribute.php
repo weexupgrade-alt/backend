@@ -15,11 +15,11 @@ class AlterTruckDeliveryOrderAttribute extends Migration
     {
         Schema::table('truck_delivery_orders', function (Blueprint $table) {
             $table->text('freePerDiemUntil')->change();
-            $table->timestampTz('appointed_at')->nullable();
-            $table->timestampTz('loaded_at')->nullable();
-            $table->timestampTz('delivered_at')->nullable();
-            $table->timestampTz('unloaded_at')->nullable();
-            $table->timestampTz('returned_at')->nullable();
+            $table->timestamp('appointed_at')->nullable();
+            $table->timestamp('loaded_at')->nullable();
+            $table->timestamp('delivered_at')->nullable();
+            $table->timestamp('unloaded_at')->nullable();
+            $table->timestamp('returned_at')->nullable();
             $table->json('history_change')->nullable();
             $table->json('extra_files')->nullable();
         });
@@ -33,7 +33,7 @@ class AlterTruckDeliveryOrderAttribute extends Migration
     public function down()
     {
         Schema::table('truck_delivery_orders', function (Blueprint $table) {
-            $table->timestampTz('freePerDiemUntil')->change();
+            $table->timestamp('freePerDiemUntil')->change();
             $table->dropColumn('appointed_at');
             $table->dropColumn('loaded_at');
             $table->dropColumn('delivered_at');

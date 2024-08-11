@@ -153,15 +153,6 @@ class BulkStorageHistory extends Model implements Auditable
      */
     public function getCurrentPrice($getDayRange = false)
     {
-        $service = app('user_panel');
-        $panelConfig = $service->getVendorConfig(
-            $this->user_id,
-            $this->container->warehouse_id,
-            UserPanelService::NAME_VENDOR_SYS_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            'price_table'
-        ) ?: [];
-
         // 价格表配置文件
         $filePath = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/bulk_storage_transport_histories.csv',
@@ -170,14 +161,6 @@ class BulkStorageHistory extends Model implements Auditable
         $priceTableFilePath = $filePath;
 //        $priceTableFilePath = config_path() . '/storage/price_table/bulk_storage_transport_histories.csv';
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
-        // 存在自定义价格表则覆盖
-        if (!empty($panelConfig)) {
-            $panelConfig = collect($panelConfig)->filter()->all();
-            $priceTable = array_merge(
-                $priceTable,
-                ["price_table" => $panelConfig]
-            );
-        }
 
         $originPrice = 0;
         foreach ($priceTable["price_table"] as $record) {

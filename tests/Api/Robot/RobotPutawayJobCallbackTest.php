@@ -195,7 +195,8 @@ class RobotPutawayJobCallbackTest extends TestCase
     {
         $container = factory(WarehousesStorage::class)->create([
             'warehouse_id' => 1,
-            'storage_area' => Warehouse::AREA_RACK
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(79000, 89000),
         ]);
 
         factory(StorageBox::class)->create([

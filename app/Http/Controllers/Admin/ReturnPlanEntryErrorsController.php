@@ -87,6 +87,7 @@ class ReturnPlanEntryErrorsController extends BaseController
         )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
+        /** @var ReturnPlanEntryError|null $entryError */
         $entryError = ReturnPlanEntryError::query()->find($id);
         if (!$entryError) {
             return $this->response([], '未找到对应的数据，请核对', 404);
@@ -178,7 +179,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                         'storageBatch' => $storageBatch,
                         'warehouse_id' => $warehouseId,
                         'now' => $now,
-                        'count '=> $shelves['count']
+                        'count ' => $shelves['count']
                     ]));
                     $manager->setStorageArea($storageArea); // 设置区域
                     $manager->setMaxcount($maxcount);  // 最大发货数量
@@ -208,7 +209,6 @@ class ReturnPlanEntryErrorsController extends BaseController
     /**
      * 认领条码并直接上架
      * @param Request $request
-     * @return void
      */
     public function claimBarcodePutAway(Request $request)
     {
@@ -222,6 +222,7 @@ class ReturnPlanEntryErrorsController extends BaseController
         )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
+        /** @var ReturnPlanEntryError|null $entryError */
         $entryError = ReturnPlanEntryError::query()->find($id);
         if (!$entryError) {
             return $this->response([], '未找到对应的数据，请核对', 404);

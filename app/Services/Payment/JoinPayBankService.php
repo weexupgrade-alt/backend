@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 
 class JoinPayBankService
 {
-    public const ENDPOINT = 'https://api.joinpay.com/netpay';
+    public const URL_PAY_ENDPOINT = 'https://api.joinpay.com/netpay';
 
     /**
      * 向 joinpay 发起请求
@@ -54,6 +54,8 @@ class JoinPayBankService
             'callback_param' => $userId . '|' . $originAmount . '|' . $currency,
             "order_desc" => 'Zipto （' . $userId . '）, ' . $exchangeRate,
         ];
+        $paymentService->setChargeAtTime($data['mch_req_time']);//设置支付时间
+        $paymentService->setReqPaymentAmount($amount);//设置支付提交金额
 
         Helper::writeLog('payment', 'joinpay-request-bank-params: ' . json_encode($data));
 
@@ -74,7 +76,67 @@ class JoinPayBankService
         $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
         $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
         $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
-        return [$paymentService, RequestUtil::doRequest(self::ENDPOINT, $request, $secretKey, true)];
+        return [$paymentService, RequestUtil::doRequest(self::URL_PAY_ENDPOINT, $request, $secretKey, true)];
+    }
+
+    /**
+     * 请求封装
+     * @param string $method 方法名
+     * @param string $url 地址
+     * @param array $params 参数
+     * @return array
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    public static function request(string $method, string $url, array $params): array
+    {
+        //统一返回数组
+        $return = [
+            'state' => false,
+            'code' => 500,
+            'data' => [],
+            'msg' => '',
+        ];
+
+        $request = new Request();
+        $request->setMethod($method);
+        $request->setVersion("1.0");
+        $request->setMchNo(config('payments.joinpay.MERCHANT_NO'));
+        $request->setSignType("2");
+        $request->setRandStr(Str::random(32)); # 32位随机字符串
+        $request->setData($params);
+        $request->setSecKey("");//rsa有效
+
+        $secretKey = new SecretKey();
+        $mchPrivateKey = config('payments.joinpay.mac_private_key');
+        $platPublicKey = config('payments.joinpay.plat_public_key');
+
+        $secretKey->setReqSignKey($mchPrivateKey);//签名：使用商户私钥
+        $secretKey->setRespVerifyKey($platPublicKey);//验签：使用平台公钥
+        $secretKey->setSecKeyEncryptKey($platPublicKey);//sec_key加密：使用平台公钥
+        $secretKey->setSecKeyDecryptKey($mchPrivateKey);//sec_key解密：使用商户私钥
+
+        try {
+            $res = RequestUtil::doRequest($url, $request, $secretKey, true);
+            /** @psalm-suppress InvalidScalarArgument */
+            $dataBody = json_decode($res, true);
+            //"resp_code" => "SUCCESS"
+            if (!isset($dataBody['resp_code']) || (isset($dataBody['resp_code']) && $dataBody['resp_code'] != 'SUCCESS')) {
+                $return['msg'] = '请求失败';
+                $return['code'] = 501;
+                $return['data'] = ['body' => $dataBody];
+                return $return;
+            }
+            $return['state'] = true;
+            $return['msg'] = '成功';
+            $return['code'] = 200;
+            $return['data'] = ['data' => json_decode($dataBody['data'], true), 'body' => $dataBody];
+            return $return;
+        } catch (\Throwable $e) {
+            $return['msg'] = '请求出现异常，异常内容：' . $e->getMessage();
+            $return['code'] = 550;
+            $return['data'] = ['url' => $url, 'params' => $params, 'trace' => $e->getTraceAsString(), 'message' => $e->getMessage()];
+            return $return;
+        }
     }
 
     /**
@@ -99,21 +161,48 @@ class JoinPayBankService
             $data['data'] = json_decode($data['data'], true);
         }
 
-        try {
-            $orderNumber = $data['data']['mch_order_no'];
-            $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
-            $bankName = self::getBankName($bank_code);
-            $remark = "joinpay: 网银支付，银行：{$bankName}，订单号：{$orderNumber}";
-            $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
-            $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $data, $remark);
-        } catch (Exception $e) {
-            $message = $e->getMessage();
-            \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
-            Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
-            NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
-                Feishu::TAG_RECHARGE,
-            ], Feishu::LEVEL_CRITICAL);
+        //没有order_status返回error，不返回success 汇聚会持续回调
+        if (!isset($data['data']['order_status'])) {
+            Helper::writeLog('payment', 'joinpay-callback-bank-no-data.order_status : ' . json_encode($data));
             return 'error';
+        }
+
+        //官方文档 https://www.joinpay.com/open-platform/pages/document.html?apiName=%E7%BD%91%E9%93%B6%E6%94%AF%E4%BB%98&id=5
+        //订单状态（order_status）说明文档 https://www.joinpay.com/open-platform/pages/document.html?apiName=%E7%BD%91%E9%93%B6%E6%94%AF%E4%BB%98&id=5
+        if ($data['data']['order_status'] == 'P1000') {
+            //order_status=P1000才为支付成功
+            try {
+                $orderNumber = $data['data']['mch_order_no'];
+                $bank_code = $data['data']['bank_code'] . '_' . $data['data']['product_type'];
+                $bankName = self::getBankName($bank_code);
+                $remark = "joinpay: 网银支付，银行：{$bankName}，订单号：{$orderNumber}";
+                $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
+                $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $data, $remark);
+            } catch (Exception $e) {
+                $message = $e->getMessage();
+                \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
+                Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
+                NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
+                    Feishu::TAG_RECHARGE,
+                ], Feishu::LEVEL_CRITICAL);
+                return 'error';
+            }
+        } else {
+            //非P1000状态直接标识充值记录状态为失败
+            Helper::writeLog('payment', 'joinpay-callback-bank-no-data.order_status : ' . json_encode($data) . ',data.order_status!=P1000');
+            try {
+                $orderNumber = $data['data']['mch_order_no'];
+                $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
+                $paymentService->callbackChargeFailed($orderNumber, $orderNumber, $data);
+            } catch (Exception $e) {
+                $message = $e->getMessage();
+                \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
+                Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
+                NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
+                    Feishu::TAG_RECHARGE,
+                ], Feishu::LEVEL_CRITICAL);
+                return 'error';
+            }
         }
         return 'success';
     }
@@ -133,6 +222,6 @@ class JoinPayBankService
 
     private static function paymentServiceClass()
     {
-        return new PaymentService(PaymentService::JOINPAY_NAME);
+        return new PaymentService(PaymentService::JOINPAY_NAME, PaymentService::JOINPAY_SUB_PAYMENT_BANK);
     }
 }

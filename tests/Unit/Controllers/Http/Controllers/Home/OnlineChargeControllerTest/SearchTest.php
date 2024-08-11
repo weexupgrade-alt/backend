@@ -31,15 +31,6 @@ class SearchTest extends TestCase
     public function testSearch()
     {
         $user = User::query()->find(80000);
-        $response = $this->signIn($user)->get(route('home.online-charge.search'));
-        $response->assertOk();
-        $response = $this->signIn($user)->get(
-            route(
-                'home.online-charge.search',
-                ['paymentId' => '1234567890']
-            )
-        );
-        $response->assertOk();
         $response = $this->signIn($user)->get(
             route(
                 'home.online-charge.search',

@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -25,7 +26,7 @@ class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id');
+        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
     }
 
     public function box()
@@ -41,5 +42,13 @@ class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
     public function getBarCodeAttribute()
     {
         return $this->commodity->barCode;
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
+        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

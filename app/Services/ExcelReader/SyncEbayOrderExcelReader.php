@@ -8,9 +8,10 @@ use App\Services\EBay\EBayService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 
-class SyncEbayOrderExcelReader implements ToCollection, WithHeadingRow
+class SyncEbayOrderExcelReader implements WithColumnLimit, ToCollection, WithHeadingRow
 {
     public function __construct()
     {
@@ -22,6 +23,16 @@ class SyncEbayOrderExcelReader implements ToCollection, WithHeadingRow
             ];
             return $map[$value] ?? null;
         });
+    }
+
+    /**
+     * 限制读取的最大列，优化导入速度
+     * @link https://github.com/zipto/backend-app/issues/2853
+     * @return string
+     */
+    public function endColumn(): string
+    {
+        return 'Z';
     }
 
     public function collection(Collection $rows)

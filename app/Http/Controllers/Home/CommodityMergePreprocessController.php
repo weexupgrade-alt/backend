@@ -1,0 +1,359 @@
+<?php
+
+namespace App\Http\Controllers\Home;
+
+use App\BulkCommodity;
+use App\Commodity;
+use App\CommodityPlan;
+use App\Http\Requests\Home\CommodityMergePreprocessController\CancelCommodityPlanRequest;
+use App\Http\Requests\Home\CommodityMergePreprocessController\ConfirmCommodityPlanRequest;
+use App\Http\Requests\Home\CommodityMergePreprocessController\StoreCommodityPlanRequest;
+use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
+use App\Services\DataType\Scopes\DataTypeScope;
+use App\UniqueCommodity;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+class CommodityMergePreprocessController extends BaseController
+{
+    use \App\Http\Controllers\Traits\CommoditiesController;
+
+    /**
+     * 待处理的商品列表
+     */
+    public function pendingCommodities(IndexRequest $request)
+    {
+        $barCode = $request->input('barCode');
+        $name = $request->input('name');
+        $categoryId = $request->input('categoryId');
+
+        // 筛选条件说明
+        // 1. 相同用户 SKU 重复
+        // 2. 没有创建产品处理计划
+        // 3. unique_commodity_id 为 null
+        // 4. deleted_at 为 null
+        $query = Commodity::query()
+            ->withoutGlobalScope(DataTypeScope::class)
+            ->whereRaw('(user_id, "SKU") IN (
+                SELECT user_id, "SKU"
+                FROM v2_commodities
+                WHERE deleted_at IS NULL
+                GROUP BY user_id, "SKU"
+                HAVING COUNT(*) > 1
+            )')
+            ->whereNull('unique_commodity_id')
+            ->whereDoesntHave('commodityPlan')
+            ->where('user_id', \auth()->id());
+
+        if ($barCode) {
+            $queryBarCode = explode(',', $barCode);
+
+            if (count($queryBarCode) > 1) {
+                $query = $query->bySKU($queryBarCode);
+            } else {
+                $qBarCode = array_pop($queryBarCode);
+                $query = $query->bySKU($qBarCode);
+            }
+        }
+
+        if ($categoryId) {
+            $query = $query->where('category_id', $categoryId);
+        }
+
+        if ($name) {
+            $query = $query->where(function (Builder $query) use ($name) {
+                $query->where('declareChineseName', $name)
+                    ->orWhere('declareEnglishName', $name);
+            });
+        }
+
+        $commodities = $query->orderBy('SKU')
+            ->orderBy('id')
+            ->paginate(50);
+
+        return $this->response($commodities);
+    }
+
+    /**
+     * 合并计划列表
+     */
+    public function commodityPlans(IndexRequest $request)
+    {
+        $barCode = $request->input('barCode');
+        $name = $request->input('name');
+        $categoryId = $request->input('categoryId');
+        $state = $request->input('state');
+        $planType = $request->input('planType');
+
+        $query = CommodityPlan::query()
+            ->with([
+                'fromCommodity',
+                'toCommodity',
+            ])
+            ->where('user_id', \auth()->id());
+
+        if ($state) {
+            $query = $query->where('state', $state);
+        }
+
+        if ($planType) {
+            $query = $query->where('plan_type', $planType);
+        }
+
+        if ($barCode) {
+            $queryBarCode = explode(',', $barCode);
+            if (count($queryBarCode) > 1) {
+                $query = $query->where(function (Builder $query) use ($queryBarCode) {
+                    $query->whereIn('from_SKU', $queryBarCode)
+                        ->orWhereIn('from_barCode', $queryBarCode)
+                        ->orWhereHas('toCommodity', function (Builder $query) use ($queryBarCode) {
+                            $query->bySKU($queryBarCode); /** @phpstan-ignore-line */
+                        });
+                });
+            } else {
+                $qBarCode = array_pop($queryBarCode);
+                $query = $query->where(function (Builder $query) use ($qBarCode) {
+                    $query->where('from_SKU', $qBarCode)
+                        ->orWhere('from_barCode', $qBarCode)
+                        ->orWhereHas('toCommodity', function (Builder $query) use ($qBarCode) {
+                            $query->bySKU($qBarCode); /** @phpstan-ignore-line */
+                        });
+                });
+            }
+        }
+
+        if ($categoryId) {
+            $query = $query->where(function (Builder $query) use ($categoryId) {
+                $query->whereHas('fromCommodity', function (Builder $query) use ($categoryId) {
+                    $query->where('category_id', $categoryId);
+                })
+                ->orWhereHas('toCommodity', function (Builder $query) use ($categoryId) {
+                    $query->where('declareChineseName', $categoryId);
+                });
+            });
+        }
+
+        if ($name) {
+            $query = $query->where(function (Builder $query) use ($name) {
+                $query->whereHas('fromCommodity', function (Builder $query) use ($name) {
+                    $query->where('declareChineseName', $name)
+                    ->orWhere('declareEnglishName', $name);
+                })
+                ->orWhereHas('toCommodity', function (Builder $query) use ($name) {
+                    $query->where('declareChineseName', $name)
+                    ->orWhere('declareEnglishName', $name);
+                });
+            });
+        }
+
+        $commodityPlans = $query->orderBy('id', 'desc')
+            ->paginate(50);
+
+        return $this->response($commodityPlans);
+    }
+
+    /**
+     * 创建处理计划
+     */
+    public function storeCommodityPlan(StoreCommodityPlanRequest $request)
+    {
+        $fromCommodities = $request->input('fromCommodities');
+        $planType = $request->input('planType');
+        $toCommodity = $request->input('toCommodity');
+
+        $commodityPlans = [];
+        switch ($planType) {
+            case CommodityPlan::PLAN_TYPE_DELETE:
+                // 删除
+                // 软删
+                foreach ($fromCommodities as $fromCommodity) {
+                    $uniqueCommodity = UniqueCommodity::create($fromCommodity->toArray());
+                    // 删除这里应该插入原商品的 id
+                    $uniqueCommodity->id = $fromCommodity->id;
+                    $uniqueCommodity->save();
+                    $commodityPlans[] = CommodityPlan::create([
+                        'plan_type'         => $planType,
+                        'user_id'           => \auth()->id(),
+                        'from_commodity_id' => $fromCommodity->id,
+                        'to_commodity_id'   => $uniqueCommodity->id,
+                        'from_SKU'   => $fromCommodity->SKU,
+                        'from_barCode'   => $fromCommodity->barCode,
+                    ]);
+                }
+                break;
+            case CommodityPlan::PLAN_TYPE_PRESERVE:
+            case CommodityPlan::PLAN_TYPE_MODIFY:
+                // 保留、修改、
+                // 创建唯一产品
+                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity) {
+                    $uniqueCommodity = UniqueCommodity::create($toCommodity);
+                    $platformSKUs = [];
+                    $platformBarCodes = [];
+
+                    foreach ($fromCommodities as $fromCommodity) {
+                        $commodityPlans[] = CommodityPlan::create([
+                            'plan_type'         => $planType,
+                            'user_id'           => \auth()->id(),
+                            'from_commodity_id' => $fromCommodity->id,
+                            'to_commodity_id'   => $uniqueCommodity->id,
+                            'from_SKU'   => $fromCommodity->SKU,
+                            'from_barCode'   => $fromCommodity->barCode,
+                        ]);
+                        $platformSKUs[] = $fromCommodity->SKU;
+                        $platformBarCodes[] = $fromCommodity->barCode;
+                    }
+                    $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
+                    $uniqueCommodity->platformBarCodes = implode(',', $platformBarCodes);
+
+                    $uniqueCommodity->save();
+                });
+                break;
+            case CommodityPlan::PLAN_TYPE_MERGE:
+                // 合并
+                // 创建唯一产品
+                DB::transaction(function () use ($fromCommodities, $planType, $toCommodity) {
+                    $uniqueCommodity = UniqueCommodity::create($toCommodity);
+                    $platformSKUs = [];
+                    $platformBarCodes = [];
+
+                    // 按大宗、小包统计来源产品
+                    $commodities = [];
+                    $bulkCommodities = [];
+
+                    // 统计来源商品和目标商品尺寸、重量
+                    $weights = []; // 重量
+                    $lengths = []; // 长
+                    $widths  = []; // 宽
+                    $heights = []; // 高
+
+                    foreach ($fromCommodities as $fromCommodity) {
+                        // 统计来源商品类型及库存
+                        if ('bulk_commodity' == $fromCommodity->data_type) {
+                            $bulkCommodity = BulkCommodity::query()->find($fromCommodity->id);
+                            $bulkCommodities[$fromCommodity->id] = [
+                                'barCode' => $fromCommodity->barCode,
+                                'total_mounted_count' => $bulkCommodity->warehouses()->sum('total_mounted_count'),
+                            ];
+                        } else {
+                            $commodity = Commodity::query()->find($fromCommodity->id);
+                            $commodities[$fromCommodity->id] = [
+                                'barCode' => $fromCommodity->barCode,
+                                'total_mounted_count' => $commodity->warehouses()->sum('total_mounted_count'),
+                            ];
+                        }
+
+                        $commodityPlans[] = CommodityPlan::create([
+                            'plan_type'         => $planType,
+                            'user_id'           => \auth()->id(),
+                            'from_commodity_id' => $fromCommodity->id,
+                            'to_commodity_id'   => $uniqueCommodity->id,
+                            'from_SKU'   => $fromCommodity->SKU,
+                            'from_barCode'   => $fromCommodity->barCode,
+                        ]);
+                        $platformSKUs[] = $fromCommodity->SKU;
+                        $platformBarCodes[] = $fromCommodity->barCode;
+
+                        // 统计来源商品尺寸
+                        $weights[] = $fromCommodity->weight;
+                        $lengths[] = $fromCommodity->length;
+                        $widths[]  = $fromCommodity->width;
+                        $heights[] = $fromCommodity->height;
+                    }
+                    $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
+                    $uniqueCommodity->platformBarCodes = implode(',', $platformBarCodes);
+
+                    // 目标商品尺寸
+                    $weights[] = $uniqueCommodity->weight;
+                    $lengths[] = $uniqueCommodity->length;
+                    $widths[]  = $uniqueCommodity->width;
+                    $heights[] = $uniqueCommodity->height;
+
+                    // 转换为保留两位小数
+                    $weights = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $weights);
+                    $lengths = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $lengths);
+                    $widths = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $widths);
+                    $heights = array_map(function ($value) {
+                        return number_format((float)$value, 2, '.', '');
+                    }, $weights);
+
+                    // 尺寸、重量去重
+                    $weights = array_unique($weights);
+                    $lengths = array_unique($lengths);
+                    $widths = array_unique($widths);
+                    $heights = array_unique($heights);
+
+                    // 去重以后总数为 1 说明是一致的，否则不一致,不一致时需要重新测量
+                    if (
+                        1 == count($weights)
+                        && 1 == count($lengths)
+                        && 1 == count($widths)
+                        && 1 == count($heights)
+                    ) {
+                        $uniqueCommodity->need_measure = false;
+                    } else {
+                        $uniqueCommodity->need_measure = true;
+                    }
+
+                    // 判断保留哪个条码
+                    if (empty($commodities) && !empty($bulkCommodities)) {
+                        // 只有大宗商品，找出大宗商品中 total_mounted_count 最大的商品的 barCode
+                        $bulkCommodities = array_values($bulkCommodities);
+                        usort($bulkCommodities, function ($a, $b) {
+                            return $b['total_mounted_count'] - $a['total_mounted_count'];
+                        });
+                        $bulkCommodity = $bulkCommodities[0];
+                        $uniqueCommodity->barCode = $bulkCommodity['barCode'];
+                    } elseif (!empty($commodities)) {
+                        // 有小包商品，找出小包商品中 total_mounted_count 最大的商品的 barCode
+                        $commodities = array_values($commodities);
+                        usort($commodities, function ($a, $b) {
+                            return $b['total_mounted_count'] - $a['total_mounted_count'];
+                        });
+                        $commodity = $commodities[0];
+                        $uniqueCommodity->barCode = $commodity['barCode'];
+                    }
+
+                    $uniqueCommodity->save();
+                });
+                break;
+        }
+
+        return $this->response([], "操作成功");
+    }
+
+    /**
+     * 确认处理计划
+     */
+    public function confirmCommodityPlan(ConfirmCommodityPlanRequest $request)
+    {
+        $commodityPlan = $request->input('commodityPlan');
+        $commodityPlan->confirm();
+
+        return $this->response([], "操作成功");
+    }
+
+    /**
+     * 作废处理计划
+     */
+    public function cancelCommodityPlan(CancelCommodityPlanRequest $request)
+    {
+        $commodityPlan = $request->input('commodityPlan');
+        // 查询目标产品的所有处理计划进行作废
+        $commodityPlans = CommodityPlan::query()
+            ->where('user_id', \auth()->id())
+            ->where('to_commodity_id', $commodityPlan->to_commodity_id)
+            ->get();
+
+        foreach ($commodityPlans as $commodityPlan) {
+            $commodityPlan->cancel();
+        }
+
+        return $this->response([], "操作成功");
+    }
+}
