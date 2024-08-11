@@ -225,6 +225,10 @@ trait AdminWarehouseEntriesController
             ->where(['id' => $id])
             ->first();
 
+        if ($warehouseEntry && $warehouseEntry->deleted_at) {
+            return $this->response([], '入库单已删除', 400);
+        }
+
         if ($warehouseEntry) {
             /**
              * 若是超大头程有上千个箱子，但实际对应产品不多，需要单独统计产品是否是首次入库
