@@ -215,7 +215,10 @@ class BackendTask extends Model implements Auditable
         $task_name_arr = $query->pluck('type')->map(function ($item) {
             return BackendTaskService::types($item)['name'];
         });
-        self::putExcelIsRead($user);
+        $count = $query->count();
+        if ($count > 0) {
+            self::putExcelIsRead($user);
+        }
         return [
             'count' => $query->count(),
             'task_name_arr' => $task_name_arr->toArray()
