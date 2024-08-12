@@ -300,4 +300,13 @@ class Warehouse extends Model implements Auditable
             );
         });
     }
+
+    public function getTotalCount($item, $warehouseId)
+    {
+        if (get_class($item) == Commodity::class) {
+            return $item->totalCountByWarehouse($warehouseId);
+        } else {
+            return $item->warehouseMountedCount($warehouseId);
+        }
+    }
 }

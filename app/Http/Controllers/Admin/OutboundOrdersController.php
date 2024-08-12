@@ -13,13 +13,18 @@ use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\ExcelWriter\OutboundOrderWriter;
+use App\Services\SnowflakeService;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersController extends BaseController
@@ -133,10 +138,14 @@ class OutboundOrdersController extends BaseController
             $querySkus = explode(',', $SKU);
 
             if (count($querySkus) > 1) {
-                $commodities = Commodity::query()->select(['id'])->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus)->get();
+                $commodities = Commodity::query()->select(['id'])
+                    ->whereIn('SKU', $querySkus)
+                    ->orWhereIn('barCode', $querySkus)->get();
             } else {
                 $qSku = array_pop($querySkus);
-                $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%')->get();
+                $commodities = Commodity::query()->select(['id'])
+                    ->where('SKU', 'like', '%' . $qSku . '%')
+                    ->orWhere('barCode', 'like', '%' . $qSku . '%')->get();
             }
             if ($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
@@ -234,8 +243,40 @@ class OutboundOrdersController extends BaseController
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
-
-            return (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), '订单列表.csv', 'deleted' == $queryState ? true : false))->download();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')
+                ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
+            try {
+                $makeData = OutboundOrdersExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
+                            'queryUserId'         => $request->input('queryUserId'),
+                            'queryState'          => $request->input('queryState'),
+                            'queryChannel'        => $request->input('queryChannel'),
+                            'queryShopName'       => $request->input('queryShopName'),
+                            'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'      => $request->input('queryDateRange'),
+                            'queryRefNo'          => $request->input('queryRefNo'),
+                            'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
+                            'SKU'                 => $request->input('SKU'),
+                        ],
+                        'concurrency' => OutboundOrdersExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = OutboundOrdersExcelWriter::$name;
+                $dataRedis['deleted'] = (bool)$queryState;
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $pagination = $this->paginate(
@@ -243,12 +284,8 @@ class OutboundOrdersController extends BaseController
             request('page', 1),
             request('perPage', 20),
             [
-                'fule_rate',
-                'service_charge_rate',
-                'price_table',
-                'prices_table',
-                'has_volume_weight',
-                'label_image_url'
+                'fule_rate', 'service_charge_rate',
+                'price_table', 'prices_table', 'has_volume_weight', 'label_image_url'
             ]
         );
 
@@ -345,7 +382,12 @@ class OutboundOrdersController extends BaseController
             return $this->response([], $e->getMessage(), 400);
         }
 
-        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no, $order->warehouse_id);
+        MessageHelper::notifyShippingChannelChanged(
+            $order->user_id,
+            $order->orderId,
+            $order->tracking_no,
+            $order->warehouse_id
+        );
         return $this->response();
     }
 
@@ -449,7 +491,6 @@ class OutboundOrdersController extends BaseController
             ];
             $outboundOrder->save();
         });
-
         return $this->response();
     }
 }

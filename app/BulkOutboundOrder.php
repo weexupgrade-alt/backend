@@ -3206,4 +3206,39 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
 
         self::observe(UserDisableObserver::class);
     }
+
+    public function getHandleData($orderIds, &$handleData)
+    {
+        // 批量去查询 delivery
+        $deliveryBatch = BulkOutboundOrderDelivery::query()
+            ->whereIn('order_id', $orderIds)
+            ->with([
+                'shipTo',
+                'items',
+                'items.commodity',
+                'boxes.items.commodity'
+            ])
+            ->get()
+            ->groupBy('order_id');
+
+        foreach ($deliveryBatch as $orderId => $deliveries) {
+            $handleData[$orderId]['weight'] = $deliveries->pluck('boxes')->flatten()->sum('weight');
+            $handleData[$orderId]['postal_code'] = $deliveries->first()->shipTo->postal_code ?? 0;
+            $handleData[$orderId]['tracking'] = $deliveries->pluck('boxes')->flatten()->reduce(function ($carry, $box) {
+                return $box->tracking_no ? $carry . $box->tracking_no . "; " : $carry;
+            }, '');
+            $handleData[$orderId]['skus'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
+            }, '');
+            $handleData[$orderId]['barcodes'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
+            }, '');
+            $handleData[$orderId]['reference_1'] = $deliveries->pluck('reference_1')->reduce(function ($carry, $item) {
+                return $item ? $carry . $item . "; " : $carry;
+            }, '');
+            $handleData[$orderId]['reference_2'] = $deliveries->pluck('reference_2')->reduce(function ($carry, $item) {
+                return $item ? $carry . $item . "; " : $carry;
+            }, '');
+        }
+    }
 }

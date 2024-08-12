@@ -289,10 +289,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('admin.outbound-orders.index', ['exportExcel' => true])
         );
 
-        $response->assertStatus(200);
-        $response->assertDownload();
-        $expectedFileName = '订单列表.csv';
-        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
-        $response->assertSee($order->orderId);
+        $response->assertStatus(200);//异步导出只会返回状态码200，无法断言具体内容
+//        $response->assertDownload();
+//        $expectedFileName = '订单列表.csv';
+//        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+//        $response->assertSee($order->orderId);
     }
 }

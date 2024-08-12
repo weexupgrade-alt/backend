@@ -349,9 +349,6 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             'exportExcel' => true
         ]);
         $response->assertStatus(200);
-        $response->assertDownload();
-        $expectedFileName = Warehouse::query()->find(1)->code . '-1-产品列表.csv';
-        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
     }
 
     /**

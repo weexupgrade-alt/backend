@@ -2,13 +2,13 @@
 
 namespace Tests\Http\Controllers\Home;
 
+use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
 use App\StorageBox;
 use App\StorageHistory;
-use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -62,7 +62,75 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->postJson("home/commodities", $params);
         $response->assertStatus(200)->assertJson(['code' => 200]);
     }
+    /**
+     * User: Yan
+     * DateTime: 2024/7/25
+     * @return void
+     * @group testSuccessCommoditiesStoreFilter
+     * 小包 大宗产品创建过滤测试
+     */
+    public function testSuccessCommoditiesStoreFilter()
+    {
+        $params = [
+            //"id"=>$this->faker->numerify('##'),
+            "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
+            "declareChineseName" => "测\n试!@#",
+            "declareEnglishName" => "ce\nshi!@#",
+            'declareValue' => $this->faker->numerify('##'),
+            'weight' => $this->faker->numberBetween(1, 100),
+            'length' => $this->faker->numberBetween(1, 100),
+            'height' => $this->faker->numberBetween(1, 1000),
+            'width' => $this->faker->numberBetween(1, 1000),
+            'category_id' => $this->faker->numberBetween(1, 100),
+        ];
+        $response = $this->signIn($this->user)->postJson("/home/commodities", $params);
+        $response->assertStatus(200);
+        $warehouseFirst = Commodity::latest()->first();
+        $this->assertEquals('测试', $warehouseFirst->declareChineseName);
+        $this->assertEquals('ceshi', $warehouseFirst->declareEnglishName);
 
+        //测试修改
+        $params['declareChineseName'] = "测\n试2!@#";
+        $params['declareEnglishName'] = "ce\nshi2!@#";
+        $response = $this->signIn($this->user)->putJson("/home/commodities/" . $warehouseFirst['id'], $params);
+        $response->assertStatus(200);
+        $warehouseFirst = Commodity::latest()->first();
+        $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
+        $this->assertEquals('ceshi2', $warehouseFirst->declareEnglishName);
+
+        $bulk_params = [
+            'state' => 'enabled',
+            'hasBattery' => false,
+            'SKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
+            'category_id' => 3,
+            'declareChineseName' => "测\n试!@#",
+            'declareEnglishName' => "ce\nshi!@#",
+            'description' => $this->faker->numberBetween(1, 100),
+            'declareValue' => $this->faker->numberBetween(1, 100),
+            'weight' => $this->faker->numberBetween(1, 100),
+            'length' => $this->faker->numberBetween(1, 100),
+            'width' => $this->faker->numberBetween(1, 100),
+            'height' => $this->faker->numberBetween(1, 100),
+            'platformSKU' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
+            'barCode' => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/') . 'DZ',
+            'provenance' => 'cn',
+        ];
+
+        $response = $this->signIn($this->user)->postJson("bulk-service/commodities", $bulk_params);
+        $response->assertStatus(200);
+        $warehouseFirst = BulkCommodity::latest()->first();
+        $this->assertEquals('测试', $warehouseFirst->declareChineseName);
+        $this->assertEquals('ceshi', $warehouseFirst->declareEnglishName);
+
+        //测试大宗修改
+        $bulk_params['declareChineseName'] = "测\n试2!@#";
+        $bulk_params['declareEnglishName'] = "ce\nshi2!@#";
+        $response = $this->signIn($this->user)->putJson("bulk-service/commodities/" . $warehouseFirst['id'], $bulk_params);
+        $response->assertStatus(200);
+        $warehouseFirst = BulkCommodity::latest()->first();
+        $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
+        $this->assertEquals('ceshi2', $warehouseFirst->declareEnglishName);
+    }
     /**
      * @test
      * @group feature/unit-demo
@@ -110,9 +178,6 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
-            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
-                'user_id' => $this->user->id,
-            ])->id
         ]);
 
         $container = factory(WarehousesStorage::class)->create([

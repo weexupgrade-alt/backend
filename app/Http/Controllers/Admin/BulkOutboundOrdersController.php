@@ -20,18 +20,21 @@ use App\Http\Requests\Admin\BulkOutboundOrders\ShowRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\PackingMaterial;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\SnowflakeService;
 use App\Services\WeChatService;
 use App\Traits\ImagesToPdf;
 use App\WxUser;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\BackendTask;
 use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest;
@@ -114,6 +117,9 @@ class BulkOutboundOrdersController extends BaseController
         return $query;
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $search         = $request->all();
@@ -150,7 +156,34 @@ class BulkOutboundOrdersController extends BaseController
             }
             $query->select(BulkOutboundOrderWriter::selectFields());
             $orders = $query->get();
-            return (new BulkOutboundOrderWriter($orders, '大宗订单列表.csv'))->download();
+
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, BulkOutboundOrdersExcelWriter::$name))->toDataArray();
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            try {
+                $makeData = BulkOutboundOrdersExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'warehouseId'              => $warehouseId,
+                            'state'                    => $request->input('search-equals-state'),
+                            'multiSkuOrBarCode'        => $request->input('multiSkuOrBarCode'),
+                            'multiOrderIdOrTrackingNo' => $request->input('multiSkuOrBarCode'),
+                        ],
+                        'concurrency' => BulkOutboundOrdersExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = BulkOutboundOrdersExcelWriter::$name;
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(BulkOutboundOrdersExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         } else {
             $orders = $query->orderBy('deleted_at', 'desc')
                 ->orderByRaw("
@@ -337,7 +370,8 @@ class BulkOutboundOrdersController extends BaseController
                     if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
                         continue;
                     }
-                    $storageItems .= $box->tracking_no . ':' . $container->join_container_id . ':' . $storageItem->count . '; ';
+                    $storageItems .= $box->tracking_no . ':' .
+                        $container->join_container_id . ':' . $storageItem->count . '; ';
                 }
                 $item->storage_infos = $storageItems;
             });

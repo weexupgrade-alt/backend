@@ -47,6 +47,7 @@ class BulkScatteredPutAwayController extends BaseController
         }
         // 当前库存
         $commodity['sum_mounted_count'] = $commodity->warehouseMountedCountRealTime($warehouseId);
+
         $data = [
             'commodity' => $commodity,
         ];

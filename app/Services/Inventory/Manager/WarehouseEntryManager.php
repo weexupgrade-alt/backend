@@ -13,6 +13,7 @@ use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class WarehouseEntryManager extends InventoryManager
 {

@@ -158,10 +158,10 @@ class IndexTest extends TestCase
         $response = $this->adminSignIn()->get(
             route('admin.return-plan-entries.list', ['exportExcel' => true])
         );
-        $response->assertStatus(200);
-        $response->assertDownload();
-        $expectedFileName = '退仓入库清单.csv';
-        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
-        $response->assertSee($returnPlan->entryId);
+        $response->assertStatus(200);//异步导出只会返回状态码200，无法断言具体内容
+//        $response->assertDownload();
+//        $expectedFileName = '退仓入库清单.csv';
+//        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+//        $response->assertSee($returnPlan->entryId);
     }
 }

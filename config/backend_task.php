@@ -1,5 +1,14 @@
 <?php
 
+use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
@@ -199,7 +208,56 @@ return [
             'class' => BTaskAdminCommodityDiscardFinish::class,
             'name'  => 'host 批量完成一件代发弃置单',
         ],
+        ReturnOrderExcelWriter::TYPE => [
+            'class' => ReturnOrderExcelWriter::class,
+            'name'  => ReturnOrderExcelWriter::$name,
+        ],
+        OutboundOrdersExcelWriter::TYPE => [
+            'class' => OutboundOrdersExcelWriter::class,
+            'name'  => OutboundOrdersExcelWriter::$name,
+        ],
+        WarehouseCommoditiesExcelWriter::TYPE => [
+            'class' => WarehouseCommoditiesExcelWriter::class,
+            'name'  => WarehouseCommoditiesExcelWriter::$name,
+        ],
+        WarehouseEntryExcelWriter::TYPE => [
+            'class' => WarehouseEntryExcelWriter::class,
+            'name'  => WarehouseEntryExcelWriter::$name,
+        ],
+        AdminCommoditiesExcelWriter::TYPE => [
+            'class' => AdminCommoditiesExcelWriter::class,
+            'name'  => AdminCommoditiesExcelWriter::$name,
+        ],
+        BulkWarehouseCommoditiesExcelWriter::TYPE => [
+            'class' => BulkWarehouseCommoditiesExcelWriter::class,
+            'name'  => BulkWarehouseCommoditiesExcelWriter::$name,
+        ],
+        BulkOutboundOrdersExcelWriter::TYPE => [
+            'class' => BulkOutboundOrdersExcelWriter::class,
+            'name'  => BulkOutboundOrdersExcelWriter::$name,
+        ],
+        AdminReturnPlanEntriesExcelWriter::TYPE => [
+            'class' => AdminReturnPlanEntriesExcelWriter::class,
+            'name'  => AdminReturnPlanEntriesExcelWriter::$name,
+        ],
+        HostUserStatementsExcelWriter::TYPE => [
+            'class' => HostUserStatementsExcelWriter::class,
+            'name'  => HostUserStatementsExcelWriter::$name,
+        ],
     ],
+    // 导出下载任务type配置组
+    'typeGroupsWriter' => [
+        ReturnOrderExcelWriter::TYPE,
+        OutboundOrdersExcelWriter::TYPE,
+        WarehouseCommoditiesExcelWriter::TYPE,
+        WarehouseEntryExcelWriter::TYPE,
+        AdminCommoditiesExcelWriter::TYPE,
+        BulkWarehouseCommoditiesExcelWriter::TYPE,
+        BulkOutboundOrdersExcelWriter::TYPE,
+        HostUserStatementsExcelWriter::TYPE,
+    ],
+    // 回调标识
+    'asyncTaskIdentifying' => 'AsyncTask',
 
     //类型间的排他配置
     'exclusiveTypeGroups' => [
