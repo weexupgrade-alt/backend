@@ -258,6 +258,7 @@ class CommodityPlan extends AppModel implements Auditable
                 ->select(['warehouse_id', 'container_id', 'storage_area', 'commodity_id', DB::raw("sum(mounted_count) as mounted_count")])
                 ->where('commodity_id', $bulkCommodityId)
                 ->where('mounted_count', '>', 0)
+                ->whereNull('deleted_at')
                 ->groupBy(['warehouse_id', 'container_id', 'storage_area', 'commodity_id'])
                 ->get()
                 // 区分不同仓库来处理
