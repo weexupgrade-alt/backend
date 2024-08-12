@@ -441,7 +441,6 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             $info->in_stock_count_detail = $countGroupByType[$info->id];
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->in_stock_count = $countGroupByType[$info->id]['total'];
-
             // 储位信息
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->has_container_rack = key_exists($info->id, $rackContainers);
@@ -582,8 +581,8 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     ];
 
                     // 获取上架情况
-                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id)
-                        ->where("user_id", $warehouseEntry->user_id)
+                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id ?? 0)
+                        ->where("user_id", $warehouseEntry->user_id ?? 0)
                         ->where("commodity_id", $item->commodity_id)
                         ->first();
 

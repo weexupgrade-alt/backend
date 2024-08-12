@@ -198,7 +198,7 @@ class BackendTask extends Model implements Auditable
      * User: Yan
      * DateTime: 2024/7/31
      * @param $user
-     * @return int[] 查询是否有已完成未读的
+     * @return array 查询是否有已完成未读的
      * 查询是否有已完成未读的
      */
     public static function selectExcelIsRead($user): array
@@ -215,12 +215,12 @@ class BackendTask extends Model implements Auditable
         $task_name_arr = $query->pluck('type')->map(function ($item) {
             return BackendTaskService::types($item)['name'];
         })->toArray();
-        $count = $query->count();
+        $count = (int)$query->count();
         if ($count > 0) {
             self::putExcelIsRead($user);
         }
         return [
-            'count' => $count,
+            'count' => $count, // 将计数强制转换为整数
             'task_name_arr' => $task_name_arr
         ];
     }
