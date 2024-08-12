@@ -138,10 +138,14 @@ class OutboundOrdersController extends BaseController
             $querySkus = explode(',', $SKU);
 
             if (count($querySkus) > 1) {
-                $commodities = Commodity::query()->select(['id'])->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus)->get();
+                $commodities = Commodity::query()->select(['id'])
+                    ->whereIn('SKU', $querySkus)
+                    ->orWhereIn('barCode', $querySkus)->get();
             } else {
                 $qSku = array_pop($querySkus);
-                $commodities = Commodity::query()->select(['id'])->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%')->get();
+                $commodities = Commodity::query()->select(['id'])
+                    ->where('SKU', 'like', '%' . $qSku . '%')
+                    ->orWhere('barCode', 'like', '%' . $qSku . '%')->get();
             }
             if ($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
@@ -241,7 +245,8 @@ class OutboundOrdersController extends BaseController
             }
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
+            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')
+                ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -279,12 +284,8 @@ class OutboundOrdersController extends BaseController
             request('page', 1),
             request('perPage', 20),
             [
-                'fule_rate',
-                'service_charge_rate',
-                'price_table',
-                'prices_table',
-                'has_volume_weight',
-                'label_image_url'
+                'fule_rate', 'service_charge_rate',
+                'price_table', 'prices_table', 'has_volume_weight', 'label_image_url'
             ]
         );
 
@@ -381,7 +382,12 @@ class OutboundOrdersController extends BaseController
             return $this->response([], $e->getMessage(), 400);
         }
 
-        MessageHelper::notifyShippingChannelChanged($order->user_id, $order->orderId, $order->tracking_no, $order->warehouse_id);
+        MessageHelper::notifyShippingChannelChanged(
+            $order->user_id,
+            $order->orderId,
+            $order->tracking_no,
+            $order->warehouse_id
+        );
         return $this->response();
     }
 

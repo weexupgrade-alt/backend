@@ -69,7 +69,10 @@ trait AdminCommoditiesController
             /**
              * @psalm-suppress NoInterfaceProperties
              */
-            if ($specialWarehouse && $warehouseId == $specialWarehouse->id && Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER') {
+            if (
+                $specialWarehouse && $warehouseId == $specialWarehouse->id &&
+                Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER'
+            ) {
                 // 获取ON1仓库的所有大宗头程、大宗订单、退仓订单，其中出现过的user_id；
                 $bulkOutboundUserIds = \App\BulkOutboundOrder::select('user_id')
                     ->where('warehouse_id', $warehouseId)
@@ -263,9 +266,8 @@ trait AdminCommoditiesController
                     $warehouse->code . '-' . auth()->id() . '-' . AdminCommoditiesExcelWriter::$name;
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
-                    ->redisLPush('AdminCommoditiesExcelWriter', $dataRedis);
+                    ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);
                 return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
-
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
@@ -294,20 +296,23 @@ trait AdminCommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $this->getResourceModel()::$rules;
         if ($modelName == Commodity::class) {
-            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                return $query->where('data_type', 'commodity');
-            });
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())
+                ->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'commodity');
+                });
         }
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                return $query->where('data_type', 'bulk_commodity');
-            });
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())
+                ->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'bulk_commodity');
+                });
 
             // 如果是特殊管理员，且修改了SKU
             if (RoleUser::isSpecialAdmin() && $request->input('SKU') && $request->input('SKU') != $commodity->SKU) {
-                $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                    return $query->where('data_type', 'bulk_commodity');
-                });
+                $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())
+                    ->ignore($commodity->id)->where(function ($query) {
+                        return $query->where('data_type', 'bulk_commodity');
+                    });
             }
         }
 

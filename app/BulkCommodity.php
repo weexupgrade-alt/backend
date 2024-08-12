@@ -23,6 +23,12 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property Collection $storageItems
  * @property int $return_scan
+ * @property mixed $in_stock_count_detail
+ * @property mixed $in_stock_count
+ * @property mixed $has_container_rack
+ * @property mixed $container_rack
+ * @property mixed $has_container_stack
+ * /
  */
 class BulkCommodity extends Commodity implements Auditable
 {

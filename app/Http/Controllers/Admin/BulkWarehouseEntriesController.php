@@ -105,7 +105,13 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $isTruck = $entry->is_truck ?? null;
         $arrivedTruckCount = $entry->arrived_truck_count ?? null;
         // 验证上架数据和清点数据是否一致
-        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport, $isTruck, $arrivedTruckCount);
+        StorageManager::validateStockTakeAndPutAwayDataAgree(
+            $stockTakeId,
+            $shelvesData,
+            $isTransport,
+            $isTruck,
+            $arrivedTruckCount
+        );
 
         /**
          * 货柜规格相关的判断与录入放到了清点环节
@@ -123,7 +129,15 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
 
         try {
-            DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId, $isTransport) {
+            DB::transaction(function () use (
+                &$res,
+                $storageManager,
+                $storageNumberList,
+                $entry,
+                $shelvesData,
+                $stockTakeId,
+                $isTransport
+            ) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
                 WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
                 // 储位排他锁
@@ -139,14 +153,25 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
 
                 // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
+                $storageManager->batchStorageDeleteLock(
+                    $storageNumberList,
+                    $entry->warehouse_id,
+                    StorageManager::SOURCE_TYPE_PUTAWAY
+                );
             });
         } catch (\Throwable $e) {
             // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
+            $storageManager->batchStorageDeleteLock(
+                $storageNumberList,
+                $entry->warehouse_id,
+                StorageManager::SOURCE_TYPE_PUTAWAY
+            );
             // 记录下系统级异常错误信息
             if ($e instanceof Exception) {
-                Helper::writeLog('bulk_warehouse_3_0_error_info', json_encode(['大宗头程上架异常', $e->getMessage(), $e->getTraceAsString()]));
+                Helper::writeLog(
+                    'bulk_warehouse_3_0_error_info',
+                    json_encode(['大宗头程上架异常', $e->getMessage(), $e->getTraceAsString()])
+                );
             }
             throw $e;
         }
@@ -339,23 +364,24 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
         if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
-            $commodityQuery = $commodityQuery->leftJoin('v2_warehouses_storage_box_commodities', function ($join) use ($orderBy, $warehouseId) {
-                $whereSource = "";
-                if ($orderBy != 'in_stock_count') {
-                    $whereSource = "and v2_warehouses_storage_box_commodities.source = '$orderBy'";
-                }
-                $whereRaw = "v2_warehouses_storage_box_commodities.box_id in (
+            $commodityQuery = $commodityQuery
+                ->leftJoin('v2_warehouses_storage_box_commodities', function ($join) use ($orderBy, $warehouseId) {
+                    $whereSource = "";
+                    if ($orderBy != 'in_stock_count') {
+                        $whereSource = "and v2_warehouses_storage_box_commodities.source = '$orderBy'";
+                    }
+                    $whereRaw = "v2_warehouses_storage_box_commodities.box_id in (
                     select id from v2_warehouses_storage_boxes where container_id in (
                         select id from v2_warehouses_storages where warehouse_id = $warehouseId
                     )
                 )
                 $whereSource";
 
-                $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'v2_commodities.id')
+                    $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'v2_commodities.id')
                     ->where("v2_warehouses_storage_box_commodities.deleted_at", null)
                     ->where("v2_warehouses_storage_box_commodities.mounted_count", ">", 0)
                     ->whereRaw($whereRaw);
-            });
+                });
             $orderRaw = "sum(v2_warehouses_storage_box_commodities.mounted_count) $orderDir";
             $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
             $commodityQuery = $commodityQuery->groupBy(['v2_commodities.id', 'v2_commodity_warehouses.sorting_count'])
@@ -411,16 +437,17 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         /** @var BulkCommodity $info */
         foreach ($resources as $info) {
-            $info['in_stock_count_detail'] = $countGroupByType[$info->id];
-            $info['in_stock_count'] = $countGroupByType[$info->id]['total'];
-
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count_detail = $countGroupByType[$info->id];
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count = $countGroupByType[$info->id]['total'];
             // 储位信息
-            /** @psalm-suppress UndefinedPropertyAssignment */
-            $info->has_container_rack  = key_exists($info->id, $rackContainers); /** @phpstan-ignore-line */
-            /** @psalm-suppress UndefinedPropertyAssignment */
-            $info->container_rack      = $info->has_container_rack ? $rackContainers[$info->id] : null; /** @phpstan-ignore-line */
-            /** @psalm-suppress UndefinedPropertyAssignment */
-            $info->has_container_stack = key_exists($info->id, $stackContainers); /** @phpstan-ignore-line */
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->has_container_rack = key_exists($info->id, $rackContainers);
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->container_rack = $info->has_container_rack ? $rackContainers[$info->id] : null;
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->has_container_stack = key_exists($info->id, $stackContainers);
         }
 
         if ($exportExcel) {
@@ -433,7 +460,9 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     'resources'     => $resources,
                     'warehouseId'   => $warehouseId,
                     'warehouseCode' => $warehouse->code
-                ], BulkWarehouseCommoditiesExcelWriter::$name))->toDataArray();
+                ],
+                BulkWarehouseCommoditiesExcelWriter::$name
+            ))->toDataArray();
             try {
                 $makeData = BulkWarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -457,7 +486,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $warehouse->code .
-                    '-' . $userId . '-'.BulkWarehouseCommoditiesExcelWriter::$name;
+                    '-' . $userId . '-' . BulkWarehouseCommoditiesExcelWriter::$name;
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
                     ->redisLPush(BulkWarehouseCommoditiesExcelWriter::TYPE, $dataRedis);
@@ -533,9 +562,11 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             foreach ($items as $item) {
                 if (isset($data[$item->barCode])) {
                     $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
-                    $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['mounted_count'] =
+                        $data[$item->barCode]['mounted_count'] + $item->mounted_count;
                     $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
-                    $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
+                    $data[$item->barCode]['unqualified_count'] =
+                        $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
                 } else {
                     $row['count'] = $item->count;
                     $row['mounted_count'] = $item->mounted_count;
@@ -550,8 +581,10 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     ];
 
                     // 获取上架情况
-                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id)->where("user_id", $warehouseEntry->user_id) /** @phpstan-ignore-line */
-                        ->where("commodity_id", $item->commodity_id)->first();
+                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id ?? 0)
+                        ->where("user_id", $warehouseEntry->user_id ?? 0)
+                        ->where("commodity_id", $item->commodity_id)
+                        ->first();
 
                     if ($info) {
                         $row['put_on_at'] = $info->put_on_at;

@@ -80,6 +80,7 @@ class CommodityMergeProgress extends Command
         $allUserIds2 = $commodityPlanUnique->pluck('user_id')->unique()->toArray();
         $allUserIds = array_merge($allUserIds, $allUserIds2);
         $allUserIds = collect($allUserIds)->unique()->toArray();
+        $allUserIds = array_values($allUserIds);
 
         // 获取所有用户信息
         $userPanelList = app('user_panel')->getUsers($allUserIds, null, Warehouse::CURRENCY_USD);
@@ -119,7 +120,7 @@ class CommodityMergeProgress extends Command
             // 制作表格数据
             $userMergeProgressTable .= vsprintf("%s,%s,%s,%s,%s,%s,%s,%s", [
                 $userId,
-                $user['status'],
+                $user['status'] ?? '用户未查找到',
                 $userResidueSkuCount,
                 $userAllCount,
                 $userWaitCount,

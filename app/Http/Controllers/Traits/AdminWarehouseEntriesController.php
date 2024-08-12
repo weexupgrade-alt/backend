@@ -173,7 +173,7 @@ trait AdminWarehouseEntriesController
                 $dataRedis['exportName'] = $exportName;
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
-                    ->redisLPush('WarehouseEntryExcelWriter', $dataRedis);
+                    ->redisLPush(WarehouseEntryExcelWriter::TYPE, $dataRedis);
                 return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
@@ -259,6 +259,10 @@ trait AdminWarehouseEntriesController
             ])
             ->where(['id' => $id])
             ->first();
+
+        if ($warehouseEntry && $warehouseEntry->deleted_at) {
+            return $this->response([], '入库单已删除', 400);
+        }
 
         if ($warehouseEntry) {
             /**

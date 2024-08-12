@@ -38,7 +38,7 @@ class BulkScatteredPutAwayController extends BaseController
     public function query(QueryRequest $request)
     {
         $barCode = $request->input('barCode', null);
-        $warehouseId = $request->input('warehouseId', null);
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $whereCommodity = ['barCode' => $barCode];
         //找到对应商品
         $commodity = BulkCommodity::where($whereCommodity)->first();
