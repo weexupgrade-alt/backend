@@ -2,12 +2,13 @@
 
 namespace App\Models\Temu;
 
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
-
 
 /**
  * Class TemuQueryBatchOrder
@@ -16,41 +17,49 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $cw_provider_code
  * @property string $cw_provider_name
  * @property string $cw_custom_code
- * @property string $uid
- * @property string $sign
+ * @property string $user_id
  * @property string $cw_app_key
  * @property string $cw_access_token
  * @property string $platform
  * @property string $cw_warehouse_code
  * @property string $cw_warehouse_name
  * @property string $cw_warehouse_region_code
- * @property string $logistics_product
+ * @property string $logistics_product_list
  * @property string $batch_order_no
  * @property string $estimated_delivery_time
  * @property string $estimated_shipping_time
  * @property array $order_list
  * @property array $consignee
- * @property TemuQueryOrderLists $orderList
+ * @property TemuQueryBatchOrderList $orderList
  */
 class TemuQueryBatchOrder extends Model implements Auditable
 {
-
+    use HasSnowflakePrimary;
+    use StateMachine;
     use softDeletes;
     use AuditableTrait;
+
+    public const STATE_DRAFT = 'draft';
+    public const STATE_ACCEPTED = 'accepted'; // 10 接单成功
+    public const STATE_MULTI_CASTED = 'multi_casted'; // 20 组波成功
+    public const STATE_SORTED = 'sorted'; // 30 拣货完成
+    public const STATE_PACKED = 'packed'; // 40 打包完成
+    public const STATE_SHIPPED = 'shipped'; // 50 发货完成
+    public const STATE_CANCELLING = 'cancelling'; // 55 订单取消接单成功（异步）
+    public const STATE_CANCELLED = 'cancelled'; // 60 订单取消成功
 
     protected $fillable = [
         'cw_provider_code',
         'cw_provider_name',
         'cw_custom_code',
         'user_id',
-        'sign',
         'cw_app_key',
         'cw_access_token',
         'platform',
         'cw_warehouse_code',
         'cw_warehouse_name',
         'cw_warehouse_region_code',
-        'logistics_product',
+        'logistics_product_list',
         'batch_order_no',
         'estimated_delivery_time',
         'estimated_shipping_time',
@@ -82,15 +91,85 @@ class TemuQueryBatchOrder extends Model implements Auditable
     }
     */
     protected $casts = [
+        'logistics_product_list' => 'array',
         'order_list' => 'array',
         'consignee' => 'array',
     ];
+    public static function getStatesList()
+    {
+        return [
+            self::STATE_DRAFT,
+            self::STATE_ACCEPTED,
+            self::STATE_MULTI_CASTED,
+            self::STATE_SORTED,
+            self::STATE_PACKED,
+            self::STATE_SHIPPED,
+            self::STATE_CANCELLING,
+            self::STATE_CANCELLED
+        ];
+    }
 
+    public static function getStateMapCode($state)
+    {
+        $map = [
+            self::STATE_ACCEPTED => 10,
+            self::STATE_MULTI_CASTED => 20,
+            self::STATE_SORTED => 30,
+            self::STATE_PACKED => 40,
+            self::STATE_SHIPPED => 50,
+            self::STATE_CANCELLING => 55,
+            self::STATE_CANCELLED => 60
+        ];
+        return isset($map[$state]) ? $map[$state] : null;
+    }
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $events = [
+            [
+                'name' => 'accept',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_ACCEPTED,
+            ],
+            [
+                'name' => 'multi_cast',
+                'from' => static::STATE_ACCEPTED,
+                'to' => static::STATE_MULTI_CASTED,
+            ],
+            [
+                'name' => 'pack',
+                'from' => static::STATE_MULTI_CASTED,
+                'to' => static::STATE_PACKED,
+            ],
+            [
+                'name' => 'sort',
+                'from' => static::STATE_PACKED,
+                'to' => static::STATE_SHIPPED,
+            ],
+            [
+                'name' => 'cancel',
+                'from' => [static::STATE_ACCEPTED, static::STATE_MULTI_CASTED, static::STATE_PACKED],
+                'to' => static::STATE_CANCELLING,
+            ],
+            [
+                'name' => 'cancel_finish',
+                'from' => static::STATE_CANCELLING,
+                'to' => static::STATE_CANCELLED,
+            ],
+        ];
+
+        $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
+    }
+
+    public function getStatusAttribute()
+    {
+        return self::getStateMapCode($this->currentState());
+    }
 
     public function orderList(): HasMany
     {
-        return $this->hasMany(TemuQueryOrderLists::class, 'batch_id', 'id');
+        return $this->hasMany(TemuQueryBatchOrderList::class, 'batch_id', 'id');
     }
-
-
 }

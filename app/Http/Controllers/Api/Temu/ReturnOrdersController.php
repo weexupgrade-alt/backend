@@ -7,10 +7,12 @@ use App\Models\Temu\TemuQueryReturnOrder;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use App\Services\Temu\Business\TemuQueryReturnOrderService;
 use App\Warehouse;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ReturnOrdersController extends TemuController
 {
@@ -43,11 +45,14 @@ class ReturnOrdersController extends TemuController
      */
     public function returnOrdersCreate(Request $request): array
     {
-        $prepareCreateData = $this->prepareCreateData($request);
+        $prepareCreateData = $request->all();
+        $prepareCreateData['user_id'] = auth()->id();
+
+
 
         // TODO:目前做的是小包的退件 大宗的退仓是否要处理
         // 保证幂等性 重复下单检测是否已经创建过订单 如果创建过则返回订单号
-        $temuQueryReturnOrder = TemuQueryReturnOrder::where('return_order_no', $prepareCreateData['returnOrderNo'])->exists();
+        $temuQueryReturnOrder = TemuQueryReturnOrder::where('return_order_no', $prepareCreateData['returnOrderNo'])->first();
         if ($temuQueryReturnOrder) {
             return [
                 'success' => true,
@@ -56,14 +61,15 @@ class ReturnOrdersController extends TemuController
                 'serverTime' => time(),
                 'result' => [
                     'returnOrderNo' => $prepareCreateData['returnOrderNo'],
-                    'orderStatus' => 20
+                    'orderStatus' => $temuQueryReturnOrder->status
                 ]
             ];
         }
 
         try {
             DB::beginTransaction();
-            $this->createReturnOrder($prepareCreateData);
+            $temuQueryReturnOrder = TemuQueryReturnOrderService::store($prepareCreateData);
+            $temuQueryReturnOrder->runEvent('accept');
             DB::commit();
             return [
                 'success' => true,
@@ -71,16 +77,20 @@ class ReturnOrdersController extends TemuController
                 'errorMsg' => '',
                 'serverTime' => time(),
                 'result' => [
-                    'returnOrderNo' => 'CPR-211-131-11111',
-                    'orderStatus' => 20
+                    'returnOrderNo' => $temuQueryReturnOrder->return_order_no,
+                    'orderStatus' => $temuQueryReturnOrder->status
                 ]
             ];
         } catch (Exception $e) {
             DB::rollBack();
+            $message = $e->getMessage();
+            if ($e instanceof ValidationException) {
+                $message = $e->validator->errors()->first();
+            }
             return [
                 'success' => false,
                 'errorCode' => 99,
-                'errorMsg' => $e->getMessage(),
+                'errorMsg' => $message,
                 'serverTime' => time(),
                 'result' => [
                     'returnOrderNo' => $prepareCreateData['returnOrderNo'],
@@ -111,7 +121,7 @@ class ReturnOrdersController extends TemuController
         $packageInfo = $request->json('packageInfo');
 
         // 退货单更新接口 TODO: 增量 减量 还是全量更新 目前是按照全量更新做的
-       $old = TemuQueryReturnOrder::where('return_order_no', $returnOrderNo)->first();
+        $old = TemuQueryReturnOrder::where('return_order_no', $returnOrderNo)->first();
 
         if (!in_array($old->returnOrderable->state, $canUpdatelStatus)) {
             return [
@@ -267,131 +277,4 @@ class ReturnOrdersController extends TemuController
             ];
         }
     }
-
-
-    /**
-     * @desc   预处理 创建 请求数据
-     * @param  Request  $request
-     * @return array
-     */
-    private function prepareCreateData(Request $request): array
-    {
-        $cwProviderCode = $request->json('cwProviderCode');
-        $cwProviderName = $request->json('cwProviderName');
-        $cwCustomCode = $request->json('cwCustomCode');
-        $cwAppKey = $request->json('cwAppKey');
-        $cwAccessToken = $request->json('cwAccessToken');
-        $platform = $request->json('platform');
-        $returnOrderNo = $request->json('returnOrderNo');
-        $cwWarehouseCode = $request->json('cwWarehouseCode');                 // 证仓的实际仓库代码，多个 CW 不同仓，或商家设置的默认退货地址关联的仓有多个时，该值为空
-        $logisticsProviderName = $request->json('logisticsProviderName');
-        $waybillSn = $request->json('waybillSn');
-        $auxiliaryWaybillSnList = $request->json('auxiliaryWaybillSnList');   // 辅助运单号，辅助仓库收包的单号 非必传
-        $recipientAddress = $request->json('recipientAddress');
-        $returnGoodsList = $request->json('returnGoodsList');
-        $packageInfo = $request->json('packageInfo');
-        $userId = auth()->id() ?? 80000;
-
-        return compact(
-            'cwProviderCode',
-            'cwProviderName',
-            'cwCustomCode',
-            'cwAppKey',
-            'cwAccessToken',
-            'platform',
-            'returnOrderNo',
-            'cwWarehouseCode',
-            'logisticsProviderName',
-            'waybillSn',
-            'auxiliaryWaybillSnList',
-            'recipientAddress',
-            'returnGoodsList',
-            'packageInfo',
-            'userId'
-        );
-    }
-
-    /**
-     * @desc   创建退货单
-     * @param  array  $prepareCreateData
-     * @return void
-     */
-    private function createReturnOrder(array $prepareCreateData): void
-    {
-
-        // 退单基础数据 TODO: 退货可能不指定仓库，如果指定仓库，就使用指定的仓库
-        $orderData = [
-            'ref_no' => $prepareCreateData['returnOrderNo'],
-//            'package_type' => '',
-            'shipping_channel_key' => $prepareCreateData['logisticsProviderName'],      // TODO: 看后面是否需要做转换
-            'remark' => 'temu' . $prepareCreateData['returnOrderNo'],
-            'tracking_no' => $prepareCreateData['waybillSn'],
-        ];
-        if ($prepareCreateData['cwWarehouseCode'] ?? false) {
-            $orderData['warehouse_code'] = Warehouse::where('code', $prepareCreateData['cwWarehouseCode'])->value('id');
-        }
-
-        // 退件地址
-        $addressData = [
-            'country' => $prepareCreateData['recipientAddress']['region1ShortName'],
-            'state' => $prepareCreateData['recipientAddress']['region2Name'],
-            'city' => $prepareCreateData['recipientAddress']['region3Name'],
-            'postal_code' => $prepareCreateData['recipientAddress']['postCode'],
-            'contact_name' => $prepareCreateData['recipientAddress']['name'],
-            'phone' => $prepareCreateData['recipientAddress']['mobile'],
-            'email' => $prepareCreateData['recipientAddress']['email'],
-            'street1' => $prepareCreateData['recipientAddress']['addressLine1'],
-            'street2' => $prepareCreateData['recipientAddress']['addressLine2'],
-        ];
-
-        // 退货商品
-        $skus = collect($prepareCreateData['returnGoodsList'])->pluck('productCode');
-
-        // TODO:只查询小包商品??
-        $skuMap = Commodity::whereIn('SKU', $skus)->where('user_id', $prepareCreateData['userId'])->get()->keyBy('SKU')->toArray();
-
-        $items = collect($prepareCreateData['returnGoodsList'])->map(function ($item) use ($skuMap) {
-            return [
-                'commodity_id' => $skuMap[$item['productCode']]['id'],
-                'count' => $item['productNum'],
-            ];
-        });
-
-        $order = new ReturnOrder($orderData);
-        $order->user_id = $prepareCreateData['userId'];
-        $order->save();
-
-        $address = new OrderAddress($addressData);
-        $order->shipFrom()->save($address);
-
-        foreach ($items as $item) {
-            $id = $item['commodity_id'];
-            $count = $item['count'];
-
-            $orderItem = new OrderItem();
-            $orderItem->commodity_id = $id;
-            $orderItem->count = $count;
-
-            $order->items()->save($orderItem);
-        }
-
-        // 创建 TemuQueryReturnOrder
-        $this->createTemuQueryReturnOrder($prepareCreateData, $order);
-    }
-
-    /**
-     * @desc   创建 TemuQueryReturnOrder
-     * @param  array  $prepareCreateData
-     * @param  ReturnOrder  $returnOrder
-     * @return void
-     */
-    private function createTemuQueryReturnOrder(array $prepareCreateData, ReturnOrder $returnOrder): void
-    {
-        $saveData = $this->arrayKeyToSnake($prepareCreateData);
-        $saveData['return_orderable_type'] = get_class($returnOrder);
-        $saveData['return_orderable_id'] = $returnOrder->id;
-        TemuQueryReturnOrder::create($saveData);
-    }
-
-
 }

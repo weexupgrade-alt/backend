@@ -11,7 +11,7 @@ use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\Models\Temu\TemuQueryBulkOrderLists;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
@@ -3041,7 +3041,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
      */
     public function notifyTemuBulkOrderAccepted($state): void
     {
-        if (TemuQueryBulkOrderLists::where('bulk_outbound_order_id', $this->id)->exists()) {
+        if (TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->id)->exists()) {
             BulkOrderShippingInfoPush::dispatch($this, $state)->onQueue('temu:bulk-order-shipping-info-push');
         }
     }
@@ -3052,7 +3052,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
      */
     public function temuBulkOrderStatusChange($state): void
     {
-        if (TemuQueryBulkOrderLists::where('bulk_outbound_order_id', $this->id)->exists()) {
+        if (TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->id)->exists()) {
             BulkOrderStatusChange::dispatch($this, $state)->onQueue('temu:bulk-order-status-change');
         }
     }

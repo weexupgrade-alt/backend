@@ -6,10 +6,13 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkOrderLists;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Services\Temu\Abstract\TemuService;
+use App\Services\Temu\Business\TemuQueryBulkBatchOrderService;
 use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BulkOrdersController extends TemuController
 {
@@ -18,16 +21,17 @@ class BulkOrdersController extends TemuController
 
     public function orderCreateWithLabel(Request $request)
     {
-        $preData = $this->preRequest($request);
+        $preData = $request->all();
+        $preData['user_id'] = auth()->id();
 
         // 重复下单检测是否已经创建过订单 如果创建过则返回订单号 保证幂等性
-        $exists = TemuQueryBulkBatchOrder::where('batch_order_no', $preData['batchOrderNo'])->exists();
-        if ($exists) {
+        $bulkBatchOrder = TemuQueryBulkBatchOrder::where('batch_order_no', $preData['batchOrderNo'])->first();
+        if ($bulkBatchOrder) {
             return [
                 'errorCode' => 0,
                 'result' => [
-                    'batchOrderNo' => $preData['batchOrderNo'],
-                    'orderStatus' => 10
+                    'batchOrderNo' => $bulkBatchOrder->batch_order_no,
+                    'orderStatus' => $bulkBatchOrder->status
                 ],
                 'serverTime' => time(),
                 'success' => true
@@ -38,22 +42,34 @@ class BulkOrdersController extends TemuController
         $orderList = collect($preData['orderList'])->groupBy('orderSn')->toArray();
         // 整理数据结构一致
         $splitOrder = $this->arrangeOrderList($orderList);
+        // chunk 后的数据又包了一层
+        $preData['splitOrder'] = $splitOrder[0];
 
         try {
-            $this->savaBulkData($splitOrder, $preData);
+            DB::beginTransaction();
+            /** @var TemuQueryBulkBatchOrderService $service */
+            $service = TemuService::getService(TemuQueryBulkBatchOrder::class);
+            $bulkBatchOrder = $service->store($preData);
+            $bulkBatchOrder->runEvent('accept');
+            DB::commit();
             return [
                 'errorCode' => 0,
                 'result' => [
-                    'batchOrderNo' => $preData['batchOrderNo'],
-                    'orderStatus' => 10
+                    'batchOrderNo' => $bulkBatchOrder->batch_order_no,
+                    'orderStatus' => $bulkBatchOrder->status
                 ],
                 'serverTime' => time(),
                 'success' => true
             ];
         } catch (\Exception $e) {
+            DB::rollBack();
+            $message = $e->getMessage();
+            if ($e instanceof ValidationException) {
+                $message = $e->validator->errors()->first();
+            }
             return [
                 'errorCode' => 99,
-                'errorMsg' => $e->getMessage(),
+                'errorMsg' => $message,
                 'serverTime' => time(),
                 'success' => false,
                 'result' => [
@@ -63,82 +79,6 @@ class BulkOrdersController extends TemuController
             ];
         }
     }
-
-
-    /**
-     * @desc   预处理请求数据
-     * @param  Request  $request
-     * @return array
-     */
-    private function preRequest(Request $request): array
-    {
-        $cwCustomCode = $request->json('cwCustomCode');                           // 仓储系统客户编码
-        $cwProviderCode = $request->json('cwProviderCode');                       // 仓储系统提供商编码
-        $cwProviderName = $request->json('cwProviderName');                       // 仓储系统提供商名称
-        $batchOrderNo = $request->json('batchOrderNo');                           // 批次订单号
-        $orderList = $request->json('orderList');                                 // 订单列表
-        $createOrderTs = $request->json('createOrderTs');                         // 创建订单时间
-        $cwAccessToken = $request->json('cwAccessToken');                         // 仓储系统访问令牌
-        $cwWarehouseCode = $request->json('cwWarehouseCode');                     // 仓库编码
-        $cwWarehouseRegionCode = $request->json('cwWarehouseRegionCode');         // 仓库区域编码
-        $logisticsProduct = $request->json('logisticsProductList')[0] ?? null;    // 物流产品列表
-        $platform = $request->json('platform');                                   // 平台
-        $sign = $request->json('sign');                                           // 签名
-        $carrierName = $request->json('carrier_name');                            // 物流商品牌      // TODO: 这些带下划线的字段，文档中示例和描述不一致，需要确认
-        $carrierService = $request->json('carrier_service');                      // 物流服务
-        $trackingNumber = $request->json('tracking_number');                      // 物流单号(追踪号)
-        $shippingLabel = $request->json('shipping_label');                        // 物流label
-        $imgType = $request->json('img_type');                                    // 图片类型
-        $imgRotateDegree = $request->json('img_rotate_degree');                   // 图片旋转角度
-        $userId = auth()->id() ?? 80000;
-
-        return compact(
-            'batchOrderNo',
-            'orderList',
-            'createOrderTs',
-            'cwAccessToken',
-            'cwCustomCode',
-            'cwProviderCode',
-            'cwProviderName',
-            'cwWarehouseCode',
-            'cwWarehouseRegionCode',
-            'logisticsProduct',
-            'platform',
-            'sign',
-            'carrierName',
-            'carrierService',
-            'trackingNumber',
-            'shippingLabel',
-            'imgType',
-            'imgRotateDegree',
-            'userId'
-        );
-    }
-
-
-    /**
-     * @desc   创建大宗批单数据
-     * @param  array  $splitOrder
-     * @param  array  $preData
-     * @return void
-     * @throws LogicException
-     */
-    private function savaBulkData(array $splitOrder, array $preData): void
-    {
-        DB::beginTransaction();
-        try {
-            $this->createTemuQueryBulkBatchOrder($preData);
-            // 这里只会有一个单 为了兼容数据结构
-            foreach ($splitOrder as $splitOrderList) {
-                $this->createBulkOutboundOrder($splitOrderList, $preData);
-            }
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw new LogicException($e->getMessage());
-        }
-    }
-
 
     /**
      * @desc   创建大宗出库订单
@@ -219,27 +159,11 @@ class BulkOrdersController extends TemuController
      */
     private function createTemuBulkOrderList(BulkOutboundOrder $order, array $splitOrderList): void
     {
-        $temuBulkOrderList = new TemuQueryBulkOrderLists([
+        $temuBulkOrderList = new TemuQueryBulkBatchOrderList([
             'bulk_outbound_order_id' => $order->id,
             'split_order_list' => collect($splitOrderList)->collapse()->toJson()
         ]);
         // 保存关联表数据
         $this->temuQueryBulkBatchOrder->bulkOrderList()->save($temuBulkOrderList);
-    }
-
-
-
-    /**
-     * @desc   记录Temu大宗批次订单信息
-     *         temu_query_bulk_batch_orders
-     * @param  array  $preData
-     * @return void
-     */
-    private function createTemuQueryBulkBatchOrder(array $preData): void
-    {
-        // 转换数组为下划线命名
-        $preData = $this->arrayKeyToSnake($preData);
-        $save = TemuQueryBulkBatchOrder::create($preData);
-        $this->temuQueryBulkBatchOrder = $save;
     }
 }

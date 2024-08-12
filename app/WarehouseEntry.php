@@ -3,8 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Temu\WarehouseStockApplyChangeStatus;
-use App\Models\TemuSkuMap;
+use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
@@ -174,7 +173,6 @@ class WarehouseEntry extends AppModel implements Auditable
                     $this->beforeConfirm();
                 },
                 'after' => function () {
-                    $this->afterConfirm('confirm');
                 },
             ],
             [
@@ -182,7 +180,6 @@ class WarehouseEntry extends AppModel implements Auditable
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_SHIPPING,
                 'after' => function () {
-                   $this->afterConfirmShipping('confirm_shipping');
                 },
             ],
             [
@@ -200,7 +197,6 @@ class WarehouseEntry extends AppModel implements Auditable
                 'from' => static::STATE_SHIPPING,
                 'to' => static::STATE_RESERVED,
                 'after' => function () {
-                   $this->afterReserved('reserved');
                 },
             ],
             [
@@ -220,7 +216,6 @@ class WarehouseEntry extends AppModel implements Auditable
                 },
                 'after' => function () {
                     MessageHelper::createEntryReceivedMessages($this->user_id, $this->entryId, $this->warehouse_id);
-                    $this->afterFinished('finished');
                 },
             ],
         ];
@@ -271,6 +266,11 @@ class WarehouseEntry extends AppModel implements Auditable
     public function reservation()
     {
         return $this->morphOne(Reservation::class, 'reservable');
+    }
+
+    public function temuEntry()
+    {
+        return $this->morphOne(TemuQueryEntries::class, 'orderable');
     }
 
     public function scopeShipping($query)
@@ -520,61 +520,6 @@ class WarehouseEntry extends AppModel implements Auditable
     public function beforeConfirm()
     {
         $this->validateOrderItems();
-    }
-
-    /**
-     * @desc 确认订单后，推送状态变更
-     * draft -> confirmed
-     * @param $action
-     * @return void
-     */
-    public function afterConfirm($action): void
-    {
-        if (TemuSkuMap::where('user_id', $this->user_id)->exists()) {
-            WarehouseStockApplyChangeStatus::dispatch($this->toArray(), $action)->onQueue('temu:warehouseStockApplyChangeStatus');
-        }
-    }
-
-    /**
-     * @desc 确认订单后，推送状态变更
-     * draft -> shipping
-     * @param $action
-     * @return void
-     */
-    public function afterConfirmShipping($action): void
-    {
-        if (TemuSkuMap::where('user_id', $this->user_id)->exists()) {
-            WarehouseStockApplyChangeStatus::dispatch($this->toArray(), $action)->onQueue('temu:warehouseStockApplyChangeStatus');
-
-        }
-    }
-
-    /**
-     * @desc 预约订单后，推送状态变更
-     * shipping -> reserved
-     * @param $action
-     * @return void
-     */
-    public function afterReserved($action): void
-    {
-        if (TemuSkuMap::where('user_id', $this->user_id)->exists()) {
-            WarehouseStockApplyChangeStatus::dispatch($this->toArray(), $action)->onQueue('temu:warehouseStockApplyChangeStatus');
-        }
-    }
-
-    /**
-     * @desc 完成订单后，推送状态变更
-     * shipping -> on_shelves
-     * reserved -> on_shelves
-     * @param $action
-     * @return void
-     */
-    public function afterFinished($action): void
-    {
-        if (TemuSkuMap::where('user_id', $this->user_id)->exists()) {
-            // 状态变更推送 只会触发一次
-            WarehouseStockApplyChangeStatus::dispatch($this->toArray(), $action)->onQueue('temu:warehouseStockApplyChangeStatus');
-        }
     }
 
     public function validateOrderItems()

@@ -667,4 +667,17 @@ class Helper
         $className = get_class($model);
         return sprintf("用户：{$user} \n路由：{$route} \n模型： {$className} \n%s", $content);
     }
+    /**
+     * @desc   将数组的key转换为下划线命名
+     * @param  array  $preData
+     * @return array
+     */
+    public static function arrayKeyToSnake(array $preData): array
+    {
+        $data = [];
+        foreach ($preData as $key => $value) {
+            $data[snake_case($key)] = $value;
+        }
+        return $data;
+    }
 }

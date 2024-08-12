@@ -4,7 +4,7 @@ namespace App\Jobs\Temu;
 
 use App\Helper;
 use App\Models\TemuSkuMap;
-use App\Services\Temu\TemuService;
+use App\Services\Temu\Tools\TemuTools;
 use App\WarehouseEntry;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -22,7 +22,6 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     use SerializesModels;
 
 
-
     //    100 服务商已接单 服务商确认接单后推送该状态
     //    101 审核异常 若备货单审核未通过，则推送该状态。该状态为异常状态 errorCode 与 errorMsg 必传。
     //    102 审核通过 备货单审核通过后推送该状态。
@@ -33,14 +32,6 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     //    107 清关完成（含清关异常） 货物在目的国清关完成后推送该状态。若清关出现异常则推送该状态 并传 errorCode 与 errorMsg。
     //    108 到达海外仓 货物到达海外仓签收后推送该状态。
     //    109 备货完成 海外仓入库完成后推送该状态。
-
-    // TODO: 状态映射表 需要确认和补充
-    public const ACTION_MAP = [
-        WarehouseEntry::STATE_CONFIRMED => 100,         // 已确认
-        WarehouseEntry::STATE_SHIPPING => 105,          // 在途
-        WarehouseEntry::STATE_RESERVED => 106,          // 已预约
-        WarehouseEntry::STATE_ON_SHELVES => 109,        // 已上架
-    ];
 
     private string $action; // 头程单状态
     private array $data;   // v2_warehouse_entries
@@ -66,8 +57,8 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     public function handle()
     {
         // 多次提交只会触发一次 finished 的 状态切换
-        // 如果不存在 备货单号 或者 备货来源不是 temu TODO 这块的数据不存在了 stock_apply_no  stock_apply_type @肖铭
-        if (!$this->data['stock_apply_no'] || !$this->data['stock_apply_type'] == 'temu') {
+        // 如果不存在 备货单号 或者 备货来源不是 temu
+        if (!$this->data['stock_apply_sn']) {
             return;
         }
 
@@ -81,10 +72,10 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     //        errorCode INTEGER
 
         $request = [
-            'stockApplySn' => $this->data['stock_apply_no'],
+            'stockApplySn' => $this->data['stock_apply_sn'],
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'status' => self::ACTION_MAP[$this->action],
+            'status' => $this->data['status'],
             'statusChangeTs' => time(),
             'remark' => $this->data['remark'] ?? '',
 //            'errorCode' => $this->data['errorCode'],
@@ -96,7 +87,7 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
             $request['containerNo'] = $this->data['trackingNumber'];
         }
 
-        $request['sign'] = TemuService::makeSign($request);
+        $request['sign'] = TemuTools::makeSign($request);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',

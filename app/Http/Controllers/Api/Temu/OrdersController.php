@@ -5,15 +5,18 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Models\Temu\TemuQueryBatchOrder;
-use App\Models\Temu\TemuQueryOrderLists;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\Temu\Abstract\TemuService;
+use App\Services\Temu\Business\TemuQueryBatchOrderService;
 use App\ShippingChannel;
 use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrdersController extends TemuController
 {
@@ -42,16 +45,17 @@ class OrdersController extends TemuController
      */
     public function orderCreate(Request $request)
     {
-        $preData = $this->preRequest($request);
+        $preData = $request->all();
+        $preData['user_id'] = auth()->id();
 
         // 重复下单检测是否已经创建过订单 如果创建过则返回订单号 保证幂等性
-        $exists = TemuQueryBatchOrder::where('batch_order_no', $preData['batchOrderNo'])->exists();
-        if ($exists) {
+        $batchOrder = TemuQueryBatchOrder::where('batch_order_no', $preData['batchOrderNo'])->first();
+        if ($batchOrder) {
             return [
                 'errorCode' => 0,
                 'result' => [
-                    'batchOrderNo' => $preData['batchOrderNo'],
-                    'orderStatus' => 10
+                    'batchOrderNo' => $batchOrder->batch_order_no,
+                    'orderStatus' => $batchOrder->status
                 ],
                 'serverTime' => time(),
                 'success' => true
@@ -61,22 +65,34 @@ class OrdersController extends TemuController
         $orderList = collect($preData['orderList'])->groupBy('orderSn')->toArray();
         // 拆单
         $splitOrder = $this->splitLogic($orderList, $preData['consignee']);
+        // chunk 后的数据又包了一层
+        $preData['splitOrder'] = $splitOrder[0];
 
+        DB::beginTransaction();
         try {
-            $this->savaData($splitOrder, $preData);
+            /** @var TemuQueryBatchOrderService $service */
+            $service = TemuService::getService(TemuQueryBatchOrder::class);
+            $batchOrder = $service::store($preData);
+            $batchOrder->runEvent('accept');
             return [
                 'errorCode' => 0,
                 'result' => [
-                    'batchOrderNo' => $preData['batchOrderNo'],
-                    'orderStatus' => 10
+                    'batchOrderNo' => $batchOrder->batch_order_no,
+                    'orderStatus' => $batchOrder->status
                 ],
                 'serverTime' => time(),
                 'success' => true
             ];
+            DB::commit();
         } catch (\Exception $e) {
+            DB::rollBack();
+            $message = $e->getMessage();
+            if ($e instanceof ValidationException) {
+                $message = $e->validator->errors()->first();
+            }
             return [
                 'errorCode' => 99,
-                'errorMsg' => $e->getMessage(),
+                'errorMsg' => $message,
                 'serverTime' => time(),
                 'success' => false,
                 'result' => [
@@ -87,89 +103,6 @@ class OrdersController extends TemuController
         }
     }
 
-
-    /**
-     * @desc 预处理请求
-     * @param  Request  $request
-     * @return array
-     */
-    private function preRequest(Request $request): array
-    {
-        $cwProviderCode = $request->json('cwProviderCode');
-        $cwProviderName = $request->json('cwProviderName');
-        $cwCustomCode = $request->json('cwCustomCode');
-        $cwAppKey = $request->json('cwAppKey');
-        $cwAccessToken = $request->json('cwAccessToken');
-        $platform = $request->json('platform');
-        $cwWarehouseCode = $request->json('cwWarehouseCode');
-        $cwWarehouseName = $request->json('cwWarehouseName');
-        $cwWarehouseRegionCode = $request->json('cwWarehouseRegionCode');
-        $logisticsProduct = ($request->json('logisticsProductList'))[0];
-        $batchOrderNo = $request->json('batchOrderNo');
-        $estimatedDeliveryTime = $request->json('estimatedDeliveryTime');
-        $estimatedShippingTime = $request->json('estimatedShippingTime');
-        $orderList = $request->json('orderList');
-        $consignee = $request->json('consignee');
-        $userId = auth()->id() ?? 80000;
-
-        return compact(
-            'cwProviderCode',
-            'cwProviderName',
-            'cwCustomCode',
-            'cwAppKey',
-            'cwAccessToken',
-            'platform',
-            'cwWarehouseCode',
-            'cwWarehouseName',
-            'cwWarehouseRegionCode',
-            'logisticsProduct',
-            'batchOrderNo',
-            'estimatedDeliveryTime',
-            'estimatedShippingTime',
-            'orderList',
-            'consignee',
-            'userId'
-        );
-    }
-
-
-
-    /**
-     * @desc   写库操作
-     * @param  array  $splitOrder
-     * @param  array  $preData
-     * @return void
-     * @throws LogicException
-     */
-    private function savaData(array $splitOrder, array $preData)
-    {
-        DB::beginTransaction();
-        try {
-            $this->createTemuQueryBatchOrder($preData);
-            foreach ($splitOrder as $splitOrderList) {
-                $this->createOutboundOrder($splitOrderList, $preData);
-            }
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw new LogicException($e->getMessage());
-        }
-    }
-
-
-    /**
-     * @desc   记录Temu批次订单信息
-     *         temu_query_batch_orders
-     * @param  array  $preData
-     * @return void
-     */
-    private function createTemuQueryBatchOrder(array $preData)
-    {
-        // 转换数组为下划线命名
-        $preData = $this->arrayKeyToSnake($preData);
-        $save = TemuQueryBatchOrder::create($preData);
-        $this->temuQueryBatchOrder = $save;
-    }
 
     /**
      * @desc   创建出库订单
@@ -186,28 +119,28 @@ class OrdersController extends TemuController
         $batchNo = $preData['batchOrderNo'];
         $orderType = OutboundOrder::TYPE_OUTBOUND_ORDER;
         $orderData = [
-            'ref_no' => $preData['cwCustomCode'],
-            'shop_name' => '',
-            'package_type' => '',
-            'shipping_channel_key' => $shippingChannelKey,
-            'is_sigcon' => false,
-            'remark' => 'Temu小包出库单' . $batchNo,
-            'sku_info' => '',
-            'tracking_no' => rand(0, 99999999), // TODO 测试需要，一般都是自动获取
+        'ref_no' => $preData['cwCustomCode'],
+        'shop_name' => '',
+        'package_type' => '',
+        'shipping_channel_key' => $shippingChannelKey,
+        'is_sigcon' => false,
+        'remark' => 'Temu小包出库单' . $batchNo,
+        'sku_info' => '',
+        'tracking_no' => rand(0, 99999999), // TODO 测试需要，一般都是自动获取
         ];
 
         $consignee = $preData['consignee'];
         $addressData = [
-            'country' => $consignee['regionCode'],
-            'contact_name' => $consignee['receiptName'],
-            'phone' => $consignee['mobile'],
-            'street1' => $consignee['addressLine1'],
-            'street2' => $consignee['addressLine2'],
-            'street3' => $consignee['houseNo'],
-            'city' => $consignee['cityName'],
-            'state' => $consignee['stateName'],
-            'postal_code' => $consignee['postCode'],
-            'email' => $consignee['email']
+        'country' => $consignee['regionCode'],
+        'contact_name' => $consignee['receiptName'],
+        'phone' => $consignee['mobile'],
+        'street1' => $consignee['addressLine1'],
+        'street2' => $consignee['addressLine2'],
+        'street3' => $consignee['houseNo'],
+        'city' => $consignee['cityName'],
+        'state' => $consignee['stateName'],
+        'postal_code' => $consignee['postCode'],
+        'email' => $consignee['email']
         ];
         $shippingChannel = ShippingChannel::get(
             $shippingChannelKey,
@@ -224,16 +157,16 @@ class OrdersController extends TemuController
         WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
 
         $shippingChannelMeta = $shippingChannel->getSigconPrice()
-            ? ['service' => $orderData['is_sigcon'] ? ShippingChannel::SERVICE_SIGCON : ShippingChannel::SERVICE_DELCON]
-            : null;
+        ? ['service' => $orderData['is_sigcon'] ? ShippingChannel::SERVICE_SIGCON : ShippingChannel::SERVICE_DELCON]
+        : null;
 
         $shippingChannel->validateMeta($shippingChannelMeta);
 
         $orderData = array_merge($orderData, [
-            'warehouse_id' => $warehouseId,
-            'shipping_channel_meta' => $shippingChannelMeta,
-            'order_type' => $orderType,
-            'is_package' => !empty($orderData['package_type'])
+        'warehouse_id' => $warehouseId,
+        'shipping_channel_meta' => $shippingChannelMeta,
+        'order_type' => $orderType,
+        'is_package' => !empty($orderData['package_type'])
         ]);
 
         $order = new OutboundOrder($orderData);
@@ -277,9 +210,9 @@ class OrdersController extends TemuController
      */
     private function createTemuOrderList(OutboundOrder $order, array $splitOrderList): void
     {
-        $temuOrderList = new TemuQueryOrderLists([
-            'outbound_order_id' => $order->id,
-            'split_order_list' => collect($splitOrderList)->collapse()->toJson()
+        $temuOrderList = new TemuQueryBatchOrderList([
+        'outbound_order_id' => $order->id,
+        'split_order_list' => collect($splitOrderList)->collapse()->toJson()
         ]);
         // 保存关联表数据
         $this->temuQueryBatchOrder->orderList()->save($temuOrderList);

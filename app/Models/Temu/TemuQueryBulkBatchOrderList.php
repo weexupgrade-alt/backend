@@ -3,6 +3,7 @@
 namespace App\Models\Temu;
 
 use App\BulkOutboundOrder;
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -10,10 +11,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-
-
 /**
- * Class TemuQueryBulkOrderLists
+ * Class TemuQueryBulkBatchOrderList
  * @package App\Models\Temu
  * @property int $id
  * @property int $bulk_batch_id
@@ -22,8 +21,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property BulkOutboundOrder $bulkOutboundOder
  * @property TemuQueryBulkBatchOrder $bulkBatchOrder
  */
-class TemuQueryBulkOrderLists extends Model implements Auditable
+class TemuQueryBulkBatchOrderList extends Model implements Auditable
 {
+    use HasSnowflakePrimary;
     use softDeletes;
     use AuditableTrait;
 
@@ -57,5 +57,4 @@ class TemuQueryBulkOrderLists extends Model implements Auditable
     {
         return $this->belongsTo(TemuQueryBulkBatchOrder::class, 'bulk_batch_id', 'id');
     }
-
 }

@@ -4,7 +4,7 @@ namespace App\Jobs\Temu;
 
 use App\Helper;
 use App\Models\TemuSkuMap;
-use App\Services\Temu\TemuService;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -50,7 +50,7 @@ class SkuInfoChangePush implements ShouldQueue
         $temuSkuMap = TemuSkuMap::where('user_id', $this->user_id)->first();
 
         // 如果该商品不在temu映射表中，不推送
-        if(!in_array($this->newData['SKU'], $temuSkuMap->skus)){
+        if (!in_array($this->newData['SKU'], $temuSkuMap->skus)) {
             return;
         }
 
@@ -68,7 +68,7 @@ class SkuInfoChangePush implements ShouldQueue
             'weight' => $this->newData['weight'],
         ];
 
-        $request['sign'] = TemuService::makeSign($request);
+        $request['sign'] = TemuTools::makeSign($request);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',

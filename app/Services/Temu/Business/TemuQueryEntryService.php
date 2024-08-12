@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services\Temu\Business;
+
+use App\Helper;
+use App\Models\Temu\TemuQueryEntries;
+use App\Models\Temu\TemuQueryEntryItems;
+use App\Services\Internal\Abstract\InternalService;
+use App\Services\Temu\Abstract\TemuService;
+use App\Services\Temu\Tools\TemuTools;
+use App\WarehouseEntry;
+
+class TemuQueryEntryService extends TemuService
+{
+    public static $rules = [
+        'stock_apply_sn' => 'required|string',
+        'cw_provider_code' => 'required|string',
+        'cw_provider_name' => 'required|string',
+        'cw_warehouse_code' => 'required|string',
+        'cw_warehouse_name' => 'required|string',
+        'platform' => 'required|string',
+        'expect_finish_ts' => 'required|numeric',
+        'require_pick_up_service' => 'required|boolean',
+        'pick_up_address' => 'nullable|string',
+        'container_no' => 'nullable|string',
+        'remark' => 'nullable|string',
+        'user_id' => 'required|numeric',
+        'warehouse_id' => 'required|numeric',
+        'sku_list' => 'required|array',
+        'sku_list.*.cwSkuCode' => 'required',
+        'sku_list.*.qty' => 'required|min:1',
+    ];
+
+    public static function store($preData): TemuQueryEntries
+    {
+        $preData = Helper::arrayKeyToSnake($preData);
+        $warehouse = TemuTools::getWarehouse($preData['cw_warehouse_code']);
+        $preData['warehouse_id'] = $warehouse->id;
+        $data = validator($preData, self::$rules)->validate();
+
+        $temuEntry = new TemuQueryEntries($data);
+        $temuEntry->save();
+
+        collect($data['sku_list'])->each(function ($value) use ($temuEntry) {
+            $itemData = Helper::arrayKeyToSnake($value);
+            $itemData['stock_apply_sn'] = $temuEntry->stock_apply_sn;
+            $itemData['query_entry_id'] = $temuEntry->id;
+            $item = new TemuQueryEntryItems($itemData);
+            $item->save();
+        });
+
+        return $temuEntry;
+    }
+
+    public function storeWarehouseEntry(TemuQueryEntries $model)
+    {
+        $stockApplySn =   $model->stock_apply_sn;
+        $boxes = [
+            [
+                'box_id' => 1,
+                'items' =>   $model->items->map(function ($value) {
+                    return [
+                        'id' => $value->commodity->id,
+                        'count' => $value->qty,
+                    ];
+                })->toArray()
+            ]
+        ];
+        $warehouseEntryData = [
+            'warehouse_id' =>   $model->warehouse_id,
+            'user_id' =>   $model->user_id,
+            'is_official_shipper' => false,
+            'entry_type' => 'express',                          //  TODO: 默认选择选择什么运输类型 ??
+            'trackingNumber' => $stockApplySn,                  //  TODO: 运单号?? 暂时拿备货单号代替
+            'commercial_invoice_url' => null,
+            'packing_list_url' => null,
+            'customs_file_url' => null,
+            'boxes' => $boxes,
+            'remark' => 'temu' . $stockApplySn,
+        ];
+
+        // 创建系统内头程
+        /** @var \App\Services\Internal\Business\WarehouseEntryService $service */
+        $service = InternalService::getService(WarehouseEntry::class);
+        $warehouseEntry = $service::store($warehouseEntryData);
+        // 保存关联关系
+        $model->orderable_type = get_class($warehouseEntry);
+        $model->orderable_id = $warehouseEntry->id;
+        $model->save();
+    }
+}

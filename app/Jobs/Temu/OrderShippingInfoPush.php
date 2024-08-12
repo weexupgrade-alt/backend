@@ -4,9 +4,9 @@ namespace App\Jobs\Temu;
 
 use App\Helper;
 use App\LockableOrder;
-use App\Models\Temu\TemuQueryOrderLists;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
-use App\Services\Temu\TemuService;
+use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -68,7 +68,6 @@ class OrderShippingInfoPush implements ShouldQueue
     {
         $this->outboundOrder = $outboundOrder;
         $this->state = $state;
-
     }
 
     /**
@@ -80,7 +79,7 @@ class OrderShippingInfoPush implements ShouldQueue
     {
         $trackingNumber = $this->outboundOrder->tracking_no;
         $carrierName = $this->outboundOrder->shipping_channel_key;
-        $temuOrderList = TemuQueryOrderLists::where('outbound_order_id', $this->outboundOrder->id)->first();
+        $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $temuBatchOrder = $temuOrderList->batchOrder;
         $batchOrderNo = $temuBatchOrder->batch_order_no;
         $cwWarehouseCode = Warehouse::find($this->outboundOrder->warehouse_id)->code;
@@ -98,7 +97,7 @@ class OrderShippingInfoPush implements ShouldQueue
             'trackingNumber' => $trackingNumber
         ];
 
-        $request['sign'] = TemuService::makeSign($request);
+        $request['sign'] = TemuTools::makeSign($request);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
@@ -115,6 +114,5 @@ class OrderShippingInfoPush implements ShouldQueue
                 'response' => $response->body()->getContents(),
             ], 'error');
         });
-
     }
 }

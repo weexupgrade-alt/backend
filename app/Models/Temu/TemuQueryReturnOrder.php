@@ -2,12 +2,14 @@
 
 namespace App\Models\Temu;
 
+use App\Services\Temu\Abstract\TemuService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
-
 
 /**
  * Class TemuQueryReturnOrder
@@ -34,8 +36,17 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class TemuQueryReturnOrder extends Model implements Auditable
 {
+    use HasSnowflakePrimary;
     use softDeletes;
     use AuditableTrait;
+    use StateMachine;
+
+    public const STATE_DRAFT = 'draft';
+    public const STATE_ACCEPTED = 'accepted'; //20 退货单接单成功
+    public const STATE_PROCESSING = 'processing'; // 30 退货单处理中
+    public const STATE_FINISHED = 'finished'; // 40 退货单处理完成
+    public const STATE_CANCELLING = 'cancelling'; // 70 退货单取消接单成功
+    public const STATE_CANCELLED = 'cancelled'; // 80 退货单取消成功
 
     //退货处理方式，可选值：
     //SA：直接上架
@@ -49,7 +60,6 @@ class TemuQueryReturnOrder extends Model implements Auditable
         'QC' => '质检上架',
         'DE' => '销毁',
     ];
-
 
     protected $fillable = [
         'user_id',
@@ -70,8 +80,8 @@ class TemuQueryReturnOrder extends Model implements Auditable
         'package_info',
         'return_orderable_type',
         'return_orderable_id',
+        'warehouse_id',
     ];
-
 
     /**
      * 描述 jsonb 字段的数据结构
@@ -110,10 +120,85 @@ class TemuQueryReturnOrder extends Model implements Auditable
         'package_info' => 'json',
     ];
 
+    protected $appends = [
+        'status'
+    ];
+
+    public static function getStatesList()
+    {
+        return [
+            self::STATE_DRAFT,
+            self::STATE_ACCEPTED,
+            self::STATE_PROCESSING,
+            self::STATE_FINISHED,
+            self::STATE_CANCELLING,
+            self::STATE_CANCELLED
+        ];
+    }
+
+    public static function getStateMapCode($state)
+    {
+        $map = [
+            self::STATE_ACCEPTED => 20, // 退货单接单成功
+            self::STATE_PROCESSING => 30, // 退货单处理中
+            self::STATE_FINISHED => 40, // 退货单处理完成
+            self::STATE_CANCELLING => 70, // 退货单取消接单成功
+            self::STATE_CANCELLED => 80, // 退货单取消成功
+        ];
+        return isset($map[$state]) ? $map[$state] : null;
+    }
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $events = [
+            [
+                'name' => 'accept',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_ACCEPTED,
+                'before' => function () {
+                    $this->storeReturnOrder();
+                }
+            ],
+            [
+                'name' => 'confirm',
+                'from' => static::STATE_ACCEPTED,
+                'to' => static::STATE_PROCESSING,
+            ],
+            [
+                'name' => 'finish',
+                'from' => static::STATE_PROCESSING,
+                'to' => static::STATE_FINISHED,
+            ],
+            [
+                'name' => 'cancel',
+                'from' => static::STATE_ACCEPTED,
+                'to' => static::STATE_CANCELLING,
+            ],
+            [
+                'name' => 'cancel_finish',
+                'from' => static::STATE_CANCELLED,
+                'to' => static::STATE_CANCELLED,
+            ],
+        ];
+
+        $this->createMachine($this->getStatesList(), self::STATE_DRAFT, $events);
+    }
 
     public function returnOrderable(): MorphTo
     {
         return $this->morphTo();
     }
 
+    public function getStatusAttribute()
+    {
+        return self::getStateMapCode($this->currentState());
+    }
+
+    public function storeReturnOrder()
+    {
+        $service = TemuService::getService(self::class);
+        $service->storeReturnOrder($this);
+    }
 }

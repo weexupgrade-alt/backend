@@ -6,11 +6,11 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\InventoryLog;
-use App\Models\Temu\TemuQueryBulkOrderLists;
-use App\Models\Temu\TemuQueryOrderLists;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\Temu\TemuService;
+use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
@@ -180,12 +180,12 @@ class InventoryController extends TemuController
             $batchOrderNo = '';
             if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
                 $orderId = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                    ? OutboundOrder::where('orderId', TemuService::convertOrderNumber($item->remark))->value('id')
-                    : BulkOutboundOrder::where('orderId', TemuService::convertOrderNumber($item->remark))->value('id');
+                    ? OutboundOrder::where('orderId', TemuTools::convertOrderNumber($item->remark))->value('id')
+                    : BulkOutboundOrder::where('orderId', TemuTools::convertOrderNumber($item->remark))->value('id');
 
                 $batchOrderNo = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                    ? TemuQueryOrderLists::where('outbound_order_id', $orderId)->first()->batchOrder->value('batch_order_no')
-                    : TemuQueryBulkOrderLists::where('bulk_outbound_order_id', $orderId)->first()->bulkBatchOrder->value('batch_order_no');
+                    ? TemuQueryBatchOrderList::where('outbound_order_id', $orderId)->first()->batchOrder->value('batch_order_no')
+                    : TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $orderId)->first()->bulkBatchOrder->value('batch_order_no');
 
                 $batchOrderNo = empty($batchOrderNo) ? '' : $batchOrderNo;
             }

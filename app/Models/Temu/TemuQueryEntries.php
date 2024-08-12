@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Models\Temu;
+
+use App\Exceptions\LogicException;
+use App\Services\Internal\Business\WarehouseEntryService;
+use App\Services\Temu\Abstract\TemuService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\Warehouse;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
+
+class TemuQueryEntries extends Model implements Auditable
+{
+    use HasSnowflakePrimary;
+    use AuditableTrait;
+    use SoftDeletes;
+    use StateMachine;
+
+    public const STATE_DRAFT = 'draft';
+    public const STATE_ACCEPTED = 'accepted'; // 100 服务商已接单
+    public const STATE_AUDIT_FAILED = 'audit_failed'; // 101 审核异常
+    public const STATE_AUDIT_PASS = 'audit_pass'; // 102 审核通过
+    public const STATE_DOMESITC_PICKED = 'domestic_picked'; // 103 国内仓收货(含收货异常)
+    public const STATE_DOMESTIC_SHIPPED = 'domestic_shipped'; // 104 国内仓发运
+    public const STATE_ORIGIN_DEPARTURE = 'origin_departure'; // 105 始发国离港
+    public const STATE_DESTINATION_ARRIVED = 'destination_arrived'; // 106 目的国到港
+    public const STATE_CUSTOM_CLEARED = 'custom_cleared'; // 107 清关完成(含清关异常)
+    public const STATE_WAREHOUSE_ARRIVED = 'warehosue_arrived'; // 108 到达海外仓
+    public const STATE_FINISHED = 'finished'; // 109 备货完成
+
+    protected $fillable = [
+        'stock_apply_sn',
+        'cw_provider_code',
+        'cw_provider_name',
+        'cw_app_key',
+        'cw_access_token',
+        'platform',
+        'cw_warehouse_code',
+        'cw_warehouse_name',
+        'expect_finish_ts',
+        'require_pick_up_service',
+        'pick_up_address',
+        'container_no',
+        'receive_ts',
+        'remark',
+        'orderable_type',
+        'orderable_id',
+        'user_id',
+        'warehouse_id',
+    ];
+
+    protected $appends = [
+        'status'
+    ];
+
+    public static function getStatesList()
+    {
+        return [
+            self::STATE_DRAFT,
+            self::STATE_ACCEPTED,
+            self::STATE_AUDIT_FAILED,
+            self::STATE_AUDIT_PASS,
+            self::STATE_DOMESITC_PICKED,
+            self::STATE_DOMESTIC_SHIPPED,
+            self::STATE_ORIGIN_DEPARTURE,
+            self::STATE_DESTINATION_ARRIVED,
+            self::STATE_CUSTOM_CLEARED,
+            self::STATE_WAREHOUSE_ARRIVED,
+            self::STATE_FINISHED,
+        ];
+    }
+
+    public static function getStateMapCode($state)
+    {
+        $map = [
+            self::STATE_ACCEPTED => 100,
+            self::STATE_AUDIT_FAILED => 101,
+            self::STATE_AUDIT_PASS => 102,
+            self::STATE_DOMESITC_PICKED => 103,
+            self::STATE_DOMESTIC_SHIPPED => 104,
+            self::STATE_ORIGIN_DEPARTURE => 105,
+            self::STATE_DESTINATION_ARRIVED => 106,
+            self::STATE_CUSTOM_CLEARED => 107,
+            self::STATE_WAREHOUSE_ARRIVED => 108,
+            self::STATE_FINISHED => 109,
+        ];
+        return isset($map[$state]) ? $map[$state] : null;
+    }
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        $events = [
+            [
+                'name' => 'accept',
+                'from' => static::STATE_DRAFT,
+                'to' => static::STATE_ACCEPTED,
+                'before' => function () {
+                    $this->storeWarehouseEntry();
+                },
+                'after' => function () {
+                }
+            ],
+            [
+                'name' => 'confirm_shipping',
+                'from' => static::STATE_ACCEPTED,
+                'to' => static::STATE_DOMESTIC_SHIPPED,
+                'after' => function () {
+                }
+            ],
+            [
+                'name' => 'reserve',
+                'from' => static::STATE_DOMESTIC_SHIPPED,
+                'to' => static::STATE_WAREHOUSE_ARRIVED,
+                'after' => function () {
+                }
+            ],
+            [
+                'name' => 'finish',
+                'from' => static::STATE_WAREHOUSE_ARRIVED,
+                'to' => static::STATE_FINISHED,
+                'after' => function () {
+                }
+            ],
+        ];
+
+        $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
+    }
+
+    public function getStatusAttribute()
+    {
+        return self::getStateMapCode($this->currentState());
+    }
+
+    public function items()
+    {
+        return $this->hasMany(TemuQueryEntryItems::class, 'query_entry_id');
+    }
+
+    public function entry()
+    {
+        return $this->morphTo('orderable');
+    }
+
+    /**
+     * 将业务数据存储为头程单
+     */
+    public function storeWarehouseEntry()
+    {
+        $service = TemuService::getService(self::class);
+        $service->storeWarehouseEntry($this);
+    }
+}

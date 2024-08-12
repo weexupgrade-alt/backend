@@ -5,8 +5,8 @@ namespace App\Jobs\Temu;
 use App\BulkOutboundOrder;
 use App\Helper;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkOrderLists;
-use App\Services\Temu\TemuService;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -76,7 +76,7 @@ class BulkOrderStatusChange implements ShouldQueue
      */
     public function handle()
     {
-        $temuBulkOrderList = TemuQueryBulkOrderLists::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
+        $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('id', $temuBulkOrderList->bulk_batch_id)->first();
         $trackingNumber = $temuQueryBulkBatchOrder->tracking_number;
         $carrierName = $temuQueryBulkBatchOrder->carrier_name;
@@ -93,7 +93,7 @@ class BulkOrderStatusChange implements ShouldQueue
 //            'failReason' => '',
         ];
 
-        $request['sign'] = TemuService::makeSign($request);
+        $request['sign'] = TemuTools::makeSign($request);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',

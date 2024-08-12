@@ -4,9 +4,9 @@ namespace App\Jobs\Temu;
 
 use App\Helper;
 use App\LockableOrder;
-use App\Models\Temu\TemuQueryOrderLists;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
-use App\Services\Temu\TemuService;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -60,7 +60,6 @@ class OrderStatusChange implements ShouldQueue
     {
         $this->outboundOrder = $outboundOrder;
         $this->state = $state;
-
     }
 
     /**
@@ -73,7 +72,7 @@ class OrderStatusChange implements ShouldQueue
 
         $trackingNumber = $this->outboundOrder->tracking_no;
         $carrierName = $this->outboundOrder->shipping_channel_key;
-        $temuOrderList = TemuQueryOrderLists::where('outbound_order_id', $this->outboundOrder->id)->first();
+        $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $batchOrderNo = $temuOrderList->batchOrder->batch_order_no;
 
         $request = [
@@ -87,7 +86,7 @@ class OrderStatusChange implements ShouldQueue
 //            'failReason' => '',
         ];
 
-        $request['sign'] = TemuService::makeSign($request);
+        $request['sign'] = TemuTools::makeSign($request);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
@@ -105,8 +104,5 @@ class OrderStatusChange implements ShouldQueue
                 'response' => $response->body()->getContents(),
             ]);
         });
-
-
-        
     }
 }

@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Services\Internal\Business;
+
+use App\OrderAddress;
+use App\OrderItem;
+use App\ReturnOrder;
+
+class ReturnOrderService
+{
+    public static $rules = [
+        'ref_no' => 'required|string',
+        'package_type' => 'nullable|string',
+        'shipping_channel_key' => 'required|string',
+        'remark' => 'nullable|string',
+        'user_id' => 'required|numeric',
+        'warehouse_id' => 'nullable|numeric',
+        'address' => 'required|array',
+        'address.country' => 'string',
+        'address.state' => 'string',
+        'address.city' => 'string',
+        'address.postal_code' => 'alpha_num',
+        'address.contact_name' => 'string',
+        'address.phone' => 'alpha_num',
+        'address.email' => 'email',
+        'address.street1' => 'alpha_num',
+        'address.street2' => 'alpha_num',
+        'items' => 'required|array',
+        'items.*.key' => 'required|numeric',
+        'items.*.count' => 'required|numeric',
+    ];
+
+    /**
+     * 创建小包头程入库单
+     */
+    public static function store($preData): ReturnOrder
+    {
+        $data = validator($preData, self::$rules)->validate();
+
+        $order = new ReturnOrder($data);
+        $order->user_id = $data['user_id'];
+        $order->save();
+
+        $address = new OrderAddress($data['address']);
+        $order->shipFrom()->save($address);
+
+        foreach ($data['items'] as $item) {
+            $id = $item['key'];
+            $count = $item['count'];
+
+            $orderItem = new OrderItem();
+            $orderItem->commodity_id = $id;
+            $orderItem->count = $count;
+
+            $order->items()->save($orderItem);
+        }
+        return $order;
+    }
+}

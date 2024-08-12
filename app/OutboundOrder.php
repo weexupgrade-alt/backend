@@ -9,7 +9,7 @@ use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OrderStatusChange;
 use App\Models\OrderLogistics;
-use App\Models\Temu\TemuQueryOrderLists;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -1089,7 +1089,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function notifyTemuOrderAccepted($state): void
     {
-        if (TemuQueryOrderLists::where('outbound_order_id', $this->id)->exists()) {
+        if (TemuQueryBatchOrderList::where('outbound_order_id', $this->id)->exists()) {
             OrderShippingInfoPush::dispatch($this, $state)->onQueue('temu:order-shipping-info-push');
         }
     }
@@ -1100,7 +1100,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function temuOrderStatusChange($state): void
     {
-        if (TemuQueryOrderLists::where('outbound_order_id', $this->id)->exists()) {
+        if (TemuQueryBatchOrderList::where('outbound_order_id', $this->id)->exists()) {
             OrderStatusChange::dispatch($this, $state)->onQueue('temu:order-status-change');
         }
     }

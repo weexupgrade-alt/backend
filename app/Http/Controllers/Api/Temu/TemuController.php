@@ -40,39 +40,4 @@ class TemuController extends Controller
         }
         return $data;
     }
-
-    /**
-     * 返回成功数据
-     * @param array $data
-     */
-    public function success(array $data): JsonResponse
-    {
-        $resp = [
-            'success' => true,
-            'errorCode' => 0,
-            'errorMsg' => '',
-            'result' => $data,
-            'serverTime' => time()
-        ];
-        Helper::writeLog('temu-response', json_encode($resp));
-        return response()->json($resp, 200);
-    }
-    /**
-     * 返回失败数据
-     * @param int $errorCode
-     * @param string $errorMsg
-     * @param array $errData
-     */
-    public function error(int $errorCode, string $errorMsg, array $errData): JsonResponse
-    {
-        $resp = [
-            'success' => false,
-            'errorCode' => $errorCode,
-            'errorMsg' => $errorMsg,
-            'result' => $errData,
-            'serverTime' => time()
-        ];
-        Helper::writeLog('temu-response-error', json_encode($resp));
-        return response()->json($resp, 200);
-    }
 }

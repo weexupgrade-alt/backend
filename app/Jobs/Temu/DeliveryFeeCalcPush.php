@@ -9,7 +9,7 @@ use App\Models\Temu\TemuQueryOrder;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Temu\TemuService;
+use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -52,7 +52,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
     {
         $request = $this->feeCalc();
 
-        $request['sign'] = TemuService::makeSign($request);
+        $request['sign'] = TemuTools::makeSign($request);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
@@ -80,7 +80,8 @@ class DeliveryFeeCalcPush implements ShouldQueue
         $splitOrder = $this->splitOrder;
         $userId = $this->requestData['userId'];
 
-        $deliveryFeeList = $splitOrder->map(function (array $item, string $batchId) use ($userId) {  // 每个批单
+        $deliveryFeeList = $splitOrder->map(function (array $item, string $batchId) use ($userId) {
+  // 每个批单
             //TODO: 参数抽离，这里尽量全是逻辑
             $regionCode = $item['orderInfo']['regionCode'];
             $stateName = $item['orderInfo']['stateName'];
@@ -92,7 +93,8 @@ class DeliveryFeeCalcPush implements ShouldQueue
 
             // 一个批单可能被拆分成多个包裹
             $splitOrderFeeList = collect($item['splitOrder'])
-                ->map(function (array $orderList) use ($regionCode, $stateName, $cityName, $postCode, $warehouseCode, $logisticsProductCode, $userId) {  // 分包结果
+                ->map(function (array $orderList) use ($regionCode, $stateName, $cityName, $postCode, $warehouseCode, $logisticsProductCode, $userId) {
+  // 分包结果
                     // 循环处理 一个orderList 对应系统中的 一个小包出库订单, 可能有多个 orderSn
                     $orderList = collect($orderList);
                     // 合并相同 sku
@@ -298,5 +300,4 @@ class DeliveryFeeCalcPush implements ShouldQueue
             'charge_name_busy_season' => 0
         ];
     }
-
 }
