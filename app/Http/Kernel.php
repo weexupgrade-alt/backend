@@ -75,7 +75,8 @@ class Kernel extends HttpKernel
 
         'temu' => [
             'temu.token',
-//            'temu.sign'
+//            'temu.sign',
+            'temu.save.origin'
         ],
 
     ];
@@ -103,5 +104,6 @@ class Kernel extends HttpKernel
         'auth.basic' => \App\Http\Middleware\BasicAuthMiddleware::class,
         'temu.token' => \App\Http\Middleware\TemuTokenMiddleware::class,
         'temu.sign' => \App\Http\Middleware\TemuSignMiddleware::class,
+        'temu.save.origin' => \App\Http\Middleware\TemuSaveOriginMiddleWare::class,
     ];
 }
