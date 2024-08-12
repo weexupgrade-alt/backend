@@ -17,6 +17,7 @@ return [
             'url' => 'https://openapi-b-eu.temu.com/ark/router',
         ]
     ],
+    'app_secret' => 'testSecret',
     'cw_provider_code' => 'ZIPTO',
     'cw_provider_name' => '至美通',
     'common_uri' => [

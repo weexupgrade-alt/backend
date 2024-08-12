@@ -7,16 +7,26 @@ use App\Exceptions\LogicException;
 
 class TemuTools
 {
-    // TODO: 待实现
+    /**
+     * @desc 校验签名
+     * @param array $data
+     * @return bool
+     */
     public static function checkSign(array $data): bool
     {
-        return true;
+        return self::signRequest($data) === $data['sign'];
     }
 
-    // TODO: 待实现
+
+    /**
+     * @desc 生成签名
+     * @param array $data
+     * @return string
+     */
     public static function makeSign(array $data): string
     {
-        return 'test';
+
+        return self::signRequest($data);
     }
 
     /**
@@ -47,5 +57,49 @@ class TemuTools
             throw new LogicException('未找到海外仓信息');
         }
         return $warehouse;
+    }
+
+    public static function signRequest(array $data): string
+    {
+
+        unset($data['sign']);           // 去除sign参数
+        $secretKey = config('temu.app_secret');
+        $sortedParams = self::sortParams($data);
+        $signSource = self::buildSignSource($sortedParams, $secretKey);
+
+        return strtoupper(self::md5($signSource));
+    }
+
+    private static function sortParams(array $params): array
+    {
+
+        foreach ($params as &$value) {
+            if (is_array($value)) {
+                $value = self::sortParams($value);
+            }
+        }
+        ksort($params);
+
+        return $params;
+    }
+
+    private static function buildSignSource(array $params, string $clientSecret): string
+    {
+        $signSrcBuilder = $clientSecret;
+
+        foreach ($params as $key => $value) {
+            if (is_array($value)) {
+                $value = json_encode($value, JSON_UNESCAPED_UNICODE);
+            }
+            $signSrcBuilder .= $key . $value;
+        }
+        $signSrcBuilder .= $clientSecret;
+
+        return $signSrcBuilder;
+    }
+
+    private static function md5(string $str): string
+    {
+        return hash('md5', $str);
     }
 }
