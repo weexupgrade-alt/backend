@@ -582,9 +582,10 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     ];
 
                     // 获取上架情况
-                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->getAttribute('warehouse_id'))
-                        ->where("user_id", $warehouseEntry->getAttribute('user_id'))
-                        ->where("commodity_id", $item->commodity_id)->first();
+                    $info = BulkStorageBoxItem::where("warehouse_id", $warehouseEntry->warehouse_id)
+                        ->where("user_id", $warehouseEntry->user_id)
+                        ->where("commodity_id", $item->commodity_id)
+                        ->first();
 
                     if ($info) {
                         $row['put_on_at'] = $info->put_on_at;

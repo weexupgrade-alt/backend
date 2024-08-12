@@ -214,14 +214,14 @@ class BackendTask extends Model implements Auditable
             ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
         $task_name_arr = $query->pluck('type')->map(function ($item) {
             return BackendTaskService::types($item)['name'];
-        });
+        })->toArray();
         $count = $query->count();
         if ($count > 0) {
             self::putExcelIsRead($user);
         }
         return [
             'count' => $count,
-            'task_name_arr' => $task_name_arr->toArray()
+            'task_name_arr' => $task_name_arr
         ];
     }
 
