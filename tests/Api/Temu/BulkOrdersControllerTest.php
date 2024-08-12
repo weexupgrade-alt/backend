@@ -2,6 +2,7 @@
 
 namespace Tests\Api\Temu;
 
+use App\BulkCommodity;
 use App\Commodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -30,7 +31,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
     public function testCreateTemuQueryBulkBatchOrderSuccess()
     {
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
-        $commodity = factory(Commodity::class)->create(
+        $commodity = factory(BulkCommodity::class)->create(
             ['user_id' => $this->userId]
         );
         $batchData = [

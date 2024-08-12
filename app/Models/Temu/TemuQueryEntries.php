@@ -13,8 +13,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-
-
 /**
  * App\Models\Temu\TemuQueryEntries
  * @property int $id
@@ -164,14 +162,14 @@ class TemuQueryEntries extends Model implements Auditable
         return self::getStateMapCode($this->currentState());
     }
 
-    public function items():HasMany
+    public function items(): HasMany
     {
         return $this->hasMany(TemuQueryEntryItems::class, 'query_entry_id');
     }
 
     public function entry(): morphTo
     {
-        return $this->morphTo('orderable');
+        return $this->morphTo('entryable');
     }
 
     /**

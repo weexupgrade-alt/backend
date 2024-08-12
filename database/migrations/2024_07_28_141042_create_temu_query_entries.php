@@ -29,11 +29,19 @@ class CreateTemuQueryEntries extends Migration
             $table->string('remark')->nullable()->comment('备注');
             $table->string('state')->comment('备货单跟进状态');
             $table->bigInteger('user_id')->comment('关联用户id');
-            $table->string('orderable_type')->nullable()->comment('关联订单类型');
-            $table->bigInteger('orderable_id')->nullable()->comment('关联订单id');
+            $table->string('entryable_type')->nullable()->comment('关联订单类型');
+            $table->bigInteger('entryable_id')->nullable()->comment('关联订单id');
             $table->bigInteger('warehouse_id')->comment('关联仓库id');
             $table->softDeletes();
             $table->timestamps();
+            // 公共参数
+            $table->string('cw_access_token')->nullable();
+            $table->string('cw_app_key')->nullable();
+            $table->string('interface_type')->nullable();
+            $table->string('source_app_key')->nullable();
+            $table->string('target_app_key')->nullable();
+            $table->string('scene_id')->nullable();
+            $table->string('sign')->nullable();
         });
     }
 

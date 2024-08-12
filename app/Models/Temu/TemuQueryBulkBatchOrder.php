@@ -7,6 +7,8 @@ use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -67,7 +69,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         'cw_warehouse_code',
         'cw_warehouse_name',
         'cw_warehouse_region_code',
-        'logistics_product',
+        'logistics_product_list',
         'batch_order_no',
         'estimated_delivery_time',
         'estimated_shipping_time',
@@ -94,7 +96,12 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
     ]
     */
     protected $casts = [
-        'order_list' => 'array'
+        'order_list' => 'array',
+        'logistics_product_list' => 'array'
+    ];
+
+    protected $appends = [
+        'logistics_product',
     ];
 
     public static function getStatesList()
@@ -134,6 +141,9 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
                 'name' => 'accept',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_ACCEPTED,
+                'after' => function () {
+                    $this->triggerSubEvent('accept');
+                }
             ],
             [
                 'name' => 'multi_cast',
@@ -165,7 +175,23 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
 
-    public function getStatusAttribute()
+    private function triggerSubEvent($eventName): void
+    {
+        DB::transaction(function () use ($eventName) {
+            $this->bulkOrderList->each(function ($order) use ($eventName) {
+                if ($order->canRunEvent($eventName)) {
+                    $order->runEvent($eventName);
+                }
+            });
+        });
+    }
+
+    public function getLogisticsProductAttribute(): string
+    {
+        return Arr::get($this->logistics_product_list, '0', '');
+    }
+
+    public function getStatusAttribute(): int
     {
         return self::getStateMapCode($this->currentState());
     }

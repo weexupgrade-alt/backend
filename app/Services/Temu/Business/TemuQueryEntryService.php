@@ -45,7 +45,8 @@ class TemuQueryEntryService extends TemuService
         $preData = Helper::arrayKeyToSnake($preData);
         $warehouse = TemuTools::getWarehouse($preData['cw_warehouse_code']);
         $preData['warehouse_id'] = $warehouse->id;
-        $data = validator($preData, self::$rules)->validate();
+        $rules = self::getValidateRules(self::$rules);
+        $data = validator($preData, $rules)->validate();
 
         $temuEntry = new TemuQueryEntries($data);
         $temuEntry->save();
@@ -98,8 +99,8 @@ class TemuQueryEntryService extends TemuService
         $service = InternalService::getService(WarehouseEntry::class);
         $warehouseEntry = $service::store($warehouseEntryData);
         // 保存关联关系
-        $model->orderable_type = get_class($warehouseEntry);
-        $model->orderable_id = $warehouseEntry->id;
+        $model->entryable_type = get_class($warehouseEntry);
+        $model->entryable_id = $warehouseEntry->id;
         $model->save();
     }
 }

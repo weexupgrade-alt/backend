@@ -270,7 +270,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public function temuEntry()
     {
-        return $this->morphOne(TemuQueryEntries::class, 'orderable');
+        return $this->morphOne(TemuQueryEntries::class, 'entryable');
     }
 
     public function scopeShipping($query)

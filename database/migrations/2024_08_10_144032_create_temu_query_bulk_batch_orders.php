@@ -16,11 +16,11 @@ class CreateTemuQueryBulkBatchOrders extends Migration
     {
         Schema::create('temu_query_bulk_batch_orders', function (Blueprint $table) {
             $table->bigIncrements('id');
+            $table->string('state')->comment('发货单跟进状态');
+            $table->bigInteger('user_id')->comment('关联用户id');
             $table->string('cw_provider_code')->comment('服务商code');
             $table->string('cw_provider_name')->comment('服务商名称');
             $table->string('cw_custom_code')->comment('认证仓的货主 code');
-            $table->string('cw_app_key')->nullable()->comment('合作仓仓库的授权 key');
-            $table->string('cw_access_token')->nullable()->comment('合作仓仓库的授权 token');
             $table->string('platform')->comment('平台，默认 Temu');
             $table->string('cw_warehouse_code')->nullable()->comment('合作仓仓库的代码');
             $table->string('cw_warehouse_name')->nullable()->comment('合作仓仓库的名称');
@@ -37,10 +37,16 @@ class CreateTemuQueryBulkBatchOrders extends Migration
             $table->string('img_type')->comment('尾程面单图片类型');
             $table->integer('img_rotate_degree')->nullable()->comment('面单旋转度数 正表示顺时针旋转，负表示逆时针旋转');
             $table->string('carrier_service')->nullable()->comment('物流服务');
-            $table->string('state')->comment('发货单跟进状态');
-            $table->bigInteger('user_id')->comment('关联用户id');
             $table->softDeletes();
             $table->timestamps();
+            // 公共参数
+            $table->string('cw_access_token')->nullable();
+            $table->string('cw_app_key')->nullable();
+            $table->string('interface_type')->nullable();
+            $table->string('source_app_key')->nullable();
+            $table->string('target_app_key')->nullable();
+            $table->string('scene_id')->nullable();
+            $table->string('sign')->nullable();
         });
     }
 

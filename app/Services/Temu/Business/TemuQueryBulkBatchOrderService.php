@@ -32,29 +32,29 @@ class TemuQueryBulkBatchOrderService extends TemuService
         'carrier_service' => 'nullable|string',
         'create_order_ts' => 'nullable|numeric',
         'order_list' => 'required|array',
-        'split_order' => 'required|array',
-        'split_order.*.*.orderSn' => 'required|string',
-        'split_order.*.*.cwSkuCode' => 'required|alpha_num',
-        'split_order.*.*.qty' => 'required|numeric',
+        'split_order_list' => 'required|array',
+        'split_order_list.*.*.*.orderSn' => 'required|string',
+        'split_order_list.*.*.*.cwSkuCode' => 'required|alpha_num',
+        'split_order_list.*.*.*.qty' => 'required|numeric',
     ];
 
     public static function store($preData): TemuQueryBulkBatchOrder
     {
         $preData = Helper::arrayKeyToSnake($preData);
 
-        $data = validator($preData, self::$rules)->validate();
+        $rules = self::getValidateRules(self::$rules);
+        $data = validator($preData, $rules)->validate();
 
         $batchOrder = new TemuQueryBulkBatchOrder($data);
         $batchOrder->save();
 
-        foreach ($data['split_order'] as $orderSn => $group) {
-            foreach ($group as $order) {
-                $orderData = Helper::arrayKeyToSnake($order);
-                $orderData['batch_order_no'] = $batchOrder->batch_order_no;
-                $orderData['batch_id'] = $batchOrder->id;
-                $orderData['user_id'] = $batchOrder->user_id;
-                $orderList = new TemuQueryBulkBatchOrderList($orderData);
-            }
+        foreach ($data['split_order_list'] as $order) {
+            $orderData['split_order_list'] = $order;
+            $orderData['batch_order_no'] = $batchOrder->batch_order_no;
+            $orderData['bulk_batch_id'] = $batchOrder->id;
+            $orderData['user_id'] = $batchOrder->user_id;
+            $orderList = new TemuQueryBulkBatchOrderList($orderData);
+            $orderList->save();
         }
         return $batchOrder;
     }

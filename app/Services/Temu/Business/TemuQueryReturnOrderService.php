@@ -41,7 +41,8 @@ class TemuQueryReturnOrderService extends TemuService
     {
         $preData = Helper::arrayKeyToSnake($preData);
 
-        $data = validator($preData, self::$rules)->validate();
+        $rules = self::getValidateRules(self::$rules);
+        $data = validator($preData, $rules)->validate();
 
         $returnOrder = new TemuQueryReturnOrder($data);
         $returnOrder->save();

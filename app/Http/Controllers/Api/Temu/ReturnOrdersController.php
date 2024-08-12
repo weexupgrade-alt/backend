@@ -44,8 +44,6 @@ class ReturnOrdersController extends TemuController
         $prepareCreateData = $request->all();
         $prepareCreateData['user_id'] = auth()->id();
 
-
-
         // TODO:目前做的是小包的退件 大宗的退仓是否要处理
         // 保证幂等性 重复下单检测是否已经创建过订单 如果创建过则返回订单号
         $temuQueryReturnOrder = TemuQueryReturnOrder::where('return_order_no', $prepareCreateData['returnOrderNo'])->first();

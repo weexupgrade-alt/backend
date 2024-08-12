@@ -3,6 +3,7 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Models\WarehouseBindChannel;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -33,6 +34,7 @@ class OrdersControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create(
             ['user_id' => $this->userId]
         );
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
         $batchData = [
             "batchOrderNo" => $batchNo,
              "consignee" => [
@@ -52,10 +54,10 @@ class OrdersControllerTest extends FeatureTestCase
             "cwCustomCode" => "10000",
             "cwProviderCode" => "XX",
             "cwProviderName" => "XXXX",
-            "cwWarehouseCode" => "US0001",
+            "cwWarehouseCode" => "IL1",
             "cwWarehouseRegionCode" => "US",
             "interface_type" => "bg.certified.warehouse.order.create",
-            "logisticsProductList" => ["OSF811006991"],
+            "logisticsProductList" => ["FedEx_GRD"],
             "orderList" => [
                 [
                     "cwSkuCode" => $commodity->SKU,

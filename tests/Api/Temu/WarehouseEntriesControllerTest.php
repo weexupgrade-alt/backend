@@ -76,7 +76,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(TemuQueryEntries::STATE_ACCEPTED, $temuEntry->refresh()->currentState());
         // 关联小包头程入库单
         $warehouseEntryId = $temuEntry->entry->id;
-        $warehouseEntry = WarehouseEntry::find($temuEntry->orderable_id);
+        $warehouseEntry = WarehouseEntry::find($temuEntry->entryable_id);
         // 数据验证
         $this->assertEquals($warehouseEntryId, $warehouseEntry->id);
         $this->assertEquals($temuItem->qty, $warehouseEntry->item_count);
