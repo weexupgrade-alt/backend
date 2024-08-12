@@ -66,22 +66,24 @@ class WarehouseInventoryChangePush implements ShouldQueue
 
 
     /**
-     * Create a new job instance.
-     *
+     * @desc 仓库库存变动推送
+     * @param WarehouseInventoryLog $data
      * @return void
+     * 3.3 对接仓推送库存变动流水接口
+     * bg.certified.warehouse.inventory.change.push
      */
     public function __construct(WarehouseInventoryLog $data)
     {
         $this->data = $data;
     }
 
+
     /**
-     * 3.3 对接仓推送库存变动流水接口
-     * bg.certified.warehouse.inventory.change.push
+     * Execute the job.
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         $commodityId = $this->data->commodity_id;
         $commodity = Commodity::find($commodityId);
@@ -129,7 +131,7 @@ class WarehouseInventoryChangePush implements ShouldQueue
 
 
         // 按照单个商品推送
-        $request = [
+        $businessData = [
             'cwCustomCode' => $temuSkuMap->cw_custom_code,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
@@ -145,10 +147,14 @@ class WarehouseInventoryChangePush implements ShouldQueue
             'changeTime' => time(),
         ];
 
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.warehouse-inventory-change-push');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
+
         // 推送
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.test.us.url') . '/' . config('temu.common_uri.warehouse-inventory-change-push', $request));
+        ])->post($url . '/' . $uri, $request);
 
         // 记录错误日期 或者 飞书通知
         $response->onError(function ($response) use ($commodityId, $warehouseId, $request) {

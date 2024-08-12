@@ -51,10 +51,12 @@ class OrderStatusChange implements ShouldQueue
     ];
 
     /**
+     * @desc 小包订单状态变更信息推送
+     * @param OutboundOrder $outboundOrder
+     * @param string $state
+     * @return void
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
-     *
-     * @return void
      */
     public function __construct(OutboundOrder $outboundOrder, string $state)
     {
@@ -75,8 +77,7 @@ class OrderStatusChange implements ShouldQueue
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $batchOrderNo = $temuOrderList->batchOrder->batch_order_no;
 
-        $request = [
-            'timestamp' => time(),
+        $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
@@ -86,15 +87,17 @@ class OrderStatusChange implements ShouldQueue
 //            'failReason' => '',
         ];
 
-        $request['sign'] = TemuTools::makeSign($request);
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.order-status-change');
+        $request['sign'] = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.url') . '/' . 'bg.certified.warehouse.order.status.change', $request);
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志
         $response->onError(function ($response) use ($request, $trackingNumber, $carrierName) {
-            Helper::writeLog('order_status_change_error', [
+            Helper::writeLog('order_status_change_push_error', [
                 'user_id' => $this->outboundOrder->user_id,
                 'outbound_order_id' => $this->outboundOrder->id,
                 'tracking_number' => $trackingNumber,

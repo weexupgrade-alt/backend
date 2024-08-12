@@ -5,6 +5,7 @@ namespace App\Jobs\Temu;
 use App\Commodity;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseEntry;
 use Illuminate\Bus\Queueable;
@@ -26,22 +27,24 @@ class WarehouseStockApplyReceived implements ShouldQueue
     private array $data;   // v2_warehouse_entries
 
     /**
-     * Create a new job instance.
-     *
+     * @desc 备货入库委托单收货数量回传
+     * @param array $data
      * @return void
+     * 11.3 备货入库委托单收货数量回传接口
+     * bg.certified.warehouse.stock.apply.received
      */
     public function __construct(array $data)
     {
         $this->data = $data;
     }
 
+
     /**
-     * 11.3 备货入库委托单收货数量回传接口
-     * bg.certified.warehouse.stock.apply.received
+     * Execute the job.
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         // 如果不存在 备货单号 或者 备货来源不是 temu 不推送
         if (!$this->data['stock_apply_no'] || !$this->data['stock_apply_type'] == 'temu') {
@@ -81,7 +84,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
             });
         })->values()->toArray();
 
-        $request = [
+        $businessData = [
             'stockApplySn' => $this->data['stock_apply_no'],
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
@@ -92,14 +95,17 @@ class WarehouseStockApplyReceived implements ShouldQueue
             'skuList' => $skuList,
         ];
 
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.warehouse-stock-apply-received');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
+
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.test.us.url') . '/' . config('temu.common_uri.warehouse-stock-apply-received'), $request);
-
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志
         $response->onError(function ($response) use ($request) {
-            Helper::writeLog('warehouse_stock_apply_received_error', [
+            Helper::writeLog('warehouse_stock_apply_received_push_error', [
                 'v2_warehouse_entries' => $this->data,
                 'request' => $request,
                 'response' => $response->body()->getContents(),

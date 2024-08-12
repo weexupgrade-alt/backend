@@ -27,8 +27,6 @@ class OrderShippingInfoPush implements ShouldQueue
     private string $state;                  // 转换到的状态
 
 
-
-
     /*
     10 => '接单成功',
     20 => '组波成功',
@@ -55,14 +53,13 @@ class OrderShippingInfoPush implements ShouldQueue
     ];
 
 
-
-
-
     /**
+     * 小包单发运信息推送
+     * @param OutboundOrder $outboundOrder
+     * @param string $state
+     * @return void
      * 4.3 合作仓推送订单发运信息
      * bg.certified.warehouse.order.shippingInfo.push
-     *
-     * @return void
      */
     public function __construct(OutboundOrder $outboundOrder, string $state)
     {
@@ -75,7 +72,7 @@ class OrderShippingInfoPush implements ShouldQueue
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         $trackingNumber = $this->outboundOrder->tracking_no;
         $carrierName = $this->outboundOrder->shipping_channel_key;
@@ -84,8 +81,7 @@ class OrderShippingInfoPush implements ShouldQueue
         $batchOrderNo = $temuBatchOrder->batch_order_no;
         $cwWarehouseCode = Warehouse::find($this->outboundOrder->warehouse_id)->code;
 
-        $request = [
-            'timestamp' => time(),
+        $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'carrierName' => $carrierName,
             'cwProviderCode' => config('temu.cw_provider_code'),
@@ -97,11 +93,14 @@ class OrderShippingInfoPush implements ShouldQueue
             'trackingNumber' => $trackingNumber
         ];
 
-        $request['sign'] = TemuTools::makeSign($request);
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.order-shipping-info-push');
+
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.test.us.url') . '/' . config('temu.common_uri.order-shipping-info-push'), $request);
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志or飞书通知
         $response->onError(function ($response) use ($request, $temuOrderList, $temuBatchOrder) {

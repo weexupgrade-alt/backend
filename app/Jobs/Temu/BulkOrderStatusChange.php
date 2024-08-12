@@ -59,9 +59,12 @@ class BulkOrderStatusChange implements ShouldQueue
 
 
     /**
-     * Create a new job instance.
-     *
+     * 大宗出库单状态信息推送
+     * @param BulkOutboundOrder $outboundOrder
+     * @param string $state
      * @return void
+     * 4.4 合作仓订单状态变更接口
+     * bg.certified.warehouse.order.status.change
      */
     public function __construct(BulkOutboundOrder $outboundOrder, string $state)
     {
@@ -74,7 +77,7 @@ class BulkOrderStatusChange implements ShouldQueue
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('id', $temuBulkOrderList->bulk_batch_id)->first();
@@ -82,8 +85,7 @@ class BulkOrderStatusChange implements ShouldQueue
         $carrierName = $temuQueryBulkBatchOrder->carrier_name;
         $batchOrderNo = $temuQueryBulkBatchOrder->batch_order_no;
 
-        $request = [
-            'timestamp' => time(),
+        $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
@@ -93,15 +95,17 @@ class BulkOrderStatusChange implements ShouldQueue
 //            'failReason' => '',
         ];
 
-        $request['sign'] = TemuTools::makeSign($request);
+        $url = config('temu.url');
+        $uri = config('temu.common_uri.order-status-change');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.url') . '/' . 'bg.certified.warehouse.order.status.change', $request);
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志
         $response->onError(function ($response) use ($request, $trackingNumber, $carrierName, $temuQueryBulkBatchOrder, $temuBulkOrderList) {
-            Helper::writeLog('bulk_order_status_change_error', [
+            Helper::writeLog('bulk_order_status_change_push_error', [
                 'user_id' => $this->bulkOutboundOrder->user_id,
                 'bulk_outbound_order_id' => $this->bulkOutboundOrder->id,
                 'tracking_number' => $trackingNumber,

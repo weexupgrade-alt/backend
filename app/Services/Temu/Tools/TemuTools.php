@@ -25,8 +25,26 @@ class TemuTools
      */
     public static function makeSign(array $data): string
     {
-
         return self::signRequest($data);
+    }
+
+
+    /**
+     * @desc 添加请求公共参数
+     * @param array $data
+     * @param string $type
+     * @return array
+     */
+    public static function addRequestCommonParams(array $data, string $type): array
+    {
+        $data['type'] = $type;
+        $data['client_id'] = config('temu.client_id');
+        $data['target_client_id'] = config('temu.target_client_id');
+        $data['timestamp'] = time();
+        $data['data_type'] = 'JSON';
+        $data['sign'] = self::makeSign($data);
+
+        return $data;
     }
 
     /**

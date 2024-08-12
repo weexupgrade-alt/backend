@@ -30,33 +30,37 @@ class DeliveryFeeCalcPush implements ShouldQueue
     private array $requestData;  // 处理后的接口请求数据
 
     /**
-     * Create a new job instance.
-     *
+     * 预估派送费用推送接口
+     * @param  Collection  $splitOrder
+     * @param  array  $requestData
      * @return void
+     *  6.2 预估派送费用推送接口
+     *  bg.certified.warehouse.delivery.fee.calc.push
      */
     public function __construct(Collection $splitOrder, array $requestData)
     {
         $this->splitOrder = $splitOrder;
         $this->requestData = $requestData;
-        $this->feeCalc();
     }
 
 
+
     /**
-     * 6.2 预估派送费用推送接口
-     * bg.certified.warehouse.delivery.fee.calc.push
+     * Execute the job.
      *
      * @return void
      */
-    public function handel()
+    public function handel(): void
     {
-        $request = $this->feeCalc();
+        $businessData = $this->feeCalc();
 
-        $request['sign'] = TemuTools::makeSign($request);
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.delivery-fee-calc-push');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.test.us.url') . '/' . config('temu.common_uri.delivery-fee-calc-push'), $request);
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志or飞书通知
         $response->onError(function ($response) use ($request) {
@@ -130,8 +134,6 @@ class DeliveryFeeCalcPush implements ShouldQueue
         ->toArray();
 
         return [
-            'timestamp' => time(),
-            'sign' => '',
             'batchGroupId' => $this->requestData['batchGroupId'],
             'cwProviderCode' => config('temu.cwProviderCode'),
             'cwProviderName' => config('temu.cwProviderName'),

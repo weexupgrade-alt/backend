@@ -18,6 +18,8 @@ return [
         ]
     ],
     'app_secret' => 'testSecret',
+    'client_id' => 123456,
+    'target_client_id' => 654321,
     'cw_provider_code' => 'ZIPTO',
     'cw_provider_name' => '至美通',
     'common_uri' => [

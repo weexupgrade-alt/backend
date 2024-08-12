@@ -59,8 +59,11 @@ class BulkOrderShippingInfoPush implements ShouldQueue
 
 
     /**
-     * Create a new job instance.
-     *
+     * 大宗出库单发运信息推送
+     * 4.3 合作仓推送订单发运信息
+     * bg.certified.warehouse.order.shippingInfo.push
+     * @param BulkOutboundOrder $outboundOrder
+     * @param string $state
      * @return void
      */
     public function __construct(BulkOutboundOrder $outboundOrder, string $state)
@@ -74,17 +77,19 @@ class BulkOrderShippingInfoPush implements ShouldQueue
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
-        $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
+        $temuBulkOrderList = TemuQueryBulkBatchOrderList::where(
+            'bulk_outbound_order_id',
+            $this->bulkOutboundOrder->id
+        )->first();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('id', $temuBulkOrderList->bulk_batch_id)->first();
         $trackingNumber = $temuQueryBulkBatchOrder->tracking_number;
         $carrierName = $temuQueryBulkBatchOrder->carrier_name;
         $cwWarehouseCode = $temuQueryBulkBatchOrder->cw_warehouse_code;
         $batchOrderNo = $temuQueryBulkBatchOrder->batch_order_no;
 
-        $request = [
-            'timestamp' => time(),
+        $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'carrierName' => $carrierName,
             'cwProviderCode' => config('temu.cw_provider_code'),
@@ -96,11 +101,13 @@ class BulkOrderShippingInfoPush implements ShouldQueue
             'trackingNumber' => $trackingNumber
         ];
 
-        $request['sign'] = TemuTools::makeSign($request);
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.order-shipping-info-push');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.test.us.url') . '/' . config('temu.common_uri.order-shipping-info-push'), $request);
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志or飞书通知
         $response->onError(function ($response) use ($request, $temuBulkOrderList, $temuQueryBulkBatchOrder) {

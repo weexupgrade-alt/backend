@@ -38,9 +38,12 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
 
 
     /**
-     * Create a new job instance.
-     *
+     * @desc 备货入库委托单状态回传
+     * @param array $data
+     * @param string $action
      * @return void
+     *  11.2 备货入库委托单状态回传接口
+     *  bg.certified.warehouse.stock.apply.change.status
      */
     public function __construct(array $data, string $action)
     {
@@ -48,13 +51,13 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
         $this->action = $action;
     }
 
+
     /**
-     * 11.2 备货入库委托单状态回传接口
-     * bg.certified.warehouse.stock.apply.change.status
+     * Execute the job.
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         // 多次提交只会触发一次 finished 的 状态切换
         // 如果不存在 备货单号 或者 备货来源不是 temu
@@ -71,7 +74,7 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     //        remark STRING 否 备注
     //        errorCode INTEGER
 
-        $request = [
+        $businessData = [
             'stockApplySn' => $this->data['stock_apply_sn'],
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
@@ -87,15 +90,17 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
             $request['containerNo'] = $this->data['trackingNumber'];
         }
 
-        $request['sign'] = TemuTools::makeSign($request);
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.warehouse-stock-apply-change-status');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.test.us.url') . '/' . config('temu.common_uri.warehouse-stock-apply-change-status'), $request);
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志
         $response->onError(function ($response) use ($request) {
-            Helper::writeLog('warehouse_stock_apply_change_status_error', [
+            Helper::writeLog('warehouse_stock_apply_change_status_push_error', [
                 'state' => $this->action,
                 'v2_warehouse_entries' => $this->data,
                 'response' => $response->body()->getContents(),

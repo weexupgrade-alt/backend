@@ -27,9 +27,14 @@ class SkuInfoChangePush implements ShouldQueue
 
 
     /**
-     * Create a new job instance.
-     *
+     * @desc 商品信息变更推送
+     * @param int $commodity_id
+     * @param int $user_id
+     * @param array $updateData
+     * @param array $newData
      * @return void
+     * 2.2 商品信息变更推送接口
+     * bg.certified.warehouse.sku.change.info.push
      */
     public function __construct(int $commodity_id, int $user_id, array $updateData, array $newData)
     {
@@ -39,13 +44,13 @@ class SkuInfoChangePush implements ShouldQueue
         $this->newData = $newData;
     }
 
+
     /**
-     * 2.2 商品信息变更推送
-     * bg.certified.warehouse.sku.info.change.push
+     * Execute the job.
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         $temuSkuMap = TemuSkuMap::where('user_id', $this->user_id)->first();
 
@@ -55,7 +60,7 @@ class SkuInfoChangePush implements ShouldQueue
         }
 
         // 直接拿新更新后的数据推送
-        $request = [
+        $businessData = [
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
             'cwSkuCode' => $this->newData['SKU'],
@@ -68,11 +73,14 @@ class SkuInfoChangePush implements ShouldQueue
             'weight' => $this->newData['weight'],
         ];
 
-        $request['sign'] = TemuTools::makeSign($request);
+        $url = config('temu.test.us.url');
+        $uri = config('temu.common_uri.sku-change-info-push');
+
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-        ])->post(config('temu.test.us.url') . '/' . config('temu.common_uri.sku-change-info-push'), $request);
+        ])->post($url . '/' . $uri, $request);
 
         // 记录日志or飞书通知
         $response->onError(function ($response) use ($request) {
