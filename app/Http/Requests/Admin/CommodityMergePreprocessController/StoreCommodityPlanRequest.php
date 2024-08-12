@@ -6,6 +6,7 @@ use App\Commodity;
 use App\CommodityPlan;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\Notify\Feishu;
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Foundation\Validation\ValidatesRequests;
@@ -93,9 +94,57 @@ class StoreCommodityPlanRequest extends FormRequest
                     $rules['barCode'][] = Rule::unique('v2_commodities')
                         ->whereNull('deleted_at')
                         ->whereNotIn('id', $this->fromCommodityIds);
+                    $rules['state'] = Rule::in('disabled', 'enabled');
                     $this->getValidationFactory()
                         ->make($value, $rules)
                         ->validate();
+
+                    $key = array_keys($value);
+                    $validateKeys = [
+                        'id',
+                        'data_type',
+                        'SKU',
+                        'declareEnglishName',
+                        'declareChineseName',
+                        'description',
+                        'declareValue',
+                        'weight',
+                        'length',
+                        'width',
+                        'height',
+                        'platformSKU',
+                        'platformSKUs',
+                        'hsCode',
+                        'provenance',
+                        'hasBattery',
+                        'state',
+                        'image',
+                        'url',
+                        'category_id',
+                        'sorting_count',
+                        'deprecated_storage_count',
+                        'user_id',
+                        'lower_than',
+                        'return_scan',
+                        'shopify_id',
+                        'merged_at',
+                        'merged_commodity_id',
+                        'created_at',
+                        'updated_at',
+                        'deleted_at',
+                        'need_measure',
+                    ];
+                    foreach ($validateKeys as $validateKey) {
+                        if (!in_array($validateKey, $key)) {
+                            $sendMsg = '【' . $this->attributes()[$attribute] . ' - ' . $value['SKU'] . ' - 目标产品属性缺失，无法创建处理计划，请联系管理人员' . '】' . PHP_EOL;
+                            $sendMsg .= '**传递字段列表：' . json_encode($key, JSON_PRETTY_PRINT) . PHP_EOL;
+                            $sendMsg .= '**错误信息：' . $validateKey . '，字段未传递' . PHP_EOL;
+                            $sendMsg .= json_encode($value, JSON_PRETTY_PRINT);
+                            Feishu::sendNotifyText($sendMsg, Feishu::LEVEL_ERROR);
+
+                            return $fail($this->attributes()[$attribute] . ' - ' . $value['SKU'] . ' - 目标产品属性缺失，无法创建处理计划，请联系管理人员');
+                        }
+                    }
 
                     $value['user_id'] = $this->userId;
                     $this->offsetSet('toCommodity', $value);
