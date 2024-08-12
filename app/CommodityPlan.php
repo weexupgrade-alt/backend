@@ -693,7 +693,18 @@ class CommodityPlan extends AppModel implements Auditable
 
         switch ($this->plan_type) {
             case self::PLAN_TYPE_DELETE:
+                $uniqueCommodity = UniqueCommodity::query()
+                    ->find($this->from_commodity_id);
+
+                if (!$uniqueCommodity) {
+                    $uniqueCommodity = UniqueCommodity::create($this->fromCommodity->toArray());
+                    // 删除这里应该插入原商品的 id
+                    $uniqueCommodity->id = $this->from_commodity_id;
+                    $uniqueCommodity->save();
+                }
+
                 // 软删来源商品和目标商品
+                $this->refresh();
                 $this->fromCommodity->delete();
                 $this->toCommodity->delete();
                 $this->state = self::STATE_PROCESSED;
