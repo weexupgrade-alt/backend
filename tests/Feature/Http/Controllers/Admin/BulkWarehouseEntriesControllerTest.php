@@ -264,6 +264,23 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
+    public function testShowDeleted()
+    {
+        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
+        $warehouseEntry->delete();
+
+        $response = $this->adminSignIn()->json('GET', 'admin/bulk-warehouse-entries/' . $warehouseEntry->id);
+        $response->assertExactJson([
+            'data' => [],
+            'meta' => [],
+            'message' => '入库单已删除',
+            'code' => 400,
+        ]);
+    }
+
+    /**
+     * @return void
+     */
     public function testDestroy()
     {
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
