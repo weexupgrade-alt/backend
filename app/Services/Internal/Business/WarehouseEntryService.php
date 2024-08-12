@@ -8,7 +8,7 @@ use App\WarehouseEntryBoxItem;
 
 class WarehouseEntryService
 {
-    public static $rules = [
+    public static array $rules = [
         'warehouse_id' => 'required|numeric',
         'user_id' => 'required|numeric',
         'is_official_shipper' => 'required|boolean',

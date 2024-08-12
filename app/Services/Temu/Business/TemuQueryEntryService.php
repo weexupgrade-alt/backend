@@ -2,17 +2,19 @@
 
 namespace App\Services\Temu\Business;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryEntryItems;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Temu\Abstract\TemuService;
+use App\Services\Internal\WarehouseEntryService;
 use App\Services\Temu\Tools\TemuTools;
 use App\WarehouseEntry;
 
 class TemuQueryEntryService extends TemuService
 {
-    public static $rules = [
+    public static array $rules = [
         'stock_apply_sn' => 'required|string',
         'cw_provider_code' => 'required|string',
         'cw_provider_name' => 'required|string',
@@ -31,7 +33,14 @@ class TemuQueryEntryService extends TemuService
         'sku_list.*.qty' => 'required|min:1',
     ];
 
-    public static function store($preData): TemuQueryEntries
+
+    /**
+     * 保存Temu备货入库单
+     * @param array $preData
+     * @return TemuQueryEntries
+     * @throws LogicException
+     */
+    public static function store(array $preData): TemuQueryEntries
     {
         $preData = Helper::arrayKeyToSnake($preData);
         $warehouse = TemuTools::getWarehouse($preData['cw_warehouse_code']);
@@ -52,7 +61,12 @@ class TemuQueryEntryService extends TemuService
         return $temuEntry;
     }
 
-    public function storeWarehouseEntry(TemuQueryEntries $model)
+
+    /**
+     * 创建系统内部头程入库单
+     * @param TemuQueryEntries $model
+     */
+    public function storeWarehouseEntry(TemuQueryEntries $model): void
     {
         $stockApplySn =   $model->stock_apply_sn;
         $boxes = [

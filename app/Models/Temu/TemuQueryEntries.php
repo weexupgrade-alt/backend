@@ -2,18 +2,44 @@
 
 namespace App\Models\Temu;
 
-use App\Exceptions\LogicException;
-use App\Services\Internal\Business\WarehouseEntryService;
 use App\Services\Temu\Abstract\TemuService;
+use App\Services\Temu\Business\TemuQueryEntryService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
-use App\Warehouse;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+
+
+/**
+ * App\Models\Temu\TemuQueryEntries
+ * @property int $id
+ * @property string $stock_apply_sn 备货单号，主键
+ * @property string $cw_provider_code 服务商code
+ * @property string $cw_provider_name 服务商名称
+ * @property string|null $cw_app_key 合作仓仓库的授权 key
+ * @property string $cw_access_token 合作仓仓库的授权 token
+ * @property string $platform 备平台,默认Temu
+ * @property string $cw_warehouse_code 合作仓仓库的代码
+ * @property string $cw_warehouse_name 合作仓仓库的名称
+ * @property int $expect_finish_ts 预期送到海外仓时间，秒级时间戳
+ * @property bool $require_pick_up_service 是否需要提货服务
+ * @property string|null $pick_up_address 提货地址
+ * @property string|null $container_no 集装箱柜号，当状态为离港时必传
+ * @property string|null $receive_ts 收货时间
+ * @property string|null $remark 备注
+ * @property string $state 备货单跟进状态
+ * @property string $orderable_type 关联订单类型
+ * @property int $orderable_id 关联订单id
+ * @property int $user_id 关联用户id
+ * @property int $warehouse_id 关联仓库id
+ * @property-read mixed $status
+ * @method
+ * */
 class TemuQueryEntries extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -30,7 +56,7 @@ class TemuQueryEntries extends Model implements Auditable
     public const STATE_ORIGIN_DEPARTURE = 'origin_departure'; // 105 始发国离港
     public const STATE_DESTINATION_ARRIVED = 'destination_arrived'; // 106 目的国到港
     public const STATE_CUSTOM_CLEARED = 'custom_cleared'; // 107 清关完成(含清关异常)
-    public const STATE_WAREHOUSE_ARRIVED = 'warehosue_arrived'; // 108 到达海外仓
+    public const STATE_WAREHOUSE_ARRIVED = 'warehouse_arrived'; // 108 到达海外仓
     public const STATE_FINISHED = 'finished'; // 109 备货完成
 
     protected $fillable = [
@@ -58,7 +84,7 @@ class TemuQueryEntries extends Model implements Auditable
         'status'
     ];
 
-    public static function getStatesList()
+    public static function getStatesList(): array
     {
         return [
             self::STATE_DRAFT,
@@ -75,7 +101,7 @@ class TemuQueryEntries extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state)
+    public static function getStateMapCode($state): ?int
     {
         $map = [
             self::STATE_ACCEPTED => 100,
@@ -89,7 +115,7 @@ class TemuQueryEntries extends Model implements Auditable
             self::STATE_WAREHOUSE_ARRIVED => 108,
             self::STATE_FINISHED => 109,
         ];
-        return isset($map[$state]) ? $map[$state] : null;
+        return $map[$state] ?? null;
     }
 
     public function __construct(array $attributes = [])
@@ -133,17 +159,17 @@ class TemuQueryEntries extends Model implements Auditable
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
 
-    public function getStatusAttribute()
+    public function getStatusAttribute(): ?int
     {
         return self::getStateMapCode($this->currentState());
     }
 
-    public function items()
+    public function items():HasMany
     {
         return $this->hasMany(TemuQueryEntryItems::class, 'query_entry_id');
     }
 
-    public function entry()
+    public function entry(): morphTo
     {
         return $this->morphTo('orderable');
     }
@@ -151,8 +177,12 @@ class TemuQueryEntries extends Model implements Auditable
     /**
      * 将业务数据存储为头程单
      */
-    public function storeWarehouseEntry()
+    public function storeWarehouseEntry(): void
     {
+        /**
+         * @var TemuQueryEntryService $service
+         */
+
         $service = TemuService::getService(self::class);
         $service->storeWarehouseEntry($this);
     }

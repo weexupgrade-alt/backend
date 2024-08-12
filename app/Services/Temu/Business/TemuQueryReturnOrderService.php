@@ -3,17 +3,17 @@
 namespace App\Services\Temu\Business;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\Temu\TemuQueryReturnOrder;
 use App\ReturnOrder;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Tools\TemuTools;
-use App\Warehouse;
 
 class TemuQueryReturnOrderService extends TemuService
 {
-    public static $rules = [
+    public static array $rules = [
         'cw_provider_code' => 'required|string',
         'cw_provider_name' => 'required|string',
         'cw_custom_code' => 'required|string',
@@ -31,7 +31,13 @@ class TemuQueryReturnOrderService extends TemuService
         'user_id' => 'required|numeric',
     ];
 
-    public static function store($preData): TemuQueryReturnOrder
+
+    /**
+     * 保存 Temu 退货入库单
+     * @param array $preData
+     * @return TemuQueryReturnOrder
+     */
+    public static function store(array $preData): TemuQueryReturnOrder
     {
         $preData = Helper::arrayKeyToSnake($preData);
 
@@ -43,7 +49,12 @@ class TemuQueryReturnOrderService extends TemuService
         return $returnOrder;
     }
 
-    public function storeReturnOrder(TemuQueryReturnOrder $model)
+    /**
+     * 保存系统内部退货入库单
+     * @param TemuQueryReturnOrder $model
+     * @throws LogicException
+     */
+    public function storeReturnOrder(TemuQueryReturnOrder $model): void
     {
         $orderData = [
             'ref_no' => $model->return_order_no,

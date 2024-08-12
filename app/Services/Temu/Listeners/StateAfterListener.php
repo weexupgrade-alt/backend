@@ -9,10 +9,12 @@ use App\WarehouseEntry;
 class StateAfterListener
 {
     /**
+     * 监听全局状态机事件 - after
+     * 触发TemuEntry状态机事件
      * @param StateMachineAfterEvent $event
      * @return void
      */
-    public function handle(StateMachineAfterEvent $event)
+    public function handle(StateMachineAfterEvent $event): void
     {
         $model = $event->model;
         $modelName = $event->modelName;

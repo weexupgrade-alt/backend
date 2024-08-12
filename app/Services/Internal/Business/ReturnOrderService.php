@@ -8,7 +8,7 @@ use App\ReturnOrder;
 
 class ReturnOrderService
 {
-    public static $rules = [
+    public static array $rules = [
         'ref_no' => 'required|string',
         'package_type' => 'nullable|string',
         'shipping_channel_key' => 'required|string',

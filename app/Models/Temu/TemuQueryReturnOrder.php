@@ -3,6 +3,8 @@
 namespace App\Models\Temu;
 
 use App\Services\Temu\Abstract\TemuService;
+use App\Exceptions\LogicException;
+use App\Services\Temu\Business\TemuQueryReturnOrderService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
@@ -124,7 +126,7 @@ class TemuQueryReturnOrder extends Model implements Auditable
         'status'
     ];
 
-    public static function getStatesList()
+    public static function getStatesList(): array
     {
         return [
             self::STATE_DRAFT,
@@ -136,7 +138,7 @@ class TemuQueryReturnOrder extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state)
+    public static function getStateMapCode($state): ?int
     {
         $map = [
             self::STATE_ACCEPTED => 20, // 退货单接单成功
@@ -145,7 +147,7 @@ class TemuQueryReturnOrder extends Model implements Auditable
             self::STATE_CANCELLING => 70, // 退货单取消接单成功
             self::STATE_CANCELLED => 80, // 退货单取消成功
         ];
-        return isset($map[$state]) ? $map[$state] : null;
+        return $map[$state] ?? null;
     }
 
     public function __construct(array $attributes = [])
@@ -191,13 +193,19 @@ class TemuQueryReturnOrder extends Model implements Auditable
         return $this->morphTo();
     }
 
-    public function getStatusAttribute()
+    public function getStatusAttribute(): ?int
     {
         return self::getStateMapCode($this->currentState());
     }
 
-    public function storeReturnOrder()
+
+    /**
+     * 保存系统内部退货入库单
+     * @throws LogicException
+     */
+    public function storeReturnOrder(): void
     {
+        /** @var TemuQueryReturnOrderService $service */
         $service = TemuService::getService(self::class);
         $service->storeReturnOrder($this);
     }

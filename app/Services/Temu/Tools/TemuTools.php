@@ -30,10 +30,14 @@ class TemuTools
         return preg_replace('/^(订单号：|出库单单号：)/', '', $input);
     }
 
+
     /**
-     * 获取对应仓库
+     * @desc 获取仓库信息
+     * @param string $warehouseCode
+     * @return Warehouse
+     * @throws LogicException
      */
-    public static function getWarehouse($warehouseCode)
+    public static function getWarehouse(string $warehouseCode): Warehouse
     {
         if (!$warehouseCode) {
             throw new LogicException('仓储代码不能为空');

@@ -2,13 +2,9 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\Commodity;
 use App\Models\Temu\TemuQueryReturnOrder;
-use App\OrderAddress;
-use App\OrderItem;
 use App\ReturnOrder;
 use App\Services\Temu\Business\TemuQueryReturnOrderService;
-use App\Warehouse;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
