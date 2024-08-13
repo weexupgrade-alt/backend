@@ -9,6 +9,7 @@ use App\Http\Requests\Home\CommodityMergePreprocessController\CancelCommodityPla
 use App\Http\Requests\Home\CommodityMergePreprocessController\ConfirmCommodityPlanRequest;
 use App\Http\Requests\Home\CommodityMergePreprocessController\StoreCommodityPlanRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
+use App\PendingCommodity;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\UniqueCommodity;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,7 +33,7 @@ class CommodityMergePreprocessController extends BaseController
         // 2. 没有创建产品处理计划
         // 3. unique_commodity_id 为 null
         // 4. deleted_at 为 null
-        $query = Commodity::query()
+        $query = PendingCommodity::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->whereRaw('(user_id, "SKU") IN (
                 SELECT user_id, "SKU"
