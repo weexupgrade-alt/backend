@@ -2,7 +2,8 @@
 
 namespace App\Jobs\Temu;
 
-use App\Helper;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\LockableOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
@@ -13,14 +14,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 
-class OrderStatusChange implements ShouldQueue
+class OrderStatusChange extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
     private OutboundOrder $outboundOrder;  // 出库单
     private string $state;                  // 转换到的状态
@@ -91,21 +92,15 @@ class OrderStatusChange implements ShouldQueue
         $uri = config('temu.common_uri.order-status-change');
         $request['sign'] = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
+        $this->sendRequest($url, $uri, $request, [
+            'user_id' => $this->outboundOrder->user_id,
+            'temu_query_batch_orders_id' => $temuOrderList->id,
+            'temu_query_order_lists_id' => $temuOrderList->id,
+            'outbound_orders_id' => $this->outboundOrder->id,
+            'tracking_number' => $trackingNumber,
+            'shipping_channel_key' => $carrierName,
+            'state' => $this->state,
+        ], 'order_status_change_push');
 
-        // 记录日志
-        $response->onError(function ($response) use ($request, $trackingNumber, $carrierName) {
-            Helper::writeLog('order_status_change_push_error', [
-                'user_id' => $this->outboundOrder->user_id,
-                'outbound_order_id' => $this->outboundOrder->id,
-                'tracking_number' => $trackingNumber,
-                'shipping_channel_key' => $carrierName,
-                'state' => $this->state,
-                'request' => $request,
-                'response' => $response->body()->getContents(),
-            ]);
-        });
     }
 }

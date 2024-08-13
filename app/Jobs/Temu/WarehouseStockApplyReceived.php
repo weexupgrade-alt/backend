@@ -3,7 +3,8 @@
 namespace App\Jobs\Temu;
 
 use App\Commodity;
-use App\Helper;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
@@ -15,14 +16,14 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 
-class WarehouseStockApplyReceived implements ShouldQueue
+class WarehouseStockApplyReceived extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
     private array $data;   // v2_warehouse_entries
 
@@ -99,18 +100,9 @@ class WarehouseStockApplyReceived implements ShouldQueue
         $uri = config('temu.common_uri.warehouse-stock-apply-received');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
-
-        // 记录日志
-        $response->onError(function ($response) use ($request) {
-            Helper::writeLog('warehouse_stock_apply_received_push_error', [
-                'v2_warehouse_entries' => $this->data,
-                'request' => $request,
-                'response' => $response->body()->getContents(),
-            ], 'error');
-        });
+        $this->sendRequest($url, $uri, $request, [
+            'v2_warehouse_entries' => $this->data,
+        ], 'warehouse_stock_apply_received_push');
     }
 
 }

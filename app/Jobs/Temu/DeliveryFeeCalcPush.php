@@ -4,7 +4,8 @@ namespace App\Jobs\Temu;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Helper;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryOrder;
 use App\OrderAddress;
 use App\OrderItem;
@@ -17,14 +18,14 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Http;
 
-class DeliveryFeeCalcPush implements ShouldQueue
+class DeliveryFeeCalcPush extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
     private Collection $splitOrder; // 拆分后的订单
     private array $requestData;  // 处理后的接口请求数据
@@ -58,20 +59,12 @@ class DeliveryFeeCalcPush implements ShouldQueue
         $uri = config('temu.common_uri.delivery-fee-calc-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
+        $this->sendRequest($url, $uri, $request, [
+            'user_id' => $this->requestData['userId'],
+            'batch_group_id' => $this->requestData['batchGroupId'],
+            'split_order' => $this->splitOrder
+        ], 'delivery_fee_calc_push');
 
-        // 记录日志or飞书通知
-        $response->onError(function ($response) use ($request) {
-            Helper::writeLog('delivery_fee_calc_push_error', [
-                'batchGroupId' => $this->requestData['batchGroupId'],
-                'user_id' => $this->requestData['userId'],
-                'split_order' => $this->splitOrder,
-                'request' => $request,
-                'response' => $response->body()->getContents(),
-            ], 'error');
-        });
     }
 
 

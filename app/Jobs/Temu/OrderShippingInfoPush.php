@@ -2,7 +2,8 @@
 
 namespace App\Jobs\Temu;
 
-use App\Helper;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\LockableOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
@@ -14,14 +15,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 
-class OrderShippingInfoPush implements ShouldQueue
+class OrderShippingInfoPush extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
     private OutboundOrder $outboundOrder;   // 出库单
     private string $state;                  // 转换到的状态
@@ -98,20 +99,14 @@ class OrderShippingInfoPush implements ShouldQueue
 
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
 
-        // 记录日志or飞书通知
-        $response->onError(function ($response) use ($request, $temuOrderList, $temuBatchOrder) {
-            Helper::writeLog('order_shipping_info_push_error', [
-                'user_id' => $this->outboundOrder->user_id,
-                'temu_batch_order' => $temuBatchOrder->toArray(),
-                'temu_query_order_list' => $temuOrderList->toArray(),
-                'state' => $this->state,
-                'request' => $request,
-                'response' => $response->body()->getContents(),
-            ], 'error');
-        });
+        $this->sendRequest($url, $uri, $request, [
+            'user_id' => $this->outboundOrder->user_id,
+            'temu_query_batch_orders' => $temuBatchOrder->id,
+            'temu_query_order_lists' => $temuOrderList->id,
+            'outbound_orders_id' => $this->outboundOrder->id,
+            'state' => $this->state,
+        ], 'order_shipping_info_push');
+
     }
 }

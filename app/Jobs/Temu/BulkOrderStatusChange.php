@@ -3,7 +3,8 @@
 namespace App\Jobs\Temu;
 
 use App\BulkOutboundOrder;
-use App\Helper;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Temu\Tools\TemuTools;
@@ -12,14 +13,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 
-class BulkOrderStatusChange implements ShouldQueue
+class BulkOrderStatusChange  extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
 
     private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
@@ -99,23 +100,15 @@ class BulkOrderStatusChange implements ShouldQueue
         $uri = config('temu.common_uri.order-status-change');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
+        $this->sendRequest($url, $uri, $request, [
+            'user_id' => $this->bulkOutboundOrder->user_id,
+            'temu_query_bulk_batch_orders_id' => $temuQueryBulkBatchOrder->id,
+            'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
+            'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
+            'tracking_number' => $trackingNumber,
+            'shipping_channel_key' => $carrierName,
+            'state' => $this->state,
+        ], 'bulk_order_status_change_push');
 
-        // 记录日志
-        $response->onError(function ($response) use ($request, $trackingNumber, $carrierName, $temuQueryBulkBatchOrder, $temuBulkOrderList) {
-            Helper::writeLog('bulk_order_status_change_push_error', [
-                'user_id' => $this->bulkOutboundOrder->user_id,
-                'bulk_outbound_order_id' => $this->bulkOutboundOrder->id,
-                'tracking_number' => $trackingNumber,
-                'shipping_channel_key' => $carrierName,
-                'temu_query_bulk_batch_order' => $temuQueryBulkBatchOrder->toArray(),
-                'temu_bulk_outbound_order_list' => $temuBulkOrderList->toArray(),
-                'state' => $this->state,
-                'request' => $request,
-                'response' => $response->body()->getContents(),
-            ]);
-        });
     }
 }

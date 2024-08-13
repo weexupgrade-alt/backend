@@ -37,7 +37,8 @@ class TemuSaveOriginMiddleWare
         return [
             'append' => [
                 'request_id' => $requestId,
-                'url' => $request->getUri()
+                'url' => $request->getUri(),
+                'user_id' => auth()->id()
             ],
             'request' => $request->all()
         ];

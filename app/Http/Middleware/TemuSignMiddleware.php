@@ -15,12 +15,12 @@ class TemuSignMiddleware
      *
      * @param Request $request
      * @param Closure(Request): (Response|RedirectResponse) $next
-     * @return JsonResponse
+     * @return Response|JsonResponse
      */
-    public function handle(Request $request, Closure $next): JsonResponse
+    public function handle(Request $request, Closure $next): Response|JsonResponse
     {
         if (!$this->checkSign($request)) {
-            return response()->json(['code' => 400, 'message' => '签名错误']);
+            return response('sign_error', 401);
         }
         $response = $next($request);
 

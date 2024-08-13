@@ -4,8 +4,9 @@ namespace App\Jobs\Temu;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Helper;
 use App\InventoryLog;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -19,14 +20,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 
-class WarehouseInventoryChangePush implements ShouldQueue
+class WarehouseInventoryChangePush extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
 
     //100:入库上架
@@ -151,20 +152,11 @@ class WarehouseInventoryChangePush implements ShouldQueue
         $uri = config('temu.common_uri.warehouse-inventory-change-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        // 推送
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
+        $this->sendRequest($url, $uri, $request, [
+            'commodity_id' => $commodityId,
+            'warehouse_id' => $warehouseId,
+            'warehouse_inventory_log' => $this->data,
+        ], 'warehouse_inventory_change_push');
 
-        // 记录错误日期 或者 飞书通知
-        $response->onError(function ($response) use ($commodityId, $warehouseId, $request) {
-            Helper::writeLog('warehouse_inventory_change_push_error', [
-                'commodity_id' => $commodityId,
-                'warehouse_id' => $warehouseId,
-                'warehouse_inventory_log' => $this->data,
-                'request' => $request,
-                'response' => $response->body()->getContents(),
-            ], 'error');
-        });
     }
 }

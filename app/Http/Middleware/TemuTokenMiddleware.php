@@ -33,7 +33,7 @@ class TemuTokenMiddleware
 //        auth()->setUser($user);
         $response = $next($request);
 
-        Helper::writeLog('temu-request-response', $this->getOriginResponse($response,$request));
+//        Helper::writeLog('temu-request-response', $this->getOriginResponse($response,$request));
 
         return $response;
     }
@@ -52,7 +52,8 @@ class TemuTokenMiddleware
         return [
             'append' => [
                 'request_id' => $requestId,
-                'url' => $request->getUri()
+                'url' => $request->getUri(),
+                'user_id' => auth()->id()
             ],
             'response' => json_decode($response->getContent(), true)
         ];

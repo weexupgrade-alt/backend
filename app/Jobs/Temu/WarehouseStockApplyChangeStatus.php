@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Temu;
 
-use App\Helper;
-use App\Models\TemuSkuMap;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Services\Temu\Tools\TemuTools;
 use App\WarehouseEntry;
 use Illuminate\Bus\Queueable;
@@ -12,14 +12,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 
-class WarehouseStockApplyChangeStatus implements ShouldQueue
+class WarehouseStockApplyChangeStatus extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
 
     //    100 服务商已接单 服务商确认接单后推送该状态
@@ -94,18 +94,10 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
         $uri = config('temu.common_uri.warehouse-stock-apply-change-status');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
+        $this->sendRequest($url, $uri, $request, [
+            'v2_warehouse_entries' => $this->data,
+            'state' => $this->action,
+        ], 'warehouse_stock_apply_change_status_push');
 
-        // 记录日志
-        $response->onError(function ($response) use ($request) {
-            Helper::writeLog('warehouse_stock_apply_change_status_push_error', [
-                'state' => $this->action,
-                'v2_warehouse_entries' => $this->data,
-                'response' => $response->body()->getContents(),
-                'request' => $request,
-            ], 'error');
-        });
     }
 }

@@ -2,7 +2,8 @@
 
 namespace App\Jobs\Temu;
 
-use App\Helper;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
@@ -10,14 +11,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Http;
 
-class SkuInfoChangePush implements ShouldQueue
+class SkuInfoChangePush extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use TemuHttp;
 
 
     private int $commodity_id;  // 商品id
@@ -78,20 +79,12 @@ class SkuInfoChangePush implements ShouldQueue
 
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $response = Http::withHeaders([
-            'Content-Type' => 'application/json',
-        ])->post($url . '/' . $uri, $request);
+        $this->sendRequest($url, $uri, $request, [
+            'user_id' => $this->user_id,
+            'commodity_id' => $this->commodity_id,
+            'update_data' => $this->updateData,
+            'new_data' => $this->newData,
+        ], 'sku_info_change_push');
 
-        // 记录日志or飞书通知
-        $response->onError(function ($response) use ($request) {
-            Helper::writeLog('sku_info_change_push_error', [
-                'commodity_id' => $this->commodity_id,
-                'user_id' => $this->user_id,
-                'update_data' => $this->updateData,
-                'new_data' => $this->newData,
-                'request' => $request,
-                'response' => $response->body()->getContents(),
-            ], 'error');
-        });
     }
 }
