@@ -169,21 +169,22 @@ class CommodityMergePreprocessController extends BaseController
         $toCommodity = $request->input('toCommodity');
         $userId = $request->input('userId');
 
-        $commodityPlans = [];
         switch ($planType) {
             case CommodityPlan::PLAN_TYPE_DELETE:
                 // 删除
                 // 软删
-                foreach ($fromCommodities as $fromCommodity) {
-                    $commodityPlans[] = CommodityPlan::create([
-                        'plan_type'         => $planType,
-                        'user_id'           => $userId,
-                        'from_commodity_id' => $fromCommodity->id,
-                        'to_commodity_id'   => $fromCommodity->id,
-                        'from_SKU'   => $fromCommodity->SKU,
-                        'from_barCode'   => $fromCommodity->barCode,
-                    ]);
-                }
+                DB::transaction(function () use ($fromCommodities, $planType, $userId) {
+                    foreach ($fromCommodities as $fromCommodity) {
+                        $commodityPlans[] = CommodityPlan::create([
+                            'plan_type'         => $planType,
+                            'user_id'           => $userId,
+                            'from_commodity_id' => $fromCommodity->id,
+                            'to_commodity_id'   => $fromCommodity->id,
+                            'from_SKU'   => $fromCommodity->SKU,
+                            'from_barCode'   => $fromCommodity->barCode,
+                        ]);
+                    }
+                });
                 break;
             case CommodityPlan::PLAN_TYPE_PRESERVE:
             case CommodityPlan::PLAN_TYPE_MODIFY:
@@ -195,7 +196,7 @@ class CommodityMergePreprocessController extends BaseController
                     $platformBarCodes = [];
 
                     foreach ($fromCommodities as $fromCommodity) {
-                        $commodityPlans[] = CommodityPlan::create([
+                        CommodityPlan::create([
                             'plan_type'         => $planType,
                             'user_id'           => $userId,
                             'from_commodity_id' => $fromCommodity->id,
@@ -246,7 +247,7 @@ class CommodityMergePreprocessController extends BaseController
                             ];
                         }
 
-                        $commodityPlans[] = CommodityPlan::create([
+                        CommodityPlan::create([
                             'plan_type'         => $planType,
                             'user_id'           => $userId,
                             'from_commodity_id' => $fromCommodity->id,

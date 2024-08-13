@@ -175,13 +175,13 @@ class CommodityPlanTest extends FeatureTestCase
             'SKU' => $sku1,
             'user_id' => $this->user->id,
         ]);
-        $fromCommodity1Id = $bulkCommodity->id;
+        $bulkCommodity->id;
 
         $commodity = factory(Commodity::class)->create([
             'SKU' => $sku1,
             'user_id' => $this->user->id,
         ]);
-        $fromCommodity2Id = $commodity->id;
+        $commodity->id;
 
         $sku2 = 'SKU' . $this->user->id . '02';
         $uniqueCommodity = factory(UniqueCommodity::class)->create([
