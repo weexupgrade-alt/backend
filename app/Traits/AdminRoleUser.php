@@ -60,6 +60,7 @@ trait AdminRoleUser
             'admin.get-filters.index',
             'admin.mobile.get-login-code',
             'admin.user-statements.get-user-id-from-order-id',
+            'admin.backend-task.select-excel-read',//异步轮训接口白名单
         ];
 
         // 指定特殊账号扩展白名单
