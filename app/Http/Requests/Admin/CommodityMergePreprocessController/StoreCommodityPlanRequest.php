@@ -48,6 +48,15 @@ class StoreCommodityPlanRequest extends FormRequest
                             return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' - 不属于客户 - ' . $this->userId);
                         }
 
+                        // 是否创建过处理计划
+                        if (
+                            CommodityPlan::query()
+                                ->where('from_commodity_id', $commodity->id)
+                                ->exists()
+                        ) {
+                            return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' 已创建过处理计划，请勿重复提交。 ');
+                        }
+
                         // 如果是 delete 类型，判断商品是否有库存
                         if (CommodityPlan::PLAN_TYPE_DELETE == $this->planType) {
                             foreach ($warehouses as $warehouse) {

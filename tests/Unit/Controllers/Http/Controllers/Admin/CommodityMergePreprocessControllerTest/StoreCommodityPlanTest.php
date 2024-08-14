@@ -505,6 +505,23 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'message' => '条码 已存在',
             'code' => 400,
         ]);
+
+        // 来源商品已创建过处理计划
+        factory(CommodityPlan::class)->create([
+            'from_commodity_id' => $commodity->id,
+            'to_commodity_id' => $uniqueCommodity->id,
+        ]);
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_DELETE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - ' . $commodity->SKU . ' 已创建过处理计划，请勿重复提交。 ',
+            'code' => 400,
+        ]);
     }
 
     /**
