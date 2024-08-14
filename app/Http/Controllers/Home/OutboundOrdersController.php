@@ -301,7 +301,10 @@ class OutboundOrdersController extends BaseController
             $user = Auth::user();
             $dataRedis['exportName'] = OutboundOrdersHomeExcelWriter::$name;
             $dataRedis['list'] = (new OutboundOrderWriter(
-                $ordersQuery->with('warehouse')->get(), $dataRedis['exportName'], 'deleted' == $currentState))
+                $ordersQuery->with('warehouse')->get(),
+                $dataRedis['exportName'],
+                'deleted' == $currentState
+            ))
                 ->toDataArray();
             try {
                 $makeData = OutboundOrdersHomeExcelWriter::makeNew(
@@ -325,7 +328,7 @@ class OutboundOrdersController extends BaseController
                 $dataRedis['deleted'] = 'deleted' == $currentState;
                 $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
                 return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
-            }catch (LogicException | Exception $e) {
+            } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
         }

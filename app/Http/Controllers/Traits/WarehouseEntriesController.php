@@ -191,7 +191,7 @@ trait WarehouseEntriesController
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
-                $res =(new AsyncTaskService())
+                $res = (new AsyncTaskService())
                     ->redisLPush(ClientWarehouseEntryExcelWriter::TYPE, $dataRedis);
                 return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
             } catch (LogicException | Exception $e) {

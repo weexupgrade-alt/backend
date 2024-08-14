@@ -127,12 +127,13 @@ class WarehouseCommoditiesController extends BaseController
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
+            $userId = Auth::user()->id;
             try {
-                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id .
+                $dataRedis['exportName'] = $warehouse->code . '-' . $userId .
                     BulkWarehouseCommodityHomeExcelWriter::$name;
                 $dataRedis['list'] =  (new BulkWarehouseCommodityHomeWriter(
                     ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                    $warehouse->code . '-' . Auth::user()->id . '-' . $dataRedis['exportName']
+                    $warehouse->code . '-' . $userId . '-' . $dataRedis['exportName']
                 ))->toDataArray();
                 $makeData = BulkWarehouseCommodityHomeExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
