@@ -17,7 +17,7 @@ return [
     //主从库默认DB连接配置
     'master_slave_connection' => [
         //是否开启主从读写分离
-        'enabled' => env('DB_MASTER_SLAVE_ENABLED', true),
+        'enabled' => env('DB_MASTER_SLAVE_ENABLED', false),
         //主从读写分离使用的DB配置
         'default' => env('DB_MASTER_SLAVE_CONNECTION', 'pgsql-master-slave')
     ],
