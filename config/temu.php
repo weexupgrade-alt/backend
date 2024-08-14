@@ -17,6 +17,7 @@ return [
             'url' => 'https://openapi-b-eu.temu.com/ark/router',
         ]
     ],
+    'auth_key' => 'inGcWPz3cYl4EAOiCeDUy',
     'app_secret' => 'testSecret',
     'client_id' => 123456,
     'target_client_id' => 654321,
@@ -30,5 +31,6 @@ return [
         'delivery-fee-calc-push' => 'bg.certified.warehouse.delivery.fee.calc.push',                  // 6.2 预估派送费用推送接口
         'order-shipping-info-push' =>'bg.certified.warehouse.order.shippingInfo.push',                // 4.3 合作仓推送订单发运信息
         'order-status-change' => 'bg.certified.warehouse.order.status.change',                        // 4.4 合作仓订单状态变更接口
+        'token-info-push' => 'bg.certified.warehouse.token.info.push',                                // 1.1 授权信息推送接口
     ],
 ];

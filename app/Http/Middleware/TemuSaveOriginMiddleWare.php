@@ -20,6 +20,7 @@ class TemuSaveOriginMiddleWare
      */
     public function handle(Request $request, Closure $next)
     {
+        // auth认证 & 签名校验 后保存请求日志
         Helper::writeLog('temu-request-response', $this->getOriginRequest($request));
         return $next($request);
     }

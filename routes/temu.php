@@ -49,7 +49,18 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
     // 7.1 半托管合作对接仓轨迹查询接口
     Route::get('order-tracking-get', ['as' => 'temu.order-tracking', 'uses' => 'OrderTrackingController@orderTracking']);
 
-
+    // 授权域
+    // 1.2 授权信息检测接口
+    Route::post('warehouse-token-verify', ['as' => 'warehouse-token-verify', 'uses' => 'AuthorizationController@tokenVerify']);
 
     Route::get('test', ['as' => 'temu.warehouses.test', 'uses' => 'WarehousesController@test']);
 });
+
+// 无中间件
+Route::group(['namespace' => 'Api\Temu'], function () {
+    // 授权域
+    // 1.1 授权信息推送接口
+    Route::post('warehouse-token-info-push', ['as' => 'temu.warehouse-token-info-push', 'uses' => 'AuthorizationController@tokenInfoPush']);
+});
+
+

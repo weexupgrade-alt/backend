@@ -74,9 +74,9 @@ class Kernel extends HttpKernel
         ],
 
         'temu' => [
-            'temu.token',
+//            'temu.token',
 //            'temu.sign',
-            'temu.save.origin'
+//            'temu.save.origin'
         ],
 
     ];

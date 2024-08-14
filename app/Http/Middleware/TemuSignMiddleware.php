@@ -20,8 +20,9 @@ class TemuSignMiddleware
     public function handle(Request $request, Closure $next): Response|JsonResponse
     {
         if (!$this->checkSign($request)) {
-            return response('sign_error', 401);
+            return response()->json(['errors' => 'sign_error'], 401);
         }
+
         $response = $next($request);
 
         return $this->addSign($response);
