@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class HostUserStatementsExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'HostUserStatements';
+    public const TYPE = 'HostUserStatementsExcelWriter';
 
     protected static $type = self::TYPE;
 

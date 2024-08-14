@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Exceptions\LogicException;
 use App\Http\Requests\Home\UserStatements\GetUserStatementsRequest;
 use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\ExcelWriter\UserPanelExportWriter;
+use App\Services\SnowflakeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -48,10 +53,29 @@ class UserStatementsController extends BaseController
                     $fileName .= '-' . $v;
                 }
             }
-            $fileName .= '-statements.csv';
+//            $fileName .= '-statements.csv';
             $service = app('user_panel');
             $res = $service->statementsExport($query);
-            return (new UserPanelExportWriter([], $fileName))->downloadWithRes($res);
+//            try {
+                $dataRedis['list'] = $res;
+                $makeData = ClientUserStatementsExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    Auth::user(),
+                    [
+                        'taskHash' => [
+                            'query'     => $query,
+                        ],
+                        'concurrency' => ClientUserStatementsExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = ClientUserStatementsExcelWriter::$name;
+                $res = (new AsyncTaskService())
+                    ->redisLPush(ClientUserStatementsExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+//            } catch (LogicException | \Exception $e) {
+//                throw new LogicException($e->getMessage());
+//            }
         }
 
         return $service->getStatements($query);
