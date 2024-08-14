@@ -3,54 +3,21 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryBatchOrder;
-use App\Models\Temu\TemuQueryOrderLists;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class OutboundOrderFeeController extends TemuController
 {
     const PLATFORM_FEE_TYPE = [
-        0 => ['运费'],                                 //基础物流费
-        1 => ['附加费'],                               //常规附加费
-        2 => ['季节费'],                               //常规附加费-旺季附加费
-        3 => ['偏远费'],                               //偏远地区附加费
-        4 => ['住宅费'],                               //住址附加费
+        0 => ['SHIPPING',],                                 //基础物流费
+        1 => ['OVER_LONG','OVER_WEIGHT','OVER_LARGE',],  //常规附加费
+        2 => ['BUSY_SEASON'],                               //常规附加费-旺季附加费
+        3 => ['ADDRESS_REMOTE','CALSUR'],      //偏远地区附加费
+        4 => ['RESIDENCE'],                               //住址附加费
         5 => [],                                      //住址附加费-旺季附加费
-        6 => ['燃油费'],                               //燃油附加费
-        7 => ['签收费', '处理费', '包材费', '服务费', '超长费', '超重费', '超大件附加费'] //其它
-    ];
-
-
-    const  MAPPING_EN = [
-        'charge_name_shipping' => '运费',
-        'charge_name_calsur' => '附加费',
-        'charge_name_sigcon' => '签收费',
-        'charge_name_handle' => '处理费',
-        'charge_name_packing' => '包材费',
-        'charge_name_service' => '服务费',
-        'charge_name_fuel' => '燃油费',
-        'charge_name_residence' => '住宅费',
-        'charge_name_address_remote' => '偏远费',
-        'charge_name_over_long' => '超长费',
-        'charge_name_over_weight' => '超重费',
-        'charge_name_over_large' => '超大件附加费',
-        'charge_name_busy_season' => '季节费'
-    ];
-
-    const MAPPING_CH = [
-        '运费' => 'charge_name_shipping',
-        '附加费' => 'charge_name_calsur',
-        '签收费' => 'charge_name_sigcon',
-        '处理费' => 'charge_name_handle',
-        '包材费' => 'charge_name_packing',
-        '服务费' => 'charge_name_service',
-        '燃油费' => 'charge_name_fuel',
-        '住宅费' => 'charge_name_residence',
-        '偏远费' => 'charge_name_address_remote',
-        '超长费' => 'charge_name_over_long',
-        '超重费' => 'charge_name_over_weight',
-        '超大件附加费' => 'charge_name_over_large',
-        '季节费' => 'charge_name_busy_season'
+        6 => ['FUEL'],                               //燃油附加费
+        7 => ['SIGCON','HANDLE','PACKING','SERVICE'] //其它
     ];
 
     /**
@@ -70,21 +37,23 @@ class OutboundOrderFeeController extends TemuController
 
     // 总费用 = 库内费用 + 尾程退货费 + 尾程派送费 + 尾程其它费
     const TOTAL_FEE = [
-        '运费', '附加费', '签收费', '处理费', '包材费', '服务费', '燃油费', '住宅费', '偏远费', '超长费', '超重费', '超大件附加费', '季节费'
+        'SHIPPING','HANDLE','PACKING','SERVICE',
+        'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON',
+        'SIGCON', 'CALSUR'
     ];
     // 库内费用
     const INNER_WAREHOUSE_FEE = [
-        '运费', '处理费', '包材费', '服务费'
+        'SHIPPING','HANDLE','PACKING','SERVICE'
     ];
     // 尾程退货费
     const TAIL_RETURN_FEE = [];
     // 尾程派送费
     const TAIL_DELIVERY_FEE = [
-        '燃油费', '住宅费', '偏远费', '超长费', '超重费', '超大件附加费', '季节费'
+        'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON'
     ];
     // 尾程其它费
     const TAIL_OTHER_FEE = [
-        '签收费', '附加费'
+        'SIGCON', 'CALSUR'
     ];
 
 
@@ -205,6 +174,8 @@ class OutboundOrderFeeController extends TemuController
     {
         // TODO:确认一个批单拆成两单或多单的情况下，费用如何计算&长宽高重量体积重计算方式
 
+        $codeMapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
+
         /**
          * @var $order TemuQueryOrderLists
          */
@@ -226,24 +197,25 @@ class OutboundOrderFeeController extends TemuController
             $returnData['totalFee'] = bcadd($returnData['totalFee'], $priceTable['sum'], 2);                  // 总费用
 
             foreach ($priceTable['items'] as $item) {
+                $feeCode = $codeMapping[$item['name']];
                 $feeData = [
                     'fee' => $item['price'],
                     'currency' => $currentCurrency,
-                    'feeDesc' => self::MAPPING_EN[self::MAPPING_CH[$item['name']]],
-                    'feeCode' => self::MAPPING_CH[$item['name']],
-                    'platformFeeType' => $this->getPlatformFeeType($item['name']),
+                    'feeDesc' => $item['name'],
+                    'feeCode' => $feeCode,
+                    'platformFeeType' => $this->getPlatformFeeType($feeCode),
                 ];
 
-                if (in_array($item['name'], self::INNER_WAREHOUSE_FEE)) {
+                if (in_array($feeCode, self::INNER_WAREHOUSE_FEE)) {
                     $returnData['innerWarehouseFee'] = bcadd($returnData['innerWarehouseFee'], $item['price'], 2);
                     $feeData['feeType'] = self::INNER_WAREHOUSE_FEE_CODE;
-                } elseif (in_array($item['name'], self::TAIL_DELIVERY_FEE)) {
+                } elseif (in_array($feeCode, self::TAIL_DELIVERY_FEE)) {
                     $returnData['tailDeliveryFee'] = bcadd($returnData['tailDeliveryFee'], $item['price'], 2);
                     $feeData['feeType'] = self::TAIL_DELIVERY_FEE_CODE;
-                } elseif (in_array($item['name'], self::TAIL_OTHER_FEE)) {
+                } elseif (in_array($feeCode, self::TAIL_OTHER_FEE)) {
                     $returnData['tailOtherFee'] = bcadd($returnData['tailOtherFee'], $item['price'], 2);
                     $feeData['feeType'] = self::TAIL_OTHER_FEE_CODE;
-                } elseif (in_array($item['name'], self::TAIL_RETURN_FEE)) {
+                } elseif (in_array($feeCode, self::TAIL_RETURN_FEE)) {
                     $returnData['tailReturnFee'] = bcadd($returnData['tailReturnFee'], $item['price'], 2);
                     $feeData['feeType'] = self::TAIL_RETURN_FEE_CODE;
                 }

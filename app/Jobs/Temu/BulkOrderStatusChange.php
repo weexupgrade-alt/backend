@@ -14,7 +14,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class BulkOrderStatusChange  extends LogService implements ShouldQueue
+class BulkOrderStatusChange extends LogService implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
@@ -24,7 +24,8 @@ class BulkOrderStatusChange  extends LogService implements ShouldQueue
 
 
     private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
-    private string $state;                              // 转换到的状态
+    private string $fromState;                  // 转换前的状态
+    private string $toState;                  // 转换到的状态
 
 
     /*
@@ -62,15 +63,17 @@ class BulkOrderStatusChange  extends LogService implements ShouldQueue
     /**
      * 大宗出库单状态信息推送
      * @param BulkOutboundOrder $outboundOrder
-     * @param string $state
+     * @param string $fromState
+     * @param string $toState
      * @return void
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(BulkOutboundOrder $outboundOrder, string $state)
+    public function __construct(BulkOutboundOrder $outboundOrder, string $fromState, string $toState)
     {
         $this->bulkOutboundOrder = $outboundOrder;
-        $this->state = $state;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
     }
 
     /**
@@ -91,7 +94,7 @@ class BulkOrderStatusChange  extends LogService implements ShouldQueue
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
             'orderSnList' => $temuBulkOrderList->split_order_list,
-            'orderStatus' => self::ORDER_STATUS[$this->state],
+            'orderStatus' => $temuBulkOrderList->status,
 //            'failCode' => '',
 //            'failReason' => '',
         ];
@@ -107,8 +110,8 @@ class BulkOrderStatusChange  extends LogService implements ShouldQueue
             'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
             'tracking_number' => $trackingNumber,
             'shipping_channel_key' => $carrierName,
-            'state' => $this->state,
+            'fromState' => $this->fromState,
+            'toState' => $this->toState,
         ], 'bulk_order_status_change_push');
-
     }
 }

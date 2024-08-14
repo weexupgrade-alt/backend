@@ -25,7 +25,8 @@ class OrderShippingInfoPush extends LogService implements ShouldQueue
     use TemuHttp;
 
     private OutboundOrder $outboundOrder;   // 出库单
-    private string $state;                  // 转换到的状态
+    private string $fromState;                  // 转换前的状态
+    private string $toState;                  // 转换到的状态
 
 
     /*
@@ -57,15 +58,17 @@ class OrderShippingInfoPush extends LogService implements ShouldQueue
     /**
      * 小包单发运信息推送
      * @param OutboundOrder $outboundOrder
-     * @param string $state
+     * @param string $fromState
+     * @param string $toState
      * @return void
      * 4.3 合作仓推送订单发运信息
      * bg.certified.warehouse.order.shippingInfo.push
      */
-    public function __construct(OutboundOrder $outboundOrder, string $state)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
     {
         $this->outboundOrder = $outboundOrder;
-        $this->state = $state;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
     }
 
     /**
@@ -105,8 +108,8 @@ class OrderShippingInfoPush extends LogService implements ShouldQueue
             'temu_query_batch_orders' => $temuBatchOrder->id,
             'temu_query_order_lists' => $temuOrderList->id,
             'outbound_orders_id' => $this->outboundOrder->id,
-            'state' => $this->state,
+            'fromState' => $this->fromState,
+            'toState' => $this->toState,
         ], 'order_shipping_info_push');
-
     }
 }

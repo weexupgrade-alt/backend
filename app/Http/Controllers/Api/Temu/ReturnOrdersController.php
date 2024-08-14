@@ -102,7 +102,7 @@ class ReturnOrdersController extends TemuController
     public function returnOrdersUpdate(Request $request)
     {
         //TODO: 定义可以更新的状态
-        $canUpdatelStatus = [ReturnOrder::STATE_DRAFT, ReturnOrder::STATE_CONFIRMED];
+        $canUpdateStatus = [ReturnOrder::STATE_DRAFT, ReturnOrder::STATE_CONFIRMED];
 
         $cwProviderCode = $request->json('cwProviderCode');
         $cwProviderName = $request->json('cwProviderName');
@@ -117,7 +117,7 @@ class ReturnOrdersController extends TemuController
         // 退货单更新接口 TODO: 增量 减量 还是全量更新 目前是按照全量更新做的
         $old = TemuQueryReturnOrder::where('return_order_no', $returnOrderNo)->first();
 
-        if (!in_array($old->returnOrderable->state, $canUpdatelStatus)) {
+        if (!in_array($old->returnOrderable->state, $canUpdateStatus)) {
             return [
                 'success' => false,
                 'errorCode' => 65,
@@ -145,7 +145,7 @@ class ReturnOrdersController extends TemuController
             $old->returnOrderable->delete();
             $old->delete();
             // 重新创建退单数据
-            $this->createReturnOrder(compact(
+            $temuQueryReturnOrder = TemuQueryReturnOrderService::store(compact(
                 'cwProviderCode',
                 'cwProviderName',
                 'cwCustomCode',
@@ -162,6 +162,7 @@ class ReturnOrdersController extends TemuController
                 'packageInfo',
                 'userId'
             ));
+            $temuQueryReturnOrder->runEvent('accept');
             DB::commit();
             return [
                 'success' => true,
@@ -198,8 +199,6 @@ class ReturnOrdersController extends TemuController
     public function returnOrdersCancel(Request $request)
     {
         //TODO: 定义可以取消的状态 && 原始数据是否需要保留??
-        $canCancelStatus = [ReturnOrder::STATE_DRAFT, ReturnOrder::STATE_CONFIRMED];
-
         $cwProviderCode = $request->json('cwProviderCode');
         $cwProviderName = $request->json('cwProviderName');
         $cwCustomCode = $request->json('cwCustomCode');
@@ -227,7 +226,7 @@ class ReturnOrdersController extends TemuController
         $temuQueryReturnOrder = TemuQueryReturnOrder::where('return_order_no', $returnOrderNo)->first();
         $returnOrder = $temuQueryReturnOrder->returnOrderable;
 
-        if (!in_array($returnOrder->state, $canCancelStatus)) {
+        if (!$temuQueryReturnOrder->canRunEvent('cancel')) {
             return [
                 'success' => false,
                 'errorCode' => 99,
@@ -242,6 +241,7 @@ class ReturnOrdersController extends TemuController
 
         try {
             DB::beginTransaction();
+            $temuQueryReturnOrder->runEvent('cancel');
             $temuQueryReturnOrder->delete();
             $returnOrder->items()->delete();
             $returnOrder->shipFrom()->delete();

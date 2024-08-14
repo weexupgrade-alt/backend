@@ -59,6 +59,20 @@ class TemuTools
         return preg_replace('/^(订单号：|出库单单号：)/', '', $input);
     }
 
+    /**
+     * 获取费用名称映射
+     * @param sting $key key,name,chinese_name
+     * @param sting $val key,name,chinese_name
+     */
+    public static function getChargeNamesMapping($key = 'key', $val = 'chinese_name'): array
+    {
+        $chargeNames = (array)app('user_panel')->getChargeNames();
+        $data = [];
+        foreach ($chargeNames as $chargeName) {
+            $data[$chargeName[$key]] = $chargeName[$val];
+        }
+        return $data;
+    }
 
     /**
      * @desc 获取仓库信息

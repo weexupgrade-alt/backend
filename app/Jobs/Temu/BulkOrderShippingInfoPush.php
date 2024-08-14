@@ -25,7 +25,8 @@ class BulkOrderShippingInfoPush extends LogService implements ShouldQueue
 
     private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
 
-    private string $state;                              // 转换到的状态
+    private string $fromState;                  // 转换前的状态
+    private string $toState;                  // 转换到的状态
 
 
     /*
@@ -64,13 +65,15 @@ class BulkOrderShippingInfoPush extends LogService implements ShouldQueue
      * 4.3 合作仓推送订单发运信息
      * bg.certified.warehouse.order.shippingInfo.push
      * @param BulkOutboundOrder $outboundOrder
-     * @param string $state
+     * @param string $fromState
+     * @param string $toState
      * @return void
      */
-    public function __construct(BulkOutboundOrder $outboundOrder, string $state)
+    public function __construct(BulkOutboundOrder $outboundOrder, string $fromState, string $toState)
     {
         $this->bulkOutboundOrder = $outboundOrder;
-        $this->state = $state;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
     }
 
     /**
@@ -111,8 +114,8 @@ class BulkOrderShippingInfoPush extends LogService implements ShouldQueue
             'temu_query_bulk_batch_orders_id' => $temuQueryBulkBatchOrder->id,
             'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
             'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
-            'state' => $this->state,
+            'fromState' => $this->fromState,
+            'toState' => $this->toState,
         ], 'bulk_order_shipping_info_push');
-
     }
 }

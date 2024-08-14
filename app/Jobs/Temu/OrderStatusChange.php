@@ -24,7 +24,8 @@ class OrderStatusChange extends LogService implements ShouldQueue
     use TemuHttp;
 
     private OutboundOrder $outboundOrder;  // 出库单
-    private string $state;                  // 转换到的状态
+    private string $fromState;                  // 转换前的状态
+    private string $toState;                  // 转换到的状态
 
     /*
     10 => '接单成功',
@@ -54,15 +55,17 @@ class OrderStatusChange extends LogService implements ShouldQueue
     /**
      * @desc 小包订单状态变更信息推送
      * @param OutboundOrder $outboundOrder
-     * @param string $state
+     * @param string $fromState
+     * @param string $toState
      * @return void
      * 4.4 合作仓订单状态变更接口
      * bg.certified.warehouse.order.status.change
      */
-    public function __construct(OutboundOrder $outboundOrder, string $state)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
     {
         $this->outboundOrder = $outboundOrder;
-        $this->state = $state;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
     }
 
     /**
@@ -99,8 +102,8 @@ class OrderStatusChange extends LogService implements ShouldQueue
             'outbound_orders_id' => $this->outboundOrder->id,
             'tracking_number' => $trackingNumber,
             'shipping_channel_key' => $carrierName,
-            'state' => $this->state,
+            'fromState' => $this->fromState,
+            'toState' => $this->toState,
         ], 'order_status_change_push');
-
     }
 }

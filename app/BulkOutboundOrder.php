@@ -639,7 +639,7 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
 
     public function temuBulkBatchOrder()
     {
-        $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
+        return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
     }
 
     public function hasSorted()

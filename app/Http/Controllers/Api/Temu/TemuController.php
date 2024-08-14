@@ -25,19 +25,4 @@ class TemuController extends Controller
     {
         return collect($orderList)->chunk(10000)->toArray();
     }
-
-
-    /**
-     * @desc   将数组的key转换为下划线命名
-     * @param  array  $preData
-     * @return array
-     */
-    public function arrayKeyToSnake(array $preData): array
-    {
-        $data = [];
-        foreach ($preData as $key => $value) {
-            $data[snake_case($key)] = $value;
-        }
-        return $data;
-    }
 }

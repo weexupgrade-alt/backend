@@ -3,10 +3,8 @@
 namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
-use App\OrderAddress;
 use App\OutboundOrder;
 use Illuminate\Support\Collection;
-
 
 /**
  * Class TemuQueryOrder
@@ -20,14 +18,14 @@ class TemuQueryOrder extends OutboundOrder
 {
     protected Collection $items;
 
-    protected OrderAddress $mockOrderAddress;
+    protected object $mockOrderAddress;
 
     public function shipToAddress()
     {
         return $this->mockOrderAddress;
     }
 
-    public function setMockOrderAddress(OrderAddress $mockOrderAddress): void
+    public function setMockOrderAddress(object $mockOrderAddress): void
     {
         $this->mockOrderAddress = $mockOrderAddress;
     }
@@ -113,5 +111,4 @@ class TemuQueryOrder extends OutboundOrder
     {
         return $this->currency;
     }
-
 }

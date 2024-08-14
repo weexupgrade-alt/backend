@@ -4,6 +4,7 @@ namespace Tests\Api\Temu;
 
 use App\Commodity;
 use App\Models\WarehouseBindChannel;
+use App\Warehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -31,10 +32,17 @@ class OrdersControllerTest extends FeatureTestCase
     public function testCreateTemuQueryBatchOrderSuccess()
     {
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
-        $commodity = factory(Commodity::class)->create(
-            ['user_id' => $this->userId]
-        );
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        $commodity = factory(Commodity::class)->create([
+            'width' => 10,
+            'length' => 10,
+            'height' => 10,
+            'weight' => 10,
+            'user_id' => $this->userId
+        ]);
+        $channelKey = 'PAC_SS';
+        $warehouse = Warehouse::first();
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
+
         $batchData = [
             "batchOrderNo" => $batchNo,
              "consignee" => [
@@ -54,10 +62,10 @@ class OrdersControllerTest extends FeatureTestCase
             "cwCustomCode" => "10000",
             "cwProviderCode" => "XX",
             "cwProviderName" => "XXXX",
-            "cwWarehouseCode" => "IL1",
+            "cwWarehouseCode" => $warehouse->code,
             "cwWarehouseRegionCode" => "US",
             "interface_type" => "bg.certified.warehouse.order.create",
-            "logisticsProductList" => ["FedEx_GRD"],
+            "logisticsProductList" => [$channelKey],
             "orderList" => [
                 [
                     "cwSkuCode" => $commodity->SKU,

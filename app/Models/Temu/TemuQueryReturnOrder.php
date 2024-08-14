@@ -175,8 +175,11 @@ class TemuQueryReturnOrder extends Model implements Auditable
             ],
             [
                 'name' => 'cancel',
-                'from' => static::STATE_ACCEPTED,
+                'from' => [static::STATE_ACCEPTED,static::STATE_DRAFT],
                 'to' => static::STATE_CANCELLING,
+                'after' => function () {
+                    $this->runEvent('cancel_finish');
+                }
             ],
             [
                 'name' => 'cancel_finish',

@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\DB;
 
 class OrderCancelController extends TemuController
 {
-
     //    55：订单取消接单成功（异步）
     //    60：订单取消成功
     //    70：订单取消失败
@@ -40,7 +39,7 @@ class OrderCancelController extends TemuController
         $cwProviderName = $request->json('cwProviderName');                       // 仓储系统提供商名称
 
         // 幂等性校验
-        $temuQueryBatchOrder = TemuQueryBatchorder::onlyTrashed()->where('batch_order_no', $batchOrderNo)->exists();
+        $temuQueryBatchOrder = TemuQueryBatchOrder::onlyTrashed()->where('batch_order_no', $batchOrderNo)->exists();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::onlyTrashed()->where('batch_order_no', $batchOrderNo)->exists();
 
         if ($temuQueryBatchOrder || $temuQueryBulkBatchOrder) {
@@ -130,5 +129,4 @@ class OrderCancelController extends TemuController
             }
         }
     }
-
 }

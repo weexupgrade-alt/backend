@@ -33,22 +33,25 @@ class WarehouseStockApplyChangeStatus extends LogService implements ShouldQueue
     //    108 到达海外仓 货物到达海外仓签收后推送该状态。
     //    109 备货完成 海外仓入库完成后推送该状态。
 
-    private string $action; // 头程单状态
     private array $data;   // v2_warehouse_entries
+    private string $fromState;                  // 转换前的状态
+    private string $toState;                  // 转换到的状态
 
 
     /**
      * @desc 备货入库委托单状态回传
      * @param array $data
-     * @param string $action
+     * @param string $fromState
+     * @param string $toState
      * @return void
      *  11.2 备货入库委托单状态回传接口
      *  bg.certified.warehouse.stock.apply.change.status
      */
-    public function __construct(array $data, string $action)
+    public function __construct(array $data, string $fromState, string $toState)
     {
         $this->data = $data;
-        $this->action = $action;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
     }
 
 
@@ -86,7 +89,7 @@ class WarehouseStockApplyChangeStatus extends LogService implements ShouldQueue
         ];
 
         // 集装箱柜号，当状态为离港时必传 shipping 状态 TODO:需要确认这块创建的时候没有写 trackingNumber 后面也没法修改，因为已经自动确认了，但是temu里又没有给运单信息
-        if ($this->action == WarehouseEntry::STATE_SHIPPING) {
+        if ($this->toState == WarehouseEntry::STATE_SHIPPING) {
             $request['containerNo'] = $this->data['trackingNumber'];
         }
 
@@ -96,8 +99,8 @@ class WarehouseStockApplyChangeStatus extends LogService implements ShouldQueue
 
         $this->sendRequest($url, $uri, $request, [
             'v2_warehouse_entries' => $this->data,
-            'state' => $this->action,
+            'fromState' => $this->fromState,
+            'toState' => $this->toState,
         ], 'warehouse_stock_apply_change_status_push');
-
     }
 }

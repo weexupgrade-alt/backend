@@ -7,6 +7,7 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryReturnOrder;
 use App\Services\Temu\Business\TemuCooperationService;
@@ -14,6 +15,7 @@ use App\Services\Temu\Business\TemuQueryBatchOrderListService;
 use App\Services\Temu\Business\TemuQueryBatchOrderService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderListService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderService;
+use App\Services\Temu\Business\TemuQueryDeliveryFeeCalcService;
 use App\Services\Temu\Business\TemuQueryEntryService;
 use App\Services\Temu\Business\TemuQueryReturnOrderService;
 
@@ -27,6 +29,7 @@ abstract class TemuService
         TemuQueryBulkBatchOrder::class => TemuQueryBulkBatchOrderService::class,
         TemuQueryBulkBatchOrderList::class => TemuQueryBulkBatchOrderListService::class,
         TemuCooperationTrace::class => TemuCooperationService::class,
+        TemuQueryDeliveryFeeCalc::class => TemuQueryDeliveryFeeCalcService::class,
     ];
 
     /**
@@ -36,8 +39,8 @@ abstract class TemuService
         'cw_access_token' => 'nullable|alpha_dash',
         'cw_app_key' => 'nullable|alpha_dash',
         'interface_type' => 'nullable|string',
-        'source_app_key' => 'nullable|alpha_num',
-        'target_app_key' => 'nullable|alpha_num',
+        'source_app_key' => 'nullable|alpha_dash',
+        'target_app_key' => 'nullable|alpha_dash',
         'scene_id' => 'nullable|numeric',
         'sign' => 'nullable|alpha_dash',
     ];

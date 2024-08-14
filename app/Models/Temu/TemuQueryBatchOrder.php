@@ -173,7 +173,10 @@ class TemuQueryBatchOrder extends Model implements Auditable
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
 
-    private function triggerSubEvent($eventName)
+    /**
+     * 触发关联子订单的事件
+     */
+    private function triggerSubEvent($eventName): void
     {
         DB::transaction(function () use ($eventName) {
             $this->orderList->each(function ($order) use ($eventName) {
@@ -182,6 +185,20 @@ class TemuQueryBatchOrder extends Model implements Auditable
                 }
             });
         });
+    }
+    /**
+     * 检查子订单状态
+     * @param string $state 子订单状态
+     * @param string $event 本模型要执行的事件
+     */
+    private function checkSubState($state, $event): void
+    {
+        $check = $this->orderList->every(function ($order) use ($state) {
+            return $state == $order->currentState();
+        });
+        if ($check) {
+            $this->runEvent($event);
+        }
     }
 
     public function getLogisticsProductAttribute(): string

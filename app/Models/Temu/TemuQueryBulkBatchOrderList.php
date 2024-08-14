@@ -60,6 +60,10 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         'split_order_list' => 'array',
     ];
 
+    protected $appends = [
+        'status',
+    ];
+
     public static function getStatesList()
     {
         return [
@@ -97,6 +101,9 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
                 'to' => static::STATE_ACCEPTED,
                 'before' => function () {
                     $this->storeBulkOutboundOrder();
+                },
+                'after' => function () {
+                    $this->confirmBulkOutboundOrder();
                 }
             ],
             [
@@ -129,6 +136,11 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
 
+    public function getStatusAttribute(): int
+    {
+        return self::getStateMapCode($this->currentState());
+    }
+
     public function bulkOutboundOder(): HasOne
     {
         return $this->hasOne(BulkOutboundOrder::class, 'id', 'bulk_outbound_order_id');
@@ -139,10 +151,20 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         return $this->belongsTo(TemuQueryBulkBatchOrder::class, 'bulk_batch_id', 'id');
     }
 
+    /**
+     * 创建大宗三方上传的订单
+     */
     public function storeBulkOutboundOrder(): void
     {
         /** @var TemuQueryBulkBatchOrderListService $service */
         $service = TemuService::getService(self::class);
         $service->storeBulkOutboundOrder($this);
+    }
+
+    public function confirmBulkOutboundOrder(): void
+    {
+        if ($this->bulkOutboundOder) {
+            $this->bulkOutboundOder->runEvent('to_lock_and_sort');
+        }
     }
 }
