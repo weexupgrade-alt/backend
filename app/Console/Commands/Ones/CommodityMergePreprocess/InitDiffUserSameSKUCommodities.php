@@ -45,13 +45,6 @@ class InitDiffUserSameSKUCommodities extends Command
                         GROUP BY "SKU"
                         HAVING COUNT(DISTINCT vc1.user_id) > 1
                     )
-                    OR  "barCode" IN (
-                        SELECT "barCode"
-                        FROM "v2_commodities" vc2
-                        WHERE vc2.deleted_at IS NULL
-                        GROUP BY "barCode"
-                        HAVING COUNT(DISTINCT vc2.user_id) > 1
-                    )
                 )
             EOF)
             // ->whereNotNull('unique_commodity_id')
@@ -60,11 +53,16 @@ class InitDiffUserSameSKUCommodities extends Command
             ->get();
 
         $commoditiesGroupSku = $commodities->groupBy('SKU');
+        $this->handelMsg('需要处理的 SKU 数量：' . count($commoditiesGroupSku));
 
         $totalChunks = (int)ceil($commoditiesGroupSku->count() / 100);
         $progressBar = $this->output->createProgressBar($totalChunks);
 
-        $notPreservePlans = [];
+        $notPreservePlans = [
+            'delete' => [],
+            'merge' => [],
+            'modify' => [],
+        ];
         $commoditiesGroupSku->chunk(100)->each(function ($skus) use ($save, $progressBar, &$notPreservePlans) {
             $subProgressBar = $this->output->createProgressBar(count($skus));
             $subProgressBar->start();
@@ -81,10 +79,22 @@ class InitDiffUserSameSKUCommodities extends Command
                         ->orderBy('created_at', 'asc')
                         ->get();
 
+                    $commoditiesGroupedByUser = $duplCommodities->groupBy('user_id');
+                    $createPlan = true;
+                    foreach ($commoditiesGroupedByUser as $group) {
+                        if ($group->count() > 1) {
+                            $createPlan = false;
+                            break;
+                        }
+                    }
+
                     $this->handelMsg('产品数量：' . $duplCommodities->count());
+
+                    // 需要创建保留计划的的产品
+                    $commodityToCreatePlan = null;
+
                     /** @var Commodity $duplCommodity */
                     foreach ($duplCommodities as $key => $duplCommodity) {
-                        $duplCommodityUserId = $duplCommodity->user_id;
                         $this->handelMsg('开始处理产品：' . $duplCommodity->id . ' - 创建时间 - ' . $duplCommodity->created_at . ' - 用户id - ' . $duplCommodity->user_id);
                         $commodityPlan = $duplCommodity->commodityPlan;
                         // 有保留计划
@@ -99,40 +109,59 @@ class InitDiffUserSameSKUCommodities extends Command
                                     $commodityPlan->forceDelete();
                                 }
                             } else {
-                                $this->handelMsg('产品：' . $duplCommodity->id . ' - 计划 - ' . $commodityPlan->id . ' - 最早创建的商品 - 不做处理');
+                                if ($createPlan) {
+                                    $this->handelMsg('产品：' . $duplCommodity->id . ' - 计划 - ' . $commodityPlan->id . ' - 最早创建的商品 - 每个用户只有一个 - 不做处理');
+                                }
                             }
                         } elseif ($commodityPlan && CommodityPlan::PLAN_TYPE_PRESERVE != $commodityPlan->plan_type) {
                             // 非保留类型的计划，记录下来
-                            $notPreservePlans[$skuKey][] = $commodityPlan->id;
+                            $notPreservePlans[$commodityPlan->plan_type][$skuKey][] = $commodityPlan->id;
                             $this->handelMsg('产品：' . $duplCommodity->id . ' - 计划 - ' . $commodityPlan->id . ' - 为非保留计划 ' . $commodityPlan->plan_type . ' - 不做处理');
                         } else {
-                            // 没有保留计划，最早创建的商品，创建保留计划
-                            if (0 == $key) {
+                            // 没有保留计划，最早创建的商品，一个用户只有一个，创建保留计划
+                            if (0 == $key && $createPlan) {
+                                // 判断这个 SKU 是否存在一个用户有多个的情况，没有就创建保留计划
                                 $this->handelMsg('产品：' . $duplCommodity->id . ' - 最早创建的商品 - 没有保留计划 - 创建保留计划');
-                                if (1 == $save) {
-                                    $uniqueCommodity = UniqueCommodity::create($duplCommodity->toArray());
-                                    // 保留这里应该插入原商品的 id
-                                    $uniqueCommodity->id = $duplCommodity->id;
-                                    $uniqueCommodity->save();
-
-                                    CommodityPlan::create([
-                                        'plan_type'         => CommodityPlan::PLAN_TYPE_PRESERVE,
-                                        'state'             => CommodityPlan::STATE_PROCESSED,
-                                        'user_id'           => $duplCommodityUserId,
-                                        'from_commodity_id' => $duplCommodity->id,
-                                        'to_commodity_id'   => $uniqueCommodity->id,
-                                        'from_SKU'          => $duplCommodity->SKU,
-                                        'from_barCode'      => $duplCommodity->barCode,
-                                    ]);
-
-                                    // 把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
-                                    $duplCommodity->unique_commodity_id = $uniqueCommodity->id;
-                                    $duplCommodity->save();
+                                // 判断 SKU、barCode 在唯一表是否已存在
+                                if (
+                                    UniqueCommodity::query()
+                                        ->where('SKU', $duplCommodity->SKU)
+                                        ->exists()
+                                    && UniqueCommodity::query()
+                                    ->where('barCode', $duplCommodity->barCode)
+                                    ->exists()
+                                ) {
+                                    $this->handelMsg('产品：' . $duplCommodity->id . ' - SKU、barCode 已存在不能创建保留计划插入到唯一表');
+                                    continue;
                                 }
+
+                                $commodityToCreatePlan = $duplCommodity;
                             } else {
-                                $this->handelMsg('产品：' . $duplCommodity->id . '非早创建的商品 - 没有计划 - 不做处理');
+                                $this->handelMsg('产品：' . $duplCommodity->id . '非最早创建的商品 - 没有计划 - 不做处理');
                             }
                         }
+                    }
+
+                    // 创建保留计划
+                    if (1 == $save && $createPlan && $commodityToCreatePlan) {
+                        $uniqueCommodity = UniqueCommodity::create($commodityToCreatePlan->toArray());
+                        // 保留这里应该插入原商品的 id
+                        $uniqueCommodity->id = $commodityToCreatePlan->id;
+                        $uniqueCommodity->save();
+
+                        CommodityPlan::create([
+                            'plan_type'         => CommodityPlan::PLAN_TYPE_PRESERVE,
+                            'state'             => CommodityPlan::STATE_PROCESSED,
+                            'user_id'           => $commodityToCreatePlan->user_id,
+                            'from_commodity_id' => $commodityToCreatePlan->id,
+                            'to_commodity_id'   => $uniqueCommodity->id,
+                            'from_SKU'          => $commodityToCreatePlan->SKU,
+                            'from_barCode'      => $commodityToCreatePlan->barCode,
+                        ]);
+
+                        // 把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
+                        $commodityToCreatePlan->unique_commodity_id = $uniqueCommodity->id;
+                        $commodityToCreatePlan->save();
                     }
                 });
                 $subProgressBar->advance();
