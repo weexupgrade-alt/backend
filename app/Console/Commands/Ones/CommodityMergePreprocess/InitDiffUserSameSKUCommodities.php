@@ -54,7 +54,7 @@ class InitDiffUserSameSKUCommodities extends Command
                     )
                 )
             EOF)
-            ->whereNotNull('unique_commodity_id')
+            // ->whereNotNull('unique_commodity_id')
             ->whereNull('deleted_at')
             ->orderByRaw('"SKU" desc, created_at asc, user_id desc')
             ->get();
@@ -105,10 +105,9 @@ class InitDiffUserSameSKUCommodities extends Command
                             // 非保留类型的计划，记录下来
                             $notPreservePlans[$skuKey][] = $commodityPlan->id;
                             $this->handelMsg('产品：' . $duplCommodity->id . ' - 计划 - ' . $commodityPlan->id . ' - 为非保留计划 ' . $commodityPlan->plan_type . ' - 不做处理');
-
                         } else {
-                            // 没有保留计划，最早创建的商品，保留计划
-                            if (0 != $key) {
+                            // 没有保留计划，最早创建的商品，创建保留计划
+                            if (0 == $key) {
                                 $this->handelMsg('产品：' . $duplCommodity->id . ' - 最早创建的商品 - 没有保留计划 - 创建保留计划');
                                 if (1 == $save) {
                                     $uniqueCommodity = UniqueCommodity::create($duplCommodity->toArray());
