@@ -14,6 +14,14 @@ return [
 
     'default' => env('DB_CONNECTION', 'mysql'),
 
+    //主从库默认DB连接配置
+    'master_slave_connection' => [
+        //是否开启主从读写分离
+        'enabled' => env('MASTER_SLAVE_ENABLED', true),
+        //主从读写分离使用的DB配置
+        'default' => env('MASTER_SLAVE_DB_CONNECTION', 'pgsql-master-slave')
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections
@@ -56,6 +64,30 @@ return [
             'driver' => 'pgsql',
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'forge'),
+            'username' => env('DB_USERNAME', 'forge'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
+        //增加pgsql-master-slave配置。检查脚本等后续需要切换读写分离的地方使用此配置
+        'pgsql-master-slave' => [
+            //读操作连接db库
+            'read' => [
+                'host' => env('DB_READ_HOST', '127.0.0.1'),
+                'port' => env('DB_READ_PORT', '5432'),
+            ],
+            //写操作连接db库
+            'write' => [
+                'host' => env('DB_HOST', '127.0.0.1'),
+                'port' => env('DB_PORT', '5432'),
+            ],
+            //设置为 true 的话，在写入操作后的同一个请求生命周期中，写入后的数据会被立刻读取到，底层原理其实就是读操作也从写数据库读取，因为写数据库始终是最新数据，从而避免主从同步延迟导致的数据不一致
+            'sticky' => true,
+            'driver' => 'pgsql',
             'database' => env('DB_DATABASE', 'forge'),
             'username' => env('DB_USERNAME', 'forge'),
             'password' => env('DB_PASSWORD', ''),
