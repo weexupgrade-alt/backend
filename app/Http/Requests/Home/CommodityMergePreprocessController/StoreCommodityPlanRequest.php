@@ -37,6 +37,10 @@ class StoreCommodityPlanRequest extends FormRequest
                         return $fail($this->attributes()[$attribute] . '不存在');
                     }
 
+                    if ($fromCommodities->where('data_type', 'commodity')->count() > 1) {
+                        return $fail($this->attributes()[$attribute] . ' - 创建计划时只能提交 1 个小包产品');
+                    }
+
                     $warehouses = Warehouse::getActiveWarehouses();
                     foreach ($fromCommodities as $commodity) {
                         if (\auth()->id() != $commodity->user_id) {

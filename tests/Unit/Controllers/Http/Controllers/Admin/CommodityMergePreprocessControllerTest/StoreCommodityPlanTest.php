@@ -373,6 +373,26 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'barCode' => $this->user->id . '01',
         ]);
 
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 89999,
+            'SKU' => $sku1 . '-1',
+            'barCode' => $this->user->id . '01',
+        ]);
+
+        // 提交两个小包产品
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id,
+                $commodity1->id
+            ],
+            'userId' => 89999,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - 创建计划时只能提交 1 个小包产品',
+            'code' => 400,
+        ]);
+
         // 产品不属于当前客户
         $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
             'fromCommodityIds' => [
