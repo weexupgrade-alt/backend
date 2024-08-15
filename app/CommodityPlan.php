@@ -690,7 +690,7 @@ class CommodityPlan extends AppModel implements Auditable
     public function runMerge()
     {
         if (self::STATE_PROCESSING != $this->state) {
-            throw  new LogicException('计划为「' . $this->state . '」状态不支持执行合并');
+            throw  new LogicException('计划 - ' . $this->id . ' - 为「' . $this->state . '」状态不支持执行合并');
         }
 
         switch ($this->plan_type) {
@@ -792,6 +792,11 @@ class CommodityPlan extends AppModel implements Auditable
                         // 循环处理产品计划
                         /** @var CommodityPlan $commodityPlanToProcess */
                         foreach ($commodityPlans as $commodityPlanToProcess) {
+                            $commodityPlanToProcess->refresh();
+                            if (self::STATE_PROCESSING != $commodityPlanToProcess->state) {
+                                throw  new LogicException('计划 - ' . $commodityPlanToProcess->id . ' - 为「' . $commodityPlanToProcess->state . '」状态不支持执行合并');
+                            }
+
                             $fromCommodity = $commodityPlanToProcess->fromCommodity;
                             $fromCommodityId = $fromCommodity->id;
                             $toCommodity = $commodityPlanToProcess->toCommodity;

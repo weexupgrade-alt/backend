@@ -47,7 +47,7 @@ class CommodityPlanTest extends FeatureTestCase
     public function testRunMergeStateNotProcessingFail()
     {
         $commodityPlan =  factory(CommodityPlan::class)->create();
-        $this->expectExceptionMessage('计划为「draft」状态不支持执行合并');
+        $this->expectExceptionMessage('计划 - ' . $commodityPlan->id . ' - 为「draft」状态不支持执行合并');
         $commodityPlan->runMerge();
     }
 
