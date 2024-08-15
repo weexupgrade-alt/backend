@@ -126,7 +126,7 @@ class WarehouseEntriesController extends BaseController
             });
             if (TemuSkuMap::where('user_id', $entry->user_id)->exists()) {
                 // 上架数量变更推送 事务提交后在触发，可能会多次触发 因为可以多次清点 多次上架
-                WarehouseStockApplyReceived::dispatch($entry->toArray())->onQueue('temu:warehouseStockApplyReceived');
+                WarehouseStockApplyReceived::dispatch($entry->toArray())->onQueue('temu:warehouse-stock-apply-received');
             }
         } catch (\Throwable $e) {
             // 解除储位锁定

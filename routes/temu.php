@@ -61,6 +61,9 @@ Route::group(['namespace' => 'Api\Temu'], function () {
     // 授权域
     // 1.1 授权信息推送接口
     Route::post('warehouse-token-info-push', ['as' => 'temu.warehouse-token-info-push', 'uses' => 'AuthorizationController@tokenInfoPush']);
+    // 合作意向
+    // 10.1 合作意向推送接口
+    Route::post('cooperation-create', ['as' => 'temu.cooperation.create', 'uses' => 'CooperationController@cooperationCreate']);
 });
 
 

@@ -31,7 +31,7 @@ class DeliveryFeeController extends TemuController
 
         try {
             $splitOrder = $this->splitOrder($formatData);
-            DeliveryFeeCalcPush::dispatch($splitOrder, $requestData)->onQueue('temu:deliveryFeeCalc');
+            DeliveryFeeCalcPush::dispatch($splitOrder, $requestData)->onQueue('temu:delivery-fee-calc');
             return [
                 'success' => true,
                 'errorCode' => 0,

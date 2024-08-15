@@ -4,6 +4,7 @@ namespace App\Services\Temu\Tools;
 
 use App\Warehouse;
 use App\Exceptions\LogicException;
+use Exception;
 
 class TemuTools
 {
@@ -77,6 +78,11 @@ class TemuTools
         return $warehouse;
     }
 
+    /**
+     * @desc 签名
+     * @param array $data
+     * @return string
+     */
     public static function signRequest(array $data): string
     {
 
@@ -88,6 +94,73 @@ class TemuTools
         return strtoupper(self::md5($signSource));
     }
 
+
+    /**
+     * @desc RSA加密
+     * @param string $content
+     * @return string
+     * @throws Exception
+     */
+    public static function encryption(string $content): string
+    {
+        $publicKey = file_get_contents(app_path('Services/Temu/Secret/rsa_public_key.pem'));
+        if (!$publicKey) {
+            throw new Exception('Public key not found');
+        }
+
+
+        $keyResource = openssl_pkey_get_public($publicKey);
+        if (!$keyResource) {
+            throw new Exception('Invalid public key');
+        }
+
+        $encrypted = '';
+        $result = openssl_public_encrypt($content, $encrypted, $keyResource, OPENSSL_PKCS1_PADDING);
+
+        if (!$result) {
+            throw new Exception('Encryption failed');
+        }
+
+        return base64_encode($encrypted);
+
+    }
+
+    /**
+     * @desc RSA解密
+     * @param string $ciphertext
+     * @return string
+     * @throws Exception
+     */
+    public static function decryption(string $ciphertext): string
+    {
+        $privateKey = file_get_contents(app_path('Services/Temu/Secret/rsa_private_key.pem'));
+        if (!$privateKey) {
+            throw new Exception('Private key not found');
+        }
+
+        $keyResource = openssl_pkey_get_private($privateKey);
+        if (!$keyResource) {
+            throw new Exception('Invalid private key');
+        }
+
+        $decrypted = '';
+        $result = openssl_private_decrypt(base64_decode($ciphertext), $decrypted, $keyResource, OPENSSL_PKCS1_PADDING);
+
+
+        if (!$result) {
+            throw new Exception('Decryption failed');
+        }
+
+        return $decrypted;
+
+    }
+
+
+    /**
+     * @desc 参数排序
+     * @param array $params
+     * @return array
+     */
     private static function sortParams(array $params): array
     {
 
@@ -101,6 +174,12 @@ class TemuTools
         return $params;
     }
 
+    /**
+     * @desc 构建签名源串
+     * @param array $params
+     * @param string $clientSecret
+     * @return string
+     */
     private static function buildSignSource(array $params, string $clientSecret): string
     {
         $signSrcBuilder = $clientSecret;
@@ -116,6 +195,11 @@ class TemuTools
         return $signSrcBuilder;
     }
 
+    /**
+     * @desc md5加密
+     * @param string $str
+     * @return string
+     */
     private static function md5(string $str): string
     {
         return hash('md5', $str);

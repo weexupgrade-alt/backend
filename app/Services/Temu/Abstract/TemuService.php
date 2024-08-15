@@ -2,12 +2,14 @@
 
 namespace App\Services\Temu\Abstract;
 
+use App\Models\Temu\TemuCooperationTrace;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryReturnOrder;
+use App\Services\Temu\Business\TemuCooperationService;
 use App\Services\Temu\Business\TemuQueryBatchOrderListService;
 use App\Services\Temu\Business\TemuQueryBatchOrderService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderListService;
@@ -24,6 +26,7 @@ abstract class TemuService
         TemuQueryBatchOrderList::class => TemuQueryBatchOrderListService::class,
         TemuQueryBulkBatchOrder::class => TemuQueryBulkBatchOrderService::class,
         TemuQueryBulkBatchOrderList::class => TemuQueryBulkBatchOrderListService::class,
+        TemuCooperationTrace::class => TemuCooperationService::class,
     ];
 
     /**

@@ -73,7 +73,7 @@ class StateAfterListener
         }
         // TODO: 数量回传接口实现待确认
         if (!empty($action)) {
-            WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $action)->onQueue('temu:warehouseStockApplyChangeStatus');
+            WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $action)->onQueue('temu:warehouse-stock-apply-change-status');
         }
     }
 

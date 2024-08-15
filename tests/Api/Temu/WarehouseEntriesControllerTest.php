@@ -99,6 +99,6 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(WarehouseEntry::STATE_DRAFT, $warehouseEntry->currentState());
         $warehouseEntry->runEvent('confirm');
         $this->assertEquals(WarehouseEntry::STATE_CONFIRMED, $warehouseEntry->refresh()->currentState());
-        Queue::assertPushedOn('temu:warehouseStockApplyChangeStatus', WarehouseStockApplyChangeStatus::class);
+        Queue::assertPushedOn('temu:warehouse-stock-apply-change-status', WarehouseStockApplyChangeStatus::class);
     }
 }

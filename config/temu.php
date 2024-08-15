@@ -32,5 +32,6 @@ return [
         'order-shipping-info-push' =>'bg.certified.warehouse.order.shippingInfo.push',                // 4.3 合作仓推送订单发运信息
         'order-status-change' => 'bg.certified.warehouse.order.status.change',                        // 4.4 合作仓订单状态变更接口
         'token-info-push' => 'bg.certified.warehouse.token.info.push',                                // 1.1 授权信息推送接口
+        'cooperation-change-push' => 'bg.certified.warehouse.cooperation.change',                     // 10.1 合作意向推送接口
     ],
 ];
