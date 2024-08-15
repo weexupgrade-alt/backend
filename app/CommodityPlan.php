@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException as ExceptionsLogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
@@ -119,6 +120,21 @@ class CommodityPlan extends AppModel implements Auditable
 
             // 实际情况应该只有一个，如果还有多个不做处理（采用其他类型继续进行处理）
             if (1 == $uniqueCommoditiesAfterProcess->count()) {
+                // 判断 SKU、barCode 在唯一表是否已存在
+                if (
+                    UniqueCommodity::query()
+                        ->where('SKU', $uniqueCommoditiesAfterProcess->first()->SKU)
+                        ->exists()
+                    || UniqueCommodity::query()
+                    ->where('barCode', $uniqueCommoditiesAfterProcess->first()->barCode)
+                    ->exists()
+                ) {
+                    throw  new ExceptionsLogicException(
+                        '产品：' . $uniqueCommoditiesAfterProcess->first()->id . ' - ' . $uniqueCommoditiesAfterProcess->first()->SKU . ' - SKU 或 barCode 已存在不能自动创建保留计划',
+                        422
+                    );
+                }
+
                 DB::transaction(function () use ($uniqueCommoditiesAfterProcess) {
                     $uniqueCommodityAfterProcess = $uniqueCommoditiesAfterProcess->first();
                     $uniqueCommodity = UniqueCommodity::create($uniqueCommodityAfterProcess->toArray());
