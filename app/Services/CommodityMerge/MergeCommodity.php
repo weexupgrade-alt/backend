@@ -2,6 +2,7 @@
 
 namespace App\Services\CommodityMerge;
 
+use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -110,6 +111,9 @@ class MergeCommodity
                     $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityId]);
                     Cache::forget($key);
                 });
+
+                // 合并结束，开启相同产品间属性同步修改
+                Commodity::$shouldListenToUpdated = true;
                 // 记录日志 以及飞书推送错误
                 $sendStr = "【产品合并出错】" . PHP_EOL;
                 $sendStr .= "产品合并方案ID：{$allCommodityPlan->first()->id}" . PHP_EOL;
