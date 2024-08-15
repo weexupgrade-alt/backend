@@ -89,6 +89,7 @@ use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkW
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError;
+use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError2;
 use App\Console\Commands\Ones\CommodityMerge\FixUniqueCommodityStateIsNull;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
@@ -445,6 +446,7 @@ class Kernel extends ConsoleKernel
         CommodityMergeProgress::class,
         FixUniqueCommodityStateIsNull::class, // 修复唯一产品表 state 为null 的情况
         FixCommodityAttributeDiffError::class, // 修复产品表，有唯一产品的字段，但是两者，或者三者属性不同
+        FixCommodityAttributeDiffError2::class, // 修复产品表，由于合并导致的字段属性不同
     ];
 
     /**

@@ -77,5 +77,27 @@ class CommodityUpdatedTest extends UnitTestCase
 
         $this->assertEquals('disabled', $bulkCommodity->state);
         $this->assertEquals('disabled', $unique->state);
+
+        // 禁用变动接口，在来保存试试
+        Commodity::$shouldListenToUpdated = false;
+        $commodity = Commodity::query()->find($commodity->id);
+        $commodity->height = 1;
+        $commodity->save();
+
+        $bulkCommodity->refresh();
+        $this->assertEquals(60, $bulkCommodity->height);
+        $this->assertEquals(60, $unique->height);
+        $this->assertEquals(1, $commodity->height);
+
+        // 打开在继续试下
+        Commodity::$shouldListenToUpdated = true;
+//        $commodity = Commodity::query()->find($commodity->id);
+        $commodity->height = 2;
+        $commodity->save();
+
+        $bulkCommodity->refresh();
+        $unique->refresh();
+        $this->assertEquals(2, $bulkCommodity->height);;
+        $this->assertEquals(2, $unique->height);
     }
 }
