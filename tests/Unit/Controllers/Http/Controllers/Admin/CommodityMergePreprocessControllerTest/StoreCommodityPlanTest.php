@@ -365,7 +365,6 @@ class StoreCommodityPlanTest extends FeatureTestCase
      */
     public function testStoreCommodityPlanFail()
     {
-        // 创建 SKU 重复产品
         $sku1 = 'SKU' . $this->user->id . '01';
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -379,7 +378,23 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'barCode' => $this->user->id . '01',
         ]);
 
+        // 提交两个SKU
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id,
+                $commodity1->id
+            ],
+            'userId' => 89999,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - 只能包含一个 SKU',
+            'code' => 400,
+        ]);
+
         // 提交两个小包产品
+        $commodity1->SKU = $sku1;
+        $commodity1->save();
         $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
             'fromCommodityIds' => [
                 $commodity->id,

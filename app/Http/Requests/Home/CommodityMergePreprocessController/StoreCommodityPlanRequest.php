@@ -37,6 +37,11 @@ class StoreCommodityPlanRequest extends FormRequest
                         return $fail($this->attributes()[$attribute] . '不存在');
                     }
 
+                    // 只能包含一个 SKU
+                    if ($fromCommodities->groupBy('SKU')->count() > 1) {
+                        return $fail($this->attributes()[$attribute] . ' - 只能包含一个 SKU');
+                    }
+
                     if ($fromCommodities->where('data_type', 'commodity')->count() > 1) {
                         return $fail($this->attributes()[$attribute] . ' - 创建计划时只能提交 1 个小包产品');
                     }
