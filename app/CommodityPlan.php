@@ -883,6 +883,11 @@ class CommodityPlan extends AppModel implements Auditable
         $attributes['from_SKU'] = $this->from_SKU;
         $attributes['from_barCode'] = $this->from_barCode;
 
+        if (CommodityPlan::STATE_PROCESSED == $this->state && CommodityPlan::PLAN_TYPE_MODIFY == $this->plan_type) {
+            $attributes['from_commodity'] = $this->toCommodity;
+            $attributes['to_commodity'] = $this->fromCommodity;
+        }
+
         return $attributes;
     }
 }
