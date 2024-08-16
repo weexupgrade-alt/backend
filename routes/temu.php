@@ -14,8 +14,11 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
     Route::post('warehouse-entries', ['as' => 'temu.warehouse-entries.store', 'uses' => 'WarehouseEntriesController@store']);
 
     //商品域
-    //2.1 商品查询 bg.certified.warehouse.sku.infos.get
+    // 2.2 商品查询 bg.certified.warehouse.sku.infos.get（旧）
     Route::get('commodity-list', ['as' => 'temu.commodities.commodity-list', 'uses' => 'CommoditiesController@commodityList']);
+   // 2.1 商品查询 bg.certified.warehouse.sku.infos.list
+    Route::get('sku-info-list', ['as' => 'temu.sku-info-list', 'uses' => 'CommoditiesController@skuInfoList']);
+
 
     // 库存域
     // 3.1 库存查询接口 bg.certified.warehouse.inventory.batch.get

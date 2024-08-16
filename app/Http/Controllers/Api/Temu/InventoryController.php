@@ -67,8 +67,6 @@ class InventoryController extends TemuController
     public function inventoryList(Request $request): array
     {
 
-        $cwAccessToken = $request->json('cwAccessToken');
-        $cwCustomCode = $request->json('cwCustomCode');
         $userId = auth()->id() ?? 80000;
 
         $cwSkuCodeList = $request->json('cwSkuCodeList');
@@ -128,8 +126,6 @@ class InventoryController extends TemuController
      */
     public function inventoryChangeList(Request $request): array
     {
-        $cwAccessToken = $request->json('cwAccessToken');
-        $cwCustomCode = $request->json('cwCustomCode');
         $pageSize = $request->json('pageSize');                 // 每页数量
         $pageNo = $request->json('pageNo');                     // 页码
         $cwWarehouseCode = $request->json('cwWarehouseCode');   // 仓库code
