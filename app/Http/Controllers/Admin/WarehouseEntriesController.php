@@ -288,7 +288,8 @@ class WarehouseEntriesController extends BaseController
 
                     if (!$stockTake->is_transport) {
                         //非转运推荐
-                        $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->get();
+                        //count=0的清点不需要推荐储位
+                        $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->where("count",">",0)->get();
                         if ($stockTakeItems->isEmpty()) {
                             throw new LogicException('清点数据商品数据为空');
                         }
