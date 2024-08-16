@@ -51,6 +51,23 @@ class StoreCommodityPlanRequest extends FormRequest
                         return $fail($this->attributes()[$attribute] . ' - 创建计划时只能提交 1 个小包产品');
                     }
 
+                    // 合并类型判断是否提交了该用户该 SKU 的所有待处理产品
+                    if (CommodityPlan::PLAN_TYPE_MERGE == $this->planType) {
+                        $skuAllCommodities = Commodity::query()
+                            ->withoutGlobalScope(DataTypeScope::class)
+                            ->where('user_id', $this->userId)
+                            ->where("SKU", $fromCommodities->first()->SKU)
+                            ->whereNull('unique_commodity_id')
+                            ->whereDoesntHave('commodityPlan')
+                            ->get();
+
+                        foreach ($skuAllCommodities as $skuCommodity) {
+                            if (!in_array($skuCommodity->id, $value)) {
+                                return $fail($this->attributes()[$attribute] . ' - 必须包含 ' . $this->userId . ' SKU 为 ' . $fromCommodities->first()->SKU . ' 的所有待处理产品');
+                            }
+                        }
+                    }
+
                     $warehouses = Warehouse::getActiveWarehouses();
                     foreach ($fromCommodities as $commodity) {
                         if ($this->userId != $commodity->user_id) {

@@ -557,6 +557,34 @@ class StoreCommodityPlanTest extends FeatureTestCase
             'message' => '来源产品 - ' . $commodity->SKU . ' 已创建过处理计划，请勿重复提交。 ',
             'code' => 400,
         ]);
+
+        // 必须提交该用户该 SKU 的所有未处理产品
+        $sku3 = 'SKU' . $this->user->id . '03';
+        $commodity3 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+        ]);
+        $bulkCommodity3 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+        ]);
+        factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+        ]);
+
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity3->id,
+                $bulkCommodity3->id,
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - 必须包含 ' . $this->user->id . ' SKU 为 ' . $commodity3->SKU . ' 的所有待处理产品',
+            'code' => 400,
+        ]);
     }
 
     /**
