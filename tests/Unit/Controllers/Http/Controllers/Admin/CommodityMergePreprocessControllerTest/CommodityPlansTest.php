@@ -58,4 +58,34 @@ class CommodityPlansTest extends FeatureTestCase
         $resposne->assertSee($commodityPlan->fromCommodity->SKU);
         $resposne->assertSee($commodityPlan->toCommodity->SKU);
     }
+
+    /**
+     * commodityPlans - 产品合并计划列表 - from_sku 为 null - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCommodityPlansFromSKUIsNullSuccess()
+    {
+        $commodityPlan = factory(CommodityPlan::class)->create([
+            // 模拟 from_barCode, from_SKU 为 null 从 fromCommodity 取值的情况
+            'from_barCode' => null,
+            'from_SKU' => null,
+        ]);
+
+        $resposne = $this->adminSignIn()->get(route('admin.commodities-merge-preprocess.commodity-plans', [
+            'barCode' =>  $commodityPlan->fromCommodity->barCode . ',' . $commodityPlan->toCommodity->SKU,
+            'name' =>  $commodityPlan->fromCommodity->declareChineseName,
+            'categoryId' => $commodityPlan->fromCommodity->category_id,
+            'state' => $commodityPlan->state,
+            'planType' => $commodityPlan->plan_type,
+            'userId' => $this->user->id,
+        ]));
+        $resposne->assertOk();
+
+        // SKU 重复的商品应该出现在查询结果
+        $resposne->assertSee($commodityPlan->from_SKU);
+        $resposne->assertSee($commodityPlan->from_barCode);
+        $resposne->assertSee($commodityPlan->fromCommodity->SKU);
+        $resposne->assertSee($commodityPlan->toCommodity->SKU);
+    }
 }

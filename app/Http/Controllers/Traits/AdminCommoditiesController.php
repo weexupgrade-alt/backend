@@ -7,13 +7,14 @@ use App\Commodity;
 use App\CommodityChangeLog;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
-use App\Traits\Role;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\SnowflakeService;
 use App\Traits\RoleUser;
+use Exception;
 use Illuminate\Http\Request;
-use App\Services\ExcelWriter\CommodityWriter;
 use App\Warehouse;
 use Auth;
 use DB;
@@ -56,7 +57,6 @@ trait AdminCommoditiesController
         $commoditiesQuery = $this->getResourceQuery()
             ->orderBy('created_at')
             ->orderBy('id');
-
         if ($this->getResourceModelName() == BulkCommodity::class) {
             $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
             (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
@@ -69,7 +69,10 @@ trait AdminCommoditiesController
             /**
              * @psalm-suppress NoInterfaceProperties
              */
-            if ($specialWarehouse && $warehouseId == $specialWarehouse->id && Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER') {
+            if (
+                $specialWarehouse && $warehouseId == $specialWarehouse->id &&
+                Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER'
+            ) {
                 // 获取ON1仓库的所有大宗头程、大宗订单、退仓订单，其中出现过的user_id；
                 $bulkOutboundUserIds = \App\BulkOutboundOrder::select('user_id')
                     ->where('warehouse_id', $warehouseId)
@@ -227,10 +230,47 @@ trait AdminCommoditiesController
 
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            return (new CommodityWriter(
-                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                $warehouse->code . '-' . \auth()->id() . '-产品列表.csv'
-            ))->download();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $list = $commoditiesQuery->get();
+                $model = new Warehouse();
+                foreach ($list as &$v) {
+                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
+                    $v->category = $v->category_name;
+                }
+                $dataRedis['list'] = $list;
+                $makeData = AdminCommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
+                            'queryUserId'         => $request->input('queryUserId'),
+                            'queryState'          => $request->input('queryState'),
+                            'queryChannel'        => $request->input('queryChannel'),
+                            'queryShopName'       => $request->input('queryShopName'),
+                            'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'      => $request->input('queryDateRange'),
+                            'queryRefNo'          => $request->input('queryRefNo'),
+                            'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
+                            'SKU'                 => $request->input('SKU'),
+                        ],
+                        'concurrency' => AdminCommoditiesExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['warehouseId'] = $warehouseId;
+                $dataRedis['warehouseCode'] = $warehouse->code;
+                $dataRedis['exportName'] =
+                    $warehouse->code . '-' . auth()->id() . '-' . AdminCommoditiesExcelWriter::$name;
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $commodities = $commoditiesQuery->paginate(request('perPage', 50));
@@ -256,20 +296,23 @@ trait AdminCommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $this->getResourceModel()::$rules;
         if ($modelName == Commodity::class) {
-            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                return $query->where('data_type', 'commodity');
-            });
+            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())
+                ->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'commodity');
+                });
         }
         if ($modelName == BulkCommodity::class) {
-            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                return $query->where('data_type', 'bulk_commodity');
-            });
+            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())
+                ->ignore($commodity->id)->where(function ($query) {
+                    return $query->where('data_type', 'bulk_commodity');
+                });
 
             // 如果是特殊管理员，且修改了SKU
             if (RoleUser::isSpecialAdmin() && $request->input('SKU') && $request->input('SKU') != $commodity->SKU) {
-                $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                    return $query->where('data_type', 'bulk_commodity');
-                });
+                $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())
+                    ->ignore($commodity->id)->where(function ($query) {
+                        return $query->where('data_type', 'bulk_commodity');
+                    });
             }
         }
 

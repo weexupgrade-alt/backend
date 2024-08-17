@@ -111,6 +111,7 @@ class CommodityPlan extends AppModel implements Auditable
 
             $uniqueCommoditiesAfterProcess = Commodity::query()
                 ->withoutGlobalScope(DataTypeScope::class)
+                ->whereDoesntHave('commodityPlan') // 过滤已经创建计划的商品
                 ->where('user_id', $this->user_id)
                 ->where('SKU', $this->from_SKU)
                 ->whereNotIn('id', $fromCommodityIds)
@@ -120,7 +121,7 @@ class CommodityPlan extends AppModel implements Auditable
             if (1 == $uniqueCommoditiesAfterProcess->count()) {
                 $uniqueCommodityAfterProcess = $uniqueCommoditiesAfterProcess->first();
                 $uniqueCommodity = UniqueCommodity::create($uniqueCommodityAfterProcess->toArray());
-                // 删除这里应该插入原商品的 id
+                // 保留这里应该插入原商品的 id
                 $uniqueCommodity->id = $uniqueCommodityAfterProcess->id;
                 $uniqueCommodity->save();
 
@@ -133,6 +134,10 @@ class CommodityPlan extends AppModel implements Auditable
                     'from_SKU'          => $uniqueCommodityAfterProcess->SKU,
                     'from_barCode'      => $uniqueCommodityAfterProcess->barCode,
                 ]);
+
+                // 把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
+                $uniqueCommodityAfterProcess->unique_commodity_id = $uniqueCommodity->id;
+                $uniqueCommodityAfterProcess->save();
             }
         }
     }
@@ -146,9 +151,18 @@ class CommodityPlan extends AppModel implements Auditable
             $this->state = self::STATE_DELETED;
             $this->save();
 
+            // 作废时清除掉来源商品的 unique_commodity_id
+            $this->fromCommodity->unique_commodity_id = null;
+            $this->fromCommodity->save();
+
             // 删除唯一产品表的记录
             if ($this->toCommodity) {
-                $this->toCommodity->delete();
+                // 如果是 delete 类型执行应删除
+                if (self::PLAN_TYPE_DELETE == $this->plan_type) {
+                    $this->toCommodity->forceDelete();
+                } else {
+                    $this->toCommodity->delete();
+                }
             }
 
             $this->delete();
@@ -172,7 +186,7 @@ class CommodityPlan extends AppModel implements Auditable
             ->withoutGlobalScope(DataTypeScope::class)
             ->whereIn('id', $allCommodityId)
             ->get();
-        if ($allCommodity->count() <= 2) {
+        if ($allCommodity->count() <= 1) {
             return;
         }
         if ($allCommodity->pluck('user_id')->unique()->count() > 1) {
@@ -205,32 +219,38 @@ class CommodityPlan extends AppModel implements Auditable
             return $commodity->data_type == 'commodity';
         })->first();
 
-        // 拿取原本小包产品id
-        $minCommodityId = $commodity->id;
-        // 创建新的小包产品，同时删除原本的小包产品
-        $newCommodity = new Commodity($toCommodity->toArray());
-        $newCommodity->data_type = 'commodity';
+        if ($commodity) {
+            // 拿取原本小包产品id
+            $minCommodityId = $commodity->id;
+            // 创建新的小包产品，同时删除原本的小包产品
+            $newCommodity = new Commodity($toCommodity->toArray());
+            $newCommodity->data_type = 'commodity';
 
-        // 修改原本小包产品id
-        // 删除原本小包数据
-        $commodity->id = $newCommodity->id;
-        $commodity->save();
-        $commodity->delete();
+            // 修改原本小包产品id
+            // 删除原本小包数据
+            $commodity->id = $newCommodity->id;
+            $commodity->save();
+            $commodity->delete();
 
-        // 修改新建产品的id为原本小包产品id
-        $newCommodity->id = $minCommodityId;
-        $newCommodity->save();
+            // 修改新建产品的id为原本小包产品id
+            $newCommodity->id = $minCommodityId;
 
-        //小包产品处理完毕，去除产品锁定
-        $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$minCommodityId]);
-        Cache::forget($key);
-        // 合并计划改为已完成
-        $minCommodityPlan = $allCommodityPlan->filter(function ($item) use ($minCommodityId) {
-            return $item->from_commodity_id == $minCommodityId;
-        })->first();
-        $minCommodityPlan->state = CommodityPlan::STATE_PROCESSED;
-        $minCommodityPlan->save();
-        Helper::writeLog('commodity-run-merge', "【产品计划完成】计划id：{$minCommodityPlan->id}。产品ID：{$minCommodityPlan->from_commodity_id}");
+            // 设置新建小包产品的 unique_commodity_id 为计划的 to_commodity_id
+            $newCommodity->unique_commodity_id = $toCommodity->id;
+
+            $newCommodity->save();
+
+            //小包产品处理完毕，去除产品锁定
+            $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$minCommodityId]);
+            Cache::forget($key);
+            // 合并计划改为已完成
+            $minCommodityPlan = $allCommodityPlan->filter(function ($item) use ($minCommodityId) {
+                return $item->from_commodity_id == $minCommodityId;
+            })->first();
+            $minCommodityPlan->state = CommodityPlan::STATE_PROCESSED;
+            $minCommodityPlan->save();
+            Helper::writeLog('commodity-run-merge', "【产品计划完成】计划id：{$minCommodityPlan->id}。产品ID：{$minCommodityPlan->from_commodity_id}");
+        }
 
         // 开始处理大宗产品，直接创建大宗产品，删除其他大宗产品
         $bulkCommodityIds = [];
@@ -243,6 +263,9 @@ class CommodityPlan extends AppModel implements Auditable
         // 新建大宗产品
         $newBulkCommodity = new BulkCommodity($toCommodity->toArray());
         $newBulkCommodity->data_type = 'bulk_commodity';
+
+        // 设置新建大宗产品的 unique_commodity_id 为计划的 to_commodity_id
+        $newBulkCommodity->unique_commodity_id = $toCommodity->id;
         $newBulkCommodity->save();
 
         // 处理出入库日志
@@ -718,6 +741,10 @@ class CommodityPlan extends AppModel implements Auditable
                 $commodity->id = $fromCommodityId;
                 $commodity->save();
 
+                // 更新最终商品的 unique_commodity_id 为自身 id
+                $commodity->unique_commodity_id = $fromCommodityId;
+                $commodity->save();
+
                 // 更新计划为已处理
                 $this->state = self::STATE_PROCESSED;
                 $this->save();
@@ -772,6 +799,10 @@ class CommodityPlan extends AppModel implements Auditable
                         $commodity->id = $fromCommodityId;
                         $commodity->save();
 
+                        // 更新最终商品的 unique_commodity_id 目标商品 id
+                        $commodity->unique_commodity_id = $toCommodity->id;
+                        $commodity->save();
+
                         // 更新计划为已处理
                         $commodityPlanToProcess->state = self::STATE_PROCESSED;
                         $commodityPlanToProcess->save();
@@ -802,5 +833,17 @@ class CommodityPlan extends AppModel implements Auditable
             return $this->fromCommodity->barCode;
         }
         return $value;
+    }
+
+    // 重写 toArray 方法，手动触发访问器
+    public function toArray()
+    {
+        $attributes = parent::toArray();
+
+        // 手动触发访问器
+        $attributes['from_SKU'] = $this->from_SKU;
+        $attributes['from_barCode'] = $this->from_barCode;
+
+        return $attributes;
     }
 }

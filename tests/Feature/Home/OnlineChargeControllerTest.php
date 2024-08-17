@@ -67,9 +67,13 @@ class OnlineChargeControllerTest extends FeatureTestCase
             route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'joinpay-wechat', 'currency' => Warehouse::CURRENCY_USD]
         );
-        $response->assertStatus(200);
-        $checkCount = AccountChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
-        $this->assertEquals($checkCount, 1);
+        if (!config('payments.joinpay.wechat.enabled', true)) {
+            $response->assertStatus(400);
+        } else {
+            $response->assertStatus(200);
+            $checkCount = AccountChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
+            $this->assertEquals($checkCount, 1);
+        }
     }
 
     /**
@@ -169,52 +173,56 @@ class OnlineChargeControllerTest extends FeatureTestCase
             route('home.online-charge.create'),
             ['amount' => 100, 'payment' => 'joinpay-wechat', 'currency' => Warehouse::CURRENCY_USD]
         );
-        $response->assertStatus(200);
-        $accountChargeOrder = AccountChargeOrder::query()->where([
-            'payment' => 'joinpay',
-            'pay_state' => 'unpaid',
-            'user_id' => $this->user->id,
-        ])->first();
-        $this->assertNotNull($accountChargeOrder);
+        if (!config('payments.joinpay.wechat.enabled', true)) {
+            $response->assertStatus(400);
+        } else {
+            $response->assertStatus(200);
+            $accountChargeOrder = AccountChargeOrder::query()->where([
+                'payment' => 'joinpay',
+                'pay_state' => 'unpaid',
+                'user_id' => $this->user->id,
+            ])->first();
+            $this->assertNotNull($accountChargeOrder);
 
-        $params = [
-            "r1_MerchantNo" => "888106900005727",
-            "r2_OrderNo" => $accountChargeOrder->charge_order_id,
-            "r3_Amount" => "57.35",
-            "r4_Cur" => "1",
-            "r5_Mp" => "8%7C82639%7CUSD",
-            "r6_Status" => "100",
-            "r7_TrxNo" => "100223112505822919",
-            "r8_BankOrderNo" => "100223112505822919",
-            "r9_BankTrxNo" => "4200001979202311253785538421",
-            "ra_PayTime" => "2023-11-25+21%3A07%3A18",
-            "rb_DealTime" => "2023-11-25+21%3A07%3A18",
-            "rc_BankCode" => "WEIXIN_NATIVE",
-        ];
-        $signParams = array_map(function ($item) {
-            return urldecode($item);
-        }, $params);
-        $params['hmac'] = JoinPayUniService::sign($signParams);
+            $params = [
+                "r1_MerchantNo" => "888106900005727",
+                "r2_OrderNo" => $accountChargeOrder->charge_order_id,
+                "r3_Amount" => "57.35",
+                "r4_Cur" => "1",
+                "r5_Mp" => "8%7C82639%7CUSD",
+                "r6_Status" => "100",
+                "r7_TrxNo" => "100223112505822919",
+                "r8_BankOrderNo" => "100223112505822919",
+                "r9_BankTrxNo" => "4200001979202311253785538421",
+                "ra_PayTime" => "2023-11-25+21%3A07%3A18",
+                "rb_DealTime" => "2023-11-25+21%3A07%3A18",
+                "rc_BankCode" => "WEIXIN_NATIVE",
+            ];
+            $signParams = array_map(function ($item) {
+                return urldecode($item);
+            }, $params);
+            $params['hmac'] = JoinPayUniService::sign($signParams);
 
-        $publickey = $this->getFunctionMock('App\Services\Payment', 'md5');
-        $publickey->expects($this->any())->willReturn($params['hmac']);
-        //登出
-        auth()->logout();
-        $response = $this->get(route('home.online-charge.joinpay-callback', $params));
-        $response->assertStatus(200);
-        $response->assertSeeText('success');
-        $accountChargeOrder = AccountChargeOrder::query()->where([
-            'payment' => 'joinpay',
-            'pay_state' => 'paid',
-            'user_id' => $this->user->id,
-            'charge_order_id' => $accountChargeOrder->charge_order_id,
-            'payment_id' => $accountChargeOrder->charge_order_id,
-        ])->first();
-        $this->assertNotNull($accountChargeOrder);
+            $publickey = $this->getFunctionMock('App\Services\Payment', 'md5');
+            $publickey->expects($this->any())->willReturn($params['hmac']);
+            //登出
+            auth()->logout();
+            $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+            $response->assertStatus(200);
+            $response->assertSeeText('success');
+            $accountChargeOrder = AccountChargeOrder::query()->where([
+                'payment' => 'joinpay',
+                'pay_state' => 'paid',
+                'user_id' => $this->user->id,
+                'charge_order_id' => $accountChargeOrder->charge_order_id,
+                'payment_id' => $accountChargeOrder->charge_order_id,
+            ])->first();
+            $this->assertNotNull($accountChargeOrder);
 
-        //再请求一次
-        $response = $this->get(route('home.online-charge.joinpay-callback', $params));
-        $response->assertStatus(302);
+            //再请求一次
+            $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+            $response->assertStatus(302);
+        }
     }
 
     /**

@@ -62,6 +62,9 @@ class CommoditiesControllerTest extends FeatureTestCase
     {
         $commodities = factory(Commodity::class)->create([
             'user_id' => 80000,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => 80000
+            ])->id,
         ]);
         $warehousesStorage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodities->id,
@@ -314,6 +317,10 @@ class CommoditiesControllerTest extends FeatureTestCase
              */
             $response = $this->json('POST', 'home/commodities', $body);
             $response->assertStatus(200);
+
+            $commodity = Commodity::query()->where('SKU', $bodyList[0]['SKU'])->first();
+            $this->assertNotNull($commodity);
+            $this->assertNotNull($commodity->unique_commodity_id);
         }
 
         // 断言是否往「唯一产品表」添加了商品

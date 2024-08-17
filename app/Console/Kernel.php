@@ -73,6 +73,8 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse303;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse304;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse305;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
@@ -89,6 +91,7 @@ use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
@@ -115,12 +118,14 @@ use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
+use App\Console\Commands\Ones\Temp\UpdateChargeOrdersSubPaymentName;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
+use App\Console\Commands\Sys\Charge\CheckOnlineChargeOrder;
 use App\Console\Commands\Sys\Charge\CheckSchedulesMakingSituation;
 use App\Console\Commands\Sys\Charge\CommodityStoragesMakeSchedules;
 use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
@@ -137,6 +142,7 @@ use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
 use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
 use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
+use App\Console\Commands\Sys\CommodityMerge\Statisical\CommodityMergeProgress;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -318,9 +324,12 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewBulkWarehouse305::class,
         AddPermissionsToRoleNewBulkWarehouse306::class,
         AddPermissionsToRoleNewBulkWarehouse20240719::class,
+        AddPermissionsToRoleNewCommodityPreprocess01::class,
+        AddPermissionsToRoleNewCommodityPreprocess02::class,
 
         // 商品合并预处理
         InsertUniqueCommodities::class,
+        CompleteUniqueCommodityIdToV2Commodities::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -428,6 +437,10 @@ class Kernel extends ConsoleKernel
         CheckOneToManyMergeResult::class, // 检查一对多合并不完全的情况
         CheckPlanState::class, // 检查合并计划状态，避免出现一对一，或者一对多合并出现 状态不一致的情况
         CheckContainerSupplyCommand::class,
+        CheckOnlineChargeOrder::class,
+        UpdateChargeOrdersSubPaymentName::class,
+
+        CommodityMergeProgress::class,
     ];
 
     /**
@@ -471,6 +484,8 @@ class Kernel extends ConsoleKernel
 
         // 检测每个单次once扣费名目对应的流水是否存在有多次扣费
         $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
+        // 每天9点10分检测所有充值记录核对状态和金额
+        $schedule->command(CheckOnlineChargeOrder::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('09:10')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');
@@ -519,6 +534,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('manuals:warehouse3:check-warehouses-storage-occupy-release --sendType=feiShu')->everyTwoHours();
         $schedule->command('sys:check-warehouse-storage-rack')->everyTwoHours();
         $schedule->command('sys:check-warehouse3-storage-commodity')->everyThirtyMinutes();
+        //检查储位相关各表的关联关系是否有异常
+        $schedule->command('sys:check-storage-relation-check --sendType=feiShu')->everyThreeHours()->unlessBetween($scheduleCheckStart, $scheduleCheckEnd)->runInBackground()->onOneServer();
         // 扣费完成后,机器人自动重试上架任务
         $schedule->command(RetryFailedRobotPutawayJobs::class)->dailyAt($scheduleCheckEnd);
         $schedule->command(CheckTimeoutJobs::class)->dailyAt($scheduleCheckEnd);
@@ -532,7 +549,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:commodity-merge:check-deal-lock')->everyThirtyMinutes()->runInBackground();
         $schedule->command('sys:commodity-merge:check-one-to-many-merge-result')->everyFourHours()->runInBackground();
         $schedule->command('sys:commodity-merge:check-plan-state')->everyFourHours()->runInBackground();
-        $schedule->command(CheckContainerSupplyCommand::class)->everyTwoHours();
+        $schedule->command(CheckContainerSupplyCommand::class)->dailyAt("20:20");
+
+        // 每日产品合并进度报告
+        $schedule->command(CommodityMergeProgress::class)->dailyAt('22:00');
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Models\WarehouseStorageTaskLog;
 use App\Services\Lock\SimpleRoughLock;
 use App\StorageBox;
 use App\StorageHistory;
+use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -73,6 +74,9 @@ class CommodityToBulkCommodityTest extends TestCase
         //构建商品、储位、上架批次
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
+            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
+                'user_id' => 80000,
+            ])->id
         ]);
 
         $commodityContainer = WarehousesStorage::where('warehouse_id', $warehouseId)->first();
