@@ -143,6 +143,9 @@ use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
+use App\Console\Commands\Sys\CommodityMerge\CheckMergeDeleteResult;
+use App\Console\Commands\Sys\CommodityMerge\CheckMergeResult;
+use App\Console\Commands\Sys\CommodityMerge\CheckMergeResult2;
 use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
 use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
 use App\Console\Commands\Sys\CommodityMerge\Statisical\CommodityMergeProgress;
@@ -440,6 +443,7 @@ class Kernel extends ConsoleKernel
         CheckOneToManyMergeResult::class, // 检查一对多合并不完全的情况
         CheckPlanState::class, // 检查合并计划状态，避免出现一对一，或者一对多合并出现 状态不一致的情况
         CheckContainerSupplyCommand::class,
+        CheckMergeResult::class, // 产品合并可用性检查
         CheckOnlineChargeOrder::class,
         UpdateChargeOrdersSubPaymentName::class,
 
@@ -447,6 +451,8 @@ class Kernel extends ConsoleKernel
         FixUniqueCommodityStateIsNull::class, // 修复唯一产品表 state 为null 的情况
         FixCommodityAttributeDiffError::class, // 修复产品表，有唯一产品的字段，但是两者，或者三者属性不同
         FixCommodityAttributeDiffError2::class, // 修复产品表，由于合并导致的字段属性不同
+        CheckMergeDeleteResult::class, // 产品合并可用性检查（删除产品可用性）
+        CheckMergeResult2::class, // 产品合并可用性检查 2
     ];
 
     /**
@@ -559,6 +565,9 @@ class Kernel extends ConsoleKernel
 
         // 每日产品合并进度报告
         $schedule->command(CommodityMergeProgress::class)->dailyAt('22:00');
+        $schedule->command('sys:commodity-merge:check-merge-result --sendFeishu=1')->dailyAt('08:00')->runInBackground();
+        $schedule->command('sys:commodity-merge:check-merge-result2 --sendFeishu=1')->dailyAt('08:30')->runInBackground();
+        $schedule->command('sys:commodity-merge:check-merge-delete-result --sendFeishu=1')->dailyAt('09:00')->runInBackground();
     }
 
     /**

@@ -244,7 +244,7 @@ class CheckOneToManyMergeResult extends Command
             $logStr = implode("\n", $log);
 
             Helper::writeLog('commodity-merge-check', $logStr);
-            Feishu::sendNotifyText($logStr);
+            Feishu::sendNotifyText($logStr, Feishu::LEVEL_ERROR);
         }
 
         collect($log)->each(function ($item) {
