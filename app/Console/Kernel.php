@@ -123,6 +123,7 @@ use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersSubPaymentName;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
+use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -453,6 +454,9 @@ class Kernel extends ConsoleKernel
         FixCommodityAttributeDiffError2::class, // 修复产品表，由于合并导致的字段属性不同
         CheckMergeDeleteResult::class, // 产品合并可用性检查（删除产品可用性）
         CheckMergeResult2::class, // 产品合并可用性检查 2
+
+        // 新增小包储位
+        AddStackStorage1::class,
     ];
 
     /**

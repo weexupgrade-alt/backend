@@ -97,7 +97,7 @@ class CommodityUpdatedTest extends UnitTestCase
 
         $bulkCommodity->refresh();
         $unique->refresh();
-        $this->assertEquals(2, $bulkCommodity->height);;
+        $this->assertEquals(2, $bulkCommodity->height);
         $this->assertEquals(2, $unique->height);
     }
 }
