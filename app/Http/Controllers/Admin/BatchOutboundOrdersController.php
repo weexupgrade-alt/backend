@@ -149,7 +149,7 @@ class BatchOutboundOrdersController extends BaseController
                     'taskHash' => $taskHash,
                     'concurrency' => BTaskAdminBatchOutboundOrderPrintLabels::$concurrency
                 ]
-            );
+            )->trySaveTaskStarted();
             //生产消息提交给Kafka
             $message = array();
             $message['taskHash'] = $taskHash;
@@ -764,7 +764,7 @@ class BatchOutboundOrdersController extends BaseController
                 'taskHash' => $taskHash,
                 'concurrency' => BTaskAdminBatchOutboundOrderBulkPrintLabels::$concurrency
             ]
-        );
+        )->trySaveTaskStarted();
         //生产消息提交给Kafka
         $message = array();
         $message['taskHash'] = $taskHash;
@@ -986,7 +986,7 @@ class BatchOutboundOrdersController extends BaseController
                     'taskHash' => $taskHash,
                     'concurrency' => BTaskAdminBulkBatchOutboundOrderPrintLabels::$concurrency
                 ]
-            );
+            )->trySaveTaskStarted();
             //生产消息提交给Kafka
             $message = array();
             $message['taskHash'] = $taskHash;
