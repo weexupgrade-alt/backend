@@ -6,15 +6,20 @@ use App\Commodity;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\OldWarehouseInventoryLog;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\ExcelWriter\InventoryLogWriter;
+use App\Services\SnowflakeService;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use LogicException;
 
 class InventoryLogsController extends BaseController
 {
@@ -66,7 +71,36 @@ class InventoryLogsController extends BaseController
         }
 
         if ($exportExcel) {
-            return (new InventoryLogWriter($logsQuery->with('warehouse')->get(), auth()->user()->id . '-出入库记录.csv'))->download();
+            $data['list'] = (new InventoryLogWriter(
+                $logsQuery->with('warehouse')->get(),
+                InventoryLogExcelWriter::$name
+            ))->toDataArray();
+            try {
+                $makeData = InventoryLogExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    Auth::user(),
+                    [
+                        'taskHash'    => [
+                            'queryType'   => $queryType,
+                            'queryDateRange'    => $queryDateRange,
+                            'exportExcel'          => $exportExcel,
+                            'warehouseId'    => $warehouseId,
+                            'multiSkuOrBarCode' => $multiSkuOrBarCode,
+                        ],
+                        'concurrency' => InventoryLogExcelWriter::$concurrency
+                    ]
+                );
+                $data['id'] = $makeData->getModelId();
+                $data['fileName'] = InventoryLogExcelWriter::$name;
+                $res = (new AsyncTaskService())
+                    ->redisLPush(InventoryLogExcelWriter::TYPE, $data);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => InventoryLogExcelWriter::$name,
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $logs = $logsQuery->paginate(request('perPage', 20));

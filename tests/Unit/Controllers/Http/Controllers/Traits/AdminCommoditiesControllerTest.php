@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Traits;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\Commodity;
 use Tests\Unit\UnitTestCase;
@@ -40,6 +41,7 @@ class AdminCommoditiesControllerTest extends UnitTestCase
      * @test
      * @group api-params-validate-query
      * @group api-params-validate-query-2
+     * @group ExcelExport
      * @return void
      */
     public function testIndex()
@@ -76,7 +78,10 @@ class AdminCommoditiesControllerTest extends UnitTestCase
             'isEnabled' => true,
         ]);
         $response = $this->get($url);
-        $response->assertOk();
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
 
         $url = route($baseUrl, [
             'userId' => 'zxc',

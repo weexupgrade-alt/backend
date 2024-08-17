@@ -11,6 +11,7 @@ use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
@@ -294,6 +295,10 @@ return [
             'class' => ClientUserStatementsExcelWriter::class,
             'name'  => ClientUserStatementsExcelWriter::$name,
         ],
+        InventoryLogExcelWriter::TYPE => [
+            'class' => InventoryLogExcelWriter::class,
+            'name'  => InventoryLogExcelWriter::$name,
+        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -316,6 +321,7 @@ return [
         UserReturnPlanEntryExcelWriter::TYPE,
         BulkOutboundOrdersHomeExcelWriter::TYPE,
         ClientUserStatementsExcelWriter::TYPE,
+        InventoryLogExcelWriter::TYPE,
     ],
     // 回调标识
     'asyncTaskIdentifying' => 'AsyncTask',

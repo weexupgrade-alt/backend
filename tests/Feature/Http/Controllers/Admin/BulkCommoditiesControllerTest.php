@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkWarehouseStorage;
@@ -341,6 +342,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
      * 大宗商品导出
      * @test
      * @group Unit/Feature
+     * @group ExcelExport
      */
     public function testIndexExport()
     {
@@ -349,6 +351,10 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
             'exportExcel' => true
         ]);
         $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**

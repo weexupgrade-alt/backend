@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services\ExcelWriter;
 
 use App\AdminUser;
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -29,6 +30,7 @@ class BulkOutboundOrderWriterTest extends FeatureTestCase
      * 测试 Host端大宗订单的excel导出功能是否正常
      * @test
      * @group Unit/Services/ExcelWriter
+     * @group ExcelExport1
      * @return void
      */
     public function testItHostCanWriteExcelForBulkOutboundOrder(): void
@@ -85,6 +87,10 @@ class BulkOutboundOrderWriterTest extends FeatureTestCase
         // 默认导出
         $response = $this->get('/admin/bulk-outbound-orders?exportExcel=true&token=' . $token . '&language=zh_CN');
         $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
 //        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 
 //         判断导出的文件内容是否符合预期
@@ -106,15 +112,35 @@ class BulkOutboundOrderWriterTest extends FeatureTestCase
 //        foreach ($seeData as $see) {
 //            $response->assertSeeText($see);
 //        }
+    }
 
+    /**
+     * 测试 Host端大宗订单的excel导出功能是否正常
+     * @test
+     * @group Unit/Services/ExcelWriter
+     * @group ExcelExport1
+     * @return void
+     */
+    public function testItHostCanWriteExcelForBulkOutboundOrder2(): void
+    {
+        $adminUser = AdminUser::query()->first();
+
+        $token = auth('admin')->login($adminUser);
+
+        // 创建测试数据
+        /** @var BulkOutboundOrder $bulkOutboundOrder */
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'orderId' => '123456789',
+            'created_at' => Carbon::now()->subDays(),
+            'warehouse_id' => $adminUser->default_warehouse,
+        ]);
         // 附带条件导出
         $response = $this->get('/admin/bulk-outbound-orders?exportExcel=true&token=' .
             $token . '&queryUserId=' . $bulkOutboundOrder['user_id']);
         $response->assertStatus(200);
-//        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-
-        // 查看导出的文件内容是否符合预期
-//        $response->assertSee('订单号,订单类型,参考号1,参考号2,跟踪号,SKU,条码,计费重量,状态,是否删除,仓库,收件邮编,创建时间,费用总金额,运费,处理费,包材费,品类费,换标费,超长附加费,超重附加费,超大件附加费,偏远地址附加费,旺季附加费,自提费');
-//        $response->assertSee($bulkOutboundOrder['user_id']);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 }

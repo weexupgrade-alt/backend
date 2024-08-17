@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
@@ -273,6 +274,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      * 大宗库存 - 导出 - 成功
      * @test
      * @group feature/admin
+     * @group ExcelExport
      */
     public function testGetBulkWarehouseCommoditiesExportSuccess()
     {
@@ -285,10 +287,11 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route('admin.bulk-warehouse-commodities', $params)
         );
-        $response->assertStatus(200);// 异步导出只返回状态
-//        $response->assertDownload();
-//        $expectedFileName = Warehouse::query()->find(1)->code . '-' . $this->user->id . '-大宗库存列表.csv';
-//        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+        $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**

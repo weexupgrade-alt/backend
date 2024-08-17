@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
@@ -37,6 +38,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group ExcelExport
      */
     public function testIndex()
     {
@@ -104,7 +106,11 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
              */
 
             $response = $this->signIn($this->user)->json('GET', 'bulk-service/warehouse-commodities', $body);
-            $response->assertStatus(200);//异步导出只会返回状态码200，无法断言具体内容
+            $response->assertStatus(200);
+            $responseContent = $response->getContent();
+            $responseArray = json_decode($responseContent, true);
+            $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+            $this->assertTrue($res);
 //            $response->assertDownload();
 //            $expectedFileName = $warehouse->code . '-80000-大宗库存列表.csv';
 //            $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');

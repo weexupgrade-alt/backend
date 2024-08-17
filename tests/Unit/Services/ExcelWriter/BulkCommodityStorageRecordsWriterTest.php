@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\ExcelWriter;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
 use App\InventoryLog;
@@ -27,6 +28,7 @@ class BulkCommodityStorageRecordsWriterTest extends FeatureTestCase
      * @test
      * @group Unit/Services/ExcelWriter
      * @return void
+     * @group ExcelExport
      */
     public function testItHostCanWriteExcelForBulkCommodityStorageRecords(): void
     {
@@ -58,6 +60,10 @@ class BulkCommodityStorageRecordsWriterTest extends FeatureTestCase
         $response = $this->get('/bulk-service/commodities/storage/records?exportExcel=true&token=' .
             $token . '&language=zh_CN');
         $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
 //        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
 
         // 判断导出的文件内容是否符合预期

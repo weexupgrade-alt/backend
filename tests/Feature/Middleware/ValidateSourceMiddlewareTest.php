@@ -44,6 +44,7 @@ class ValidateSourceMiddlewareTest extends FeatureTestCase
 
     /**
      * 测试 exportExcel 应当不需要验证来源
+     * @group ExcelExport
      */
     public function testExportRequest()
     {

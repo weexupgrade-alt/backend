@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Home;
 
+use App\BackendTask;
 use App\Commodity;
 use App\User;
 use App\Warehouse;
@@ -33,6 +34,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group ExcelExport
      */
     public function testIndex()
     {
@@ -122,12 +124,10 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
              */
             $response = $this->json('GET', 'home/warehouse-commodities', $body);
             $response->assertStatus(200);
-            $response->assertDownload();
-            $expectedFileName = '80000-库存列表.csv';
-            $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
-            // 应当把库存为0的产品也导出了
-            $response->assertSeeText($commodityWithoutStorage->barCode);
-            $response->assertSeeText($commodityWithoutStorage->SKU);
+            $responseContent = $response->getContent();
+            $responseArray = json_decode($responseContent, true);
+            $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+            $this->assertTrue($res);
         }
     }
 

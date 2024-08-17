@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Home\ReturnPlanEntriesControllerTest;
 
+use App\BackendTask;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\User;
@@ -148,6 +149,7 @@ class IndexTest extends TestCase
     /**
      * 退仓入库清单 - 导出 - 成功
      * @group ReturnPlanEntries
+     * @group ExcelExport
      */
     public function testReturnPlanEntriesListExportSuccess()
     {
@@ -168,9 +170,13 @@ class IndexTest extends TestCase
             route('return-plan.return-plan-entries.index', ['exportExcel' => true])
         );
         $response->assertStatus(200);
-        $response->assertDownload();
-        $expectedFileName = '我的退仓计划.csv';
-        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
-        $response->assertSee($returnPlan->entryId);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+//        $response->assertDownload();
+//        $expectedFileName = '我的退仓计划.csv';
+//        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+//        $response->assertSee($returnPlan->entryId);
     }
 }
