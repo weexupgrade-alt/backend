@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Home;
 
 use App\Commodity;
+use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\OldWarehouseInventoryLog;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommodityHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\ExcelWriter\InventoryLogWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
@@ -99,7 +102,18 @@ class InventoryLogsController extends BaseController
                     'task_name' => InventoryLogExcelWriter::$name,
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
-                throw new LogicException($e->getMessage());
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    InventoryLogExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(InventoryLogExcelWriter::TYPE, $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
 

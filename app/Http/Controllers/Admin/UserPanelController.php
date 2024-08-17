@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
@@ -22,9 +23,11 @@ use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\ExcelWriter\UserPanelExportWriter;
 use App\Services\ExcelWriter\UserStatementWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Exception;
@@ -1196,6 +1199,17 @@ class UserPanelController extends BaseController
                     'task_name' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(HostUserStatementsExcelWriter::TYPE, $message);
                 throw new LogicException($e->getMessage());
             }
         } catch (LogicException $e) {

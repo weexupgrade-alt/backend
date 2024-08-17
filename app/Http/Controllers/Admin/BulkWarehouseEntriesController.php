@@ -12,10 +12,12 @@ use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Rules\SnowflakeId;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -495,6 +497,17 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     'task_name' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    BulkWarehouseCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(BulkWarehouseCommoditiesExcelWriter::TYPE, $message);
                 throw new LogicException($e->getMessage());
             }
         }

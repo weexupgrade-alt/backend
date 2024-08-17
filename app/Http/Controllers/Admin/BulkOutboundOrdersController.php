@@ -22,11 +22,13 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\WeChatService;
 use App\Traits\ImagesToPdf;
@@ -159,7 +161,10 @@ class BulkOutboundOrdersController extends BaseController
 
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new BulkOutboundOrderWriter($orders, BulkOutboundOrdersExcelWriter::$name))->toDataArray();
+            $dataRedis['list'] = (new BulkOutboundOrderWriter(
+                $orders,
+                BulkOutboundOrdersExcelWriter::$name
+            ))->toDataArray();
             $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
             try {
                 $makeData = BulkOutboundOrdersExcelWriter::makeNew(
@@ -185,6 +190,17 @@ class BulkOutboundOrdersController extends BaseController
                     'task_name' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    BulkOutboundOrdersExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(BulkOutboundOrdersExcelWriter::TYPE, $message);
                 throw new LogicException($e->getMessage());
             }
         } else {

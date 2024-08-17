@@ -7,10 +7,12 @@ use App\Commodity;
 use App\CommodityChangeLog;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Traits\RoleUser;
 use Exception;
@@ -89,7 +91,7 @@ trait AdminCommoditiesController
                     ->union($returnPlanUserIds)
                     ->pluck('user_id');
 
-                \App\Helper::writeLog('on1_operation_manager_bulk_warehouse_user_ids', [
+                Helper::writeLog('on1_operation_manager_bulk_warehouse_user_ids', [
                     'warehouse_id' => $warehouseId,
                     /**
                      * @psalm-suppress NoInterfaceProperties
@@ -227,7 +229,6 @@ trait AdminCommoditiesController
             if ($ids) {
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
-
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
             //创建任务
@@ -272,6 +273,17 @@ trait AdminCommoditiesController
                     'task_name' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    AdminCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(AdminCommoditiesExcelWriter::TYPE, $message);
                 throw new LogicException($e->getMessage());
             }
         }

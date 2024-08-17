@@ -7,11 +7,14 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommodityHomeExcelWriter;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\ExcelWriter\BulkWarehouseCommodityHomeWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehousesStorageCommodity;
@@ -157,6 +160,18 @@ class WarehouseCommoditiesController extends BaseController
                     'task_name' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    BulkWarehouseCommodityHomeExcelWriter::$name .
+                    "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(BulkWarehouseCommodityHomeExcelWriter::TYPE, $message);
                 throw new LogicException($e->getMessage());
             }
         }

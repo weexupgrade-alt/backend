@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Traits;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHomeExcelWriter;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehouseEntry;
@@ -233,7 +236,19 @@ trait WarehouseCommoditiesTrait
                         'task_name' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
                 } catch (LogicException | Exception $e) {
-                    throw new LogicException($e->getMessage());
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        WarehouseCommoditiesHomeExcelWriter::$name .
+                        "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_WATERMARK,
+                            Feishu::TAG_OUTBOUND_ORDER
+                        ]
+                    );
+                    Helper::writeLog(WarehouseCommoditiesHomeExcelWriter::TYPE, $message);
+                    throw new \App\Exceptions\LogicException($e->getMessage());
                 }
             }
             $user = Auth::guard('admin')->user();
@@ -268,7 +283,18 @@ trait WarehouseCommoditiesTrait
                     'task_name' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
-                throw new LogicException($e->getMessage());
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    WarehouseCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(WarehouseCommoditiesExcelWriter::TYPE, $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
 

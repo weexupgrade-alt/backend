@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Home;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Home\UserStatements\GetUserStatementsRequest;
 use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
 use App\Services\ExcelWriter\UserPanelExportWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -77,7 +80,18 @@ class UserStatementsController extends BaseController
                     'task_name' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | \Exception $e) {
-                throw new LogicException($e->getMessage());
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    ClientUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                    [
+                        Feishu::TAG_WATERMARK,
+                        Feishu::TAG_OUTBOUND_ORDER
+                    ]
+                );
+                Helper::writeLog(ClientUserStatementsExcelWriter::TYPE, $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
 
