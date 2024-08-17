@@ -14,6 +14,7 @@ class AuthorizationController extends TemuController
 {
     /**
      * @desc 至美通授权建联接口
+     * frontend 访问该接口给用户授权
      * @param Request $request
      * @return array
      */
@@ -60,7 +61,7 @@ class AuthorizationController extends TemuController
             DB::rollBack();
             return [
                 'success' => false,
-                'message' => $e->getMessage()           // TODO: 优化错误信息??
+                'message' => $e->getMessage()           // 返回给用户看的信息错误信息
             ];
         }
     }
@@ -95,11 +96,6 @@ class AuthorizationController extends TemuController
      */
     private function pushUserToken(string $cwAccessToken, string $cwCustomCode, string $ticket): array
     {
-        // TODO: 测试代码
-        //        return [
-        //            'success' => true,
-        //            'message' => 'success'
-        //        ];
 
         $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.token-info-push');
@@ -112,13 +108,14 @@ class AuthorizationController extends TemuController
             'cwCustomCode' => $cwCustomCode,
             'ticket' => $ticket
         ];
-
         $request = TemuTools::addRequestCommonParams($data, $uri);
 
+        // 发送请求
         try {
             $response = Http::timeout(3)
                 ->withHeaders(['Content-Type' => 'application/json'])
-                ->post($host, $request)->throw();
+                ->post($host, $request)
+                ->throw();
 
             // 如果请求失败 会抛出异常 不会执行下面的代码
             $this->saveSuccessLog($request, [
@@ -178,7 +175,7 @@ class AuthorizationController extends TemuController
      * @param string $pushType
      * @param string $host
      */
-    private function saveSuccessLog(array $request, array $response, $append, string $pushType, string $host): void
+    private function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host): void
     {
         // 记录下成功推送日志
         Helper::writeLog('zipto_token_info_push_success', [

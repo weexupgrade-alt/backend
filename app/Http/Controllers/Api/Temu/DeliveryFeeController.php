@@ -13,6 +13,13 @@ use Illuminate\Validation\ValidationException;
 
 class DeliveryFeeController extends TemuController
 {
+
+    /**
+     * @desc 6.1 运费预估查询
+     * bg.certified.warehouse.delivery.fee.calc
+     * @param Request $request
+     * @return array
+     */
     public function deliveryFeeCalc(Request $request)
     {
         $requestData = $request->all();

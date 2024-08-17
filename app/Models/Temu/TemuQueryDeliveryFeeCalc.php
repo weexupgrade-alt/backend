@@ -31,6 +31,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $target_app_key
  * @property string $scene_id
  * @property string $sign
+ * @property Collection $splitOrders
+ * @property Collection $fee_list
+ * @property int $id
  */
 class TemuQueryDeliveryFeeCalc extends Model implements Auditable
 {
@@ -49,17 +52,19 @@ class TemuQueryDeliveryFeeCalc extends Model implements Auditable
         'post_code',
         'batch_group_id',
         'batch_order_info_list',
+        'fee_list',
         'cw_access_token',
         'cw_app_key',
         'interface_type',
         'source_app_key',
         'target_app_key',
         'scene_id',
-        'sign',
+        'sign'
     ];
 
     protected $casts = [
         'batch_order_info_list' => 'array',
+        'fee_list' => 'array'
     ];
 
     public function splitOrders(): HasMany

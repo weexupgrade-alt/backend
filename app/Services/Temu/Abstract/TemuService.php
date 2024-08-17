@@ -36,13 +36,11 @@ abstract class TemuService
      * 公共参数校验规则
      */
     public static array $commonRules = [
-        'cw_access_token' => 'nullable|alpha_dash',
         'cw_app_key' => 'nullable|alpha_dash',
         'interface_type' => 'nullable|string',
         'source_app_key' => 'nullable|alpha_dash',
         'target_app_key' => 'nullable|alpha_dash',
-        'scene_id' => 'nullable|numeric',
-        'sign' => 'nullable|alpha_dash',
+        'scene_id' => 'nullable|numeric'
     ];
 
     /**

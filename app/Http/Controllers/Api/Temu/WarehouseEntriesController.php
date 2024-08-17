@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\Helper;
 use App\Models\Temu\TemuQueryEntries;
+use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Business\TemuQueryEntryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -37,10 +37,11 @@ class WarehouseEntriesController extends TemuController
                 if ($e instanceof ValidationException) {
                     $message = $e->validator->errors()->first();
                 }
+                TemuNotify::responseError(self::WAREHOUSE_ENTRY_FAILED['msg'] . ':' . $message);
                 return [
                     'success' => false,
-                    'errorCode' => 10000, // TEMU异常CODE默认使用 10000
-                    'errorMsg' => $message,
+                    'errorCode' => self::WAREHOUSE_ENTRY_FAILED['code'],
+                    'errorMsg' => self::WAREHOUSE_ENTRY_FAILED['msg'],
                     'result' => [
                         'stockApplySn' => $stockApplySn,
                     ],

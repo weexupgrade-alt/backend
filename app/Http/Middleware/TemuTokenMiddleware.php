@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use AlibabaCloud\Ddosbgp\Ddosbgp;
 use App\Helper;
 use App\Services\SnowflakeService;
 use App\User;
@@ -21,6 +22,12 @@ use UnexpectedValueException;
 
 class TemuTokenMiddleware
 {
+    private const NOT_AUTHORIZED = [
+        'temu.warehouses.warehouse-list',      // 仓库列表
+        'temu.cooperation.create',             // 合作意向推送接口
+    ];
+
+
     /**
      * auth认证 & 保存请求响应日志
      *
@@ -31,38 +38,42 @@ class TemuTokenMiddleware
     public function handle(Request $request, Closure $next): Response|JsonResponse
     {
 
-        $cwAccessToken = $request->input('cwAccessToken');
+        // 设置不需要认证的路由
+        if (!in_array($request->route()->getName(), self::NOT_AUTHORIZED)) {
+            $cwAccessToken = $request->input('cwAccessToken');
 
-        if (!$cwAccessToken) {
-            return response()->json(['errors' => 'No Unauthorized'], 401);
+            if (!$cwAccessToken) {
+                return response()->json(['errors' => 'No Unauthorized'], 401);
+            }
+
+            $check = $this->checkToken($cwAccessToken);
+            if (!$check['auth']) {
+                return response()->json(['errors' => $check['message']], 401);
+            }
+
+            $decoded = $check['data'];
+
+            $userId = $decoded->data->user_id;
+
+            // 解析jwt数据&设置用户信息
+            $user = User::where('id', $userId)->first();
+            if (!$user) {
+                return response()->json(['errors' => 'Unauthorized User'], 401);
+            }
+
+            $request->setUserResolver(function () use ($user) {
+                return $user;
+            });
+
+            // 设置auth信息
+            auth()->login($user);
         }
 
-        $check = $this->checkToken($cwAccessToken);
-        if (!$check['auth']) {
-            return response()->json(['errors' => $check['message']], 401);
-        }
-
-        $decoded = $check['data'];
-
-        $userId = $decoded->data->user_id;
-
-        // 解析jwt数据&设置用户信息
-        $user = User::where('id', $userId)->first();
-        if (!$user) {
-            return response()->json(['errors' => 'Unauthorized User'], 401);
-        }
-
-        $request->setUserResolver(function () use ($user) {
-            return $user;
-        });
-
-        // 设置auth信息
-        auth()->login($user);
 
         $response = $next($request);
 
         // 保存请求响应日志
-//        Helper::writeLog('temu-request-response', $this->getOriginResponse($response,$request));
+        Helper::writeLog('temu-request-response', $this->getOriginResponse($response,$request));
 
         return $response;
     }
@@ -82,7 +93,7 @@ class TemuTokenMiddleware
             'append' => [
                 'request_id' => $requestId,
                 'url' => $request->getUri(),
-                'user_id' => auth()->id()
+                'user_id' => auth()->id() ?? 0
             ],
             'response' => json_decode($response->getContent(), true)
         ];

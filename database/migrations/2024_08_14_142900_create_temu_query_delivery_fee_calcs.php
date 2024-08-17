@@ -24,11 +24,9 @@ class CreateTemuQueryDeliveryFeeCalcs extends Migration
             $table->string('state_name')->nullable()->comment('目的地州或省');
             $table->string('city_name')->nullable()->comment('目的地城市');
             $table->string('post_code')->comment('邮编');
-            $table->string('batch_group_id')->index()->comment('批次组Id');
+            $table->string('batch_group_id')->comment('批次组Id');
             $table->jsonb('batch_order_info_list')->comment('批次订单信息');
             $table->jsonb('fee_list')->nullable()->comment('所有批单计算结果');
-            $table->softDeletes();
-            $table->timestamps();
             // 公共参数
             $table->string('cw_access_token')->nullable();
             $table->string('cw_app_key')->nullable();
@@ -37,6 +35,13 @@ class CreateTemuQueryDeliveryFeeCalcs extends Migration
             $table->string('target_app_key')->nullable();
             $table->string('scene_id')->nullable();
             $table->string('sign')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::table('temu_query_delivery_fee_calcs', function (Blueprint $table) {
+            $table->index('batch_group_id','temu_query_delivery_fee_calcs_batch_group_id_index');
+            $table->index('user_id','temu_query_delivery_fee_calcs_user_id_index');
         });
     }
 

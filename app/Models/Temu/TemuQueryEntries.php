@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
+
 /**
  * App\Models\Temu\TemuQueryEntries
  * @property int $id
@@ -28,11 +29,10 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $require_pick_up_service 是否需要提货服务
  * @property string|null $pick_up_address 提货地址
  * @property string|null $container_no 集装箱柜号，当状态为离港时必传
- * @property string|null $receive_ts 收货时间
  * @property string|null $remark 备注
  * @property string $state 备货单跟进状态
- * @property string $orderable_type 关联订单类型
- * @property int $orderable_id 关联订单id
+ * @property string $entryable_type 关联订单类型
+ * @property int $entryable_id 关联订单id
  * @property int $user_id 关联用户id
  * @property int $warehouse_id 关联仓库id
  * @property-read mixed $status
@@ -49,7 +49,7 @@ class TemuQueryEntries extends Model implements Auditable
     public const STATE_ACCEPTED = 'accepted'; // 100 服务商已接单
     public const STATE_AUDIT_FAILED = 'audit_failed'; // 101 审核异常
     public const STATE_AUDIT_PASS = 'audit_pass'; // 102 审核通过
-    public const STATE_DOMESITC_PICKED = 'domestic_picked'; // 103 国内仓收货(含收货异常)
+    public const STATE_DOMESTIC_PICKED = 'domestic_picked'; // 103 国内仓收货(含收货异常)
     public const STATE_DOMESTIC_SHIPPED = 'domestic_shipped'; // 104 国内仓发运
     public const STATE_ORIGIN_DEPARTURE = 'origin_departure'; // 105 始发国离港
     public const STATE_DESTINATION_ARRIVED = 'destination_arrived'; // 106 目的国到港
@@ -58,24 +58,28 @@ class TemuQueryEntries extends Model implements Auditable
     public const STATE_FINISHED = 'finished'; // 109 备货完成
 
     protected $fillable = [
+        'warehouse_id',
+        'user_id',
         'stock_apply_sn',
         'cw_provider_code',
         'cw_provider_name',
+        'platform',
         'cw_app_key',
         'cw_access_token',
-        'platform',
         'cw_warehouse_code',
         'cw_warehouse_name',
         'expect_finish_ts',
         'require_pick_up_service',
         'pick_up_address',
         'container_no',
-        'receive_ts',
         'remark',
-        'orderable_type',
-        'orderable_id',
-        'user_id',
-        'warehouse_id',
+        'entryable_type',
+        'entryable_id',
+        'state',
+        'interface_type',
+        'source_app_key',
+        'target_app_key',
+        'scene',
     ];
 
     protected $appends = [
@@ -89,7 +93,7 @@ class TemuQueryEntries extends Model implements Auditable
             self::STATE_ACCEPTED,
             self::STATE_AUDIT_FAILED,
             self::STATE_AUDIT_PASS,
-            self::STATE_DOMESITC_PICKED,
+            self::STATE_DOMESTIC_PICKED,
             self::STATE_DOMESTIC_SHIPPED,
             self::STATE_ORIGIN_DEPARTURE,
             self::STATE_DESTINATION_ARRIVED,
@@ -105,7 +109,7 @@ class TemuQueryEntries extends Model implements Auditable
             self::STATE_ACCEPTED => 100,
             self::STATE_AUDIT_FAILED => 101,
             self::STATE_AUDIT_PASS => 102,
-            self::STATE_DOMESITC_PICKED => 103,
+            self::STATE_DOMESTIC_PICKED => 103,
             self::STATE_DOMESTIC_SHIPPED => 104,
             self::STATE_ORIGIN_DEPARTURE => 105,
             self::STATE_DESTINATION_ARRIVED => 106,
