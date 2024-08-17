@@ -2,6 +2,7 @@
 
 namespace App\Services\CommodityMerge;
 
+use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -70,7 +71,7 @@ class MergeCommodity
         /** @phpstan-ignore-next-line */
         dispatch(function () use ($allCommodityPlan, $nowCommodityPlan) {
             // 这里要看下，可能会出现的并发问题，如果当前产品已经被锁了， 说明正在处理
-            CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->to_commodity_id);
+            CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->from_commodity_id);
             DB::transaction(function () use ($allCommodityPlan, $nowCommodityPlan) {
                 $allCheck = true;
                 // 合并计划可能是多个为一组，如果要进行合并那么要查出来所有的组来进行产品的业务检测
@@ -93,7 +94,7 @@ class MergeCommodity
                     return;
                 }
                 // 第二次检查锁的情况，避免极限情况的并发
-                CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->to_commodity_id);
+                CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->from_commodity_id);
                 // 没有业务占据，那么开始走合并流程，首先锁定产品
                 $allCommodityPlan->pluck('from_commodity_id')->each(function ($commodityId) {
                     $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityId]);
@@ -110,6 +111,9 @@ class MergeCommodity
                     $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityId]);
                     Cache::forget($key);
                 });
+
+                // 合并结束，开启相同产品间属性同步修改
+                Commodity::$shouldListenToUpdated = true;
                 // 记录日志 以及飞书推送错误
                 $sendStr = "【产品合并出错】" . PHP_EOL;
                 $sendStr .= "产品合并方案ID：{$allCommodityPlan->first()->id}" . PHP_EOL;
