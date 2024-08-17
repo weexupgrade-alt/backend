@@ -48,6 +48,7 @@ class TemuTools
         return $data;
     }
 
+
     /**
      * @desc 获取出库单订单号
      * @param string $input
@@ -59,12 +60,14 @@ class TemuTools
         return preg_replace('/^(订单号：|出库单单号：)/', '', $input);
     }
 
+
     /**
      * 获取费用名称映射
-     * @param sting $key key,name,chinese_name
-     * @param sting $val key,name,chinese_name
+     * @param String $key key,name,chinese_name
+     * @param String $val key,name,chinese_name
+     * @return array
      */
-    public static function getChargeNamesMapping($key = 'key', $val = 'chinese_name'): array
+    public static function getChargeNamesMapping(String $key = 'key', String $val = 'chinese_name'): array
     {
         $chargeNames = (array)app('user_panel')->getChargeNames();
         $data = [];
@@ -91,6 +94,7 @@ class TemuTools
         }
         return $warehouse;
     }
+
 
     /**
      * @desc 签名
@@ -138,6 +142,7 @@ class TemuTools
         return base64_encode($encrypted);
 
     }
+
 
     /**
      * @desc RSA解密

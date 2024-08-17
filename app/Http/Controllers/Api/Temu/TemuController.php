@@ -19,6 +19,7 @@ class TemuController extends Controller
     public const INVENTORY_LIST_ERROR = ['code' => '100008', 'msg' => 'inventory_list_error'];
     public const INVENTORY_CHANGE_LIST_ERROR = ['code' => '100009', 'msg' => 'inventory_change_list_error'];
     public const WAREHOUSE_ENTRY_FAILED = ['code' => '10010', 'msg' => 'warehouse_entry_failed'];
+    public const DELIVERY_FEE_CALC_ERROR = ['code' => '10011', 'msg' => 'delivery_fee_calc_error'];
 
 
 

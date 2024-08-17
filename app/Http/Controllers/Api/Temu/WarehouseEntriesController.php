@@ -35,7 +35,7 @@ class WarehouseEntriesController extends TemuController
             } catch (\Exception $e) {
                 $message = $e->getMessage();
                 if ($e instanceof ValidationException) {
-                    $message = $e->validator->errors()->first();
+                    $message = join(',', $e->validator->errors()->all());
                 }
                 TemuNotify::responseError(self::WAREHOUSE_ENTRY_FAILED['msg'] . ':' . $message);
                 return [

@@ -255,6 +255,7 @@ return [
                     'temu:bulk-order-shipping-info-push',
                     'temu:bulk-order-status-change',
                     'temu:cooperation-change-push',
+                    'temu:delivery-fee-calc'
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -380,6 +381,7 @@ return [
                     'temu:bulk-order-shipping-info-push',
                     'temu:bulk-order-status-change',
                     'temu:cooperation-change-push',
+                    'temu:delivery-fee-calc'
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -505,6 +507,7 @@ return [
                     'temu:bulk-order-shipping-info-push',
                     'temu:bulk-order-status-change',
                     'temu:cooperation-change-push',
+                    'temu:delivery-fee-calc'
                 ],
                 'balance' => 'false',
                 'processes' => 1,

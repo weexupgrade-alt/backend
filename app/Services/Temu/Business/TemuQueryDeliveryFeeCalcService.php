@@ -6,13 +6,11 @@ use App\Helper;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\Temu\TemuQueryDeliveryFeeCalcBatch;
 use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Tools\TemuTools;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class TemuQueryDeliveryFeeCalcService extends TemuService
 {
-    public static $rules = [
+    public static array $rules = [
         'cw_provider_code' => 'required|string',
         'cw_provider_name' => 'required|string',
         'cw_custom_code' => 'required|string',
@@ -27,7 +25,13 @@ class TemuQueryDeliveryFeeCalcService extends TemuService
         'split_order_list' => 'required|array',
     ];
 
-    public static function store($preData): TemuQueryDeliveryFeeCalc
+    /**
+     * 保存拆单后的 batchGroup 以及 batch 数据
+     * @param array $preData
+     * @return TemuQueryDeliveryFeeCalc
+     * @throws ValidationException
+     */
+    public static function store(array $preData): TemuQueryDeliveryFeeCalc
     {
         $preData = Helper::arrayKeyToSnake($preData);
 

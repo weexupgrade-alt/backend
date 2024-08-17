@@ -7,8 +7,8 @@ use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
+use App\Models\Temu\TemuQueryDeliveryFeeCalcBatch;
 use App\Models\Temu\TemuQueryOrder;
-use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
@@ -64,7 +64,7 @@ class DeliveryFeeCalcPush extends LogService implements ShouldQueue
 
         $this->sendRequest($url, $uri, $request, [
             'user_id' => $this->feeCalc->user_id,
-            'batch_group_id' => $this->feeCalc->batchGroupId,
+            'batch_group_id' => $this->feeCalc->batch_group_id,
             'split_order' => $this->splitOrder()
         ], 'delivery_fee_calc_push');
     }
@@ -78,9 +78,8 @@ class DeliveryFeeCalcPush extends LogService implements ShouldQueue
     {
         $splitOrder = $this->splitOrder();
 
-        $deliveryFeeList = $splitOrder->map(function ($item) {
+        $deliveryFeeList = $splitOrder->map(function (TemuQueryDeliveryFeeCalcBatch $item) {
             // 每个批单
-            //TODO: 参数抽离，这里尽量全是逻辑
             $batchId = $item->batch_id;
             $userId = $item->user_id;
             $regionCode = $this->feeCalc->region_code;
@@ -138,9 +137,9 @@ class DeliveryFeeCalcPush extends LogService implements ShouldQueue
         ->toArray();
 
         return [
-            'batchGroupId' => $this->feeCalc->batchGroupId,
-            'cwProviderCode' => config('temu.cwProviderCode'),
-            'cwProviderName' => config('temu.cwProviderName'),
+            'batchGroupId' => $this->feeCalc->batch_group_id,
+            'cwProviderCode' => config('temu.cw_provider_code'),
+            'cwProviderName' => config('temu.cw_provider_code'),
             'deliveryFeeList' => $deliveryFeeList
         ];
     }
@@ -181,7 +180,7 @@ class DeliveryFeeCalcPush extends LogService implements ShouldQueue
             'contact_name' => 'temu',   // TODO:没有联系人
             'state' => $stateName,
             'city' => $cityName,
-            'street1' => 'street1',   // TODO:没有详细地址
+            'street1' => 'street1',     // TODO:没有详细地址
             'postal_code' => $postCode
         ];
         // 模拟地址

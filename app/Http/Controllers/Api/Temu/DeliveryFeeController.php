@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
+use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryDeliveryFeeCalcService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DeliveryFeeController extends TemuController
@@ -44,29 +46,34 @@ class DeliveryFeeController extends TemuController
             $splitOrder = $this->splitOrder($formatData);
             $requestData['splitOrderList'] = $splitOrder->toArray();
 
+            DB::beginTransaction();
             /** @var TemuQueryDeliveryFeeCalcService $service */
             $service = TemuService::getService(TemuQueryDeliveryFeeCalc::class);
             $feeCalc = $service->store($requestData);
-            DeliveryFeeCalcPush::dispatch($feeCalc)->onQueue('temu:deliveryFeeCalc');
+            DeliveryFeeCalcPush::dispatch($feeCalc)->onQueue('temu:delivery-fee-calc');
+            DB::commit();
             return [
                 'success' => true,
                 'errorCode' => 0,
                 'serverTime' => time(),
             ];
-        } catch (LogicException $e) {
+        } catch (\Exception $e) {
+            DB::rollBack();
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {
                 $message = join(',', $e->validator->errors()->all());
             }
+            TemuNotify::responseError(self::DELIVERY_FEE_CALC_ERROR['code'] . ':' . $message);
             return [
                 'success' => false,
-                'errorCode' => $e->getCode(),  // TODO:错误码
-                'errorMsg' => $message, // TODO:错误信息
+                'errorCode' => self::DELIVERY_FEE_CALC_ERROR['code'],
+                'errorMsg' => self::DELIVERY_FEE_CALC_ERROR['msg'],
                 'serverTime' => time(),
                 'errorMessage' => $message
             ];
         }
     }
+
 
     /**
      * @desc 拆单

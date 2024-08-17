@@ -2,17 +2,16 @@
 
 namespace App\Models\Temu;
 
-use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Collection;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * Class TemuQueryOrder
+ * Class App\Models\Temu\TemuQueryDeliveryFeeCalc
  * @package App\Models\Temu
+ * @property int $id
  * @property int $user_id
  * @property string $cw_provider_code
  * @property string $cw_provider_name
@@ -24,6 +23,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $post_code
  * @property string $batch_group_id
  * @property array $batch_order_info_list
+ * @property array $fee_list
  * @property string $cw_access_token
  * @property string $cw_app_key
  * @property string $interface_type
@@ -31,10 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $target_app_key
  * @property string $scene_id
  * @property string $sign
- * @property Collection $splitOrders
- * @property Collection $fee_list
- * @property int $id
- */
+ **/
 class TemuQueryDeliveryFeeCalc extends Model implements Auditable
 {
     use AuditableTrait;
