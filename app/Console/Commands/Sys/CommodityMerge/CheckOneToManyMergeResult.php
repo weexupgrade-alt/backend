@@ -76,6 +76,7 @@ class CheckOneToManyMergeResult extends Command
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
                     ->where('SKU', $uniqueCommodity->SKU)
                     ->where('id', '!=', $newBulkCommodity->id)
+                    ->where('unique_commodity_id', $toCommodityId)
                     ->withTrashed()
                     ->pluck('id')
                     ->toArray();

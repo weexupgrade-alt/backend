@@ -85,8 +85,9 @@ class CheckMergeResult extends Command
             }
         }
 
+        /** @psalm-suppress TypeDoesNotContainType */
         if (count($this->infoSend) > 1) {
-            // 出现错误了
+            /** @psalm-suppress NoValue */
             $errMsg = implode(PHP_EOL, $this->infoSend);
 
             if ($this->isFeishu == 1) {
@@ -110,7 +111,7 @@ class CheckMergeResult extends Command
         $uniqueCommodityForIdMap = $uniqueCommodity->groupBy('id');
 
         $uniqueCommodity->whereNull('deleted_at')
-            ->each(function ($item) use ($commodity, $commodityPlan, &$errorLog, $commodityPlanForToIdMap, $commodityForUniqueIdMap) {
+            ->each(function ($item) use (&$errorLog, $commodityPlanForToIdMap, $commodityForUniqueIdMap) {
                 // 5. 唯一产品必须出现在 commodity_plan 产品计划表的 to_commodity_id
                 $uniqueId = $item->id;
                 if (empty($commodityPlanForToIdMap[$uniqueId])) {
@@ -170,7 +171,7 @@ class CheckMergeResult extends Command
 
         $this->info('通用性检查第二步');
         $commodityPlan->where('state', 'CommodityPlan::STATE_PROCESSED')
-            ->each(function ($plan) use ($commodity, $uniqueCommodity, &$errorLog, &$waitLog, $uniqueCommodityForIdMap) {
+            ->each(function ($plan) use (&$errorLog, &$waitLog, $uniqueCommodityForIdMap) {
                 //  4. 合并计划表，通过 to_commodity_id 去查询唯一产品表，必定可以找到唯一产品
                 if (empty($uniqueCommodityForIdMap[$plan->to_commodity_id])) {
                     $errorLog[] = vsprintf("合并计划：%s, to_commodity_id：%s，在唯一表中查询不到数据", [$plan->id, $plan->to_commodity_id]);
@@ -224,7 +225,7 @@ class CheckMergeResult extends Command
             })
             ->each(function ($items) use (&$errorLog) {
                 // 这里要看下如果已经有已完成的计划，那么已完成的计划数量要等于自身的数量
-                $okCount = $items->where('state' == CommodityPlan::STATE_PROCESSED)->count();
+                $okCount = $items->where('state', CommodityPlan::STATE_PROCESSED)->count();
                 if ($okCount > 0 && $okCount != $items->count()) {
                     $errorLog[] = vsprintf("合并计划：%s, 有已完成但是还有其他状态", [
                         $items->pluck('id')->implode(' | ')

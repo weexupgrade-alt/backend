@@ -88,7 +88,7 @@ class StoreCommodityPlanRequest extends FormRequest
                     $rules['barCode'][] = Rule::unique('v2_commodities')
                         ->whereNull('deleted_at')
                         ->whereNotIn('id', $this->fromCommodityIds);
-                    $rules['state'] = Rule::in('disabled', 'enabled');
+                    $rules['state'] = Rule::in(['disabled', 'enabled']);
                     $this->getValidationFactory()
                         ->make($value, $rules)
                         ->validate();

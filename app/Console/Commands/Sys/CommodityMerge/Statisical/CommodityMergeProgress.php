@@ -47,7 +47,7 @@ class CommodityMergeProgress extends Command
             if (empty($commodityPlanForFromSKU[$item->SKU])) {
                 return true;
             }
-            $exitsCount = $commodityPlanForFromSKU[$item->SKU]->filter(function ($item2) use ($item) {
+            $exitsCount = $commodityPlanForFromSKU[$item->SKU]->filter(function ($item2) {
                 return $item2->state == CommodityPlan::STATE_PROCESSED;
             })->count();
             return $exitsCount <= 0;
@@ -116,7 +116,7 @@ class CommodityMergeProgress extends Command
                 // 拿取每个用户已经合并的数量
                 $userPlanCount = $commodityPlanUniqueForUserId[$userId]->count();
                 // 已经完成的数量
-                $userOkCount = $commodityPlanUniqueForUserId[$userId]->filter(function ($item) use ($userId) {
+                $userOkCount = $commodityPlanUniqueForUserId[$userId]->filter(function ($item) {
                     return $item->state == CommodityPlan::STATE_PROCESSED;
                 })->count();
                 // 等待业务完成数量

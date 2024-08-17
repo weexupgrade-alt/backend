@@ -8,7 +8,6 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use Illuminate\Console\Command;
-use function Clue\StreamFilter\fun;
 
 class CheckMergeResult2 extends Command
 {
@@ -220,6 +219,7 @@ class CheckMergeResult2 extends Command
                     ->toArray();
                 $commoditiesDataType = array_values($commoditiesDataType);
 
+                /** @psalm-suppress TypeDoesNotContainType  */
                 if (count($commoditiesDataType) == 2 || $commoditiesDataType[0] == 'commodity') {
                     // 有两个 data_type 或者 data_type 为 commodity 说明是一对一合并
                     return;
@@ -238,9 +238,6 @@ class CheckMergeResult2 extends Command
             }
             // 走到这里必定两个，查看这两个产品属性是否一致
             $commodities = array_values($commoditiesCount->toArray());
-            if (empty($commodities[0])) {
-                print_r($commodities);die;
-            }
             $c1 = $commodities[0];
             $c2 = $commodities[1];
             if (!CheckMergeResult::checkCommoditySame(collect($c1), collect($c2))) {
@@ -254,7 +251,7 @@ class CheckMergeResult2 extends Command
                 $commodityAll->push($commodityForId[$id]->first());
             });
 
-            $smallCommodity = $commodityAll->filter(function ($c) use ($commodityAll) {
+            $smallCommodity = $commodityAll->filter(function ($c) {
                 return $c->data_type == 'commodity' && is_null($c->deleted_at);
             })->first();
             if (!$smallCommodity) {

@@ -20,60 +20,60 @@ class FixUniqueCommodityStateIsNull extends Command
      */
     public function handle()
     {
-        die;
-        DB::transaction(function () {
-            // 第二部分
-            // 开始处理v2产品表 state 为空的情况
-            $commodity = Commodity::query()
-                ->whereNull('state')
-                ->get();
-            $bulkCommodity = BulkCommodity::query()
-                ->whereNull('state')
-                ->get();
-
-            $count = 0;
-            $commodity->each(function ($c) use (&$count) {
-               // 查询唯一产品表
-                $uniqueCommodity = UniqueCommodity::query()->find($c->unique_commodity_id);
-
-                if ($uniqueCommodity && $uniqueCommodity->state && !is_null($uniqueCommodity->hasBattery)) {
-                    $c->state = $uniqueCommodity->state;
-                    $c->hasBattery = $uniqueCommodity->hasBattery;
-                    $c->image = $c->image ?: $uniqueCommodity->image;
-                    $c->save();
-
-                    echo vsprintf("V2小包产品ID：%s，缺失state字段，从唯一产品表：%s 处补齐缺失字段", [
-                            $c->id,
-                            $uniqueCommodity->id,
-                        ]) . PHP_EOL;
-                    $count++;
-                }
-            });
-
-            $bulkCommodity->each(function ($bc) use (&$count) {
-               // 查询唯一产品表
-                $uniqueCommodity = UniqueCommodity::query()->find($bc->unique_commodity_id);
-                if ($uniqueCommodity && $uniqueCommodity->state && !is_null($uniqueCommodity->hasBattery)) {
-                    $bc->state = $uniqueCommodity->state;
-                    $bc->hasBattery = $uniqueCommodity->hasBattery;
-                    $bc->image = $bc->image ?: $uniqueCommodity->image;
-                    $bc->save();
-
-                    echo vsprintf("V2小包产品ID：%s，缺失state字段，从唯一产品表：%s 处补齐缺失字段", [
-                            $bc->id,
-                            $uniqueCommodity->id,
-                        ]) . PHP_EOL;
-                    $count ++;
-                }
-            });
-
-            $allCount = $commodity->count() + $bulkCommodity->count();
-            print_r('需要处理的条数：');
-            print_r($allCount);
-            echo PHP_EOL;
-            print_r('可以通过关联v2 查询的条数：');
-            print_r($count);
-            echo PHP_EOL;
+//        DB::transaction(function () {
+//            // 第二部分
+//            // 开始处理v2产品表 state 为空的情况
+//            $commodity = Commodity::query()
+//                ->whereNull('state')
+//                ->get();
+//            $bulkCommodity = BulkCommodity::query()
+//                ->whereNull('state')
+//                ->get();
+//
+//            $count = 0;
+//            $commodity->each(function ($c) use (&$count) {
+//               // 查询唯一产品表
+//                $uniqueCommodity = UniqueCommodity::query()->find($c->unique_commodity_id);
+//
+//                if ($uniqueCommodity && $uniqueCommodity->state && !is_null($uniqueCommodity->hasBattery)) {
+//                    $c->state = $uniqueCommodity->state;
+//                    $c->hasBattery = $uniqueCommodity->hasBattery;
+//                    $c->image = $c->image ?: $uniqueCommodity->image;
+//                    $c->save();
+//
+//                    echo vsprintf("V2小包产品ID：%s，缺失state字段，从唯一产品表：%s 处补齐缺失字段", [
+//                            $c->id,
+//                            $uniqueCommodity->id,
+//                        ]) . PHP_EOL;
+//                    $count++;
+//                }
+//            });
+//
+//            $bulkCommodity->each(function ($bc) use (&$count) {
+//               // 查询唯一产品表
+//                $uniqueCommodity = UniqueCommodity::query()->find($bc->unique_commodity_id);
+//                if ($uniqueCommodity && $uniqueCommodity->state && !is_null($uniqueCommodity->hasBattery)) {
+//                    $bc->state = $uniqueCommodity->state;
+//                    $bc->hasBattery = $uniqueCommodity->hasBattery;
+//                    $bc->image = $bc->image ?: $uniqueCommodity->image;
+//                    $bc->save();
+//
+//                    echo vsprintf("V2小包产品ID：%s，缺失state字段，从唯一产品表：%s 处补齐缺失字段", [
+//                            $bc->id,
+//                            $uniqueCommodity->id,
+//                        ]) . PHP_EOL;
+//                    $count++;
+//                }
+//            });
+//
+//            $allCount = $commodity->count() + $bulkCommodity->count();
+//            print_r('需要处理的条数：');
+//            print_r($allCount);
+//            echo PHP_EOL;
+//            print_r('可以通过关联v2 查询的条数：');
+//            print_r($count);
+//            echo PHP_EOL;
+            // ------------------------------------------------
 
             // 第一部分
 //            $uniqueCommodityStateIsNull = UniqueCommodity::query()
@@ -191,6 +191,6 @@ class FixUniqueCommodityStateIsNull extends Command
 //            print_r('可以通过关联v2 查询的条数：');
 //            print_r($count);
 //            echo PHP_EOL;
-        });
+//        });
     }
 }

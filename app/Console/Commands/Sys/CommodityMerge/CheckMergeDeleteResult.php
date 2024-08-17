@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys\CommodityMerge;
 
+use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Services\CommodityMerge\CheckBuCommodityStatus;
@@ -57,7 +58,8 @@ class CheckMergeDeleteResult extends Command
         // 直接开始来检测
         // 首先拿到所有已经被删除的产品ID
         $commodityIds = [];
-        $uniqueCommodity->each(function ($unique) use (&$commodityIds, &$result, $commodityPlan, $commodity, $commodityPlanForToIdMap, $commodityForId) {
+        $uniqueCommodity->each(function ($unique) use (&$commodityIds, &$result, $commodityPlanForToIdMap, $commodityForId) {
+            /** @var Commodity|BulkCommodity|UniqueCommodity|null|mixed $unique */
             if (empty($commodityPlanForToIdMap[$unique->id])) {
                 return;
             }
@@ -78,6 +80,8 @@ class CheckMergeDeleteResult extends Command
                 return;
             }
             // 现在 唯一产品 和 v2 产品 应该是被删除状态
+            /** @var Commodity|BulkCommodity|UniqueCommodity|null|mixed $unique */
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             if (is_null($deleteCommodity->deleted_at) || is_null($unique->deleted_at)) {
                 $result[] = vsprintf("唯一产品表：%s，v2产品表：%s，走的删除计划，但是有一方现在状态是未删除", [$plan->id, $deleteCommodity->id]);
                 return;
