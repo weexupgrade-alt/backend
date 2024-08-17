@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ReturnOrderHomeExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'ReturnOrderHomeExcelWriter';
+    public const TYPE = 'return_order_home_excel_writer';
 
     protected static $type = self::TYPE;
 

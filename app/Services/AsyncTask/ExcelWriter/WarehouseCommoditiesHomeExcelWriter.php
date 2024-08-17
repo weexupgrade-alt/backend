@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class WarehouseCommoditiesHomeExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'WarehouseCommoditiesHomeExcelWriter';
+    public const TYPE = 'warehouse_commodities_home_excel_writer';
 
     protected static $type = self::TYPE;
 

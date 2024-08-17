@@ -173,7 +173,10 @@ class ReturnOrdersController extends BaseController
                 $data['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())
                     ->redisLPush(ReturnOrderExcelWriter::TYPE, $data);
-                return $this->response(['res' => $res, 'task_name' => ReturnOrderExcelWriter::$name]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => ReturnOrderExcelWriter::$name,
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

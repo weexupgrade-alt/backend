@@ -140,7 +140,10 @@ trait CommoditiesController
                 $dataRedis['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())
                     ->redisLPush(CommoditiesExcelWriter::TYPE, $dataRedis);
-                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

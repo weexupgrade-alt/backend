@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 class AdminReturnPlanEntriesExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'ReturnPlanEntriesExcelWriter';
+    public const TYPE = 'return_plan_entries_excel_writer';
 
     protected static $type = self::TYPE;
 

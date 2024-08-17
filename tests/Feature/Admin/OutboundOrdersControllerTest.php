@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BackendTask;
 use App\BatchOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
@@ -9,6 +10,7 @@ use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -266,7 +268,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * 小包出库查看列表 - 导出 - 成功
-     * @group OutboundOrders
+     * @group OutboundOrders11
+     * @group ExcelExport
      */
     public function testOutboundOrdersListExportSuccess()
     {
@@ -280,19 +283,18 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
         factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
+            'orderable_id'   => $order['id'],
             'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
+            'commodity_id'   => $commodity['id'],
+            'count'          => 1,
         ]);
         $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.index', ['exportExcel' => true])
         );
-
-        $response->assertStatus(200);//异步导出只会返回状态码200，无法断言具体内容
-//        $response->assertDownload();
-//        $expectedFileName = '订单列表.csv';
-//        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
-//        $response->assertSee($order->orderId);
+        $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 }

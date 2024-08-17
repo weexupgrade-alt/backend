@@ -267,7 +267,10 @@ trait AdminCommoditiesController
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
                     ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);
-                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }

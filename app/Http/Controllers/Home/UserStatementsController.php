@@ -56,7 +56,7 @@ class UserStatementsController extends BaseController
 //            $fileName .= '-statements.csv';
             $service = app('user_panel');
             $res = $service->statementsExport($query);
-//            try {
+            try {
                 $dataRedis['list'] = $res;
                 $makeData = ClientUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -72,10 +72,13 @@ class UserStatementsController extends BaseController
                 $dataRedis['exportName'] = ClientUserStatementsExcelWriter::$name;
                 $res = (new AsyncTaskService())
                     ->redisLPush(ClientUserStatementsExcelWriter::TYPE, $dataRedis);
-                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
-//            } catch (LogicException | \Exception $e) {
-//                throw new LogicException($e->getMessage());
-//            }
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | \Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         return $service->getStatements($query);

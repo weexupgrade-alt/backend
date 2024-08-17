@@ -327,7 +327,10 @@ class OutboundOrdersController extends BaseController
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['deleted'] = 'deleted' == $currentState;
                 $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
-                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 throw new LogicException($e->getMessage());
             }
