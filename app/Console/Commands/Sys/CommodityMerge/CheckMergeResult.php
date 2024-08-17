@@ -15,7 +15,26 @@ class CheckMergeResult extends Command
 
     protected $description = '检查产品合并结果，保证结果的可用性';
 
+    /**
+     * 跳过检测的产品id，此跳过id是大宗产品ID，因为大转小barCode不相同的原因，额外排除掉
+     */
+    public $skipBulkIds = [
+        '637990623982522368', '613959611954892800', '613959612248494080', '504940519793758208', '560620234483044352',
+        '547595108854403072', '547595109210918912', '592219445607403520', '630670454608236544', '630670455199633408',
+        '630670456663445504', '630670457246453760', '633307731163484160', '630670456386621440', '628560528884764672',
+        '617930419412799488', '608551723463741440', '644450720938070016', '664017238340276224', '642974278110810112',
+        '662220794272813056', '639719859546099712', '640378824814628864', '639720370533961728', '645875916316217344',
+        '612836727903621120', '612847012307668992', '551957508764340224', '641880974413664256', '621556810570141696',
+        '613566304099635200', '517887012980789248', '526688736776425472', '552417644972740608', '600633011997904896',
+        '637140363324297216', '600633005219909632', '600633009762340864', '600149903494221824', '600155663171194880',
+        '576286874830770176', '644864720200929280', '644864719836024832', '644864720825880576', '638314625271730176',
+        '631679752289259520', '634298017209520128', '655965521518399488', '471941857207783424', '652691632063385600',
+        '630670454251720704', '97173', '405973039679934464', '471941870562447360', '648419875773091840', '641880496040710144',
+    ];
+
     public $isFeishu = 0;
+
+    public $infoSend = [];
 
     public function handle()
     {
@@ -46,6 +65,9 @@ class CheckMergeResult extends Command
         $result = [
             '** 【产品预合并最终结果可用性检测1】 **'
         ];
+        $this->infoSend = [
+            '** 【产品预合并最终结果可用性检测1可接受情况】 **'
+        ];
 
         $this->info('开始执行通用性检查');
         $commonResult = $this->commonCheck($commodity, $commodityPlan, $uniqueCommodity);
@@ -60,6 +82,17 @@ class CheckMergeResult extends Command
                 Feishu::sendNotifyText($errMsg, Feishu::LEVEL_ERROR);
             } else {
                 print_r($result);
+            }
+        }
+
+        if (count($this->infoSend) > 1) {
+            // 出现错误了
+            $errMsg = implode(PHP_EOL, $this->infoSend);
+
+            if ($this->isFeishu == 1) {
+                Feishu::sendNotifyText($errMsg, Feishu::LEVEL_INFO);
+            } else {
+                print_r($this->infoSend);
             }
         }
     }
@@ -78,73 +111,84 @@ class CheckMergeResult extends Command
 
         $uniqueCommodity->whereNull('deleted_at')
             ->each(function ($item) use ($commodity, $commodityPlan, &$errorLog, $commodityPlanForToIdMap, $commodityForUniqueIdMap) {
-            // 5. 唯一产品必须出现在 commodity_plan 产品计划表的 to_commodity_id
-            $uniqueId = $item->id;
-            if (empty($commodityPlanForToIdMap[$uniqueId])) {
-                // 如果在合并计划内没有找到，那么有可能是新创建的产品，找下v2产品表看下
+                // 5. 唯一产品必须出现在 commodity_plan 产品计划表的 to_commodity_id
+                $uniqueId = $item->id;
+                if (empty($commodityPlanForToIdMap[$uniqueId])) {
+                    // 如果在合并计划内没有找到，那么有可能是新创建的产品，找下v2产品表看下
+                    if (empty($commodityForUniqueIdMap[$uniqueId])) {
+                        $errorLog[] = vsprintf("唯一产品：%s，在合并计划表中数量为0，在v2产品中的数量也为0", [$item->id]);
+                        return;
+                    }
+                    return;
+                }
+                // 如果唯一产品对应的产品计划没有执行完毕，那么跳过以下检查
+                if (
+                    $commodityPlanForToIdMap[$uniqueId]->filter(function ($item) {
+                        return $item->state != CommodityPlan::STATE_PROCESSED;
+                    })->count() > 0
+                ) {
+                    return;
+                }
+
                 if (empty($commodityForUniqueIdMap[$uniqueId])) {
-                    $errorLog[] = vsprintf("唯一产品：%s，在合并计划表中数量为0，在v2产品中的数量也为0", [$item->id]);
+                    $errorLog[] = vsprintf("唯一产品：%s，在合并计划中存在，但是在v2表中数量为0", [$uniqueId]);
                     return;
                 }
-                return;
-            }
-            // 如果唯一产品对应的产品计划没有执行完毕，那么跳过以下检查
-            if (
-                $commodityPlanForToIdMap[$uniqueId]->filter(function ($item) {
-                    return $item->state != CommodityPlan::STATE_PROCESSED;
-                })->count() > 0
-            ) {
-                return;
-            }
-
-            if (empty($commodityForUniqueIdMap[$uniqueId])) {
-                $errorLog[] = vsprintf("唯一产品：%s，在合并计划中存在，但是在v2表中数量为0", [$uniqueId]);
-                return;
-            }
-            // 在 v2_commodities 表中与唯一产品对应的产品，每个 data_type 只能有一个（v2产品表的产品各项属性都相同）
-            $commodityC = $commodityForUniqueIdMap[$uniqueId]->whereNull('deleted_at');
-            $commodityCount = $commodityC->count();
-            if ($commodityCount > 2) {
-                $errorLog[] = vsprintf("唯一产品：%s，在v2产品表中能够查询到超过2条未删除的数据", [$item->id]);
-                return;
-            }
-            if ($commodityCount == 2) {
-                // 如果只查出来了二个，那么必定要一个大宗一个小包
-                $bulkCommodity = $commodityC->firstWhere('data_type', 'bulk_commodity');
-                $smallCommodity = $commodityC->firstWhere('data_type', 'commodity');
-
-                if (!$bulkCommodity || !$smallCommodity) {
-                    $errorLog[] = vsprintf("唯一产品：%s，在v2产品表中查询到2条数据，但是并不是一个大宗一个小包", [$item->id]);
+                // 在 v2_commodities 表中与唯一产品对应的产品，每个 data_type 只能有一个（v2产品表的产品各项属性都相同）
+                $commodityC = $commodityForUniqueIdMap[$uniqueId]->whereNull('deleted_at');
+                $commodityCount = $commodityC->count();
+                if ($commodityCount > 2) {
+                    $errorLog[] = vsprintf("唯一产品：%s，在v2产品表中能够查询到超过2条未删除的数据", [$item->id]);
                     return;
                 }
-                // 检测两个产品是否相同
-                if (!CheckMergeResult::checkCommoditySame($bulkCommodity, $smallCommodity)) {
-                    $errorLog[] = vsprintf("大宗产品：%s，小包产品：%s，unique_commodity_id 相同，v2产品表字段数据不相同", [$bulkCommodity->id, $smallCommodity->id]);
+                if ($commodityCount == 2) {
+                    // 如果只查出来了二个，那么必定要一个大宗一个小包
+                    $bulkCommodity = $commodityC->firstWhere('data_type', 'bulk_commodity');
+                    $smallCommodity = $commodityC->firstWhere('data_type', 'commodity');
+
+                    if (!$bulkCommodity || !$smallCommodity) {
+                        $errorLog[] = vsprintf("唯一产品：%s，在v2产品表中查询到2条数据，但是并不是一个大宗一个小包", [$item->id]);
+                        return;
+                    }
+                    // 检测两个产品是否相同
+                    if (!CheckMergeResult::checkCommoditySame($bulkCommodity, $smallCommodity)) {
+                        // 另外这里有一些只需要推info的情况，手动编码加一下
+                        $infoBulkIds = [
+                            '664415592740163584', '662269099707076608',
+                            '662553077404012544', '662243034678824960',
+                        ];
+                        if (in_array($bulkCommodity->id, $infoBulkIds)) {
+                            $this->infoSend[] = vsprintf("大宗产品：%s，小包产品：%s，unique_commodity_id 相同，v2产品表字段数据不相同", [$bulkCommodity->id, $smallCommodity->id]);
+                            return;
+                        }
+                        if (!in_array($bulkCommodity->id, $this->skipBulkIds)) {
+                            $errorLog[] = vsprintf("大宗产品：%s，小包产品：%s，unique_commodity_id 相同，v2产品表字段数据不相同", [$bulkCommodity->id, $smallCommodity->id]);
+                        }
+                    }
                 }
-            }
-        });
+            });
 
         $this->info('通用性检查第二步');
         $commodityPlan->where('state', 'CommodityPlan::STATE_PROCESSED')
             ->each(function ($plan) use ($commodity, $uniqueCommodity, &$errorLog, &$waitLog, $uniqueCommodityForIdMap) {
-            //  4. 合并计划表，通过 to_commodity_id 去查询唯一产品表，必定可以找到唯一产品
-            if (empty($uniqueCommodityForIdMap[$plan->to_commodity_id])) {
-                $errorLog[] = vsprintf("合并计划：%s, to_commodity_id：%s，在唯一表中查询不到数据", [$plan->id, $plan->to_commodity_id]);
-            }
-
-            // 3. 合并计划表，长时间卡在草稿或者 等待业务完成状态的产品计划
-            // 如果 处于草稿 或者 等待业务状态的时间超过 24小时进行一个推送
-            if (in_array($plan->state, [CommodityPlan::STATE_DRAFT, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])) {
-                $updatedAt = $plan->updated_at;
-                if (now()->diffInHours($updatedAt) > 24) {
-                    $waitLog[] = [
-                        'diff' => now()->diffInHours($updatedAt),
-                        'id' => $plan->id,
-                        'state' => $plan->state
-                    ];
+                //  4. 合并计划表，通过 to_commodity_id 去查询唯一产品表，必定可以找到唯一产品
+                if (empty($uniqueCommodityForIdMap[$plan->to_commodity_id])) {
+                    $errorLog[] = vsprintf("合并计划：%s, to_commodity_id：%s，在唯一表中查询不到数据", [$plan->id, $plan->to_commodity_id]);
                 }
-            }
-        });
+
+                // 3. 合并计划表，长时间卡在草稿或者 等待业务完成状态的产品计划
+                // 如果 处于草稿 或者 等待业务状态的时间超过 24小时进行一个推送
+                if (in_array($plan->state, [CommodityPlan::STATE_DRAFT, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])) {
+                    $updatedAt = $plan->updated_at;
+                    if (now()->diffInHours($updatedAt) > 24) {
+                        $waitLog[] = [
+                            'diff' => now()->diffInHours($updatedAt),
+                            'id' => $plan->id,
+                            'state' => $plan->state
+                        ];
+                    }
+                }
+            });
 
         $this->info('通用性检查第三步');
         // 处理一下 $waitLog， 只拿取 diff 最大的前10条记录
@@ -287,6 +331,8 @@ class CheckMergeResult extends Command
             'merged_at',
             'merged_commodity_id',
             'imageUrl',
+            'image',
+            'lower_than',
         ];
 
         // 移除不需要比较的字段

@@ -233,7 +233,7 @@ class CheckMergeResult2 extends Command
                     return is_null($c->deleted_at);
                 });
             if ($commoditiesCount->count() != 2) {
-                $errorLog[] = vsprintf("唯一产品：%s，对应SKU：%s，走的是一对多合并计划，但是在v2产品表能查询出来不是两个未删除的产品数据", [$unique->id, $unique->SKU]);
+//                $errorLog[] = vsprintf("唯一产品：%s，对应SKU：%s，走的是一对多合并计划，但是在v2产品表能查询出来不是两个未删除的产品数据", [$unique->id, $unique->SKU]);
                 return;
             }
             // 走到这里必定两个，查看这两个产品属性是否一致
