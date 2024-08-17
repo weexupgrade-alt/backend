@@ -41,10 +41,14 @@ class CommodityMergeProgress extends Command
             ->unique(function ($item) {
                 return $item['SKU'] . ' - ' . $item['user_id'];
             });
-        $commodityNow = $commodity->filter(function ($item) use ($commodityPlan) {
+        $commodityPlanForFromSKU = $commodityPlan->groupBy('from_SKU');
+        $commodityNow = $commodity->filter(function ($item) use ($commodityPlanForFromSKU) {
             // 剔除极端情况下已经合并的产品
-            $exitsCount = $commodityPlan->filter(function ($item2) use ($item) {
-                return $item2->from_SKU == $item->SKU && $item2->state == CommodityPlan::STATE_PROCESSED;
+            if (empty($commodityPlanForFromSKU[$item->SKU])) {
+                return true;
+            }
+            $exitsCount = $commodityPlanForFromSKU[$item->SKU]->filter(function ($item2) use ($item) {
+                return $item2->state == CommodityPlan::STATE_PROCESSED;
             })->count();
             return $exitsCount <= 0;
         });
@@ -85,6 +89,9 @@ class CommodityMergeProgress extends Command
         // 获取所有用户信息
         $userPanelList = app('user_panel')->getUsers($allUserIds, null, Warehouse::CURRENCY_USD);
 
+        $commodityPlanUniqueForUserId = $commodityPlanUnique->groupBy('user_id');
+        $commodityNowForUserId = $commodityNow->groupBy('user_id');
+
         $userMergeProgressTable = "用户ID,用户状态,剩余需要合并的SKU数量,总计需要合并的SKU数量,等待业务完成准备合并的SKU数量,已经合并的SKU数量,合并完成占比(%),等待业务加上合并完成占比(%)" . PHP_EOL;
         foreach ($allUserIds as $userId) {
             $user = null;
@@ -97,23 +104,26 @@ class CommodityMergeProgress extends Command
             }
             // 每个用户挨着查询
             // 拿取需要合并的SKU数量
-            $userResidueSkuCount = $commodityNow->filter(function ($item) use ($userId) {
-                return $item->user_id == $userId;
-            })->count();
-            // 拿取每个用户已经合并的数量
-            $userPlanCount = $commodityPlanUnique->filter(function ($item) use ($userId) {
-                return $item->user_id == $userId;
-            })->count();
-            // 已经完成的数量
-            $userOkCount = $commodityPlanUnique->filter(function ($item) use ($userId) {
-                return $item->state == CommodityPlan::STATE_PROCESSED && $item->user_id == $userId;
-            })->count();
-            // 等待业务完成数量
-            $userWaitCount = $commodityPlanUnique->filter(function ($item) use ($userId) {
-                return $item->user_id == $userId;
-            })->filter(function ($item) {
-                return $item->state == CommodityPlan::STATE_PROCESSING || $item->state == CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
-            })->count();
+            $userResidueSkuCount = 0;
+            if (!empty($commodityNowForUserId[$userId])) {
+                $userResidueSkuCount = $commodityNowForUserId[$userId]->count();
+            }
+
+            $userPlanCount = 0;
+            $userOkCount = 0;
+            $userWaitCount = 0;
+            if (!empty($commodityPlanUniqueForUserId[$userId])) {
+                // 拿取每个用户已经合并的数量
+                $userPlanCount = $commodityPlanUniqueForUserId[$userId]->count();
+                // 已经完成的数量
+                $userOkCount = $commodityPlanUniqueForUserId[$userId]->filter(function ($item) use ($userId) {
+                    return $item->state == CommodityPlan::STATE_PROCESSED;
+                })->count();
+                // 等待业务完成数量
+                $userWaitCount = $commodityPlanUniqueForUserId[$userId]->filter(function ($item) {
+                    return $item->state == CommodityPlan::STATE_PROCESSING || $item->state == CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
+                })->count();
+            }
             // 总的SKU数量
             $userAllCount = $userPlanCount + $userResidueSkuCount;
 
@@ -125,8 +135,8 @@ class CommodityMergeProgress extends Command
                 $userAllCount,
                 $userWaitCount,
                 $userOkCount,
-                round(($userOkCount / $userAllCount) * 100, 2),
-                round((($userOkCount + $userWaitCount) / $userAllCount) * 100, 2)
+                $userAllCount == 0 ? 0 : round(($userOkCount / $userAllCount) * 100, 2),
+                $userAllCount == 0 ? 0 : round((($userOkCount + $userWaitCount) / $userAllCount) * 100, 2)
             ]);
             $userMergeProgressTable .= PHP_EOL;
         }
