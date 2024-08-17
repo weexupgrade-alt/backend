@@ -388,6 +388,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 
     /**
      * 测试异常货物认领 及其生成的出入库日志
+     * @group testReturnErrorMatch
      */
     public function testReturnErrorMatch()
     {
