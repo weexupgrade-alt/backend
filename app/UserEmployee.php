@@ -104,6 +104,7 @@ class UserEmployee extends AuthenticatableUser implements
             'home.me',
             'home.backend-task.index',
             'home.backend-task.active-num',
+            'home.backend-task.select-excel-read',
             'home.backend-task.details',
             'home.ram.logout',
             'home.ram.me',
