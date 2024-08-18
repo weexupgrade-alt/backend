@@ -170,13 +170,9 @@ class ReturnOrdersController extends BaseController
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
                     ReturnOrderHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_WATERMARK,
-                        Feishu::TAG_OUTBOUND_ORDER
-                    ]
+                    Feishu::LEVEL_WARN
                 );
-                Helper::writeLog(ReturnOrderHomeExcelWriter::TYPE, $message);
+                Helper::writeLog('async_excel_writer_log', $message);
                 throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
