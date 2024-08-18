@@ -81,6 +81,12 @@ trait BackendTaskController
             $showAllUsers = true;
         }
         list($activeNum, $failedNum) = BackendTask::activeNum($user, $showAllUsers);
-        return  $this->response(['activeNum' => $activeNum, 'failedNum' => $failedNum]);
+        $selectArr = BackendTask::selectExcelIsRead($user);
+        return  $this->response([
+            'activeNum'     => $activeNum,
+            'failedNum'     => $failedNum,
+            'count'         => $selectArr['count'],
+            'task_name_arr' => $selectArr['task_name_arr']
+        ]);
     }
 }
