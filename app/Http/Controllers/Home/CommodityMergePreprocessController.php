@@ -9,6 +9,7 @@ use App\Http\Requests\Home\CommodityMergePreprocessController\CancelCommodityPla
 use App\Http\Requests\Home\CommodityMergePreprocessController\ConfirmCommodityPlanRequest;
 use App\Http\Requests\Home\CommodityMergePreprocessController\StoreCommodityPlanRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
+use App\PendingCommodity;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\UniqueCommodity;
 use Illuminate\Database\Eloquent\Builder;
@@ -32,15 +33,34 @@ class CommodityMergePreprocessController extends BaseController
         // 2. 没有创建产品处理计划
         // 3. unique_commodity_id 为 null
         // 4. deleted_at 为 null
-        $query = Commodity::query()
+        // 5. 不同用户 SKU 或 barCode 重复
+        $query = PendingCommodity::query()
             ->withoutGlobalScope(DataTypeScope::class)
-            ->whereRaw('(user_id, "SKU") IN (
-                SELECT user_id, "SKU"
-                FROM v2_commodities
-                WHERE deleted_at IS NULL
-                GROUP BY user_id, "SKU"
-                HAVING COUNT(*) > 1
-            )')
+            ->whereRaw('
+                (
+                    (user_id, "SKU") IN (
+                        SELECT user_id, "SKU"
+                        FROM v2_commodities
+                        WHERE deleted_at IS NULL
+                        GROUP BY user_id, "SKU"
+                        HAVING COUNT(*) > 1
+                    )
+                    OR  "SKU" IN (
+                        SELECT "SKU"
+                        FROM "v2_commodities" vc1
+                        WHERE vc1.deleted_at IS NULL
+                        GROUP BY "SKU"
+                        HAVING COUNT(DISTINCT vc1.user_id) > 1
+                    )
+                    OR  "barCode" IN (
+                        SELECT "barCode"
+                        FROM "v2_commodities" vc2
+                        WHERE vc2.deleted_at IS NULL
+                        GROUP BY "barCode"
+                        HAVING COUNT(DISTINCT vc2.user_id) > 1
+                    )
+                )
+            ')
             ->whereNull('unique_commodity_id')
             ->whereDoesntHave('commodityPlan')
             ->where('user_id', \auth()->id());
@@ -161,25 +181,22 @@ class CommodityMergePreprocessController extends BaseController
         $planType = $request->input('planType');
         $toCommodity = $request->input('toCommodity');
 
-        $commodityPlans = [];
         switch ($planType) {
             case CommodityPlan::PLAN_TYPE_DELETE:
                 // 删除
                 // 软删
-                foreach ($fromCommodities as $fromCommodity) {
-                    $uniqueCommodity = UniqueCommodity::create($fromCommodity->toArray());
-                    // 删除这里应该插入原商品的 id
-                    $uniqueCommodity->id = $fromCommodity->id;
-                    $uniqueCommodity->save();
-                    $commodityPlans[] = CommodityPlan::create([
-                        'plan_type'         => $planType,
-                        'user_id'           => \auth()->id(),
-                        'from_commodity_id' => $fromCommodity->id,
-                        'to_commodity_id'   => $uniqueCommodity->id,
-                        'from_SKU'   => $fromCommodity->SKU,
-                        'from_barCode'   => $fromCommodity->barCode,
-                    ]);
-                }
+                DB::transaction(function () use ($fromCommodities, $planType) {
+                    foreach ($fromCommodities as $fromCommodity) {
+                        CommodityPlan::create([
+                            'plan_type'         => $planType,
+                            'user_id'           => \auth()->id(),
+                            'from_commodity_id' => $fromCommodity->id,
+                            'to_commodity_id'   => $fromCommodity->id,
+                            'from_SKU'   => $fromCommodity->SKU,
+                            'from_barCode'   => $fromCommodity->barCode,
+                        ]);
+                    }
+                });
                 break;
             case CommodityPlan::PLAN_TYPE_PRESERVE:
             case CommodityPlan::PLAN_TYPE_MODIFY:
@@ -191,7 +208,7 @@ class CommodityMergePreprocessController extends BaseController
                     $platformBarCodes = [];
 
                     foreach ($fromCommodities as $fromCommodity) {
-                        $commodityPlans[] = CommodityPlan::create([
+                        CommodityPlan::create([
                             'plan_type'         => $planType,
                             'user_id'           => \auth()->id(),
                             'from_commodity_id' => $fromCommodity->id,
@@ -242,7 +259,7 @@ class CommodityMergePreprocessController extends BaseController
                             ];
                         }
 
-                        $commodityPlans[] = CommodityPlan::create([
+                        CommodityPlan::create([
                             'plan_type'         => $planType,
                             'user_id'           => \auth()->id(),
                             'from_commodity_id' => $fromCommodity->id,

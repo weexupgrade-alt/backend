@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -9,6 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property integer $id
+ * @property String $SKU
  * @property String $barCode
  * @property String $weight
  * @property String $length
@@ -58,5 +60,29 @@ class UniqueCommodity extends AppModel implements Auditable
             return $query->whereIn('SKU', $SKU)->orWhereIn('barCode', $SKU);
         }
         return $query->where('SKU', 'like', '%' . $SKU . '%')->orWhere('barCode', 'like', '%' . $SKU . '%');
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::creating(
+            function (UniqueCommodity $model) {
+                // 判断 SKU、barCode 在唯一表是否已存在
+                if (
+                    UniqueCommodity::query()
+                        ->where('SKU', $model->SKU)
+                        ->exists()
+                    || UniqueCommodity::query()
+                    ->where('barCode', $model->barCode)
+                    ->exists()
+                ) {
+                    throw  new LogicException(
+                        '产品SKU - ' . $model->SKU . ' - 或 barCode - ' . $model->barCode . ' 已存在不能创建唯一产品',
+                        422
+                    );
+                }
+            }
+        );
     }
 }

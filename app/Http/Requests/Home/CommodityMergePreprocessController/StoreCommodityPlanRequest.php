@@ -37,10 +37,45 @@ class StoreCommodityPlanRequest extends FormRequest
                         return $fail($this->attributes()[$attribute] . '不存在');
                     }
 
+                    // 只能包含一个 SKU
+                    if ($fromCommodities->groupBy('SKU')->count() > 1) {
+                        return $fail($this->attributes()[$attribute] . ' - 只能包含一个 SKU');
+                    }
+
+                    if ($fromCommodities->where('data_type', 'commodity')->count() > 1) {
+                        return $fail($this->attributes()[$attribute] . ' - 创建计划时只能提交 1 个小包产品');
+                    }
+
+                    // 合并类型判断是否提交了该用户该 SKU 的所有待处理产品
+                    if (CommodityPlan::PLAN_TYPE_MERGE == $this->planType) {
+                        $skuAllCommodities = Commodity::query()
+                            ->withoutGlobalScope(DataTypeScope::class)
+                            ->where('user_id', \auth()->id())
+                            ->where("SKU", $fromCommodities->first()->SKU)
+                            ->whereNull('unique_commodity_id')
+                            ->whereDoesntHave('commodityPlan')
+                            ->get();
+
+                        foreach ($skuAllCommodities as $skuCommodity) {
+                            if (!in_array($skuCommodity->id, $value)) {
+                                return $fail($this->attributes()[$attribute] . ' - 必须包含 SKU 为 ' . $fromCommodities->first()->SKU . ' 的所有待处理产品');
+                            }
+                        }
+                    }
+
                     $warehouses = Warehouse::getActiveWarehouses();
                     foreach ($fromCommodities as $commodity) {
                         if (\auth()->id() != $commodity->user_id) {
                             return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' - 不属于当前客户');
+                        }
+
+                        // 是否创建过处理计划
+                        if (
+                            CommodityPlan::query()
+                                ->where('from_commodity_id', $commodity->id)
+                                ->exists()
+                        ) {
+                            return $fail($this->attributes()[$attribute] . ' - ' . $commodity->SKU . ' 已创建过处理计划，请勿重复提交。 ');
                         }
 
                         // 如果是 delete 类型，判断商品是否有库存

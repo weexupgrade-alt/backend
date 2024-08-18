@@ -116,6 +116,30 @@ class PendingCommoditiesTest extends FeatureTestCase
             'unique_commodity_id' => $uniqueCommodity5->id,
         ]);
 
+        // 创建不同用户 SKU 重复的商品
+        $sku6 = 'SKU' . $this->user->id . '06';
+        $bulkCommodity6 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku6,
+        ]);
+        $user6 = factory(User::class)->create();
+        $commodity6 = factory(Commodity::class)->create([
+            'user_id' => $user6->id,
+            'SKU' => $sku6,
+        ]);
+
+        // 创建不同用户 barCode 重复的商品
+        $barCode7 = 'barCode' . $this->user->id . '07';
+        $bulkCommodity7 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => $barCode7,
+        ]);
+        $user7 = factory(User::class)->create();
+        $commodity7 = factory(Commodity::class)->create([
+            'user_id' => $user7->id,
+            'barCode' => $barCode7,
+        ]);
+
         $resposne = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.pending-commodities'));
         $resposne->assertOk();
 
@@ -137,6 +161,16 @@ class PendingCommoditiesTest extends FeatureTestCase
         $resposne->assertDontSee($sku5);
         $resposne->assertDontSee($bulkCommodity5->id);
         $resposne->assertDontSee($commodity5->id);
+
+        // 不同用户 SKU 重复的商品应该出现在待处理列表
+        $resposne->assertSee($bulkCommodity6->SKU);
+        // 另外一个 SKU6 的其他用户的商品不应该出现在待处理列表
+        $resposne->assertDontSee($commodity6->barCode);
+
+        // 不同用户 barCode 重复的商品应该出现在待处理列表
+        $resposne->assertSee($bulkCommodity7->barCode);
+        // 另外一个 barCode7 的其他用户的商品不应该出现在待处理列表
+        $resposne->assertDontSee($commodity7->SKU);
 
         // 测试查询条件
         $resposne1 = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.pending-commodities', [

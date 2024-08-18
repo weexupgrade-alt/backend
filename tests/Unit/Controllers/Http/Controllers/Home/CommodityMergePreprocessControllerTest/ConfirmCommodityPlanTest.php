@@ -86,6 +86,30 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
     public function testConfirmCommodityPlanFail()
     {
         $commodityPlan = factory(CommodityPlan::class)->create([
+            'plan_type' => CommodityPlan::PLAN_TYPE_DELETE,
+        ]);
+
+        // 构造相同 SKU
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $commodityPlan->user_id,
+            'SKU' => $commodityPlan->from_SKU,
+        ]);
+
+        // 往唯一产品表插入一个相同 SKU 的产品
+        factory(UniqueCommodity::class)->create([
+            'user_id' => 89999,
+            'SKU' => $commodityPlan->from_SKU,
+        ]);
+
+        $resposne = $this->signIn($this->user)->patch(route('home.commodities-merge-preprocess.commodity-plans.confirm', [
+            'id' => $commodityPlan->id,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '产品：' . $bulkCommodity->id . ' - ' . $bulkCommodity->SKU . ' - SKU 或 barCode 已存在不能自动创建保留计划',
+            'code' => 422
+        ]);
+
+        $commodityPlan = factory(CommodityPlan::class)->create([
             'state' => CommodityPlan::STATE_PROCESSING,
         ]);
 

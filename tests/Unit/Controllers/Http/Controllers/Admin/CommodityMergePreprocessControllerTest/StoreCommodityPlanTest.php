@@ -351,15 +351,10 @@ class StoreCommodityPlanTest extends FeatureTestCase
         // 断言是否生成「产品处理计划」
         $this->assertEquals(1, CommodityPlan::query()->where([
             'user_id' => $this->user->id,
+            'from_commodity_id' => $commodity->id,
+            'to_commodity_id' => $commodity->id,
             'plan_type' => CommodityPlan::PLAN_TYPE_DELETE,
             'state' => CommodityPlan::STATE_DRAFT,
-        ])->count());
-
-        // 断言有没有生成「唯一产品」
-        $this->assertEquals(1, UniqueCommodity::query()->where([
-            'id' => $commodity->id,
-            'user_id' => $this->user->id,
-            'SKU' => $commodity->SKU,
         ])->count());
     }
 
@@ -370,12 +365,47 @@ class StoreCommodityPlanTest extends FeatureTestCase
      */
     public function testStoreCommodityPlanFail()
     {
-        // 创建 SKU 重复产品
         $sku1 = 'SKU' . $this->user->id . '01';
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'SKU' => $sku1,
             'barCode' => $this->user->id . '01',
+        ]);
+
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 89999,
+            'SKU' => $sku1 . '-1',
+            'barCode' => $this->user->id . '01',
+        ]);
+
+        // 提交两个SKU
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id,
+                $commodity1->id
+            ],
+            'userId' => 89999,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - 只能包含一个 SKU',
+            'code' => 400,
+        ]);
+
+        // 提交两个小包产品
+        $commodity1->SKU = $sku1;
+        $commodity1->save();
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id,
+                $commodity1->id
+            ],
+            'userId' => 89999,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - 创建计划时只能提交 1 个小包产品',
+            'code' => 400,
         ]);
 
         // 产品不属于当前客户
@@ -508,6 +538,51 @@ class StoreCommodityPlanTest extends FeatureTestCase
         ]));
         $resposne->assertExactJson([
             'message' => '条码 已存在',
+            'code' => 400,
+        ]);
+
+        // 来源商品已创建过处理计划
+        factory(CommodityPlan::class)->create([
+            'from_commodity_id' => $commodity->id,
+            'to_commodity_id' => $uniqueCommodity->id,
+        ]);
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity->id
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_DELETE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - ' . $commodity->SKU . ' 已创建过处理计划，请勿重复提交。 ',
+            'code' => 400,
+        ]);
+
+        // 必须提交该用户该 SKU 的所有未处理产品
+        $sku3 = 'SKU' . $this->user->id . '03';
+        $commodity3 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+        ]);
+        $bulkCommodity3 = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+        ]);
+        factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku3,
+        ]);
+
+        $resposne = $this->adminSignIn()->post(route('admin.commodities-merge-preprocess.commodity-plans.store', [
+            'fromCommodityIds' => [
+                $commodity3->id,
+                $bulkCommodity3->id,
+            ],
+            'userId' => $this->user->id,
+            'planType' => CommodityPlan::PLAN_TYPE_MERGE,
+        ]));
+        $resposne->assertExactJson([
+            'message' => '来源产品 - 必须包含 ' . $this->user->id . ' SKU 为 ' . $commodity3->SKU . ' 的所有待处理产品',
             'code' => 400,
         ]);
     }

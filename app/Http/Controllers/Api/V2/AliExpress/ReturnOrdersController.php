@@ -128,6 +128,7 @@ class ReturnOrdersController extends ApiController
                         'user_id' => Auth::user()->id,
                     ]);
                     // 往「唯一产品」表插入一份
+                    $commodity->refresh();
                     $uniqueCommodity = new UniqueCommodity($commodity->toArray());
                     $uniqueCommodity->id = $commodity->id;
                     $uniqueCommodity->save();
