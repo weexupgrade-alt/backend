@@ -15,7 +15,7 @@ class TemuSignMiddleware
      * 请求数据签名校验 & 响应数据签名添加
      *
      * @param Request $request
-     * @param Closure(Request): (Response|RedirectResponse) $next
+     * @param Closure(Request): (Response|JsonResponse) $next
      * @return Response|JsonResponse
      */
     public function handle(Request $request, Closure $next): Response|JsonResponse
@@ -47,10 +47,10 @@ class TemuSignMiddleware
 
     /**
      * @desc 添加签名
-     * @param Response|JsonResponse $response
+     * @param JsonResponse $response
      * @return JsonResponse
      */
-    private function addSign(Response|JsonResponse $response): JsonResponse
+    private function addSign(JsonResponse $response): JsonResponse
     {
         // 原始数组
         $content = $response->getOriginalContent();

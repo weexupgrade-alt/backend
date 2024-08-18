@@ -31,10 +31,10 @@ class TemuTokenMiddleware
      * auth认证 & 保存请求响应日志
      *
      * @param Request $request
-     * @param Closure(Request): (Response|RedirectResponse) $next
-     * @return Response|JsonResponse|RedirectResponse
+     * @param Closure(Request): (Response|JsonResponse) $next
+     * @return Response|JsonResponse
      */
-    public function handle(Request $request, Closure $next): Response|JsonResponse|RedirectResponse
+    public function handle(Request $request, Closure $next): Response|JsonResponse
     {
 
         // 设置不需要认证的路由
@@ -80,11 +80,11 @@ class TemuTokenMiddleware
 
     /**
      * @desc 获取原始响应日志数据
-     * @param JsonResponse|RedirectResponse $response
+     * @param JsonResponse $response
      * @param Request $request
      * @return array
      */
-    private function getOriginResponse(JsonResponse|RedirectResponse $response, Request $request): array
+    private function getOriginResponse(JsonResponse $response, Request $request): array
     {
         $requestId = SnowflakeService::getInstance()->getRequestId();
 

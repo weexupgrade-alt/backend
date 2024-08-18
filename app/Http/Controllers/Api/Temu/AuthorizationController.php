@@ -125,7 +125,7 @@ class AuthorizationController extends TemuController
                 'user_id' => $cwCustomCode
             ], 'warehouse_token_info_push', $host);
             return ['success' => true, 'message' => 'success'];
-        } catch (\Illuminate\Http\Client\HttpClientException $e) {
+        } catch (\Illuminate\Http\Client\RequestException $e) {
             $this->saveFailLog($request, [
                 'status' => $e->response->status(),
                 'body' => $e->response->body()

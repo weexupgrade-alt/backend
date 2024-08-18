@@ -34,7 +34,7 @@ trait TemuHttp
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             // 响应超时或者链接失败
             // TODO: 飞书通知链接失败人工处理
-        } catch (\Illuminate\Http\Client\HttpClientException $e) {
+        } catch (\Illuminate\Http\Client\RequestException $e) {
             // 4xx 或 5xx 响应码 重试也失败
             // TODO: 飞书通知链接失败人工处理
             $logResponse = [
