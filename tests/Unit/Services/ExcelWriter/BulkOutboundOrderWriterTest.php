@@ -123,8 +123,20 @@ class BulkOutboundOrderWriterTest extends FeatureTestCase
      */
     public function testItHostCanWriteExcelForBulkOutboundOrder2(): void
     {
-        $adminUser = AdminUser::query()->first();
+        // mock user_panel 的pushUser方法
+        $this->mock('user_panel', function ($mock) {
+            $mock->shouldReceive('pushUser')->andReturn([
+                'id' => 80000,
+                'name' => 'test',
+                'email' => '',
+            ]);
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
 
+        $adminUser = AdminUser::query()->first();
+        /**
+         * @psalm-suppress UndefinedInterfaceMethod
+         */
         $token = auth('admin')->login($adminUser);
 
         // 创建测试数据
@@ -134,6 +146,44 @@ class BulkOutboundOrderWriterTest extends FeatureTestCase
             'created_at' => Carbon::now()->subDays(),
             'warehouse_id' => $adminUser->default_warehouse,
         ]);
+
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'label_image_url' => 'http://baidu.com/label-of-pdfs',
+            'meta' => ['ups_label' => true]
+        ]);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $bulkOutboundOrder->user_id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutboundOrderDelivery->id,
+            'orderable_type' => BulkOutboundOrderDelivery::class,
+        ]);
+
+        $seeData = [
+            $bulkOutboundOrder->orderId,
+            $bulkOutboundOrder->type,
+            $bulkOutboundOrder->getDeliveryAttributesBy('reference_1'),
+            $bulkOutboundOrder->getDeliveryAttributesBy('reference_2'),
+            $bulkOutboundOrder->cached_trackings ?? '',
+            $bulkOutboundOrder->getCachedSkus(false, 2, true),
+            $bulkOutboundOrder->state,
+            $bulkOutboundOrder->deleted_at ? '是' : '否',
+            $bulkOutboundOrder->warehouse->code,
+            $bulkOutboundOrder->created_at,
+        ];
         // 附带条件导出
         $response = $this->get('/admin/bulk-outbound-orders?exportExcel=true&token=' .
             $token . '&queryUserId=' . $bulkOutboundOrder['user_id']);
