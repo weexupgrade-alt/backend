@@ -8,12 +8,16 @@ use App\Exceptions\LogicException;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
-use App\MessageHelper;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
 trait AdminWarehouseEntriesController
@@ -111,6 +115,9 @@ trait AdminWarehouseEntriesController
         return $resourcesQuery;
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
@@ -137,12 +144,40 @@ trait AdminWarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
-            $entries = $resourcesQuery->limit(8000)->get();
+//            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            $exportName = WarehouseEntryExcelWriter::$name;
+            $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
             $entries = $this->getResourceModelName() == WarehouseEntry::class
                 ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
                 : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
-            return (new WarehouseEntryWriter($entries, $exportName))->download();
+            //创建任务
+            $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
+            $user = Auth::guard('admin')->user();
+            try {
+                $makeData = WarehouseEntryExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'state'             => $state,
+                            'entryId'           => $request->input('userId', null),
+                            'isOfficialShipper' => $request->input('isOfficialShipper'),
+                            'entryType'         => $request->input('entryType'),
+                            'trackingNumber'    => $request->input('trackingNumber'),
+                            'queryDateRange'    => $request->input('queryDateRange'),
+                        ],
+                        'concurrency' => WarehouseEntryExcelWriter::$concurrency
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $exportName;
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(WarehouseEntryExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $resources = $resourcesQuery->paginate(request('perPage', 20));
@@ -224,6 +259,10 @@ trait AdminWarehouseEntriesController
             ])
             ->where(['id' => $id])
             ->first();
+
+        if ($warehouseEntry && $warehouseEntry->deleted_at) {
+            return $this->response([], '入库单已删除', 400);
+        }
 
         if ($warehouseEntry) {
             /**

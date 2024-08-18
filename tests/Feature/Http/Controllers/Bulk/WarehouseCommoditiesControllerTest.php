@@ -104,12 +104,13 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
              */
 
             $response = $this->signIn($this->user)->json('GET', 'bulk-service/warehouse-commodities', $body);
-            $response->assertDownload();
-            $expectedFileName = $warehouse->code . '-80000-大宗库存列表.csv';
-            $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
-            // 应当把库存为0的产品也导出了
-            $response->assertSeeText($bulkCommodityWithoutStorage->barCode);
-            $response->assertSeeText($bulkCommodityWithoutStorage->SKU);
+            $response->assertStatus(200);//异步导出只会返回状态码200，无法断言具体内容
+//            $response->assertDownload();
+//            $expectedFileName = $warehouse->code . '-80000-大宗库存列表.csv';
+//            $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+//            // 应当把库存为0的产品也导出了
+//            $response->assertSeeText($bulkCommodityWithoutStorage->barCode);
+//            $response->assertSeeText($bulkCommodityWithoutStorage->SKU);
         }
     }
 }

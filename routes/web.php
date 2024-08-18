@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AsyncTask\BackendTaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -30,6 +31,9 @@ Route::get('/home/online-charge/join-pay', 'Home\OnlineChargeController@joinpayC
 Route::post('/home/online-charge/join-pay-bank', 'Home\OnlineChargeController@joinpayCallbackBank')->name('home.online-charge.joinpay-callback-bank');
 
 Route::get('/support-tickets-notice', 'SupportTicketController@index');
+
+// 异步导出回调方法
+Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 
 Route::namespace('Shopify')
     ->prefix('shopify')
@@ -644,6 +648,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('admin.backend-task.active-num');
     Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('admin.backend-task.details');
+
+    Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'selectExcelIsRead'])->name('admin.backend-task.select-excel-read');
+    Route::post('backend-task/put-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'putExcelIsRead']);
+
     Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin']);
 
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);

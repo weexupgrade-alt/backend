@@ -5,13 +5,19 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\OutboundOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
+use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
+use Exception;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 
 trait WarehouseCommoditiesTrait
 {
@@ -194,12 +200,43 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $filename = $isUser ? (string)$userId . '-库存列表.csv' : '仓库库存列表.csv';
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
+                $filename = (string)$userId . '-库存列表.csv';
                 return (new WarehouseCommodityHomeWriter($data, $filename))->download();
             }
-            return (new WarehouseCommodityWriter($data, $filename))->download();
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            try {
+                $filename = WarehouseCommoditiesExcelWriter::$name;
+                $dataRedis['list'] = (new WarehouseCommodityWriter($data, $filename))->toDataArray();
+                $makeData = WarehouseCommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'barCode'     => $barCode,
+                            'enabled'     => $isEnabled,
+                            'exportExcel' => $exportExcel,
+                            'chineseName' => $chineseName,
+                            'englishName' => $englishName,
+                            'warehouseId' => $warehouseId,
+                            'perPage'     => $perPage,
+                            'orderBy'     => $orderBy,
+                            'orderDir'    => $orderDir,
+                        ],
+                        'concurrency' => WarehouseCommoditiesExcelWriter::$concurrency
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $filename;
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(WarehouseCommoditiesExcelWriter::TYPE, $dataRedis);
+                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+            } catch (LogicException | Exception $e) {
+                throw new LogicException($e->getMessage());
+            }
         }
 
         return $this->response($result);

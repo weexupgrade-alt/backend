@@ -202,10 +202,10 @@ abstract class BackendTaskService
 
         $service = new static();
 
-        $lock = Cache::lock(LockDefine::backendTaskUser($user), 50);
-        if (!$lock->get()) {
-            throw new LogicException('当前有相同类型的任务正在创建中，请重试。');
-        }
+//        $lock = Cache::lock(LockDefine::backendTaskUser($user), 50);
+//        if (!$lock->get()) {
+//            throw new LogicException('当前有相同类型的任务正在创建中，请重试。');
+//        }
 
         $now = Carbon::now();
 
@@ -237,7 +237,7 @@ abstract class BackendTaskService
             $service->model = $model;
             Helper::WriteLog(BackendTaskService::$logFile, 'Make New Succeed: ' . static::$type . '|' . $user->id . '|' . $model->id);
         });
-        $lock->release();
+//        $lock->release();
         return $service;
     }
 
@@ -320,7 +320,9 @@ abstract class BackendTaskService
             throw new \Exception('The backend task status failed to process job. | id=' . $this->model->id);
         }
         $target = $this->model->targets[$targetId];
-        if (BackendTask::TARGET_STATUS_ENDED == $target['status']) {
+        //BackendTask 的子任务执行之后，不允许再次重试
+        //https://github.com/zipto/backend-app/issues/2985
+        if (BackendTask::TARGET_STATUS_INIT != $target['status']) {
             return true;
         }
 
@@ -534,5 +536,10 @@ abstract class BackendTaskService
             $details['failedDetails'][] = $item;
         }
         return $details;
+    }
+
+    public function getModelId()
+    {
+        return $this->model->id;
     }
 }

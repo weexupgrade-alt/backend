@@ -16,6 +16,7 @@ use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -102,6 +103,7 @@ trait CommoditiesController
 
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
+
             return (new CommodityWriter(
                 ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
                 $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv'

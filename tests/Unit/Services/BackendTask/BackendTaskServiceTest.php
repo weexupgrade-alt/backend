@@ -159,4 +159,31 @@ class BackendTaskServiceTest extends FeatureTestCase
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);
     }
+
+    /**
+     * 测试异步任务执行后不允许重试
+     */
+    public function testTargetRetry()
+    {
+        $this->mockUserPanel([]);
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
+        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $bulkOutboundOrder->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $originParams = [];
+        $targets = [$bulkOutboundOrder->id];
+        $service = BTaskBulkOutboundOrdersConfirm::makeNew($targets, $this->user, $originParams);
+        $service->asyncDealFailedJobs($bulkOutboundOrder->id, new LogicException('测试'));
+        $detail = $service->getDetails();
+        $this->assertEquals(1, $detail['failed_num']);
+        //重试任务
+        $service->processJob($bulkOutboundOrder->id);
+        $detail = $service->getDetails();
+        $this->assertEquals(1, $detail['failed_num']);// 进度没有变化
+    }
 }

@@ -38,13 +38,16 @@ class BulkScatteredPutAwayController extends BaseController
     public function query(QueryRequest $request)
     {
         $barCode = $request->input('barCode', null);
-        $warehouseId = $request->input('warehouseId', null);
+        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
         $whereCommodity = ['barCode' => $barCode];
         //找到对应商品
         $commodity = BulkCommodity::where($whereCommodity)->first();
         if (empty($commodity)) {
             return $this->response([], '条码对应商品不存在', 422);
         }
+        // 当前库存
+        $commodity['sum_mounted_count'] = $commodity->warehouseMountedCountRealTime($warehouseId);
+
         $data = [
             'commodity' => $commodity,
         ];

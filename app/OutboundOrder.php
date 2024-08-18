@@ -665,6 +665,30 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    public static function humanStateAir($air)
+    {
+        switch ($air) {
+            case static::STATE_SORTED:
+                return trans('outbound-orders.sorted');
+            case static::STATE_DRAFT:
+                return trans('outbound-orders.draft');
+            case static::STATE_CONFIRMING:
+                return trans('outbound-orders.confirming');
+            case static::STATE_ACCOUNTING_INVENTORY:
+                return trans('outbound-orders.accounting-inventory');
+            case static::STATE_WAITING_FOR_SORT:
+                return trans('outbound-orders.waiting-for-sort');
+            case static::STATE_SORTING:
+                return trans('outbound-orders.sorting');
+            case static::STATE_UNCHARGED:
+                return trans('outbound-orders.sorted') . ' ' . trans('outbound-orders.uncharged');
+            case static::STATE_CHARGING:
+                return trans('outbound-orders.charging');
+            case static::STATE_FINISHED:
+                return trans('outbound-orders.completed');
+        }
+    }
+
     public function getActionsAttribute()
     {
         // view 查看
@@ -716,8 +740,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //分拣ID
     public function getSortIndexAttribute()
     {
-        $containers = $this->items->first()->commodity->warehouseStorage->pluck('container_id')->toArray();
-        return implode(", ", $containers);
+        //重构出库单的分拣ID计算方法，修复 Label 合并后的顺序错乱问题 https://github.com/zipto/backend-app/issues/2983
+        return  $this->items->first()->backlogs()->min('container.container_id');
     }
 
     public function getHasVolumeWeightAttribute()
@@ -2052,5 +2076,47 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $value['parcelImageSrc'] && $value['parcelImageSrc'] = Helper::ossUrl($value['parcelImageSrc']);
             return $value;
         }
+    }
+
+    public function getDeliveredTime($item)
+    {
+        if ($item->delivered_time) {
+            $shippingChannel = \App\ShippingChannel::getFromPool(
+                $item->shipping_channel_key,
+                $item->user_id,
+                $item->warehouse_id,
+                true
+            );
+
+            if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
+                $arr = explode(" ", trim(strtolower($item->delivered_time)));
+                $months = [
+                    'january' => 1,
+                    'february' => 2,
+                    'march' => 3,
+                    'april' => 4,
+                    'may' => 5,
+                    'june' => 6,
+                    'july' => 7,
+                    'august' => 8,
+                    'september' => 9,
+                    'october' => 10,
+                    'november' => 11,
+                    'december' => 12
+                ];
+                if (count($arr) == 2) {
+                    if (isset($arr[0]) && isset($arr[1])) {
+                        if (!isset($months[$arr[0]])) {
+                            return '';
+                        }
+                        return rtrim($months[$arr[0]] . " " . $arr[1], ",");
+                    }
+                    return "";
+                }
+            }
+            return $item->delivered_time;
+        }
+
+        return '';
     }
 }
