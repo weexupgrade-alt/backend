@@ -667,4 +667,71 @@ class Helper
         $className = get_class($model);
         return sprintf("用户：{$user} \n路由：{$route} \n模型： {$className} \n%s", $content);
     }
+
+    /**
+     * 动态切换读写库DB链接
+     * @param bool $isConfigSwitch 是否根据配置切换当前DB链接，默认为false
+     * @param bool $returnNewDbInfo 是否返回切换后的DB链接信息
+     * @return mixed
+     */
+    public static function switchReadDatabase($isConfigSwitch = false, $returnNewDbInfo = true): mixed
+    {
+        $switchStatus = false;
+        $msg = "";
+        //是否根据配置进行切换
+        if ($isConfigSwitch) {
+            //检查是否有配置
+            $config = config("database.master_slave_connection", []);
+            $switchRead = false;
+            if (isset($config['enabled']) && $config['enabled'] === true) {
+                $default = $config['default'];
+                $connections = config("database.connections");
+                if (isset($connections[$default])) {
+                    $switchRead = $default;
+                }
+            }
+
+            //有开启切换默认DB链接
+            if ($switchRead !== false) {
+                DB::setDefaultConnection($switchRead);
+                //断开与给定数据库的连接，并从本地缓存中删除。
+                DB::purge();
+                //重新链接DB
+                DB::reconnect();
+                $switchStatus = true;
+                $msg = "switch db connection success. connections name:" . $switchRead;
+            }
+        }
+        $return = [
+            'switch_status' => $switchStatus,
+            'msg' => $msg
+        ];
+
+        //是否返回对应DB的信息，方便判断连接到的DB信息
+        if ($returnNewDbInfo) {
+            //查询DB服务器的IP
+            $sql = "select inet_server_addr()";
+            $defaultAddr = DB::selectOne($sql);
+            $writeAddr = DB::connection("::write")->selectOne($sql);
+            $readAddr = DB::connection("::read")->selectOne($sql);
+            //查询是主从哪台。f说明是主库，t说明是备库
+            $sql = "select pg_is_in_recovery()";
+            $defaultRecovery = DB::selectOne($sql);
+            $writeRecovery = DB::connection("::write")->selectOne($sql);
+            $readRecovery = DB::connection("::read")->selectOne($sql);
+            return array_merge($return, [
+                'server_addr' => [
+                    'default_select' => $defaultAddr, //默认查询到的DB服务器IP
+                    'write' => $writeAddr, //写数据DB服务器IP
+                    'read' => $readAddr,//查询DB服务器IP
+                ],
+                'is_in_recovery' => [
+                    'default_select' => $defaultRecovery,///默认查询到的DB主从哪台
+                    'write' => $writeRecovery,//写数据DB主从主从哪台
+                    'read' => $readRecovery,//读数据DB主从主从哪台
+                ]
+            ]);
+        }
+        return $return;
+    }
 }

@@ -108,6 +108,7 @@ class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnE
         $this->commodity->save();
 
         // 往「唯一产品」表插入一份
+        $this->commodity->refresh();
         $uniqueCommodity = new UniqueCommodity($this->commodity->toArray());
         $uniqueCommodity->id = $this->commodity->id;
         $uniqueCommodity->save();
@@ -120,14 +121,12 @@ class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnE
     public function rules(): array
     {
         $rules = Commodity::$rules;
-        // 添加 barCode 唯一性校验
-        $rules['barCode'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
-            return $query->where('data_type', 'commodity');
-        });
-        // 添加 SKU 唯一性校验
-        $rules['SKU'][] = Rule::unique((new Commodity())->getTable())->where(function ($query) {
-            return $query->where('data_type', 'commodity');
-        });
+        // 添加唯一性校验
+        $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
+        $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+        $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+        $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
+
         // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
         unset($rules['category_id']);
         return $rules;

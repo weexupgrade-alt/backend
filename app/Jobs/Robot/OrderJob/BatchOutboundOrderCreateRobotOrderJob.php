@@ -46,10 +46,13 @@ class BatchOutboundOrderCreateRobotOrderJob implements ShouldQueue
             $batchOutboundOrder = BatchOutboundOrder::query()
                 ->where('id', $this->recipients['batch_outbound_order_id'])
                 ->firstOrFail();
-            $batchOutboundOrder->createRobotOrderJob(
-                $this->recipients['admin_id'],
-                $this->recipients['isHold']
-            );
+
+            if (!$batchOutboundOrder->robot_job_created) {
+                $batchOutboundOrder->createRobotOrderJob(
+                    $this->recipients['admin_id'],
+                    $this->recipients['isHold']
+                );
+            }
 
             // 创建完成后解锁
             Cache::forget('batch_create_robot_job_' . $batchOutboundOrder->id);

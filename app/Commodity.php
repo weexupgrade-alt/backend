@@ -44,6 +44,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public $currency = null;
     public const PROPERTY_WATCH_LOCK_KEY = 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
 
+    public static $shouldListenToUpdated = true;
+
     protected $fillable = [
         'SKU',
         'barCode',
@@ -162,7 +164,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
             $changePercent = ($commodity->$property - $origin) / $origin * 100;
             if (abs($changePercent) > 49) {
                 $lockTime = 10; // 设置不重复推送的时间
-                $lockKey = sprintf(self::PROPERTY_WATCH_LOCK_KEY, $commodity->id, $property, $origin, $commodity->$property);// 短时间内，同样产品ID，同属性，同样变动不重复推送
+                $lockKey = sprintf(
+                    self::PROPERTY_WATCH_LOCK_KEY,
+                    $commodity->id,
+                    $property,
+                    $origin,
+                    $commodity->$property
+                );// 短时间内，同样产品ID，同属性，同样变动不重复推送
                 $lockVal = Redis::get($lockKey);
                 if ($lockVal != 1) {
                     Redis::setex($lockKey, $lockTime, 1);
@@ -470,7 +478,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function addSortingCount($count, $warehouseId)
     {
-        \DB::transaction(function () use ($count, $warehouseId) {
+        DB::transaction(function () use ($count, $warehouseId) {
             $warehouse = $this->warehouses()
                 ->where('warehouse_id', $warehouseId)
                 ->lockForUpdate()
@@ -490,7 +498,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function deduceSortingCount($count, $warehouseId)
     {
-        \DB::transaction(function () use ($count, $warehouseId) {
+        DB::transaction(function () use ($count, $warehouseId) {
             $warehouse = $this->warehouses()
                 ->where('warehouse_id', $warehouseId)
                 ->lockForUpdate()
@@ -538,7 +546,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 小转大
     public function toBulkCommodity($changeCount, $warehouseId)
     {
-        \DB::transaction(function () use ($changeCount, $warehouseId) {
+        DB::transaction(function () use ($changeCount, $warehouseId) {
             // 1, 先生成一下下架任务，但不生成下架方案，管理员开始操作时，再生成方案
             $task = WarehouseStorageTask::generate(
                 $this->id,
@@ -584,7 +592,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function taskToFinishBulkCommodity($changeCount, $warehouseId, $commonBulkCommodity, $shelvesData, $taskId)
     {
         $now = Carbon::now();
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonBulkCommodity, $shelvesData, $now, $taskId) {
+        DB::transaction(function () use (
+            $changeCount,
+            $warehouseId,
+            $commonBulkCommodity,
+            $shelvesData,
+            $now,
+            $taskId
+        ) {
             $this->transferCount = $changeCount;
 
             $storageBatch = new BulkWarehousesPutStorageBatch();
@@ -673,11 +688,107 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->fillWarehouse();
             }
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
+
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
+
+        // 控制一下是否启用同步更新
+        if (static::$shouldListenToUpdated === true) {
+            // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据
+            static::updated(function ($model) {
+                if (static::$shouldListenToUpdated === true) {
+                    // 定义要排除的字段
+                    $excludedFields = [
+                        'id',
+                        'SKU',
+                        'barCode',
+                        'data_type',
+                        'created_at',
+                        'updated_at',
+                        'deleted_at',
+                        'platformSKUs',
+                        'sorting_count',
+                        'deprecated_storage_count',
+                        'return_scan',
+                        'platformBarCodes',
+                        'unique_commodity_id',
+                        'merged_at',
+                        'merged_commodity_id',
+                        'imageUrl',
+                        'user_id',
+                        'need_measure',
+                    ];
+
+                    if (!is_null($model->unique_commodity_id) && get_class($model) == Commodity::class) {
+                        // 获取原始数据和当前数据
+                        $original = collect($model->getOriginal())->except($excludedFields);
+                        $changes = collect($model->getChanges())->except($excludedFields);
+
+                        // 检查是否有变化的字段
+                        if ($changes->isNotEmpty() && $original->diffAssoc($changes)->isNotEmpty()) {
+                            // 同步更新对应大宗产品，以及唯一产品
+                            /** @var UniqueCommodity|null $uniqueCommodity */
+                            $uniqueCommodity = UniqueCommodity::query()->where([
+                                'id' => $model->unique_commodity_id,
+                                'user_id' => $model->user_id,
+                            ])
+                                ->first();
+                            // 如果能拿取到唯一产品，那么就进行修改
+                            if ($uniqueCommodity) {
+                                // 这里要看下，如果值没有变动就不更新了
+                                $changesToApply = $changes->filter(function ($value, $key) use ($uniqueCommodity) {
+                                    return $uniqueCommodity->$key != $value;
+                                });
+                                if ($changesToApply->isNotEmpty()) {
+                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改唯一产品表：%s, 变动字段：%s", [
+                                        $model->id,
+                                        $uniqueCommodity->id,
+                                        json_encode($changesToApply->toArray())
+                                    ]));
+                                    $uniqueCommodity->forceFill($changesToApply->toArray());
+                                    $uniqueCommodity->save();
+                                }
+                            }
+
+                            // 查看能否找到对应大宗产品
+                            /** @var BulkCommodity|null $bulkCommodity */
+                            $bulkCommodity = BulkCommodity::query()
+                                ->where([
+                                    'unique_commodity_id' => $model->unique_commodity_id,
+                                    'user_id' => $model->user_id,
+                                ])
+                                ->first();
+                            if ($bulkCommodity) {
+                                // 这里要看下，如果值没有变动就不更新了
+                                $changesToApply = $changes->filter(function ($value, $key) use ($bulkCommodity) {
+                                    return $bulkCommodity->$key != $value;
+                                });
+                                if ($changesToApply->isNotEmpty()) {
+                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改大宗产品表：%s, 变动字段：%s", [
+                                        $model->id,
+                                        $bulkCommodity->id,
+                                        json_encode($changesToApply->toArray())
+                                    ]));
+                                    $bulkCommodity->forceFill($changesToApply->toArray());
+                                    $bulkCommodity->save();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
 
         self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);

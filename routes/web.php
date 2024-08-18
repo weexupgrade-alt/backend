@@ -654,7 +654,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'selectExcelIsRead'])->name('admin.backend-task.select-excel-read');
     Route::post('backend-task/put-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'putExcelIsRead']);
 
-    Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin']);
+    Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin', 'except' => ['show']]);
 
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);
 

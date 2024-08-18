@@ -123,6 +123,7 @@ class CommoditiesController extends BaseController
             $data = array_filter($data, function ($v, $key) use ($attributes) {
                 return in_array($key, $attributes);
             }, ARRAY_FILTER_USE_BOTH);
+            $data['barCode'] = $bulkCommodity->barCode;
 
             $commonCommodity = new Commodity($data);
             // 后期通过 unique_commodity_id 关联关系来进行最终合并

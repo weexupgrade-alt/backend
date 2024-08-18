@@ -10,7 +10,6 @@ use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
@@ -313,7 +312,7 @@ class BulkCommodity extends Commodity implements Auditable
     public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData, $taskId)
     {
         $now = Carbon::now();
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now, $taskId) {
+        DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now, $taskId) {
             $this->transferCount = $changeCount;
 
             // 创建批次信息
@@ -351,7 +350,7 @@ class BulkCommodity extends Commodity implements Auditable
 
     public function fetchReturnPlanEntryError()
     {
-        \DB::transaction(function () {
+        DB::transaction(function () {
             $entryErrors = ReturnPlanEntryError::query()
                 ->where('barcode', $this->barCode)
                 ->whereNull('new_barcode')
@@ -384,11 +383,16 @@ class BulkCommodity extends Commodity implements Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY => new Services\Inventory\Manager\BulkCommodityManager($this),
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
-            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new Services\Inventory\Manager\BulkScatteredPutAwayManager($this),
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
+            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY =>
+                new Services\Inventory\Manager\BulkCommodityManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR =>
+                new Services\Inventory\Manager\ReturnPlanErrorManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY =>
+                new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
+            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY =>
+                new Services\Inventory\Manager\BulkScatteredPutAwayManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY =>
+                new Services\Inventory\Manager\ReturnPlanEntryManager($this),
         ];
     }
 
@@ -427,11 +431,109 @@ class BulkCommodity extends Commodity implements Auditable
         parent::boot();
         self::creating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
+
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
+
+        // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据
+        if (static::$shouldListenToUpdated === true) {
+            self::updated(function ($model) {
+                if (static::$shouldListenToUpdated === true) {
+                    // 定义要排除的字段
+                    $excludedFields = [
+                        'id',
+                        'SKU',
+                        'barCode',
+                        'data_type',
+                        'created_at',
+                        'updated_at',
+                        'deleted_at',
+                        'platformSKUs',
+                        'sorting_count',
+                        'deprecated_storage_count',
+                        'return_scan',
+                        'platformBarCodes',
+                        'unique_commodity_id',
+                        'merged_at',
+                        'merged_commodity_id',
+                        'imageUrl',
+                        'user_id',
+                        'need_measure',
+                    ];
+
+                    if (!is_null($model->unique_commodity_id) && get_class($model) == BulkCommodity::class) {
+                        // 获取原始数据和当前数据
+                        $original = collect($model->getOriginal())->except($excludedFields);
+                        $changes = collect($model->getChanges())->except($excludedFields);
+
+                        // 检查是否有变化的字段
+                        if ($changes->isNotEmpty() && $original->diffAssoc($changes)->isNotEmpty()) {
+                            // 同步更新对应小包产品，以及唯一产品
+                            /** @var UniqueCommodity|null $uniqueCommodity */
+                            $uniqueCommodity = UniqueCommodity::query()->where([
+                                'id' => $model->unique_commodity_id,
+                                'user_id' => $model->user_id,
+                            ])
+                                ->first();
+                            // 如果能拿取到唯一产品，那么就进行修改
+                            if ($uniqueCommodity) {
+                                // 这里要看下，如果值没有变动就不更新了
+                                $changesToApply = $changes->filter(function ($value, $key) use ($uniqueCommodity) {
+                                    return $uniqueCommodity->$key != $value;
+                                });
+                                if ($changesToApply->isNotEmpty()) {
+                                    Helper::writeLog('commodity-merge-model-change', vsprintf("大宗产品：%s，属性变动，同步修改唯一产品表：%s, 变动字段：%s", [
+                                        $model->id,
+                                        $uniqueCommodity->id,
+                                        json_encode($changes->toArray())
+                                    ]));
+                                    $uniqueCommodity->forceFill($changes->toArray());
+                                    $uniqueCommodity->save();
+                                }
+                            }
+
+                            // 查看能否找到对应小包产品
+                            /** @var Commodity|null $commodity */
+                            $commodity = Commodity::query()
+                                ->where([
+                                    'unique_commodity_id' => $model->unique_commodity_id,
+                                    'user_id' => $model->user_id,
+                                ])
+                                ->first();
+                            if ($commodity) {
+                                // 这里要看下，如果值没有变动就不更新了
+                                $changesToApply = $changes->filter(function ($value, $key) use ($commodity) {
+                                    return $commodity->$key != $value;
+                                });
+                                if ($changesToApply->isNotEmpty()) {
+                                    Helper::writeLog('commodity-merge-model-change', vsprintf("大宗产品：%s，属性变动，同步修改小包产品表：%s, 变动字段：%s", [
+                                        $model->id,
+                                        $commodity->id,
+                                        json_encode($changes->toArray())
+                                    ]));
+
+                                    $commodity->forceFill($changes->toArray());
+                                    $commodity->save();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
         self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }

@@ -575,7 +575,7 @@ class BulkOutboundOrdersController extends BaseController
                     'taskHash' => $taskHash,
                     'concurrency' => BTaskAdminBulkOutboundOrderPrintLabels::$concurrency,
                 ]
-            );
+            )->trySaveTaskStarted();
 
             //生产消息提交给Kafka
             $message = array();
@@ -732,7 +732,7 @@ class BulkOutboundOrdersController extends BaseController
         }
 
         //创建右上角任务
-        BTaskAdminBulkOutboundOrderGetLabels::makeNew([$id], \Auth::guard('admin')->user(), ['taskHash' => $taskHash]);
+        BTaskAdminBulkOutboundOrderGetLabels::makeNew([$id], \Auth::guard('admin')->user(), ['taskHash' => $taskHash])->trySaveTaskStarted();
         //生产消息提交给Kafka
         $message = array();
         $message['taskHash'] = $taskHash;
