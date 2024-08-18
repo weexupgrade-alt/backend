@@ -10,8 +10,13 @@ use Illuminate\Console\Command;
 class CommodityTotalMountedCountCheck extends Command
 {
     protected $signature = 'sys:check-commodity-total-mounted-count';
+
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        $dbLog = Helper::switchReadDatabase(true);
+        Helper::writeLog('check_total_mounted_count', "switchReadDatabase finished . db_info:" . json_encode($dbLog));
+
         $warehousesStorages = WarehousesStorage::select(['commodity_id', 'warehouse_id'])->whereNotNull('commodity_id')
             ->groupBy('commodity_id', 'warehouse_id')
             ->cursor();
