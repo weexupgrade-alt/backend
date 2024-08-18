@@ -24,6 +24,7 @@ class SystemReconcileTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn("0");
         });
         // mock Fei Shu 通知
         $this->mock(Feishu::class, function ($mock) {

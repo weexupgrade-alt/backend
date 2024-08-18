@@ -4,18 +4,11 @@ namespace App\Console\Commands\Sys;
 
 use App\AppModel;
 use App\BulkOutboundOrder;
-use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
-use App\OutboundOrder;
-use App\ReturnOrder;
-use App\ReturnPlanEntry;
-use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryError;
-use App\Services\Notify\Feishu;
-use App\User;
-use App\UserStatement;
-use App\ReconcileLog;
 use App\ChargeDetail;
+use App\OutboundOrder;
+use App\ReconcileLog;
+use App\ReturnOrder;
+use App\Services\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 
@@ -87,8 +80,7 @@ class SystemReconcile extends Command
         /** @var AppModel $class */
         foreach ($classes as $class) {
             //            $this->info('start process ' . $class);
-            $query = $class::query()->where('created_at', '>=', $this->start_date)
-                ->select(['id', 'user_id', 'created_at', 'price_table']);
+            $query = $class::query()->where('created_at', '>=', $this->start_date);
 
             switch ($class) {
                 case OutboundOrder::class:
@@ -100,16 +92,16 @@ class SystemReconcile extends Command
                 case BulkOutboundOrder::class:
                     $query->where('state', BulkOutboundOrder::STATE_FINISHED);
                     break;
-                    //                case ReturnPlanEntryBox::class:
-                    //                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
-                    //                    break;
-                    //                case ReturnPlanEntry::class:
-                    //                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
-                    //                    break;
-                    //                case ReturnPlanEntryError::class:
-                    //                case BulkWarehouseEntry::class:
-                    //                case BulkStorageHistory::class:
-                    //                    break;
+                //                case ReturnPlanEntryBox::class:
+                //                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
+                //                    break;
+                //                case ReturnPlanEntry::class:
+                //                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
+                //                    break;
+                //                case ReturnPlanEntryError::class:
+                //                case BulkWarehouseEntry::class:
+                //                case BulkStorageHistory::class:
+                //                    break;
             }
 
             $index = 1;
@@ -139,13 +131,19 @@ class SystemReconcile extends Command
                         ReconcileLog::record($item, '原始订单price_table 记录不存在');
                         continue;
                     }
-                    if (!Arr::has($item->price_table, 'items')) {
+                    $priceTable = $item->price_table;
+
+                    //存在错误则跳出不进行检查
+                    if (isset($priceTable['error']) && isset($priceTable['code'])) {
+                        continue;
+                    }
+                    if (!Arr::has($priceTable, 'items')) {
                         ReconcileLog::record($item, '原始订单price_table.items 字段不存在');
                         continue;
                     }
 
                     // 分拣细致的错误
-                    $errMsg = $this->sortingError($item->price_table['items']);
+                    $errMsg = $this->sortingError($item, $priceTable['items']);
 
                     if (0 === count($errMsg)) {
                         $errMsg[] = '未知错误';
@@ -165,7 +163,7 @@ class SystemReconcile extends Command
      * @param $items
      * @return array
      */
-    public function sortingError($items): array
+    public function sortingError($model, $items): array
     {
         if (empty($items)) {
             return [];
@@ -202,8 +200,12 @@ class SystemReconcile extends Command
                 continue;
             }
             // 如果不是基础费用问题的话，查看折扣是否未0
+            //$priceItem['price'] <=0 && $priceItem['base'] != 0
             if (floatval($discountValue) == 0) {
-                $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
+                $isDiscountError = $this->checkUserChargeDiscount($priceItem['name'], $model);
+                if ($isDiscountError) {
+                    $errMsg[] = '费用：' . $priceItem['name'] . ' 折扣为0';
+                }
             }
         }
         return $errMsg;
@@ -228,5 +230,47 @@ class SystemReconcile extends Command
         Feishu::sendNotifyText($message, $level, [
             Feishu::TAG_CHARGE
         ]);
+    }
+
+    private function checkUserChargeDiscount($chargeName, $model): bool
+    {
+        $isDiscountError = true;
+        $discount = 1;
+        switch ($chargeName) {
+            case '处理费':
+                //调用getProcessingChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getProcessingChargeDiscount')) {
+                    $discount = $model->getProcessingChargeDiscount();
+                }
+                break;
+            case '运费':
+                //调用getShippingChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getShippingChargeDiscount')) {
+                    $discount = $model->getShippingChargeDiscount();
+                }
+                break;
+            case '包材费':
+                //调用getPackageChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getPackageChargeDiscount')) {
+                    $discount = $model->getPackageChargeDiscount();
+                }
+                break;
+            case '自提费':
+                //调用getPickupSelfChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getPickupSelfChargeDiscount')) {
+                    $discount = $model->getPickupSelfChargeDiscount();
+                }
+                break;
+            case '换标费':
+                //调用getChangeBarcodeChargeDiscount确认用户面板的折扣是否为0
+                if (method_exists($model, 'getChangeBarcodeChargeDiscount')) {
+                    $discount = $model->getChangeBarcodeChargeDiscount();
+                }
+                break;
+        }
+        if (floatval($discount) == 0) {
+            $isDiscountError = false;
+        }
+        return $isDiscountError;
     }
 }
