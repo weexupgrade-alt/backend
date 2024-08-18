@@ -299,7 +299,6 @@ class CommoditiesControllerTest extends FeatureTestCase
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )
         ->assertStatus(422)
-        ->assertSee('\u6ca1\u627e\u5230\u4ea7\u54c1\u4fe1\u606f\uff0c\
-        u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u63d0\u4ea4'); // 没找到产品信息，请检查后重新提交
+        ->assertSee('\u6ca1\u627e\u5230\u4ea7\u54c1\u4fe1\u606f\uff0c\u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u63d0\u4ea4'); // 没找到产品信息，请检查后重新提交
     }
 }
