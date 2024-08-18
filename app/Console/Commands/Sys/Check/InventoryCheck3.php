@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands\Sys\Check;
 
+use App\BulkCommodity;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseInventoryLog;
+use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\OutboundOrder;
@@ -33,8 +35,17 @@ class InventoryCheck3 extends Command
 
     protected $description = '库存对账检查3';
 
+    private $commodityForUnique;
+
     public function handle(): void
     {
+        $commodity = Commodity::query()
+            ->withoutGlobalScopes()
+            ->withTrashed()
+            ->setEagerLoads([]) // 什么都不加载，节约性能
+            ->get();
+        $this->commodityForUnique = $commodity->groupBy('unique_commodity_id');
+
         list($bulkTotalCount, $bulkErrCount) = $this->check('bulk');
         list($commodityTotalCount, $commodityErrCount) = $this->check('commodity');
         $yesterday = now()->subDay()->toDateString();
@@ -176,9 +187,19 @@ class InventoryCheck3 extends Command
         if (!$order) {
             return false;
         }
+        $commodity = BulkCommodity::withTrashed()->find($commodityId);
         // 统计该订单的商品数量
-        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
-            return $item->commodity_id == $commodityId;
+        $orderCount = $order->items->filter(function ($item) use ($commodity, $commodityId) {
+            if ($commodityId == $item->commodity_id) {
+                return true;
+            } elseif (
+                $this->commodityForUnique[$commodity->unique_commodity_id] &&
+                $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
+            ) {
+                return $item->commodity_id == $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
+                        ->whereNull('deleted_at')->first()->id;
+            }
+            return false;
         })->sum('count');
         return $orderCount == $count;
     }
@@ -261,7 +282,6 @@ class InventoryCheck3 extends Command
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
             }, 0);
-        $this->info("entryId: $entryId, commodityId: $commodityId, orderCount: $orderCount, inventoryCount: $inventoryCount");
         return $orderCount == $inventoryCount;
     }
 
