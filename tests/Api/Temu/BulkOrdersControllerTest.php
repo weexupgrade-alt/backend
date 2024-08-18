@@ -4,6 +4,8 @@ namespace Tests\Api\Temu;
 
 use App\BulkCommodity;
 use App\Commodity;
+use App\Models\TemuSkuMap;
+use App\Services\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -15,13 +17,18 @@ class BulkOrdersControllerTest extends FeatureTestCase
     use WithFaker;
 
     private $userId;
+    private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
         $this->seed(TestingSeeder::class);
-        $this->userId = 80000;
+        $temuMap = factory(TemuSkuMap::class)->create();
+        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
+        $temuMap->save();
+        $this->temuMap = $temuMap;
+        $this->userId = $temuMap->user_id;
     }
 
     /**
@@ -37,24 +44,23 @@ class BulkOrdersControllerTest extends FeatureTestCase
         $batchData = [
             "batchOrderNo" => $batchNo,
             "createOrderTs" => Carbon::now()->timestamp,
-            "cwAccessToken" => "tPNRJN8bjYXGV9nrGtjnh",
+            "cwAccessToken" => $this->temuMap->cw_access_token,
             "cwCustomCode" => "10000",
             "cwProviderCode" => "XX",
             "cwProviderName" => "XXXX",
             "cwWarehouseCode" => "IL1",
             "cwWarehouseRegionCode" => "US",
-            "interface_type" => " bg.certified.warehouse.order.createWithLabel ",
+            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
             "logisticsProductList" => [],
             "orderList" => [
                 [
-                    "cwSkuCode" => $commodity->SKU,
+                    "cwSkuCode" => "{$commodity->SKU}",
                     "orderSn" => "o00001",
-                    "qty" => 2
+                    "qty" => "2"
                 ],
             ],
             "platform" => "Temu",
             "scene_id" => 57464976,
-            "sign" => "D7E2C47B94E7329150743A372AD",
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
             "carrier_name" => "UPS",
             "carrier_service" => "UPS Next Day Air",
@@ -62,6 +68,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
             "shipping_label" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
             "img_type" => "PDF"
         ];
+        $batchData['sign'] = TemuTools::makeSign($batchData);
 
         $this->postJson(route('temu.warehouse.order.create.with.label'), $batchData)
             ->assertStatus(200)

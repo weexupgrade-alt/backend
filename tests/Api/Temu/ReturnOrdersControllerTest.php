@@ -3,6 +3,8 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Models\TemuSkuMap;
+use App\Services\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -15,13 +17,18 @@ class ReturnOrdersControllerTest extends FeatureTestCase
     use WithFaker;
 
     private $userId;
+    private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
         $this->seed(TestingSeeder::class);
-        $this->userId = 80000;
+        $temuMap = factory(TemuSkuMap::class)->create();
+        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
+        $temuMap->save();
+        $this->temuMap = $temuMap;
+        $this->userId = $temuMap->user_id;
     }
 
     /**
@@ -43,7 +50,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
             "cwProviderName" => "测试服务商",
             "cwCustomCode" => "100001",
             "cwAppKey" => null,
-            "cwAccessToken" => "xxxx",
+            "cwAccessToken" => $this->temuMap->cw_access_token,
             "platform" => "Temu",
             "returnOrderNo" => $returnNo,
             "cwWarehouseCode" => null,
@@ -76,6 +83,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                 ]
             ]
         ];
+        $returnData['sign'] = TemuTools::makeSign($returnData);
 
         $this->postJson(route('temu.return-orders.create'), $returnData)
         ->assertStatus(200)

@@ -3,7 +3,9 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Models\TemuSkuMap;
 use App\Models\WarehouseBindChannel;
+use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -16,13 +18,18 @@ class DeliveryFeeControllerTest extends FeatureTestCase
     use WithFaker;
 
     private $userId;
+    private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
         $this->seed(TestingSeeder::class);
-        $this->userId = 80000;
+        $temuMap = factory(TemuSkuMap::class)->create();
+        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
+        $temuMap->save();
+        $this->temuMap = $temuMap;
+        $this->userId = $temuMap->user_id;
     }
 
     /**
@@ -51,28 +58,27 @@ class DeliveryFeeControllerTest extends FeatureTestCase
                     "logisticsProductCode" => $channelKey,
                     "orderList" => [
                         [
-                            "cwSkuCode" => $commodity->SKU,
-                            "qty" => 1,
+                            "cwSkuCode" => "{$commodity->SKU}",
+                            "qty" => "1",
                         ],
                     ],
                 ],
             ],
             "cityName" => "CLARKSVILLE",
-            "cwAccessToken" => "FNSI6nAcEIOJiqzAuLrYnv",
+            "cwAccessToken" => $this->temuMap->cw_access_token,
             "cwCustomCode" => "sdfsd",
             "cwProviderCode" => "XXX",
             "cwProviderName" => "XX",
             "interface_type" => "bg.certified.warehouse.delivery.fee.calc",
             "platform" => "Temu",
-            "postCode" => "37042",
+            "postCode" => 37042,
             "regionCode" => "US",
             "scene_id" => 3336651,
-            "sign" => "B4312ABE5B50EC01E64F93F54553",
             "source_app_key" => "bd4ccf66c61b69806e0ebe1e5",
             "stateName" => "TN",
             "target_app_key" => "eca41e5c0ed14509f453dae95d",
         ];
-
+        $queryData['sign'] = TemuTools::makeSign($queryData);
 
         $this->getJson(route('temu.delivery-fee-calc', $queryData))
             ->assertStatus(200)

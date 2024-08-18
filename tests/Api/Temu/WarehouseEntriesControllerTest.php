@@ -2,14 +2,16 @@
 
 namespace Tests\Api\Temu;
 
-use App\Commodity;
 use App\Jobs\Temu\WarehouseStockApplyChangeStatus;
 use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryEntryItems;
+use App\Models\TemuSkuMap;
+use App\Services\Temu\Tools\TemuTools;
 use App\WarehouseEntry;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
@@ -17,6 +19,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
+    private $temuMap;
     private $userId;
 
     public function setUp(): void
@@ -24,7 +27,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         parent::setUp();
         $this->mockUserPanel([]);
         $this->seed(TestingSeeder::class);
-        $this->userId = 80000;
+        $temuMap = factory(TemuSkuMap::class)->create();
+        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
+        $temuMap->save();
+        $this->temuMap = $temuMap;
+        $this->userId = $temuMap->user_id;
     }
 
     /**
@@ -37,6 +44,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $applySn = $this->faker->numerify('sn#####');
         $entryData = [
             'stockApplySn' => $applySn,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
             'cwProviderCode' => $this->faker->word(),
             'cwProviderName' => $this->faker->word(),
             'platform' => 'Temu',
@@ -49,19 +57,16 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             "source_app_key" => "source_app_key",
             "target_app_key" => "target_app_key",
             "scene_id" => 1234,
-            "sign" => "ssss",
         ];
-        $commodity = factory(Commodity::class)->create(
-            ['user_id' => $this->userId]
-        );
         $entryData['skuList'][] = [
-            'cwSkuCode' => $commodity->SKU,
+            'cwSkuCode' => Arr::get($this->temuMap->skus, '0'),
             'qty' => $this->faker->numberBetween(1, 100),
         ];
+        $entryData['sign'] = TemuTools::makeSign($entryData);
         $this->postJson(route('temu.warehouse-entries.store'), $entryData)
-            ->assertStatus(200)
-            ->assertJsonFragment(['success' => true])
-            ->assertSee($applySn);
+        ->assertStatus(200)
+        ->assertJsonFragment(['success' => true])
+        ->assertSee($applySn);
     }
     /**
      * @group Temu
@@ -99,6 +104,6 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(WarehouseEntry::STATE_DRAFT, $warehouseEntry->currentState());
         $warehouseEntry->runEvent('confirm');
         $this->assertEquals(WarehouseEntry::STATE_CONFIRMED, $warehouseEntry->refresh()->currentState());
-        Queue::assertPushedOn('temu:warehouse-stock-apply-change-status', WarehouseStockApplyChangeStatus::class);
+        Queue::assertPushedOn('temu:warehouseStockApplyChangeStatus', WarehouseStockApplyChangeStatus::class);
     }
 }

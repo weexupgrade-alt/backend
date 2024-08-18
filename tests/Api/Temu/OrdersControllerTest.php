@@ -3,7 +3,9 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Models\TemuSkuMap;
 use App\Models\WarehouseBindChannel;
+use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -16,13 +18,18 @@ class OrdersControllerTest extends FeatureTestCase
     use WithFaker;
 
     private $userId;
+    private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
         $this->seed(TestingSeeder::class);
-        $this->userId = 80000;
+        $temuMap = factory(TemuSkuMap::class)->create();
+        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
+        $temuMap->save();
+        $this->temuMap = $temuMap;
+        $this->userId = $temuMap->user_id;
     }
 
     /**
@@ -47,7 +54,7 @@ class OrdersControllerTest extends FeatureTestCase
             "batchOrderNo" => $batchNo,
              "consignee" => [
                 "addressLine1" => "address1 Postfiliale 560",
-                "addressLine2" => "",
+                "addressLine2" => null,
                 "cityName" => "Mayo",
                 "email" => "1receivertest@w.com.cn",
                 "houseNo" => "12345",
@@ -58,7 +65,7 @@ class OrdersControllerTest extends FeatureTestCase
                 "stateName" => "FL"
             ],
             "createOrderTs" => Carbon::now()->timestamp,
-            "cwAccessToken" => "tPNRJN8bjYXGV9nrGtjnh",
+            "cwAccessToken" => $this->temuMap->cw_access_token,
             "cwCustomCode" => "10000",
             "cwProviderCode" => "XX",
             "cwProviderName" => "XXXX",
@@ -85,10 +92,10 @@ class OrdersControllerTest extends FeatureTestCase
             ],
             "platform" => "Temu",
             "scene_id" => 57464976,
-            "sign" => "D7E2C47B94E7329150743A372AD",
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
             "target_app_key" => "b9ba9f42d42a7263d26152a96f"
         ];
+        $batchData['sign'] = TemuTools::makeSign($batchData);
 
         $this->postJson(route('temu.warehouse.order.create'), $batchData)
             ->assertStatus(200)
