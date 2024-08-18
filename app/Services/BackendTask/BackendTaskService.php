@@ -364,7 +364,7 @@ abstract class BackendTaskService
         $this->model->targets = $tmpTargets;
     }
 
-    protected function trySaveTaskStarted()
+    public function trySaveTaskStarted()
     {
         $now = Carbon::now();
         if (BackendTask::STATUS_INIT === $this->model->status) {

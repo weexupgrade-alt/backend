@@ -95,6 +95,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $task = $baskendTaskQuery->first();
 
         $this->assertEquals(1, $taskCount);
+        $this->assertNotNull($task->started_at);
 
         //测试强制重试
         $task->status = BackendTask::STATUS_ENDED;
@@ -185,6 +186,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $task = $baskendTaskQuery->first();
 
         $this->assertEquals(1, $taskCount);
+        $this->assertNotNull($task->started_at);
 
         //测试强制重试
         $task->status = BackendTask::STATUS_ENDED;
