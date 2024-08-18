@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Bulk;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
@@ -307,6 +308,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * 导出大宗商品出入库记录 - 三个月以内 - 成功
      * @test
      * @group feature/bulk
+     * @group ExcelExport
      */
     public function testExportStorageRecordsInThressMonthsSuccess()
     {
@@ -320,8 +322,11 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'exportExcel' => true
             ])
         );
-
         $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**
@@ -353,6 +358,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * 导出大宗商品出入库记录 - 不传时间范围 - 默认导出三个月 - 成功
      * @test
      * @group feature/bulk
+     * @group ExcelExport
      */
     public function testExportStorageRecordsInThreeMonthsWhenWithOutQueryDateRangeSuccess()
     {
@@ -371,12 +377,18 @@ class CommoditiesControllerTest extends FeatureTestCase
         $to = \now()->endOfDay();
         $from = $to->copy()->addMonths(-3)->startOfDay();
         $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
-        $response->assertHeader('content-disposition', 'attachment; filename="80000-1-' . $queryDateRange . '-大宗商品出入库记录.csv"');
+        $response->assertStatus(200);// 异步导出只返回状态
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->first();
+        $queryDateRangeAssert = json_decode($res, true)['params']['taskHash'];
+        $this->assertEquals($queryDateRange, $queryDateRangeAssert['isEnabled']);
     }
 
 
     /**
      * 测试异常货物认领 及其生成的出入库日志
+     * @group testReturnErrorMatch
      */
     public function testReturnErrorMatch()
     {

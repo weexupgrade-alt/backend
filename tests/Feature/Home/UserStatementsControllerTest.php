@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Home;
 
+use App\BackendTask;
 use App\User;
 use App\Warehouse;
 use Tests\FeatureTestCase;
@@ -42,6 +43,7 @@ class UserStatementsControllerTest extends FeatureTestCase
     /**
      * 导出金额流水成功
      * @group UserStatements
+     * @group ExcelExport
      */
     public function testExportStatementsSuccess()
     {
@@ -58,11 +60,10 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'queryDateRange'   => '1704038400 - 1706630400',
             ])
         )->assertStatus(200);
-
-        // 响应的应该是文件
-        $disposition = $response->headers->get('content-disposition');
-        $this->assertStringContainsString('attachment; filename=', $disposition);
-        $this->assertStringContainsString('statements.csv', $disposition);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**

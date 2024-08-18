@@ -13,9 +13,11 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
@@ -173,8 +175,18 @@ class ReturnOrdersController extends BaseController
                 $data['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())
                     ->redisLPush(ReturnOrderExcelWriter::TYPE, $data);
-                return $this->response(['res' => $res, 'task_name' => ReturnOrderExcelWriter::$name]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => ReturnOrderExcelWriter::$name,
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    ReturnOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN,
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException($e->getMessage());
             }
         }

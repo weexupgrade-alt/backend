@@ -106,6 +106,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     protected $casts = [
         'state_table' => 'array',
+        'created_at' => 'datetime',
     ];
 
     public static function getFilters()

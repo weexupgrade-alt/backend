@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Admin;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\Exceptions\UserStatementException;
+use App\Helper;
 use App\Http\Requests\Admin\UserStatementsController\BillRequest;
 use App\Http\Requests\Admin\UserStatementsController\EditBillRequest;
 use App\Http\Requests\Admin\UserStatementsController\GetUserIdFromOrderIdRequest;
 use App\Http\Requests\Admin\UserStatementsController\IndexRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\UserBill;
 use App\Warehouse;
@@ -132,8 +134,18 @@ class UserStatementsController extends BaseController
                 $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;
                 $res = (new AsyncTaskService())
                     ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
-                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException($e->getMessage());
             }
         }

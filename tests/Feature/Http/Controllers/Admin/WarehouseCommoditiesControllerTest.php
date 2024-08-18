@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Audit;
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -121,6 +122,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
      * 本文件下的 testIndex 方法没有构造数据
      * 所以请求的 index 是空数据
      * 所以新建一个 testIndexReal 方法测试库存查询列表页
+     * @group ExcelExport
      */
     public function testIndexReal()
     {
@@ -159,6 +161,10 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'exportExcel' => true
         ]);
         $response->assertStatus(200);// 异步导出只返回状态
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
 //        $response->assertDownload();
 //        $expectedFileName = '仓库库存列表.csv';
 //        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');

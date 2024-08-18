@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\ReturnPlan;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -128,6 +129,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
 
     /**
      * 测试导出
+     * @group ExcelExport
      */
     public function testIndexWithExport()
     {
@@ -166,7 +168,11 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
                 ]
             ),
         );
-        $response->assertOk()->assertSee('清点时间')->assertSee($returnPlanEntry->scan_order_at);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
+//        $response->assertOk()->assertSee('清点时间')->assertSee($returnPlanEntry->scan_order_at);
     }
 
     /**

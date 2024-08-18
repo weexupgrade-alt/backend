@@ -22,8 +22,10 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
@@ -130,8 +132,18 @@ class ReturnPlanEntriesController extends BaseController
                 $dataRedis['exportName'] = AdminReturnPlanEntriesExcelWriter::$name;
                 $res = (new AsyncTaskService())
                     ->redisLPush(AdminReturnPlanEntriesExcelWriter::TYPE, $dataRedis);
-                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    AdminReturnPlanEntriesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException($e->getMessage());
             }
         }

@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Helper;
 use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
 use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
 use Excel;
 use Carbon\Carbon;
@@ -13,10 +19,12 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use Exception;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\ExcelReader\ReturnOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
+use Illuminate\Support\Facades\Auth;
 
 class ReturnOrdersController extends BaseController
 {
@@ -135,7 +143,38 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            return (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), '退件订单列表.csv'))->download();
+            $data['exportName'] = ReturnOrderHomeExcelWriter::$name;
+            $data['list'] = (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), $data['exportName']))->toDataArray();
+            try {
+                $makeData = ReturnOrderHomeExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    Auth::user(),
+                    [
+                        'taskHash' => [
+                            'state'          => $state,
+                            'queryOrderId'   => $queryOrderId,
+                            'warehouseId'    => $warehouseId,
+                            'queryDateRange' => $queryDateRange,
+                        ],
+                        'concurrency' => ReturnOrderHomeExcelWriter::$concurrency
+                    ]
+                );
+                $data['id'] = $makeData->getModelId();
+                $res = (new AsyncTaskService())->redisLPush(ReturnOrderHomeExcelWriter::TYPE, $data);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $data['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    ReturnOrderHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
+            }
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
@@ -159,7 +198,7 @@ class ReturnOrdersController extends BaseController
         try {
             $order->runEvent('confirm');
             return $this->response();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
     }
@@ -206,7 +245,7 @@ class ReturnOrdersController extends BaseController
             $sheetsReader = new MutipleSheetReader($orderReader);
             Excel::import($sheetsReader, $request->file('file'));
             $count = $orderReader->getRowCount();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             throw new LogicException($e->getMessage());
         }
 

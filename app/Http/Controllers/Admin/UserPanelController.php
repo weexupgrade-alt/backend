@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ConfirmDiscountTestsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\ExportStatementsTransferRequest;
@@ -21,12 +22,20 @@ use App\Http\Requests\Admin\UserPanel\TakeProductsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\ExcelWriter\UserPanelExportWriter;
+use App\Services\ExcelWriter\UserStatementWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
+use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Services\Lock\SimpleRoughLock;
+use Illuminate\Support\Facades\Auth;
 
 class UserPanelController extends BaseController
 {
@@ -1168,14 +1177,37 @@ class UserPanelController extends BaseController
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             $query = $request->validated();
             $res = $this->userPanel->postExportStatementsForTransfer($query);
-            $fileName = isset($query['user_id']) ? $query['user_id'] : 'export';
-            foreach ($query as $k => $v) {
-                if (!in_array($k, ['page', 'per_page', 'user_id'])) {
-                    $fileName .= '-' . $v;
-                }
+            $user = Auth::guard('admin')->user();
+            try {
+                $dataRedis['list'] = $res;
+                $makeData = HostUserStatementsExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'query'     => $query,
+                        ],
+                        'concurrency' => HostUserStatementsExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;
+                $res = (new AsyncTaskService())
+                    ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException($e->getMessage());
             }
-            $fileName .= '-statements.csv';
-            return (new UserPanelExportWriter([], $fileName))->downloadWithRes($res);
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 403);
         }
