@@ -4,6 +4,7 @@ namespace App\Models\Temu;
 
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuCooperationService;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -13,6 +14,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
 /**
  * Class TemuCooperationTrace
  * @package App\Models\Temu
+ * @property int $id
  * @property string $intention_trace_sn
  * @property string $cw_provider_code
  * @property string $cw_provider_name
@@ -36,8 +38,7 @@ class TemuCooperationTrace extends Model implements Auditable
     use AuditableTrait;
     use SoftDeletes;
     use StateMachine;
-
-
+    use HasSnowflakePrimary;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_CREATED = 'created';

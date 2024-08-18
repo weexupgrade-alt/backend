@@ -61,10 +61,7 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
     Route::get('order-tracking-get', ['as' => 'temu.order-tracking', 'uses' => 'OrderTrackingController@orderTracking']);
 
 
-
     Route::get('test', ['as' => 'temu.warehouses.test', 'uses' => 'WarehousesController@test']);
-
-
 });
 
 // 无中间件
@@ -74,10 +71,6 @@ Route::group(['namespace' => 'Api\Temu'], function () {
     // 1.1 授权信息推送接口
     Route::post('warehouse-token-info-push', ['as' => 'temu.warehouse-token-info-push', 'uses' => 'AuthorizationController@tokenInfoPush']);
 
-
     // 生成请求参数签名
     Route::get('make-sign', ['as' => 'temu.warehouses.make.sign', 'uses' => 'TemuHelperController@makeSign']);
-
 });
-
-

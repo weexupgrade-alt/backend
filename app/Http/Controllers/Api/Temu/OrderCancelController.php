@@ -99,7 +99,7 @@ class OrderCancelController extends TemuController
             throw new LogicException('取消失败，批次单号不存在', self::CANCEL_FAIL);   // TODO:翻译原因
         }
 
-        if ($temuQueryBatchOrder?->exists()) {
+        if ($temuQueryBatchOrder) {
             // 小包单
             $outboundOrderIds = $temuQueryBatchOrder->orderList()->pluck('outbound_order_id')->toArray();
             $orders = OutboundOrder::where('user_id', $userId)->canDeleted()->whereIn('id', $outboundOrderIds)->get();
@@ -109,7 +109,7 @@ class OrderCancelController extends TemuController
             }
             $temuQueryBatchOrder->orderList()->delete();
             $temuQueryBatchOrder->delete();
-        } else {
+        } elseif ($temuQueryBulkBatchOrder) {
             // 大包单
             $outboundOrderIds = $temuQueryBulkBatchOrder->bulkOrderList()->pluck('outbound_order_id')->toArray();
             $orders = BulkOutboundOrder::where('user_id', $userId)->whereIn('id', $outboundOrderIds)->get();

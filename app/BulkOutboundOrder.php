@@ -5,8 +5,6 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Jobs\Temu\BulkOrderShippingInfoPush;
-use App\Jobs\Temu\BulkOrderStatusChange;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
 use App\Models\RobotOrderJob;
@@ -454,7 +452,6 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 'after' => function () {
                     $this->saveStateTable();
                     $this->performWarehouseHandleItems();
-                    $this->notifyTemuBulkOrderAccepted(static::STATE_WAITING_FOR_SUB_BOX);
                 }
             ],
             [
@@ -504,7 +501,6 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
                 'to' => static::STATE_WAITING_FOR_SUB_BOX,
                 'after' => function () {
                     $this->saveStateTable();
-                    $this->notifyTemuBulkOrderAccepted(static::STATE_WAITING_FOR_SUB_BOX);
                 }
             ],
             [

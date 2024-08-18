@@ -86,7 +86,7 @@ class OrderStatusChange extends LogService implements ShouldQueue
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
             'orderSnList' => $temuOrderList->split_order_list,
-            'orderStatus' => self::ORDER_STATUS[$this->state],
+            'orderStatus' => $temuOrderList->status,
 //            'failCode' => '',
 //            'failReason' => '',
         ];
