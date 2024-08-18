@@ -79,21 +79,32 @@ class TemuTokenMiddleware
 
     /**
      * @desc 获取原始响应日志数据
-     * @param JsonResponse $response
+     * @param JsonResponse|Response $response
      * @param Request $request
      * @return array
      */
-    private function getOriginResponse(JsonResponse $response, Request $request): array
+    private function getOriginResponse(JsonResponse|Response $response, Request $request): array
     {
-        $requestId = SnowflakeService::getInstance()->getRequestId();
+        if ($response instanceof JsonResponse) {
+            // 原始数组
+            $requestId = SnowflakeService::getInstance()->getRequestId();
 
+            return [
+                'append' => [
+                    'request_id' => $requestId,
+                    'url' => $request->getUri(),
+                    'user_id' => auth()->id() ?? 0
+                ],
+                'response' => json_decode($response->getContent(), true)
+            ];
+        }
         return [
             'append' => [
-                'request_id' => $requestId,
+                'request_id' => SnowflakeService::getInstance()->getRequestId(),
                 'url' => $request->getUri(),
                 'user_id' => auth()->id() ?? 0
             ],
-            'response' => json_decode($response->getContent(), true)
+            'response' => $response->getContent()
         ];
     }
 

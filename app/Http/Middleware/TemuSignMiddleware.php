@@ -47,15 +47,18 @@ class TemuSignMiddleware
 
     /**
      * @desc 添加签名
-     * @param JsonResponse $response
-     * @return JsonResponse
+     * @param JsonResponse|Response $response
+     * @return JsonResponse|Response
      */
-    private function addSign(JsonResponse $response): JsonResponse
+    private function addSign(JsonResponse|Response $response): JsonResponse|Response
     {
-        // 原始数组
-        $content = $response->getOriginalContent();
-        $content['sign'] = TemuTools::makeSign($content);
-        $response->setContent(json_encode($content));
+        if ($response instanceof JsonResponse) {
+            // 原始数组
+            $content = $response->getOriginalContent();
+            $content['sign'] = TemuTools::makeSign($content);
+            $response->setContent(json_encode($content));
+            return $response;
+        }
         return $response;
     }
 }
