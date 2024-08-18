@@ -34,6 +34,7 @@ class CheckBuCommodityStatus
         $this->commodityId = $commodityId;
         $this->commodity = Commodity::query()
             ->withoutGlobalScope(DataTypeScope::class) // 取消全局作用域
+            ->withTrashed()
             ->find($commodityId);
 
         // 初始化日志
@@ -44,6 +45,11 @@ class CheckBuCommodityStatus
         ];
         // 初始化redis监听key
         $this->publishKey = $this->commodityId . strval(random_int(10000, 99999));
+    }
+
+    public function setNotFeishu()
+    {
+        $this->isSendFeiShu = false;
     }
 
     public function setAsync(bool $async)
@@ -99,8 +105,6 @@ class CheckBuCommodityStatus
 
     private function keepLog()
     {
-        $this->sendLog[] = '查询方式：' . ($this->getAsync() === true ? '异步' : '同步');
-
         if (count($this->result) == 0) {
             // 业务没有冲突
             $this->log[] = '没有冲突';
@@ -111,9 +115,13 @@ class CheckBuCommodityStatus
             }
         }
 
+        $log = array_merge($this->sendLog, $this->log);
+        // 记录日志
+        Helper::writeLog('commodity-merge-bu-check', json_encode($log));
+
         if ($this->isSendFeiShu) {
             // 合并正常日志
-            $this->sendLog = array_merge($this->sendLog, $this->log);
+            $this->sendLog = $log;
             $this->sendLog[] = '结束查询时间：' . now()->format('Y-m-d H:i:s');
             Feishu::sendNotifyText(implode("\n", $this->sendLog));
         }

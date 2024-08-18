@@ -299,6 +299,7 @@ class CommodityPlan extends AppModel implements Auditable
                 ->select(['warehouse_id', 'container_id', 'storage_area', 'commodity_id', DB::raw("sum(mounted_count) as mounted_count")])
                 ->where('commodity_id', $bulkCommodityId)
                 ->where('mounted_count', '>', 0)
+                ->whereNull('deleted_at')
                 ->groupBy(['warehouse_id', 'container_id', 'storage_area', 'commodity_id'])
                 ->get()
                 // 区分不同仓库来处理
@@ -709,6 +710,9 @@ class CommodityPlan extends AppModel implements Auditable
             throw  new LogicException('计划 - ' . $this->id . ' - 为「' . $this->state . '」状态不支持执行合并');
         }
 
+        // 开始进行合并，关闭相同产品间属性同步修改
+        Commodity::$shouldListenToUpdated = false;
+
         switch ($this->plan_type) {
             case self::PLAN_TYPE_DELETE:
                 DB::transaction(function () {
@@ -856,6 +860,9 @@ class CommodityPlan extends AppModel implements Auditable
                 }
                 break;
         }
+
+        // 合并结束，开启相同产品间属性同步修改
+        Commodity::$shouldListenToUpdated = true;
     }
 
     public function getFromSKUAttribute($value)

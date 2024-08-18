@@ -38,7 +38,7 @@ class CheckPlanState extends Command
             $logStr = implode("\n", $logs);
 
             Helper::writeLog('commodity-merge-check', $logStr);
-            Feishu::sendNotifyText($logStr);
+            Feishu::sendNotifyText($logStr, Feishu::LEVEL_ERROR);
         }
 
         collect($logs)->each(function ($item) {

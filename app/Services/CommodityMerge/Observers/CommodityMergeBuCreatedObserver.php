@@ -10,6 +10,7 @@ use App\BulkWarehouseEntryBoxItem;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -80,10 +81,17 @@ class CommodityMergeBuCreatedObserver
                     ->whereIn('from_commodity_id', $commodityIds)
                     ->whereIn('state', [CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
                     ->get()
-                    ->each(function ($item) use ($commodityIds) {
+                    ->each(function ($item) use ($commodityIds, $className, $model) {
                         // 查看现在待处理的产品 有没有现在业务完成的。
                         $toCommodityId = $item->from_commodity_id;
                         if (in_array($toCommodityId, $commodityIds)) {
+                            Helper::writeLog('commodity-merge-event-drive', json_encode([
+                                'msg' => '【事件驱动产品合并计划运行-业务删除】',
+                                'modelName' => $className,
+                                'modelId' => $model->id,
+                                'toState' => 'deleted',
+                                'commodity_id' => $toCommodityId,
+                            ]));
                             $mergeManager = new MergeCommodity($item->id, $item);
                             $mergeManager->merge();
                         }

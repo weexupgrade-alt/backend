@@ -4,6 +4,7 @@ namespace App\Services\CommodityMerge\Listeners;
 
 use App\CommodityPlan;
 use App\Events\StateMachineAfterEvent;
+use App\Helper;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 
@@ -39,10 +40,18 @@ class StateAfterListener
                 ->whereIn('from_commodity_id', $commodityIds)
                 ->whereIn('state', [CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
                 ->get()
-                ->each(function ($item) use ($commodityIds) {
+                ->each(function ($item) use ($commodityIds, $event) {
                     // 查看现在待处理的产品 有没有现在业务完成的。
                     $toCommodityId = $item->from_commodity_id;
                     if (in_array($toCommodityId, $commodityIds)) {
+                        Helper::writeLog('commodity-merge-event-drive', json_encode([
+                            'msg' => '【事件驱动产品合并计划运行-业务状态变更】',
+                            'modelName' => $event->modelName,
+                            'modelId' => $event->model->id,
+                            'fromState' => $event->fromState,
+                            'toState' => $event->toState,
+                            'commodity_id' => $toCommodityId,
+                        ]));
                         $mergeManager = new MergeCommodity($item->id, $item);
                         $mergeManager->merge();
                     }

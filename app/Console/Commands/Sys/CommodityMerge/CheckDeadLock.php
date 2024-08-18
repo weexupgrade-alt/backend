@@ -32,7 +32,7 @@ class CheckDeadLock extends Command
                     if ($diffInMinutes >= 20) {
                         $sendStr = "产品合并计划：{$item->id}，对应产品ID：{$item->from_commodity_id}，已经锁定了：{$diffInMinutes}分钟，请注意观察";
                         Helper::writeLog('commodity-merge-check', $sendStr);
-                        Feishu::sendNotifyText($sendStr);
+                        Feishu::sendNotifyText($sendStr, Feishu::LEVEL_ERROR);
                         $this->info($sendStr);
                     }
                 }

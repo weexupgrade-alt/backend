@@ -136,6 +136,7 @@ class HomeController extends BaseController
 
         foreach ($notifications as $key => $notification) {
             // 过期的通知不显示
+            /** @psalm-suppress InvalidArrayOffset */
             if (isset($notification['end_at'])) {
                 if (strtotime($notification['end_at']) < time()) {
                     unset($notifications[$key]);
