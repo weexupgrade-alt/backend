@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use AlibabaCloud\Ddosbgp\Ddosbgp;
 use App\Helper;
 use App\Services\SnowflakeService;
 use App\User;
@@ -33,9 +32,9 @@ class TemuTokenMiddleware
      *
      * @param Request $request
      * @param Closure(Request): (Response|RedirectResponse) $next
-     * @return Response|RedirectResponse
+     * @return Response|JsonResponse|RedirectResponse
      */
-    public function handle(Request $request, Closure $next): Response|JsonResponse
+    public function handle(Request $request, Closure $next): Response|JsonResponse|RedirectResponse
     {
 
         // 设置不需要认证的路由
@@ -73,7 +72,7 @@ class TemuTokenMiddleware
         $response = $next($request);
 
         // 保存请求响应日志
-        Helper::writeLog('temu-request-response', $this->getOriginResponse($response,$request));
+        Helper::writeLog('temu-request-response', $this->getOriginResponse($response, $request));
 
         return $response;
     }
@@ -81,11 +80,11 @@ class TemuTokenMiddleware
 
     /**
      * @desc 获取原始响应日志数据
-     * @param JsonResponse $response
+     * @param JsonResponse|RedirectResponse $response
      * @param Request $request
      * @return array
      */
-    private function getOriginResponse(JsonResponse $response, Request $request): array
+    private function getOriginResponse(JsonResponse|RedirectResponse $response, Request $request): array
     {
         $requestId = SnowflakeService::getInstance()->getRequestId();
 

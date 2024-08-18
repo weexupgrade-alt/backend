@@ -8,7 +8,6 @@ use Illuminate\Http\JsonResponse;
 
 class TemuController extends Controller
 {
-
     public const SIGN_ERROR = ['code' => '100003', 'msg' => 'sign_error'];
     public const SIGN_MISSING = ['code' => '100004', 'msg' => 'sign_missing'];
     public const WAREHOUSE_LIST_ERROR = ['code' => '100001', 'msg' => 'warehouse_list_error'];

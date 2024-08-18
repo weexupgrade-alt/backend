@@ -68,14 +68,14 @@ class WarehouseStockApplyChangeStatus extends LogService implements ShouldQueue
             return;
         }
 
-    //        stockApplySn STRING 是 备货单号，主键
-    //        cwProviderCode STRING 是 服务商 code
-    //        cwProviderName STRING 是 服务商名称
-    //        containerNo STRING 否 集装箱柜号，当状态为离港时必传
-    //        status INTEGER 是 备货单跟进状态，详见备货单跟进状态枚举值
-    //        statusChangeTs STRING 是 状态变更时间，秒级时间戳
-    //        remark STRING 否 备注
-    //        errorCode INTEGER
+        //        stockApplySn STRING 是 备货单号，主键
+        //        cwProviderCode STRING 是 服务商 code
+        //        cwProviderName STRING 是 服务商名称
+        //        containerNo STRING 否 集装箱柜号，当状态为离港时必传
+        //        status INTEGER 是 备货单跟进状态，详见备货单跟进状态枚举值
+        //        statusChangeTs STRING 是 状态变更时间，秒级时间戳
+        //        remark STRING 否 备注
+        //        errorCode INTEGER
 
         $businessData = [
             'stockApplySn' => $this->data['stock_apply_sn'],

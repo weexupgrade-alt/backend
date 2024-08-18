@@ -31,12 +31,11 @@ class CooperationChangePush extends LogService implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(String $form, String $to, TemuCooperationTrace $model)
+    public function __construct(string $form, string $to, TemuCooperationTrace $model)
     {
         $this->form = $form;
         $this->to = $to;
         $this->model = $model;
-
     }
 
     /**
@@ -64,6 +63,5 @@ class CooperationChangePush extends LogService implements ShouldQueue
         $this->sendRequest($url, $uri, $request, [
             'temu_cooperation_traces_id' => $this->model->id
         ], 'cooperation_change_push');
-
     }
 }

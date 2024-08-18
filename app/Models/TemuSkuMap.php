@@ -10,7 +10,6 @@ use Illuminate\Support\Carbon;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-
 /**
  * App\Models\TemuSkuMap
  *
@@ -46,5 +45,4 @@ class TemuSkuMap extends Model implements Auditable
     {
         return $this->belongsTo(User::class);
     }
-
 }

@@ -157,6 +157,5 @@ class WarehouseInventoryChangePush extends LogService implements ShouldQueue
             'warehouse_id' => $warehouseId,
             'warehouse_inventory_log' => $this->data,
         ], 'warehouse_inventory_change_push');
-
     }
 }

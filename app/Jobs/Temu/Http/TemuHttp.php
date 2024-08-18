@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\Http;
 
 trait TemuHttp
 {
-
     /**
      * @desc 发起推送请求
      * @param string $url
@@ -35,7 +34,6 @@ trait TemuHttp
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             // 响应超时或者链接失败
             // TODO: 飞书通知链接失败人工处理
-
         } catch (\Illuminate\Http\Client\HttpClientException $e) {
             // 4xx 或 5xx 响应码 重试也失败
             // TODO: 飞书通知链接失败人工处理
@@ -49,5 +47,4 @@ trait TemuHttp
             // TODO: 飞书通知链接失败人工处理
         }
     }
-
 }

@@ -30,7 +30,7 @@ class BulkOutboundOrderService
      * 根据传入的 type 进行不同的处理
      * @throws LogicException
      */
-    public static function store($preData): BulkOutboundOrder
+    public static function store($preData): BulkOutboundOrder|null
     {
         if (!isset($preData['type']) || !in_array($preData['type'], BulkOutboundOrder::supportOrderTypes())) {
             throw new LogicException("Unknown order type.");

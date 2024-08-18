@@ -91,8 +91,9 @@ class OrderCancelController extends TemuController
     private function cancel(string $batchOrderNo): void
     {
         // 根据批次单号查询订单
-        $temuQueryBatchOrder = TemuQueryBatchorder::where('batch_order_no', $batchOrderNo)->first();
+        $temuQueryBatchOrder = TemuQueryBatchOrder::where('batch_order_no', $batchOrderNo)->first();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('batch_order_no', $batchOrderNo)->first();
+        $userId = auth()->id();
 
         if (!$temuQueryBatchOrder && !$temuQueryBulkBatchOrder) {
             throw new LogicException('取消失败，批次单号不存在', self::CANCEL_FAIL);   // TODO:翻译原因
@@ -101,7 +102,7 @@ class OrderCancelController extends TemuController
         if ($temuQueryBatchOrder?->exists()) {
             // 小包单
             $outboundOrderIds = $temuQueryBatchOrder->orderList()->pluck('outbound_order_id')->toArray();
-            $orders = OutboundOrder::where('user_id', Auth::user()->id)->canDeleted()->whereIn('id', $outboundOrderIds)->get();
+            $orders = OutboundOrder::where('user_id', $userId)->canDeleted()->whereIn('id', $outboundOrderIds)->get();
             // 检查是否可以全部删除
             if ($orders->count() != count($outboundOrderIds)) {
                 throw new LogicException('取消失败，部分订单状态不允许取消', self::CANCEL_EXCEPTION); // TODO:翻译原因
@@ -111,7 +112,7 @@ class OrderCancelController extends TemuController
         } else {
             // 大包单
             $outboundOrderIds = $temuQueryBulkBatchOrder->bulkOrderList()->pluck('outbound_order_id')->toArray();
-            $orders = BulkOutboundOrder::where('user_id', Auth::user()->id)->whereIn('id', $outboundOrderIds)->get();
+            $orders = BulkOutboundOrder::where('user_id', $userId)->whereIn('id', $outboundOrderIds)->get();
             $canDeleteCount = $orders->sum(function (BulkOutboundOrder $order) {
                 return $order->canDelete() ? 1 : 0;
             });

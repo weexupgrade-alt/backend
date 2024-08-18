@@ -19,7 +19,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $cw_warehouse_code
  * @property string $logistics_product_code
  * @property array $order_list
- * @property array $calc_result
+ * @property array $price_list
  */
 class TemuQueryDeliveryFeeCalcBatch extends Model implements Auditable
 {
@@ -38,7 +38,7 @@ class TemuQueryDeliveryFeeCalcBatch extends Model implements Auditable
 
     protected $casts = [
         'order_list' => 'array',
-        'calc_result' => 'array',
+        'price_list' => 'array',
     ];
 
     public function feeCalc(): BelongsTo

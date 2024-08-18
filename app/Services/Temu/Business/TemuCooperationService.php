@@ -11,5 +11,4 @@ class TemuCooperationService extends TemuService
     {
         CooperationChangePush::dispatch($form, $to, $model)->onQueue('temu:cooperation-change-push');
     }
-
 }

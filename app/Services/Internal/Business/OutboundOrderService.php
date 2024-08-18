@@ -66,7 +66,7 @@ class OutboundOrderService
             if ($shippingChannel->getSigconPrice()) {
                 $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];
 
-                if (isset($orderData['is_sigcon']) && $orderData['is_sigcon']) {
+                if (isset($data['is_sigcon']) && $data['is_sigcon']) {
                     $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_SIGCON];
                 }
             }
@@ -74,7 +74,7 @@ class OutboundOrderService
             $shippingChannel->validateMeta($shippingChannelMeta);
         }
         $data['shipping_channel_meta'] = $shippingChannelMeta;
-        $data['is_package'] = isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false;
+        $data['is_package'] = isset($data['package_type']) && $data['package_type'] != null ? true : false;
 
         $order = new OutboundOrder($data);
 

@@ -28,8 +28,8 @@ class ShippingChannelsController extends TemuController
             $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
             // 数据处理
             $channels = ShippingChannel::all($userId, $warehouseId)
-                ->filter(fn(ShippingChannel $channel) => $channel->getAttribute('disabled') != 'true' && in_array($channel->getAttribute('key'), $channelKeys)) // 过滤掉不可用物流渠道
-                ->mapToGroups(fn(ShippingChannel $channel) => [
+                ->filter(fn (ShippingChannel $channel) => $channel->getAttribute('disabled') != 'true' && in_array($channel->getAttribute('key'), $channelKeys)) // 过滤掉不可用物流渠道
+                ->mapToGroups(fn (ShippingChannel $channel) => [
                     // 按照仓库分组
                     $warehouseCode => [
                         'crossCountry' => false,       // 是否支持跨国配送

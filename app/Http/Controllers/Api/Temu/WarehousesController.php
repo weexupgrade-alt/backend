@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Services\Notify\TemuNotify;
 use App\Warehouse;
+
 class WarehousesController extends TemuController
 {
     public function test()
@@ -21,7 +22,7 @@ class WarehousesController extends TemuController
         try {
             // 查询可用仓库列表
             $warehouses = Warehouse::getActiveWarehouses()
-                ->map(fn($warehouse) => [
+                ->map(fn ($warehouse) => [
                     'cwWarehouseCode' => $warehouse->code,
                     'cwWarehouseName' => $warehouse->code,
                     'cwWarehouseRegionCode' => $warehouse->country,

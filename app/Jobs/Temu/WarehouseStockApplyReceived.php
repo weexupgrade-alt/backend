@@ -59,7 +59,7 @@ class WarehouseStockApplyReceived extends LogService implements ShouldQueue
         $commodity = WarehouseEntry::where(['id' => $this->data['id']])
             ->withoutGlobalScope(DataTypeScope::class)
             ->with([
-                'items' => fn(Relation $query) => $query->whereIn('commodity_id', $commodityId)->withoutGlobalScope(DataTypeScope::class)->select(['real_count', 'box_id', 'commodity_id'])
+                'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityId)->withoutGlobalScope(DataTypeScope::class)->select(['real_count', 'box_id', 'commodity_id'])
             ])
             ->select(['id', 'trackingNumber', 'warehouse_id'])
             ->get()
@@ -74,7 +74,8 @@ class WarehouseStockApplyReceived extends LogService implements ShouldQueue
                 'cwSkuCode' => $skuMap[$key],
                 'qty' => $item
             ];
-        })->groupBy('cwSkuCode')->map(function ($item) {            // 按照sku分组
+        })->groupBy('cwSkuCode')->map(function ($item) {
+            // 按照sku分组
             // 合并相同sku的商品
             return $item->reduce(function ($carry, $item) {
                 if (!$carry) {
@@ -104,5 +105,4 @@ class WarehouseStockApplyReceived extends LogService implements ShouldQueue
             'v2_warehouse_entries' => $this->data,
         ], 'warehouse_stock_apply_received_push');
     }
-
 }

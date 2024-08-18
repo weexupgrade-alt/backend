@@ -7,16 +7,9 @@ use Illuminate\Http\Request;
 
 class TemuHelperController extends TemuController
 {
-
     public function makeSign(Request $request)
     {
         $request = $request->all();
         return TemuTools::makeSign($request);
-
-
     }
-
-
-
-
 }

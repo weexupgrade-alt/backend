@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+
 class TemuSignMiddleware
 {
     /**
@@ -46,10 +47,10 @@ class TemuSignMiddleware
 
     /**
      * @desc 添加签名
-     * @param JsonResponse $response
+     * @param Response|JsonResponse $response
      * @return JsonResponse
      */
-    private function addSign(JsonResponse $response): JsonResponse
+    private function addSign(Response|JsonResponse $response): JsonResponse
     {
         // 原始数组
         $content = $response->getOriginalContent();

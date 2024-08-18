@@ -85,6 +85,5 @@ class SkuInfoChangePush extends LogService implements ShouldQueue
             'update_data' => $this->updateData,
             'new_data' => $this->newData,
         ], 'sku_info_change_push');
-
     }
 }

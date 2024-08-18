@@ -37,9 +37,5 @@ class TemuNotify extends NotifyServer
             ],
             'content' => $content,
         ], 'error');
-
     }
-
-
 }
-

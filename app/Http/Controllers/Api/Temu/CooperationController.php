@@ -47,7 +47,6 @@ class CooperationController extends TemuController
                 'result' => ['intentionTraceSn' => $temuIntentionTrace->intention_trace_sn],
                 'serverTime' => time()
             ];
-
         } catch (\Exception $e) {
             TemuNotify::responseError(self::COOPERATION_CREATE_ERROR['msg'] . ':' . $e->getMessage());
             return [

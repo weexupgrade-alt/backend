@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryBatchOrder;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 class OutboundOrderFeeController extends TemuController
 {
-    const PLATFORM_FEE_TYPE = [
+    public const PLATFORM_FEE_TYPE = [
         0 => ['SHIPPING',],                                 //基础物流费
         1 => ['OVER_LONG','OVER_WEIGHT','OVER_LARGE',],  //常规附加费
         2 => ['BUSY_SEASON'],                               //常规附加费-旺季附加费
@@ -26,33 +27,33 @@ class OutboundOrderFeeController extends TemuController
      * 3 => '尾程退货',
      * 4 => '尾程其它'
      */
-    const INNER_WAREHOUSE_FEE_CODE = 1;
+    public const INNER_WAREHOUSE_FEE_CODE = 1;
 
-    const TAIL_DELIVERY_FEE_CODE = 2;
+    public const TAIL_DELIVERY_FEE_CODE = 2;
 
-    const TAIL_RETURN_FEE_CODE = 3;
+    public const TAIL_RETURN_FEE_CODE = 3;
 
-    const TAIL_OTHER_FEE_CODE = 4;
+    public const TAIL_OTHER_FEE_CODE = 4;
 
 
     // 总费用 = 库内费用 + 尾程退货费 + 尾程派送费 + 尾程其它费
-    const TOTAL_FEE = [
+    public const TOTAL_FEE = [
         'SHIPPING','HANDLE','PACKING','SERVICE',
         'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON',
         'SIGCON', 'CALSUR'
     ];
     // 库内费用
-    const INNER_WAREHOUSE_FEE = [
+    public const INNER_WAREHOUSE_FEE = [
         'SHIPPING','HANDLE','PACKING','SERVICE'
     ];
     // 尾程退货费
-    const TAIL_RETURN_FEE = [];
+    public const TAIL_RETURN_FEE = [];
     // 尾程派送费
-    const TAIL_DELIVERY_FEE = [
+    public const TAIL_DELIVERY_FEE = [
         'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON'
     ];
     // 尾程其它费
-    const TAIL_OTHER_FEE = [
+    public const TAIL_OTHER_FEE = [
         'SIGCON', 'CALSUR'
     ];
 
@@ -132,10 +133,11 @@ class OutboundOrderFeeController extends TemuController
      */
     private function getPlatformFeeType(string $name): int
     {
+        // 找不到费用类型时返回 7(其他)
         return collect(self::PLATFORM_FEE_TYPE)
-            ->filter(fn($subArray) => in_array($name, $subArray))
+            ->filter(fn ($subArray) => in_array($name, $subArray))
             ->keys()
-            ->first();
+            ->first() ?? 7;
     }
 
 
@@ -177,7 +179,7 @@ class OutboundOrderFeeController extends TemuController
         $codeMapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
 
         /**
-         * @var $order TemuQueryOrderLists
+         * @var TemuQueryBatchOrderList $order
          */
         foreach ($orders as $order) {
             $priceTable = $order->outboundOder->price_table;                                            // 单个订单的价格表

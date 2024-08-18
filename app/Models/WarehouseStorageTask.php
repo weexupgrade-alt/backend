@@ -927,7 +927,7 @@ class WarehouseStorageTask extends Model implements Auditable
             // @cjm 2024-06-22 大转小时，大宗商品下架需要生成下架方案，但是这个 putAwayCommoditySource 方法在其他地方也有调用
             // 不能直接改造这个方法，所以从 putAwayCommoditySource 中排除「大转小」类型
             $putAwayCommoditySource = array_filter(self::putAwayCommoditySource(), function ($value) {
-                 return $value != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
+                return $value != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
             });
 
             if (!in_array($this->source_type, $putAwayCommoditySource)) {

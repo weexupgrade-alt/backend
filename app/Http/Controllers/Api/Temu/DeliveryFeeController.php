@@ -15,7 +15,6 @@ use Illuminate\Validation\ValidationException;
 
 class DeliveryFeeController extends TemuController
 {
-
     /**
      * @desc 6.1 运费预估查询
      * bg.certified.warehouse.delivery.fee.calc
@@ -30,7 +29,7 @@ class DeliveryFeeController extends TemuController
             // 前提条件 同一个批次的订单必须在同一个仓库使用同一个的物流
             $batchOrderInfoList = $requestData['batchOrderInfoList'];
             // 格式化数据 按照批次 id 分组 每个批次下的订单按照 orderSn 分组
-            $formatData = collect($batchOrderInfoList)->groupBy('batchId')->map(fn($item) => [
+            $formatData = collect($batchOrderInfoList)->groupBy('batchId')->map(fn ($item) => [
                 'orderInfo' => [
                     'regionCode' => $requestData['regionCode'],
                     'stateName' => $requestData['stateName'],

@@ -16,9 +16,9 @@ use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Http\Request;
 
 class InventoryController extends TemuController
 {
@@ -36,7 +36,7 @@ class InventoryController extends TemuController
     //201:temu 平台取消库存减增加
     // TODO:: 130  140 160 170 201  需要确认?? 目前已定义的也需要确认?? 小转大 大转小对temu用户来说在temu那边的总数不变??
     // 定义查询的流水操作类型范围，以及映射temu流水和至美通流水类型
-    const OPT_TYPE = [
+    public const OPT_TYPE = [
         InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => 100,                            //  小包头程上架 +
         inventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => 100,                       //  大宗头程上架 +
         InventoryLog::CHANGE_METHOD_RETURN_ORDER => 110,                                //  小包退件上架 +
@@ -78,7 +78,7 @@ class InventoryController extends TemuController
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->where('user_id', $userId)
                 ->with([
-                    'warehouses' => fn(Relation $query) => $query->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])->withoutGlobalScope(DataTypeScope::class)
+                    'warehouses' => fn (Relation $query) => $query->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])->withoutGlobalScope(DataTypeScope::class)
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
@@ -90,7 +90,7 @@ class InventoryController extends TemuController
             $onOrder = WarehouseEntry::where(['user_id' => $userId, 'state' => WarehouseEntry::STATE_SHIPPING])
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->with([
-                    'items' => fn(Relation $query) => $query->whereIn('commodity_id', $commodityIds)->withoutGlobalScope(DataTypeScope::class)->select(['count', 'box_id', 'commodity_id'])
+                    'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->withoutGlobalScope(DataTypeScope::class)->select(['count', 'box_id', 'commodity_id'])
                 ])
                 ->select(['id', 'trackingNumber', 'warehouse_id'])
                 ->get();
@@ -268,7 +268,7 @@ class InventoryController extends TemuController
                     ->groupBy('cwWarehouseCode')                                          //   再按照 仓库做分组
                     ->map(function (Collection $item) {
                         return $item->reduce(function ($carry, $item) {
-                   //   累加 同一个仓库 && 同一个sku(可能包含大宗小包) 的商品
+                            //   累加 同一个仓库 && 同一个sku(可能包含大宗小包) 的商品
                             if (!$carry) {
                                 return $item;
                             }

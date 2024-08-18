@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
-
 /**
  * App\Models\Temu\TemuQueryEntries
  * @property int $id

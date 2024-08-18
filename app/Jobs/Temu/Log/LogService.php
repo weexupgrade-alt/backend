@@ -6,7 +6,6 @@ use App\Helper;
 
 abstract class LogService
 {
-
     /**
      * @desc 保存推送成功日志
      * @param array $request

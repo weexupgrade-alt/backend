@@ -67,7 +67,7 @@ class TemuTools
      * @param String $val key,name,chinese_name
      * @return array
      */
-    public static function getChargeNamesMapping(String $key = 'key', String $val = 'chinese_name'): array
+    public static function getChargeNamesMapping(string $key = 'key', string $val = 'chinese_name'): array
     {
         $chargeNames = (array)app('user_panel')->getChargeNames();
         $data = [];
@@ -140,7 +140,6 @@ class TemuTools
         }
 
         return base64_encode($encrypted);
-
     }
 
 
@@ -171,7 +170,6 @@ class TemuTools
         }
 
         return $decrypted;
-
     }
 
 
