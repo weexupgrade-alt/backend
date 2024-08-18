@@ -191,6 +191,7 @@ trait CommoditiesController
         }
 
         $data['user_id'] = \auth()->id();
+
         $commodity = $this->createCommodity($data);
 
         // 异常货物认领
