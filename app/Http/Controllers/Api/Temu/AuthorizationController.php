@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Helper;
 use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
-use Firebase\JWT\JWT;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -151,20 +150,7 @@ class AuthorizationController extends TemuController
      */
     private function generateCwAccessToken(string $uerId): string
     {
-        $key = config('temu.auth_key');
-
-        $payload = [
-            'iss' => request()->getHost(),
-            'aud' => request()->getHost(),
-            'iat' => time(),
-            'nbf' => time(),
-            'exp' => time() + 3600 * 24 * 365 * 100,
-            'data' => [
-                'user_id' => $uerId
-            ]
-        ];
-
-        return JWT::encode($payload, $key, 'HS256');
+        return TemuTools::makeToken($uerId);
     }
 
     /**

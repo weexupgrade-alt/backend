@@ -4,7 +4,15 @@ namespace App\Services\Temu\Tools;
 
 use App\Warehouse;
 use App\Exceptions\LogicException;
+use DomainException;
 use Exception;
+use Firebase\JWT\BeforeValidException;
+use Firebase\JWT\ExpiredException;
+use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
+use Firebase\JWT\SignatureInvalidException;
+use InvalidArgumentException;
+use UnexpectedValueException;
 
 class TemuTools
 {
@@ -59,6 +67,58 @@ class TemuTools
         // 使用正则表达式去除前缀
         return preg_replace('/^(订单号：|出库单单号：)/', '', $input);
     }
+
+
+    /**
+     * @desc 生成货主token
+     * @param string $userId
+     * @return string
+     */
+    public static function makeToken(string $userId): string
+    {
+        $key = config('temu.auth_key');
+
+        $payload = [
+            'iss' => request()->getHost(),
+            'aud' => request()->getHost(),
+            'iat' => time(),
+            'nbf' => time(),
+            'exp' => time() + 3600 * 24 * 365 * 100,
+            'data' => [
+                'user_id' => $userId
+            ]
+        ];
+
+        return JWT::encode($payload, $key, 'HS256');
+    }
+
+
+    /**
+     * @desc 检查token
+     * @param string $token
+     * @return array
+     */
+    public static function checkToken(string $token): array
+    {
+        $authKey = config('temu.auth_key');
+        try {
+            $decoded = JWT::decode($token, new Key($authKey, 'HS256'));
+            return ['auth' => true, 'message' => 'success', 'data' => $decoded];
+        } catch (InvalidArgumentException $e) {
+            return ['auth' => false, 'message' => 'Unauthorized InvalidArgument'];
+        } catch (DomainException $e) {
+            return ['auth' => false, 'message' => 'Unauthorized Domain'];
+        } catch (SignatureInvalidException $e) {
+            return ['auth' => false, 'message' => 'Unauthorized Signature'];
+        } catch (BeforeValidException $e) {
+            return ['auth' => false, 'message' => 'Unauthorized Not Ready'];
+        } catch (ExpiredException $e) {
+            return ['auth' => false, 'message' => 'Unauthorized Expire'];
+        } catch (UnexpectedValueException $e) {
+            return ['auth' => false, 'message' => 'Unauthorized Wrong'];
+        }
+    }
+
 
 
     /**

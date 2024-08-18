@@ -3,21 +3,14 @@
 namespace App\Http\Middleware;
 
 use App\Helper;
+use App\Models\TemuSkuMap;
 use App\Services\SnowflakeService;
+use App\Services\Temu\Tools\TemuTools;
 use App\User;
 use Closure;
-use DomainException;
-use Firebase\JWT\BeforeValidException;
-use Firebase\JWT\ExpiredException;
-use Firebase\JWT\JWT;
-use Firebase\JWT\Key;
-use Firebase\JWT\SignatureInvalidException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use InvalidArgumentException;
-use UnexpectedValueException;
 
 class TemuTokenMiddleware
 {
@@ -53,6 +46,12 @@ class TemuTokenMiddleware
             $decoded = $check['data'];
 
             $userId = $decoded->data->user_id;
+
+            // 检查是不是 temu 用户
+            $temuUser = TemuSkuMap::where('user_id', $userId)->where('cw_access_token', $cwAccessToken)->first();
+            if (!$temuUser) {
+                return response()->json(['errors' => 'Unauthorized Temu User'], 401);
+            }
 
             // 解析jwt数据&设置用户信息
             $user = User::where('id', $userId)->first();
@@ -105,22 +104,6 @@ class TemuTokenMiddleware
      */
     private function checkToken(string $cwAccessToken): array
     {
-        $authKey = config('temu.auth_key');
-        try {
-            $decoded = JWT::decode($cwAccessToken, new Key($authKey, 'HS256'));
-            return ['auth' => true, 'message' => 'success', 'data' => $decoded];
-        } catch (InvalidArgumentException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized InvalidArgument'];
-        } catch (DomainException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Domain'];
-        } catch (SignatureInvalidException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Signature'];
-        } catch (BeforeValidException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Not Ready'];
-        } catch (ExpiredException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Expire'];
-        } catch (UnexpectedValueException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Wrong'];
-        }
+        return TemuTools::checkToken($cwAccessToken);
     }
 }
