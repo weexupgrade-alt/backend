@@ -2,6 +2,7 @@
 
 namespace App\Models\Temu;
 
+use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBatchOrderListService;
@@ -20,6 +21,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $id
  * @property int $batch_id
  * @property int $outbound_order_id
+ * @property string $state
+ * @property int $user_id
+ * @property string $batch_order_no
  * @property array $split_order_list
  * @property OutboundOrder $outboundOder
  * @property TemuQueryBatchOrder $batchOrder
@@ -42,9 +46,10 @@ class TemuQueryBatchOrderList extends Model implements Auditable
 
     protected $fillable = [
         'user_id',
-        'batch_order_no',
         'batch_id',
+        'batch_order_no',
         'outbound_order_id',
+        'state',
         'split_order_list'            // 这里的 split_order_list 就是拆包后的结果
     ];
 
@@ -64,7 +69,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
         'status',
     ];
 
-    public static function getStatesList()
+    public static function getStatesList(): array
     {
         return [
             self::STATE_DRAFT,
@@ -77,7 +82,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state)
+    public static function getStateMapCode($state): ?int
     {
         $map = [
             self::STATE_ACCEPTED => 10,
@@ -152,7 +157,9 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     }
 
     /**
-     * 创建出库单
+     * @desc 创建系统内出库单
+     * @return void
+     * @throws LogicException
      */
     public function storeOutboundOrder(): void
     {
@@ -162,7 +169,9 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     }
 
     /**
-     * 确认出库单
+     * @desc 确认出库单
+     * @return void
+     * @throws LogicException
      */
     public function confirmOutboundOrder(): void
     {

@@ -17,7 +17,14 @@ use Illuminate\Validation\ValidationException;
 
 class TemuQueryBatchOrderListService extends TemuService
 {
-    public static function storeOutboundOrder(TemuQueryBatchOrderList $model)
+
+    /**
+     * @desc 构建系统内小包出库单数据
+     * @param TemuQueryBatchOrderList $model
+     * @return void
+     * @throws LogicException
+     */
+    public function storeOutboundOrder(TemuQueryBatchOrderList $model): void
     {
         $batchOrder = $model->batchOrder;
 
@@ -49,6 +56,7 @@ class TemuQueryBatchOrderListService extends TemuService
             'postal_code' => $consignee['postCode'],
             'email' => $consignee['email']
         ];
+
         $items = collect($model->split_order_list)->collapse()->groupBy('cwSkuCode')->map(function ($items) {
             return $items->reduce(function ($carry, $item) {
                 if ($carry) {
@@ -57,6 +65,7 @@ class TemuQueryBatchOrderListService extends TemuService
                 return $item;
             });
         });
+
         foreach ($items->toArray() as $sku => $item) {
             $commodity = Commodity::where(['SKU' => $sku, 'user_id' => $model->user_id, 'data_type' => 'commodity'])->first(); // 只找小包产品
             if (!$commodity) {
@@ -67,6 +76,7 @@ class TemuQueryBatchOrderListService extends TemuService
                 'count' => $item['qty']
             ];
         }
+
         /** @var OutboundOrderService $service */
         $service = InternalService::getService(OutboundOrder::class);
         $outboundOrder = $service::store($data);

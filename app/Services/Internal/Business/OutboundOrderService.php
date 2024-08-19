@@ -28,7 +28,7 @@ class OutboundOrderService
         'address.city' => 'string',
         'address.postal_code' => 'alpha_dash',
         'address.contact_name' => 'string',
-        'address.phone' => 'alpha_dash',
+//        'address.phone' => 'alpha_dash',
         'address.email' => 'email',
         'address.street1' => 'string',
         'address.street2' => 'nullable|string',
@@ -36,6 +36,7 @@ class OutboundOrderService
         'items.*.key' => 'required|numeric',
         'items.*.count' => 'required|numeric',
     ];
+
 
     /**
      * 创建小包头程出库单

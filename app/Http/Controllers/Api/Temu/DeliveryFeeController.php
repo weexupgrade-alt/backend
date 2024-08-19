@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\Exceptions\LogicException;
 use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Services\Notify\TemuNotify;
@@ -67,8 +66,7 @@ class DeliveryFeeController extends TemuController
                 'success' => false,
                 'errorCode' => self::DELIVERY_FEE_CALC_ERROR['code'],
                 'errorMsg' => self::DELIVERY_FEE_CALC_ERROR['msg'],
-                'serverTime' => time(),
-                'errorMessage' => $message
+                'serverTime' => time()
             ];
         }
     }

@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class TemuQueryBatchOrderService extends TemuService
 {
-    public static $rules = [
+    public static array $rules = [
         'cw_provider_code' => 'required|string',
         'cw_provider_name' => 'required|string',
         'cw_custom_code' => 'required|string',
@@ -43,11 +43,16 @@ class TemuQueryBatchOrderService extends TemuService
         'consignee.addressLine2' => 'nullable|string',
         'consignee.postCode' => 'required|alpha_num',
         'consignee.houseNo' => 'nullable|alpha_num',
-        'consignee.mobile' => 'nullable|alpha_num',
+        'consignee.mobile' => 'nullable',
         'consignee.email' => 'nullable|email',
     ];
 
-    public static function store($preData): TemuQueryBatchOrder
+    /**
+     * 创建抽象层批单和拆单数据
+     * @param array $preData
+     * @return TemuQueryBatchOrder
+     */
+    public static function store(array $preData): TemuQueryBatchOrder
     {
         $preData = Helper::arrayKeyToSnake($preData);
 
