@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\Api\Temu;
+
+use App\Helper;
+use App\Models\Temu\TemuCooperationTrace;
+use App\Services\Notify\TemuNotify;
+use App\Services\Temu\Tools\TemuTools;
+use Illuminate\Http\Request;
+
+class CooperationController extends TemuController
+{
+    /**
+     * @desc 10.1 合作意向推送接口
+     * @param Request $request
+     * @return array
+     */
+    public function cooperationCreate(Request $request)
+    {
+        $data = $request->all();
+
+        // 幂等性校验
+        $temuIntentionTrace = TemuCooperationTrace::where('intention_trace_sn', $data['intentionTraceSn'])->first();
+        if ($temuIntentionTrace) {
+            return [
+                'success' => true,
+                'errorCode' => 0,
+                'errorMsg' => '',
+                'result' => ['intentionTraceSn' => $temuIntentionTrace->intention_trace_sn],
+                'serverTime' => time()
+            ];
+        }
+
+        // 业务逻辑
+        try {
+            // 对加密字段进行解密
+            $data['contactName'] = TemuTools::decryption($data['contactName']);
+            $data['contactPhone'] = TemuTools::decryption($data['contactPhone']);
+
+            // 保存意向跟踪
+            $temuIntentionTrace = TemuCooperationTrace::create(Helper::arrayKeyToSnake($data));
+
+            return [
+                'success' => true,
+                'errorCode' => 0,
+                'errorMsg' => '',
+                'result' => ['intentionTraceSn' => $temuIntentionTrace->intention_trace_sn],
+                'serverTime' => time()
+            ];
+        } catch (\Exception $e) {
+            TemuNotify::responseError(self::COOPERATION_CREATE_ERROR['msg'] . ':' . $e->getMessage());
+            return [
+                'success' => false,
+                'errorCode' => self::COOPERATION_CREATE_ERROR['code'],
+                'errorMsg' => self::COOPERATION_CREATE_ERROR['msg'],
+                'result' => [],
+                'serverTime' => time()
+            ];
+        }
+    }
+}

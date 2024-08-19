@@ -12,6 +12,8 @@ use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
+use App\Jobs\Temu\SkuInfoChangePush;
+use App\Models\TemuSkuMap;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
@@ -240,6 +242,30 @@ trait CommoditiesController
         $data['user_id'] = \auth()->id();
 
         $commodity = $this->createCommodity($data);
+        // 判断是否是temu的用户
+        if (TemuSkuMap::where('user_id', $data['user_id'])->exists()) {
+            if ($this->getResourceModelName() == BulkCommodity::class) {
+                // 自动创建小包商品 sku 条码一致
+                $data = $commodity->toArray();
+                $attributes = BulkCommodity::changeAbleColumns();
+                $data = array_filter($data, function ($v, $key) use ($attributes) {
+                    return in_array($key, $attributes);
+                }, ARRAY_FILTER_USE_BOTH);
+                $commonCommodity = new Commodity($data);
+                $commonCommodity->barCode = $commodity->barCode;
+                $commonCommodity->save();
+            } else {
+                // 自动创建对应的 大宗商品
+                $data = $commodity->toArray();
+                $attributes = Commodity::changeAbleColumns();
+                $data = array_filter($data, function ($v, $key) use ($attributes) {
+                    return in_array($key, $attributes);
+                }, ARRAY_FILTER_USE_BOTH);
+                $bulkCommodity = new BulkCommodity($data);
+                $bulkCommodity->barCode = $commodity->barCode;
+                $bulkCommodity->save();
+            }
+        }
 
         // 异常货物认领
         if ($this->getResourceModelName() == BulkCommodity::class) {
@@ -300,6 +326,10 @@ trait CommoditiesController
         unset($data['weight'], $data['length'], $data['width'], $data['height']);
 
         $commodity->update($data);
+        // temu商品信息变更推送-用户端
+        if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+            SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+        }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }

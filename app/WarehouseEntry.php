@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
@@ -179,6 +180,8 @@ class WarehouseEntry extends AppModel implements Auditable
                 'name' => 'confirm_shipping',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_SHIPPING,
+                'after' => function () {
+                },
             ],
             [
                 'name' => 'approved',
@@ -194,6 +197,8 @@ class WarehouseEntry extends AppModel implements Auditable
                 'name' => 'reserved',
                 'from' => static::STATE_SHIPPING,
                 'to' => static::STATE_RESERVED,
+                'after' => function () {
+                },
             ],
             [
                 'name' => 'cancel_reserved',
@@ -262,6 +267,11 @@ class WarehouseEntry extends AppModel implements Auditable
     public function reservation()
     {
         return $this->morphOne(Reservation::class, 'reservable');
+    }
+
+    public function temuEntry()
+    {
+        return $this->morphOne(TemuQueryEntries::class, 'entryable');
     }
 
     public function scopeShipping($query)

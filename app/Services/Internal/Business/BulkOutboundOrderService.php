@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Services\Internal\Business;
+
+use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
+
+class BulkOutboundOrderService
+{
+    public static array $rules = [
+        'custom' => [
+            'ref_no' => 'nullable|string',
+            'is_transport' => 'required|boolean',
+            'type' => 'required|string',
+            'user_id' => 'required|numeric',
+            'warehouse_id' => 'required|numeric',
+            'remark' => 'nullable|string',
+        ],
+        'deliveries' => [
+            'deliveries' => 'required|array',
+            'deliveries.reference_1' => 'required|alpha_dash',
+        ],
+        'boxes' => [
+            'boxes' => 'required|array',
+        ],
+    ];
+
+    /**
+     * 创建大宗三方出库单
+     * 根据传入的 type 进行不同的处理
+     * @throws LogicException
+     */
+    public static function store($preData): BulkOutboundOrder|null
+    {
+        if (!isset($preData['type']) || !in_array($preData['type'], BulkOutboundOrder::supportOrderTypes())) {
+            throw new LogicException("Unknown order type.");
+        }
+        if ($preData['type'] == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+            return self::storeCustomerLabel($preData);
+        }
+        return null;
+    }
+    /**
+     * 创建大宗三方出库单
+     * @throws LogicException
+     */
+    public static function storeCustomerLabel($preData): BulkOutboundOrder
+    {
+        // 验证规则
+        $rules = array_merge(self::$rules['custom'], self::$rules['deliveries'], self::$rules['boxes']);
+        $data = validator($preData, $rules)->validate();
+
+        $order = new BulkOutboundOrder();
+
+        $isTransport = $data['is_transport'];
+        $warehouseId = $data['warehouse_id'];
+        $deliveries = $data['deliveries'];
+        $boxes = $data['boxes'];
+
+        $order->is_transport = $isTransport;
+        if ($isTransport) {
+            $order->transport_meta = $deliveries;
+        }
+        $order->warehouse_id = $warehouseId;
+        $order->user_id = $data['user_id'];
+        $order->type = $data['type'];
+        $order->ref_no = $data['ref_no'];
+        $order->save();
+
+        $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+        return $order;
+    }
+}
