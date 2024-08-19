@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services\Payment\JoinPaySDK\exceptions;
 
 /**
@@ -6,5 +7,4 @@ namespace App\Services\Payment\JoinPaySDK\exceptions;
  */
 class ExistPaidException extends \Exception
 {
-
 }
