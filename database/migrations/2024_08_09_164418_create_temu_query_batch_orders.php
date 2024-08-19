@@ -26,14 +26,12 @@ class CreateTemuQueryBatchOrders extends Migration
             $table->string('cw_warehouse_name')->nullable()->comment('合作仓仓库的名称');
             $table->string('cw_warehouse_region_code')->nullable()->comment('合作仓的实际仓库区域二字码');
             $table->string('logistics_product_list')->comment('可以用的物流产品列表');
-            $table->string('batch_order_no')->index()->comment('temu的批次订单号，可作为幂等健');
+            $table->string('batch_order_no')->comment('temu的批次订单号，可作为幂等健');
             $table->integer('estimated_delivery_time')->nullable()->comment('预计送达时间');
             $table->integer('estimated_shipping_time')->nullable()->comment('预计发货时间');
             $table->jsonb('consignee')->comment('收件人信息');
             $table->jsonb('order_list')->comment('订单列表信息');
             $table->integer('create_order_ts')->nullable()->comment('创建订单时间，秒级时间戳');
-            $table->softDeletes();
-            $table->timestamps();
             // 公共参数
             $table->string('cw_access_token')->nullable();
             $table->string('cw_app_key')->nullable();
@@ -42,6 +40,15 @@ class CreateTemuQueryBatchOrders extends Migration
             $table->string('target_app_key')->nullable();
             $table->string('scene_id')->nullable();
             $table->string('sign')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        // 创建索引
+        Schema::table('temu_query_batch_orders', function (Blueprint $table) {
+            $table->index('user_id', 'temu_query_batch_orders_user_id_index');
+            $table->index('state', 'temu_query_batch_orders_state_index');
+            $table->index('batch_order_no', 'temu_query_batch_orders_batch_order_no_index');
         });
     }
 
