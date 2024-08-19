@@ -159,7 +159,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $storage_path = storage_path('logs/paypal.log');
         $this->assertFileExists($storage_path);
         $log = file_get_contents($storage_path);
-        $this->assertStringContainsString("充值记录不存在或已支付成功", $log);
+        $this->assertStringContainsString("已支付成功，重复回调或调用", $log);
     }
 
     /**
@@ -176,6 +176,10 @@ class OnlineChargeControllerTest extends FeatureTestCase
         if (!config('payments.joinpay.wechat.enabled', true)) {
             $response->assertStatus(400);
         } else {
+            // 先清空日志
+            $storage_path = storage_path('logs/payment.log');
+            file_put_contents($storage_path, "");
+
             $response->assertStatus(200);
             $accountChargeOrder = AccountChargeOrder::query()->where([
                 'payment' => 'joinpay',
@@ -222,6 +226,11 @@ class OnlineChargeControllerTest extends FeatureTestCase
             //再请求一次
             $response = $this->get(route('home.online-charge.joinpay-callback', $params));
             $response->assertStatus(302);
+            // 断言有日志记录
+            $storage_path = storage_path('logs/payment.log');
+            $this->assertFileExists($storage_path);
+            $log = file_get_contents($storage_path);
+            $this->assertStringContainsString("未支付状态的充值记录不存在", $log);
         }
     }
 
@@ -232,6 +241,10 @@ class OnlineChargeControllerTest extends FeatureTestCase
      */
     public function testJoinpayCallbackBank()
     {
+        // 先清空日志
+        $storage_path = storage_path('logs/payment.log');
+        file_put_contents($storage_path, "");
+
         $publickey = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
         $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
         $verify = $this->getFunctionMock('App\Services\Payment\JoinPaySDK\utils', 'openssl_verify');
@@ -282,6 +295,11 @@ class OnlineChargeControllerTest extends FeatureTestCase
         $response = $this->post(route('home.online-charge.joinpay-callback-bank', $params));
         $response->assertStatus(200);
         $response->assertSeeText('error');
+        // 断言有日志记录
+        $storage_path = storage_path('logs/payment.log');
+        $this->assertFileExists($storage_path);
+        $log = file_get_contents($storage_path);
+        $this->assertStringContainsString("已支付成功，重复回调或调用", $log);
     }
 
     /**
