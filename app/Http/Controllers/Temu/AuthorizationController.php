@@ -1,15 +1,16 @@
 <?php
 
-namespace App\Http\Controllers\Api\Temu;
+namespace App\Http\Controllers\Temu;
 
 use App\Helper;
+use App\Http\Controllers\Controller;
 use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
-class AuthorizationController extends TemuController
+class AuthorizationController extends Controller
 {
     /**
      * @desc 至美通授权建联接口
