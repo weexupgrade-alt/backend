@@ -4,9 +4,7 @@ namespace App\Services\Temu\Business;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Internal\Business\BulkOutboundOrderService;
@@ -20,7 +18,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
      * @param TemuQueryBulkBatchOrderList $model
      * @throws LogicException
      */
-    public static function storeBulkOutboundOrder(TemuQueryBulkBatchOrderList $model)
+    public static function storeBulkOutboundOrder(TemuQueryBulkBatchOrderList $model): void
     {
         $batchOrder = $model->bulkBatchOrder;
 

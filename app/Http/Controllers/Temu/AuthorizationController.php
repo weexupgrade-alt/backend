@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Temu;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Models\TemuSkuMap;
+use App\Services\SnowflakeService;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,8 @@ class AuthorizationController extends Controller
      */
     public function tokenInfoPush(Request $request)
     {
-        $uerId = auth()->id();
+        $this->saveOriginRequest($request);
+        $userId = auth()->id();
         $ticket = $request->json('ticket');
 
         try {
@@ -29,61 +31,47 @@ class AuthorizationController extends Controller
             ]);
 
             // 判断用户是否以及建联过
-            $temuSkuMap = TemuSkuMap::where('user_id', $uerId)->first();
+            $temuSkuMap = TemuSkuMap::where('user_id', $userId)->first();
 
             if ($temuSkuMap) {
-                return [
+                $response = [
                     'success' => true,
                     'message' => 'success'
                 ];
+                $this->saveOriginResponse($request, $response);
+                return $response;
             }
             DB::beginTransaction();
             // 生成货主token
-            $cwAccessToken = $this->generateCwAccessToken($uerId);
+            $cwAccessToken = $this->generateCwAccessToken($userId);
 
             // 保存货主信息
             TemuSkuMap::create([
-                'user_id' => $uerId,
-                'cw_custom_code' => $uerId,
+                'user_id' => $userId,
+                'cw_custom_code' => $userId,
                 'cw_access_token' => $cwAccessToken
             ]);
 
-            $push = $this->pushUserToken($cwAccessToken, $uerId, $ticket);
+            $push = $this->pushUserToken($cwAccessToken, $userId, $ticket);
 
             if (!$push['success']) {
                 throw new \Exception($push['message']);
             }
 
             DB::commit();
+            $this->saveOriginResponse($request, $push);
             return $push;
         } catch (\Exception $e) {
             DB::rollBack();
-            return [
+            $response = [
                 'success' => false,
-                'message' => $e->getMessage()           // 返回给用户看的信息错误信息
+                'message' => $e->getMessage()
             ];
+            $this->saveOriginResponse($request, $response);
+            return $response;
         }
     }
 
-
-    /**
-     * @desc 1.2 授权信息检测接口
-     * bg.certified.warehouse.token.verify
-     * @return array
-     */
-    public function tokenVerify()
-    {
-        // 到这一步经过中间件 验证签名 验证token 通过
-        return [
-          'success' => true,
-            'serverTime' => time(),
-            'errorCode' => 0,
-            'errorMsg' => '',
-            'result' => [
-                'valid' => true
-            ]
-        ];
-    }
 
     /**
      * @desc 1.1 授权信息推送接口
@@ -210,6 +198,42 @@ class AuthorizationController extends Controller
             'append' => $append,
             'request' => $request,
             'response' => $response
-        ], 'debug');
+        ], 'error');
+    }
+
+    /**
+     * 保存原始请求日志
+     * @param Request $request
+     * @return void
+     */
+    private function saveOriginRequest(Request $request): void
+    {
+        Helper::writeLog('temu-request-response', [
+            'append' => [
+                'request_id' => SnowflakeService::getInstance()->getRequestId(),
+                'url' => $request->getUri(),
+                'user_id' => auth()->id() ?? 0
+            ],
+            'request' => $request->all()
+        ]);
+
+    }
+
+    /**
+     * 保存原始响应日志
+     * @param Request $request
+     * @param array $response
+     * @return void
+     */
+    private function saveOriginResponse(Request $request, array $response): void
+    {
+        Helper::writeLog('temu-request-response', [
+            'append' => [
+                'request_id' => SnowflakeService::getInstance()->getRequestId(),
+                'url' => $request->getUri(),
+                'user_id' => auth()->id() ?? 0
+            ],
+            'response' => $response
+        ]);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderService;
 use Illuminate\Http\Request;
@@ -44,13 +45,14 @@ class BulkOrdersController extends TemuController
             $bulkBatchOrder->runEvent('accept');
             DB::commit();
             return [
+                'success' => true,
                 'errorCode' => 0,
+                'errorMsg' => '',
                 'result' => [
                     'batchOrderNo' => $bulkBatchOrder->batch_order_no,
                     'orderStatus' => $bulkBatchOrder->status
                 ],
-                'serverTime' => time(),
-                'success' => true
+                'serverTime' => time()
             ];
         } catch (\Exception $e) {
             DB::rollBack();
@@ -58,15 +60,17 @@ class BulkOrdersController extends TemuController
             if ($e instanceof ValidationException) {
                 $message = join(',', $e->validator->errors()->all());
             }
+            // 飞书通知
+            TemuNotify::responseError(self::BULK_ORDER_CREATE_ERROR['msg'] . ':' . $message);
             return [
-                'errorCode' => 99,
-                'errorMsg' => $message,
-                'serverTime' => time(),
                 'success' => false,
+                'errorCode' => self::BULK_ORDER_CREATE_ERROR['code'],
+                'errorMsg' => self::BULK_ORDER_CREATE_ERROR['msg'],
                 'result' => [
                     'batchOrderNo' => $preData['batchOrderNo'],
                     'orderStatus' => 99
-                ]
+                ],
+                'serverTime' => time()
             ];
         }
     }
