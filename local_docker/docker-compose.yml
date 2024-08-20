@@ -36,6 +36,7 @@ services:
     volumes:
       - ./frontend.env:/var/www/frontend/local.env
       - frontend_public:/var/www/frontend/dist/src/public/dist
+      - "$DATA_DIR/frontend_log:/var/www/frontend/logs"
 
   dispatch:
     image: registry.cn-shanghai.aliyuncs.com/iannil/dispatch:master
@@ -85,7 +86,7 @@ services:
 
   # user_panel 项目
   user:
-    image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:dev
+    image: registry.cn-shanghai.aliyuncs.com/iannil/user-service-api:latest
     env_file: ./user.env
     container_name: user_panel
     ports:
@@ -104,9 +105,9 @@ services:
   # db 包含了 backend 的数据库，及 user_panel 的数据库
   db:
     container_name: zipto-db
-    #image: arm64v8/postgres:9.6.24
+    #    image: arm64v8/postgres:9.6.24
     # readme: 如果上面的容器启动有问题，换成下面这个：
-    image: postgres:9.6.3
+    image: postgres:15.3
     ports:
       - "5432:5432"
     volumes:
@@ -237,3 +238,4 @@ services:
 volumes:
   dispatch_public:
   frontend_public:
+  frontend-log:

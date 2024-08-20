@@ -299,6 +299,7 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->with(['items.commodity','shipTo']);
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s',time());
             // 导出范围与查询范围统一为3个月内
             $user = Auth::user();
             $dataRedis['exportName'] = OutboundOrdersHomeExcelWriter::$name;
@@ -324,7 +325,8 @@ class OutboundOrdersController extends BaseController
                             'SKU'               => $request->input('SKU'),
                         ],
                         'concurrency' => OutboundOrdersHomeExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['deleted'] = 'deleted' == $currentState;

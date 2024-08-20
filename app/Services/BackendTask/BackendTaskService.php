@@ -189,7 +189,7 @@ abstract class BackendTaskService
      * @return static
      * @throws \Exception
      */
-    public static function makeNew(array $originTargets, $user, array $originParams = [])
+    public static function makeNew(array $originTargets, $user, array $originParams = [], string $startDate = '')
     {
         $isSubsequenceTask = false;
         if (isset($originParams['isSubsequenceTask']) && true === $originParams['isSubsequenceTask']) {
@@ -214,8 +214,9 @@ abstract class BackendTaskService
         }
 
         Helper::WriteLog(BackendTaskService::$logFile, 'Make New Start: ' . static::$type . '|' . $user->id . '|' . json_encode($originParams));
+        $backendTaskTypes = config('backend_task.typeGroupsWriter');
 
-        \DB::transaction(function () use ($service, $originTargets, $user, $originParams, $now) {
+        \DB::transaction(function () use ($service, $originTargets, $user, $originParams, $now, $backendTaskTypes, $startDate) {
 
             list($targets, $params, $progressTotal) = $service->validAndInitData($originTargets, $user, $originParams);
             foreach ($targets as &$_t) {
@@ -224,6 +225,9 @@ abstract class BackendTaskService
 
             $model = new BackendTask();
             $model->type = static::$type;
+            if (in_array(static::$type, $backendTaskTypes)) {// 针对于异步导出 先查询再异步处理数据 所以需要把查询时间也算进开始时间
+                $model->started_at = $startDate;
+            }
             $model->user_type = $user->getMorphClass();
             $model->user_id = $user->id;
             $model->status = BackendTask::STATUS_INIT;

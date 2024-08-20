@@ -172,6 +172,7 @@ trait WarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s',time());
             $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程" : "大宗头程";
             $entries = $resourcesQuery->limit(8000)->get();
             $entries = $this->getResourceModelName() == WarehouseEntry::class ?
@@ -189,7 +190,8 @@ trait WarehouseEntriesController
                             'resourcesQuery' => $resourcesQuery,
                         ],
                         'concurrency' => ClientWarehouseEntryExcelWriter::$concurrency
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;

@@ -74,6 +74,7 @@ class InventoryLogsController extends BaseController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s',time());
             $data['list'] = (new InventoryLogWriter(
                 $logsQuery->with('warehouse')->get(),
                 InventoryLogExcelWriter::$name
@@ -91,7 +92,8 @@ class InventoryLogsController extends BaseController
                             'multiSkuOrBarCode' => $multiSkuOrBarCode,
                         ],
                         'concurrency' => InventoryLogExcelWriter::$concurrency
-                    ]
+                    ],
+                    $startTime
                 );
                 $data['id'] = $makeData->getModelId();
                 $data['fileName'] = InventoryLogExcelWriter::$name;

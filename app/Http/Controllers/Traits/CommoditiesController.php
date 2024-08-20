@@ -107,6 +107,7 @@ trait CommoditiesController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s',time());
             if ($ids) {
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
@@ -139,7 +140,8 @@ trait CommoditiesController
                             'ids'         => $ids
                         ],
                         'concurrency' => CommoditiesExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())
