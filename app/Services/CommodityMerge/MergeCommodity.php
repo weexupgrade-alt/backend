@@ -76,8 +76,11 @@ class MergeCommodity
                 $allCheck = true;
                 // 合并计划可能是多个为一组，如果要进行合并那么要查出来所有的组来进行产品的业务检测
                 $allCommodityPlan->each(function ($item) use (&$allCheck) {
-                    $item->state = CommodityPlan::STATE_PROCESSING;
-                    $item->save();
+                    $item->refresh();
+                    if ($item->state != CommodityPlan::STATE_PROCESSING) {
+                        $item->state = CommodityPlan::STATE_PROCESSING;
+                        $item->save();
+                    }
 
                     // 检测产品占用情况
                     $checkManager = new CheckBuCommodityStatus($item->from_commodity_id);
@@ -89,8 +92,11 @@ class MergeCommodity
 
                 if (!$allCheck) {
                     // 有业务占据, 等待业务结束
-                    $nowCommodityPlan->state = CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
-                    $nowCommodityPlan->save();
+                    $nowCommodityPlan->refresh();
+                    if ($nowCommodityPlan->state != CommodityPlan::STATE_WAITING_FOR_BUSINESS_END) {
+                        $nowCommodityPlan->state = CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
+                        $nowCommodityPlan->save();
+                    }
                     return;
                 }
                 // 第二次检查锁的情况，避免极限情况的并发
