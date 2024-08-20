@@ -128,6 +128,7 @@ trait WarehouseCommoditiesTrait
         // 库存排序
         if ($orderBy == 'in_stock_count') {
             $query->orderBy('in_stock_count', $orderDir);
+            $query->orderByDesc('v2_commodities.id');
         } else {
             $query->orderByDesc('v2_commodities.id');
         }
