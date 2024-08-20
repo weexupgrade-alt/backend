@@ -52,6 +52,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapMobileRoute();
 
         $this->mapTemuRoute();
+
+        $this->mapTemuInnerRoute();
     }
 
     protected function mapBulkRoute()
@@ -133,5 +135,12 @@ class RouteServiceProvider extends ServiceProvider
         Route::prefix('api/temu/')
             ->namespace($this->namespace)
             ->group(base_path('routes/temu.php'));
+    }
+
+    protected function mapTemuInnerRoute()
+    {
+        Route::prefix('temu/')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/temuInner.php'));
     }
 }
