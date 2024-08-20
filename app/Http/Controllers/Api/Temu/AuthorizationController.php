@@ -19,12 +19,11 @@ class AuthorizationController extends TemuController
      */
     public function tokenInfoPush(Request $request)
     {
-        $uerId = $request->json('user_id');
+        $uerId = auth()->id();
         $ticket = $request->json('ticket');
 
         try {
             $this->validate($request, [
-                'user_id' => 'required|integer|exists:users,id',
                 'ticket' => 'required',
             ]);
 
