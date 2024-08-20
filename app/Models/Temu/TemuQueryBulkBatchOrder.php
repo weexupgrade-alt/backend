@@ -2,13 +2,13 @@
 
 namespace App\Models\Temu;
 
+use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -39,6 +39,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $img_type
  * @property string $img_rotate_degree
  * @property string $carrier_service
+ * @property string $interface_type
+ * @property string $source_app_key
+ * @property string $target_app_key
+ * @property string $scene_id
+ * @property int $status
  * @property TemuQueryBulkBatchOrderList $bulkOrderList
  */
 class TemuQueryBulkBatchOrder extends Model implements Auditable
@@ -80,7 +85,11 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         'shipping_label',
         'img_type',
         'img_rotate_degree',
-        'carrier_service'
+        'carrier_service',
+        'interface_type',
+        'source_app_key',
+        'target_app_key',
+        'scene_id'
     ];
 
 
@@ -104,7 +113,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         'logistics_product',
     ];
 
-    public static function getStatesList()
+    public static function getStatesList(): array
     {
         return [
             self::STATE_DRAFT,
@@ -118,7 +127,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state)
+    public static function getStateMapCode($state): ?int
     {
         $map = [
             self::STATE_ACCEPTED => 10,
@@ -129,7 +138,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
             self::STATE_CANCELLING => 55,
             self::STATE_CANCELLED => 60
         ];
-        return isset($map[$state]) ? $map[$state] : null;
+        return $map[$state] ?? null;
     }
 
     public function __construct(array $attributes = [])
@@ -175,25 +184,28 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
 
+
     /**
-     * 触发关联子订单的事件
+     * @desc 循环创建系统内部大宗三方上传订单
+     * @param string $eventName
      */
-    private function triggerSubEvent($eventName): void
+    private function triggerSubEvent(string $eventName): void
     {
-        DB::transaction(function () use ($eventName) {
-            $this->bulkOrderList->each(function ($order) use ($eventName) {
-                if ($order->canRunEvent($eventName)) {
-                    $order->runEvent($eventName);
-                }
-            });
+        $this->bulkOrderList->each(function (TemuQueryBulkBatchOrderList $order) use ($eventName) {
+            if ($order->canRunEvent($eventName)) {
+                $order->runEvent($eventName);
+            }
         });
     }
+
+
     /**
      * 检查子订单状态
      * @param string $state 子订单状态
      * @param string $event 本模型要执行的事件
+     * @throws LogicException
      */
-    private function checkSubState($state, $event): void
+    private function checkSubState(string $state, string $event): void
     {
         $check = $this->bulkOrderList->every(function ($order) use ($state) {
             return $state == $order->currentState();

@@ -9,7 +9,7 @@ use App\Services\Temu\Abstract\TemuService;
 
 class TemuQueryBulkBatchOrderService extends TemuService
 {
-    public static $rules = [
+    public static array $rules = [
         'cw_provider_code' => 'required|string',
         'cw_provider_name' => 'required|string',
         'cw_custom_code' => 'required|string',
@@ -38,6 +38,12 @@ class TemuQueryBulkBatchOrderService extends TemuService
         'split_order_list.*.*.*.qty' => 'required|numeric',
     ];
 
+
+    /**
+     * @desc 保存大宗抽象层订单数据
+     * @param $preData
+     * @return TemuQueryBulkBatchOrder
+     */
     public static function store($preData): TemuQueryBulkBatchOrder
     {
         $preData = Helper::arrayKeyToSnake($preData);

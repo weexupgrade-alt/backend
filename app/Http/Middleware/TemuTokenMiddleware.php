@@ -47,7 +47,7 @@ class TemuTokenMiddleware
 
             $userId = $decoded->data->user_id;
 
-            // 检查是不是 temu 用户
+            // 检查是不是temu用户
             $temuUser = TemuSkuMap::where('user_id', $userId)->where('cw_access_token', $cwAccessToken)->first();
             if (!$temuUser) {
                 return response()->json(['errors' => 'Unauthorized Temu User'], 401);
@@ -66,7 +66,6 @@ class TemuTokenMiddleware
             // 设置auth信息
             auth()->login($user);
         }
-
 
         $response = $next($request);
 
@@ -87,11 +86,9 @@ class TemuTokenMiddleware
     {
         if ($response instanceof JsonResponse) {
             // 原始数组
-            $requestId = SnowflakeService::getInstance()->getRequestId();
-
             return [
                 'append' => [
-                    'request_id' => $requestId,
+                    'request_id' => SnowflakeService::getInstance()->getRequestId(),
                     'url' => $request->getUri(),
                     'user_id' => auth()->id() ?? 0
                 ],

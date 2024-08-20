@@ -188,8 +188,9 @@ class TemuQueryBatchOrder extends Model implements Auditable
     }
 
     /**
-     * 触发创建子订单事件
+     * @desc 循环创建系统小包订单
      * @param string $eventName
+     * @return void
      */
     private function triggerSubEvent(string $eventName): void
     {

@@ -79,12 +79,6 @@ class DeliveryFeeController extends TemuController
      */
     private function splitOrder(Collection $formatData): Collection
     {
-        //        1. 按照批次进行费用信息返回
-        //        2. 同一个 orderSn 可能有多个 sku
-        //        3. 不同的 orderSn 可能存在相同的 sku
-        //        4. 不同的 orderSn 组成一个批次
-        //        5. 可以把不同的 orderSn 放到一个包裹里面(拆单)
-        // TODO:后期确认后需要按规则拆单，并且保证拆单结果可以正常出单,如果失败直接抛出异常
         return $formatData->map(function (array $item) {
             return [
                 'orderInfo' => $item['orderInfo'],

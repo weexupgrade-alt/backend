@@ -3,6 +3,7 @@
 namespace App\Models\Temu;
 
 use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderListService;
 use App\Traits\HasSnowflakePrimary;
@@ -21,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $bulk_batch_id
  * @property int $bulk_outbound_order_id
  * @property array $split_order_list
+ * @property string $state
  * @property BulkOutboundOrder $bulkOutboundOder
  * @property TemuQueryBulkBatchOrder $bulkBatchOrder
  */
@@ -44,7 +46,8 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         'batch_order_no',
         'bulk_batch_id',
         'bulk_outbound_order_id',
-        'split_order_list'            // 大宗不会拆包
+        'split_order_list',            // 大宗不会拆包
+        'state'
     ];
 
 
@@ -64,7 +67,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         'status',
     ];
 
-    public static function getStatesList()
+    public static function getStatesList(): array
     {
         return [
             self::STATE_DRAFT,
@@ -77,7 +80,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state)
+    public static function getStateMapCode($state): ?int
     {
         $map = [
             self::STATE_ACCEPTED => 10,
@@ -151,8 +154,11 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         return $this->belongsTo(TemuQueryBulkBatchOrder::class, 'bulk_batch_id', 'id');
     }
 
+
     /**
-     * 创建大宗三方上传的订单
+     * @desc 创建系统内的大宗三方上传订单
+     * @return void
+     * @throws LogicException
      */
     public function storeBulkOutboundOrder(): void
     {
@@ -161,6 +167,12 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         $service->storeBulkOutboundOrder($this);
     }
 
+
+    /**
+     * @desc 确认大宗三方上传订单
+     * @return void
+     * @throws LogicException
+     */
     public function confirmBulkOutboundOrder(): void
     {
         if ($this->bulkOutboundOder) {
