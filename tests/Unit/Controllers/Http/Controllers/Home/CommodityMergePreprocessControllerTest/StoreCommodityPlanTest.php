@@ -86,7 +86,7 @@ class StoreCommodityPlanTest extends FeatureTestCase
                 'provenance' => $this->faker->numberBetween(1, 1000),
                 'hasBattery' => $this->faker->boolean(),
                 'state' => 'enabled',
-                'image' => 'image',
+                'image' => config('filesystems.disks.oss.domains') . '/image',
                 'url' => 'url',
                 'category_id' => $this->faker->numberBetween(1, 100),
                 'sorting_count' => $this->faker->numberBetween(1, 100),
