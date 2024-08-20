@@ -73,4 +73,7 @@ Route::group(['namespace' => 'Api\Temu'], function () {
 
     // 生成请求参数签名
     Route::get('make-sign', ['as' => 'temu.warehouses.make.sign', 'uses' => 'TemuHelperController@makeSign']);
+
+    // 无中间件测试
+    Route::get('test-clean', ['as' => 'temu.warehouses.test', 'uses' => 'TemuHelperController@test']);
 });

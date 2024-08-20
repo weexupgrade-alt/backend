@@ -12,4 +12,10 @@ class TemuHelperController extends TemuController
         $request = $request->all();
         return TemuTools::makeSign($request);
     }
+
+
+    public function test()
+    {
+        return 'test';
+    }
 }
