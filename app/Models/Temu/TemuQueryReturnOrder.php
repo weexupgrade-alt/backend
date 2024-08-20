@@ -35,6 +35,12 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property array $package_info                        // 包裹信息
  * @property string $return_orderable_type
  * @property int $return_orderable_id
+ * @property string $interface_type
+ * @property string $source_app_key
+ * @property string $target_app_key
+ * @property string $scene_id
+ * @property string $state
+ * @property int $status
  */
 class TemuQueryReturnOrder extends Model implements Auditable
 {
@@ -83,6 +89,11 @@ class TemuQueryReturnOrder extends Model implements Auditable
         'return_orderable_type',
         'return_orderable_id',
         'warehouse_id',
+        'interface_type',
+        'source_app_key',
+        'target_app_key',
+        'scene_id',
+        'state'
     ];
 
     /**

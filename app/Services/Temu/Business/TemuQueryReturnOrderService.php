@@ -8,6 +8,7 @@ use App\Helper;
 use App\Models\Temu\TemuQueryReturnOrder;
 use App\ReturnOrder;
 use App\Services\Internal\Abstract\InternalService;
+use App\Services\Internal\Business\ReturnOrderService;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Tools\TemuTools;
 
@@ -93,7 +94,7 @@ class TemuQueryReturnOrderService extends TemuService
             ];
         })->toArray();
 
-        /** @var \App\Services\Internal\Business\ReturnOrderService $service */
+        /** @var ReturnOrderService $service */
         $service = InternalService::getService(ReturnOrder::class);
         $returnOrder = $service::store($orderData);
         $model->return_orderable_type = get_class($returnOrder);
