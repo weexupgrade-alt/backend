@@ -211,6 +211,19 @@ class ReturnPlanEntriesController extends BaseController
         // 首先拿取所有的清点数据
         $stockTakeIds = explode(',', $stockTakeId);
 
+        // 拿取所有清点单
+        $finishedExitis = WarehouseEntriesStocktake::query()
+            ->whereIn('id', $stockTakeIds)
+            ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
+            ->first();
+        if ($finishedExitis) {
+            Helper::writeLog(
+                'return-plan-batch-putaway',
+                '需要上架的清点单已经有部分上架了，请查询后继续上架，清点单ID' . $finishedExitis->id
+            );
+            throw new LogicException('需要上架的清点单已经有部分上架了，请查询后继续上架');
+        }
+
         // 拿取所有清点数据
         $stockTakeItems = WarehouseEntriesStocktakeItem::query()
 //            ->with(['returnBox'])
@@ -468,6 +481,11 @@ class ReturnPlanEntriesController extends BaseController
         // 拿取清点条目
         /** @var WarehouseEntriesStocktake|null $stockTake */
         $stockTake = WarehouseEntriesStocktake::findOrFail($stockTakeId);
+
+        // 如果清点单已经完成，则不允许继续上架
+        if ($stockTake->status == WarehouseEntriesStocktake::STATUS_FINISHED) {
+            throw new LogicException('需要上架的清点单已经上架了，请查询后继续上架');
+        }
         /** @var ReturnPlanEntryBox|null $returnBox */
         $returnBox = $stockTake->items->first()->returnBox;
 
