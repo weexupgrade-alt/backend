@@ -3,12 +3,11 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Models\Temu\TemuQueryReturnOrder;
 use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
-use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
@@ -89,5 +88,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         ->assertStatus(200)
         ->assertJsonFragment(['success' => true])
         ->assertSee($returnNo);
+        //  断言已创建抽象层数据
+        $this->assertNotNull(TemuQueryReturnOrder::where('return_order_no', $returnNo)->first());
     }
 }

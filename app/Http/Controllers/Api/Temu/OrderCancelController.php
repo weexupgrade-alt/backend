@@ -109,9 +109,10 @@ class OrderCancelController extends TemuController
             }
             $temuQueryBatchOrder->orderList()->delete();
             $temuQueryBatchOrder->delete();
-        } elseif ($temuQueryBulkBatchOrder) {
+        }
+        if ($temuQueryBulkBatchOrder) {
             // 大包单
-            $outboundOrderIds = $temuQueryBulkBatchOrder->bulkOrderList()->pluck('outbound_order_id')->toArray();
+            $outboundOrderIds = $temuQueryBulkBatchOrder->bulkOrderList()->pluck('bulk_outbound_order_id')->toArray();
             $orders = BulkOutboundOrder::where('user_id', $userId)->whereIn('id', $outboundOrderIds)->get();
             $canDeleteCount = $orders->sum(function (BulkOutboundOrder $order) {
                 return $order->canDelete() ? 1 : 0;

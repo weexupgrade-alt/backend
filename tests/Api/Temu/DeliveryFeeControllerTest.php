@@ -3,6 +3,7 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseBindChannel;
 use App\Services\Temu\Tools\TemuTools;
@@ -83,5 +84,8 @@ class DeliveryFeeControllerTest extends FeatureTestCase
         $this->getJson(route('temu.delivery-fee-calc', $queryData))
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true]);
+
+        //  断言已创建抽象层数据
+        $this->assertNotNull(TemuQueryDeliveryFeeCalc::where('batch_group_id', $queryData['batchGroupId'])->first());
     }
 }

@@ -115,26 +115,41 @@ class TemuQueryBatchOrderList extends Model implements Auditable
                 'name' => 'sort',
                 'from' => static::STATE_ACCEPTED,
                 'to' => static::STATE_SORTED,
+                'after' => function () {
+                    $this->afterSort();
+                }
             ],
             [
                 'name' => 'pack',
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_PACKED,
+                'after' => function () {
+                    $this->afterPack();
+                }
             ],
             [
                 'name' => 'ship',
                 'from' => [static::STATE_SORTED,static::STATE_PACKED],
                 'to' => static::STATE_SHIPPED,
+                'after' => function () {
+                    $this->afterShip();
+                }
             ],
             [
                 'name' => 'cancel',
                 'from' => [static::STATE_ACCEPTED,static::STATE_SORTED,static::STATE_PACKED],
                 'to' => static::STATE_CANCELLING,
+                'after' => function () {
+                    $this->afterCancel();
+                }
             ],
             [
                 'name' => 'cancel_finish',
                 'from' => static::STATE_CANCELLING,
                 'to' => static::STATE_CANCELLED,
+                'after' => function () {
+                    $this->afterCancelFinish();
+                }
             ],
         ];
 
@@ -146,7 +161,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
         return self::getStateMapCode($this->currentState());
     }
 
-    public function outboundOder(): HasOne
+    public function outboundOrder(): HasOne
     {
         return $this->hasOne(OutboundOrder::class, 'id', 'outbound_order_id');
     }
@@ -175,8 +190,34 @@ class TemuQueryBatchOrderList extends Model implements Auditable
      */
     public function confirmOutboundOrder(): void
     {
-        if ($this->outboundOder) {
-            $this->outboundOder->runEvent('confirm');
+        if ($this->outboundOrder) {
+            $this->outboundOrder->runEvent('confirm');
         }
+        $this->batchOrder->checkSubState(self::STATE_ACCEPTED, 'multi_cast');
+    }
+
+    public function afterSort(): void
+    {
+        $this->batchOrder->checkSubState(self::STATE_SORTED, 'sort');
+    }
+
+    public function afterPack(): void
+    {
+        $this->batchOrder->checkSubState(self::STATE_PACKED, 'pack');
+    }
+
+    public function afterShip(): void
+    {
+        $this->batchOrder->checkSubState(self::STATE_SHIPPED, 'ship');
+    }
+
+    public function afterCancel(): void
+    {
+        $this->batchOrder->checkSubState(self::STATE_CANCELLING, 'cancel');
+    }
+
+    public function afterCancelFinish(): void
+    {
+        $this->batchOrder->checkSubState(self::STATE_CANCELLED, 'cancel_finish');
     }
 }

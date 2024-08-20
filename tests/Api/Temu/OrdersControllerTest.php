@@ -3,6 +3,8 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Models\Temu\TemuQueryBatchOrder;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseBindChannel;
 use App\Services\Temu\Tools\TemuTools;
@@ -101,5 +103,128 @@ class OrdersControllerTest extends FeatureTestCase
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertSee($batchNo);
+
+        //  断言已创建抽象层数据
+        $this->assertNotNull(TemuQueryBatchOrder::where('batch_order_no', $batchNo)->first());
+        $this->assertNotNull($orderList = TemuQueryBatchOrderList::where('batch_order_no', $batchNo)->first());
+        $this->assertNotNull($orderList->outboundOrder);
+    }
+    /**
+     * @group Temu
+     * 测试重复创建出库单成功
+     */
+    public function testReCreateTemuQueryBatchOrderSuccess()
+    {
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $batchOrder = $orderList->batchOrder;
+        $batchData = [
+            "batchOrderNo" => $batchOrder->batch_order_no,
+             "consignee" => [
+                "addressLine1" => "address1 Postfiliale 560",
+                "addressLine2" => null,
+                "cityName" => "Mayo",
+                "email" => "1receivertest@w.com.cn",
+                "houseNo" => "12345",
+                "mobile" => "1234567890",
+                "postCode" => "32066",
+                "receiptName" => "apitestlong001",
+                "regionCode" => "US",
+                "stateName" => "FL"
+            ],
+            "createOrderTs" => Carbon::now()->timestamp,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" => "10000",
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "cwWarehouseCode" => 'IL1',
+            "cwWarehouseRegionCode" => "US",
+            "interface_type" => "bg.certified.warehouse.order.create",
+            "logisticsProductList" => ['UPS_GRD'],
+            "orderList" => [
+                [
+                    "cwSkuCode" => 'SKU001',
+                    "orderSn" => "o00001",
+                    "qty" => 2
+                ],
+            ],
+            "platform" => "Temu",
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $batchData['sign'] = TemuTools::makeSign($batchData);
+
+        $this->postJson(route('temu.warehouse.order.create'), $batchData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($batchOrder->batch_order_no)
+            ->assertSee($batchOrder->status);
+    }
+    /**
+     * @group Temu
+     * 测试重复创建出库单失败 - 参数异常
+     */
+    public function testCreateTemuQueryBatchOrderFail()
+    {
+        $batchData = [
+            'batchOrderNo' => $this->faker->numerify('test-batch-order-no-###'),
+            "consignee" => [
+                "addressLine1" => "address1 Postfiliale 560",
+                "addressLine2" => null,
+                "cityName" => "Mayo",
+                "email" => "1receivertest@w.com.cn",
+                "houseNo" => "12345",
+                "mobile" => "1234567890",
+                "postCode" => "32066",
+                "receiptName" => "apitestlong001",
+                "regionCode" => "US",
+                "stateName" => "FL"
+            ],
+            "createOrderTs" => Carbon::now()->timestamp,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" => "10000",
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "cwWarehouseCode" => 'IL1',
+            "cwWarehouseRegionCode" => "US",
+            "interface_type" => "bg.certified.warehouse.order.create",
+            "logisticsProductList" => ['UPS_GRD'],
+            "orderList" => [[]],
+            "platform" => "Temu",
+            "scene_id" => 57464976,
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            "target_app_key" => "b9ba9f42d42a7263d26152a96f"
+        ];
+        $batchData['sign'] = TemuTools::makeSign($batchData);
+
+        $this->postJson(route('temu.warehouse.order.create'), $batchData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => false])
+            ->assertJsonFragment(['orderStatus' => 99]);
+    }
+    /**
+     * @group Temu
+     * 测试状态流转成功
+     */
+    public function testTemuQueryBatchOrderListChangeState()
+    {
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $batchOrder = $orderList->batchOrder;
+        $this->assertNotNull($batchOrder);
+        $batchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
+        $batchOrder->save();
+        $orderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
+        $orderList->save();
+        $orderList->confirmOutboundOrder();
+        $this->assertEquals(TemuQueryBatchOrder::STATE_MULTI_CASTED, $batchOrder->currentState());
+        $list = [
+            TemuQueryBatchOrder::STATE_SORTED  => 'sort',
+            TemuQueryBatchOrder::STATE_PACKED  => 'pack',
+            TemuQueryBatchOrder::STATE_SHIPPED  => 'ship',
+        ];
+        foreach ($list as $state => $event) {
+            $orderList->runEvent($event);
+            $this->assertEquals($state, $batchOrder->refresh()->currentState());
+        }
     }
 }

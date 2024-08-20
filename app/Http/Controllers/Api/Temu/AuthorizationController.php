@@ -22,5 +22,4 @@ class AuthorizationController extends TemuController
             ]
         ];
     }
-
 }

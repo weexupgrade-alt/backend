@@ -67,6 +67,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         ->assertStatus(200)
         ->assertJsonFragment(['success' => true])
         ->assertSee($applySn);
+        //  断言已创建抽象层数据
+        $this->assertNotNull(TemuQueryEntries::where('stock_apply_sn', $applySn)->first());
     }
     /**
      * @group Temu

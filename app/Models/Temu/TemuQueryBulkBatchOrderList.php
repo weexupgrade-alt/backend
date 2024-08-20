@@ -80,7 +80,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state): ?int
+    public static function getStateMapCode($state): int
     {
         $map = [
             self::STATE_ACCEPTED => 10,
@@ -90,7 +90,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
             self::STATE_CANCELLING => 55,
             self::STATE_CANCELLED => 60
         ];
-        return $map[$state] ??  null;
+        return $map[$state] ??  -1;
     }
 
     public function __construct(array $attributes = [])
@@ -113,26 +113,41 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
                 'name' => 'sort',
                 'from' => static::STATE_ACCEPTED,
                 'to' => static::STATE_SORTED,
+                'after' => function () {
+                    $this->afterSort();
+                }
             ],
             [
                 'name' => 'pack',
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_PACKED,
+                'after' => function () {
+                    $this->afterPack();
+                }
             ],
             [
                 'name' => 'ship',
                 'from' => [static::STATE_SORTED,static::STATE_PACKED],
                 'to' => static::STATE_SHIPPED,
+                'after' => function () {
+                    $this->afterShip();
+                }
             ],
             [
                 'name' => 'cancel',
                 'from' => [static::STATE_ACCEPTED,static::STATE_SORTED,static::STATE_PACKED],
                 'to' => static::STATE_CANCELLING,
+                'after' => function () {
+                    $this->afterCancel();
+                }
             ],
             [
                 'name' => 'cancel_finish',
                 'from' => static::STATE_CANCELLING,
                 'to' => static::STATE_CANCELLED,
+                'after' => function () {
+                    $this->afterCancelFinish();
+                }
             ],
         ];
 
@@ -144,7 +159,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         return self::getStateMapCode($this->currentState());
     }
 
-    public function bulkOutboundOder(): HasOne
+    public function bulkOutboundOrder(): HasOne
     {
         return $this->hasOne(BulkOutboundOrder::class, 'id', 'bulk_outbound_order_id');
     }
@@ -175,8 +190,34 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
      */
     public function confirmBulkOutboundOrder(): void
     {
-        if ($this->bulkOutboundOder) {
-            $this->bulkOutboundOder->runEvent('to_lock_and_sort');
+        if ($this->bulkOutboundOrder) {
+            $this->bulkOutboundOrder->runEvent('to_lock_and_sort');
         }
+        $this->bulkBatchOrder->checkSubState(self::STATE_ACCEPTED, 'multi_cast');
+    }
+
+    public function afterSort(): void
+    {
+        $this->bulkBatchOrder->checkSubState(self::STATE_SORTED, 'sort');
+    }
+
+    public function afterPack(): void
+    {
+        $this->bulkBatchOrder->checkSubState(self::STATE_PACKED, 'pack');
+    }
+
+    public function afterShip(): void
+    {
+        $this->bulkBatchOrder->checkSubState(self::STATE_SHIPPED, 'ship');
+    }
+
+    public function afterCancel(): void
+    {
+        $this->bulkBatchOrder->checkSubState(self::STATE_CANCELLING, 'cancel');
+    }
+
+    public function afterCancelFinish(): void
+    {
+        $this->bulkBatchOrder->checkSubState(self::STATE_CANCELLED, 'cancel_finish');
     }
 }

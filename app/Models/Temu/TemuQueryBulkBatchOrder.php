@@ -127,7 +127,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state): ?int
+    public static function getStateMapCode($state): int
     {
         $map = [
             self::STATE_ACCEPTED => 10,
@@ -138,7 +138,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
             self::STATE_CANCELLING => 55,
             self::STATE_CANCELLED => 60
         ];
-        return $map[$state] ?? null;
+        return $map[$state] ?? -1;
     }
 
     public function __construct(array $attributes = [])
@@ -160,18 +160,23 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
                 'to' => static::STATE_MULTI_CASTED,
             ],
             [
-                'name' => 'pack',
+                'name' => 'sort',
                 'from' => static::STATE_MULTI_CASTED,
+                'to' => static::STATE_SORTED,
+            ],
+            [
+                'name' => 'pack',
+                'from' => static::STATE_SORTED,
                 'to' => static::STATE_PACKED,
             ],
             [
-                'name' => 'sort',
+                'name' => 'ship',
                 'from' => static::STATE_PACKED,
                 'to' => static::STATE_SHIPPED,
             ],
             [
                 'name' => 'cancel',
-                'from' => [static::STATE_ACCEPTED, static::STATE_MULTI_CASTED, static::STATE_PACKED],
+                'from' => [static::STATE_ACCEPTED, static::STATE_MULTI_CASTED, static::STATE_PACKED,static::STATE_SORTED],
                 'to' => static::STATE_CANCELLING,
             ],
             [
@@ -205,10 +210,10 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
      * @param string $event 本模型要执行的事件
      * @throws LogicException
      */
-    private function checkSubState(string $state, string $event): void
+    public function checkSubState($state, $event): void
     {
-        $check = $this->bulkOrderList->every(function ($order) use ($state) {
-            return $state == $order->currentState();
+        $check = $this->bulkOrderList->every(function (TemuQueryBulkBatchOrderList $order) use ($state) {
+            return $state == $order->refresh()->currentState();
         });
         if ($check) {
             $this->runEvent($event);
