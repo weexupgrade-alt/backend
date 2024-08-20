@@ -198,7 +198,6 @@ class TemuQueryBatchOrder extends Model implements Auditable
                 $order->runEvent($eventName);
             }
         });
-
     }
 
     /**

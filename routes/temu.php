@@ -64,13 +64,17 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
     Route::get('test', ['as' => 'temu.warehouses.test', 'uses' => 'WarehousesController@test']);
 });
 
-// 无中间件
-Route::group(['namespace' => 'Api\Temu'], function () {
-
+// 系统内部访问接口
+Route::group(['namespace' => 'Api\Temu', 'middleware' => ['auth.guard:web', 'auth']], function () {
     // 授权域
     // 1.1 授权信息推送接口
     Route::post('warehouse-token-info-push', ['as' => 'temu.warehouse-token-info-push', 'uses' => 'AuthorizationController@tokenInfoPush']);
+});
 
+// 无中间件测试工具类
+Route::group(['namespace' => 'Api\Temu'], function () {
     // 生成请求参数签名
     Route::get('make-sign', ['as' => 'temu.warehouses.make.sign', 'uses' => 'TemuHelperController@makeSign']);
+    // 无中间件测试
+    Route::get('test-clean', ['as' => 'temu.warehouses.test', 'uses' => 'TemuHelperController@test']);
 });

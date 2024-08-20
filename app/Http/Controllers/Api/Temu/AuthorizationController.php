@@ -19,12 +19,11 @@ class AuthorizationController extends TemuController
      */
     public function tokenInfoPush(Request $request)
     {
-        $uerId = $request->json('user_id');
+        $uerId = auth()->id();
         $ticket = $request->json('ticket');
 
         try {
             $this->validate($request, [
-                'user_id' => 'required|integer|exists:users,id',
                 'ticket' => 'required',
             ]);
 
@@ -95,6 +94,8 @@ class AuthorizationController extends TemuController
      */
     private function pushUserToken(string $cwAccessToken, string $cwCustomCode, string $ticket): array
     {
+        // 前端对接先不推送
+        return ['success' => true, 'message' => 'success'];
 
         $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.token-info-push');

@@ -20,13 +20,14 @@ class BulkOrdersController extends TemuController
         $bulkBatchOrder = TemuQueryBulkBatchOrder::where('batch_order_no', $preData['batchOrderNo'])->first();
         if ($bulkBatchOrder) {
             return [
+                'success' => true,
+                'errorMsg' => '',
                 'errorCode' => 0,
                 'result' => [
                     'batchOrderNo' => $bulkBatchOrder->batch_order_no,
                     'orderStatus' => $bulkBatchOrder->status
                 ],
-                'serverTime' => time(),
-                'success' => true
+                'serverTime' => time()
             ];
         }
 
