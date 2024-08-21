@@ -73,6 +73,18 @@ class MergeCommodity
             // 这里要看下，可能会出现的并发问题，如果当前产品已经被锁了， 说明正在处理
             CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->from_commodity_id);
             DB::transaction(function () use ($allCommodityPlan, $nowCommodityPlan) {
+                $isExit = 0;
+                $allCommodityPlan->each(function ($item) use (&$isExit) {
+                    $item->refresh();
+                    if ($item->state == CommodityPlan::STATE_PROCESSED) {
+                        $isExit = 1;
+                    }
+                });
+                // 如果有已完成的， 那么就停止进行继续合并
+                if ($isExit === 1) {
+                    return;
+                }
+
                 $allCheck = true;
                 // 合并计划可能是多个为一组，如果要进行合并那么要查出来所有的组来进行产品的业务检测
                 $allCommodityPlan->each(function ($item) use (&$allCheck) {
