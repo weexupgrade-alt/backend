@@ -42,7 +42,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OutboundOrder::class)->create([
             "tracking_no" => $trackId
         ]);
-        $curlReturn = ['status' => "送达", 'status_time' => Carbon::now()->format("Y-m-d H:i:s")];
+        $curlReturn = [
+            [
+                'channel'               => 'UPS',
+                'city'                  => 'PARAMUS',
+                'state'                 => 'NJ',
+                'country'               => 'US',
+                'country_code'          => 'US',
+                'postal_code'           => '60632',
+                'time_zone'             => 'America/New_York',
+                'event_time'            => '2024-03-16 14:00:01',
+                'event_code'            => 'DELIVERED',
+                'event_description'     => 'delivered',
+                'event_cn_description'  => '送达',
+            ],
+        ];
         $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
 
@@ -56,7 +70,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'track_id' => $trackId
                 ]
             );
-            $this->assertEquals(json_encode($response->json()), json_encode(['delivery_description' => $curlReturn['status_time'], 'delivery_status' => $curlReturn['status']]));
+            $this->assertEquals(json_encode($response->json()), json_encode(['delivery_description' => $curlReturn[0]['event_time'], 'delivery_status' => $curlReturn[0]['event_cn_description']]));
         }
     }
 

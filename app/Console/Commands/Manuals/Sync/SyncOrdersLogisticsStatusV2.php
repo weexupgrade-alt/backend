@@ -94,30 +94,43 @@ class SyncOrdersLogisticsStatusV2 extends Command
                         }
 
                         $start_time = microtime(true);
-                        $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
+                        $events = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
+                        $result = $events[0] ?? [];
                         $end_time = microtime(true);
                         $diff_time = floor(($end_time - $start_time) * 1000);
 
-                        if (isset($result['status']) && isset($result['status_time'])) {
+                        if (isset($result['event_cn_description']) && isset($result['event_time'])) {
                             $this->updateLogistics($order->id, $result);
-                            if (empty($result['status'])) { //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
-                                $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
+                            if (empty($result['event_cn_description'])) { //有的可能正常响应（dhl），但是状态为空，记录该情况，然后跳过
+                                $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['event_cn_description']}, {$result['event_time']}";
                                 Helper::writeLog("tracking/{$company}_success", $message);
                                 $this->updateFinished9Month($order, $company);
                                 continue;
                             }
 
                             //使用 firstOrCreate 防止重复写入数据
-                            OrderLogistics::firstOrCreate([
-                                'orderable_id' => $order->id,
-                                'orderable_type' => 'App\OutboundOrder',
-                                'channel' => $company,
-                                'channel_key' => $order->shipping_channel_key,
-                                'status' => $result['status'],
-                                'status_time' => substr($result['status_time'], 0, 19) //vendor返回的时间，可能有时区，类似于：2023-08-02 00:10:00 CT，会造成写入失败，去掉时区
-                            ]);
+                            // 重新对 events 排序，时间最早的先插入
+                            krsort($events);
+                            foreach ($events as $event) {
+                                OrderLogistics::firstOrCreate([
+                                    'orderable_id'          => $order->id,
+                                    'orderable_type'        => 'App\OutboundOrder',
+                                    'channel'               => $company,
+                                    'channel_key'           => $order->shipping_channel_key,
+                                    'city'                  => $event['city'],
+                                    'state'                 => $event['state'],
+                                    'country'               => $event['country'],
+                                    'country_code'          => $event['country_code'],
+                                    'postal_code'           => $event['postal_code'],
+                                    'time_zone'             => $event['time_zone'],
+                                    'event_time'            => $event['event_time'],
+                                    'event_code'            => $event['event_code'],
+                                    'event_description'     => $event['event_description'],
+                                    'event_cn_description'  => $event['event_cn_description'],
+                                ]);
+                            }
 
-                            $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['status']}, {$result['status_time']}";
+                            $message = "$diff_time,$today,$company,$order->shipping_channel_key, $order->tracking_no,$order->id, $order->created_at, {$result['event_cn_description']}, {$result['event_time']}";
                             Helper::writeLog("tracking/{$company}_success", $message);
                         } else {
                             $result_string = json_encode($result);
@@ -142,12 +155,20 @@ class SyncOrdersLogisticsStatusV2 extends Command
             $date = date('Y-m-d', strtotime($order->created_at) + 5 * 24 * 60 * 60);
             $this->updateLogistics($order->id, ['status' => '送达', 'status_time' => $date]);
             OrderLogistics::create([
-                'orderable_id' => $order->id,
-                'orderable_type' => 'App\OutboundOrder',
-                'channel' => $company,
-                'channel_key' => $order->shipping_channel_key,
-                'status' => '送达',
-                'status_time' => $date,
+                'orderable_id'          => $order->id,
+                'orderable_type'        => 'App\OutboundOrder',
+                'channel'               => $company,
+                'channel_key'           => $order->shipping_channel_key,
+                'city'                  => $order->shipTo->city,
+                'state'                 => $order->shipTo->state,
+                'country'               => $order->shipTo->country,
+                'country_code'          => $order->shipTo->country,
+                'postal_code'           => $order->shipTo->postal_code,
+                'time_zone'             => OrderLogistics::$teateToTimeZone[$order->shipTo->state],
+                'event_time'            => $date,
+                'event_code'            => OrderLogistics::CODE_DELIVERED['code'],
+                'event_description'     => OrderLogistics::CODE_DELIVERED['en'],
+                'event_cn_description'  => OrderLogistics::CODE_DELIVERED['cn'],
             ]);
             $message = "$order->id, $order->created_at, $company,$order->shipping_channel_key, $order->tracking_no, 状态更新为送达";
             Helper::writeLog('track_update_finished', $message);
@@ -179,12 +200,12 @@ class SyncOrdersLogisticsStatusV2 extends Command
         /** @var OutboundOrder $order */
         $order = OutboundOrder::find($id);
         $order->removeCreateEventListen();
-        if ($order->delivery_info == $result['status']) { // 避免多一次无用数据库更新
+        if ($order->delivery_info == $result['event_cn_description']) { // 避免多一次无用数据库更新
             return;
         }
-        $order->delivery_info = $result['status'];
-        if ($result['status'] == '送达') { // 送达才记录送达时间
-            $order->delivered_time = $result['status_time'];
+        $order->delivery_info = $result['event_cn_description'];
+        if ($result['event_cn_description'] == '送达') { // 送达才记录送达时间
+            $order->delivered_time = $result['event_time'];
         }
         $order->save();
     }
