@@ -10,6 +10,7 @@ use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\ReturnOrder;
@@ -66,6 +67,9 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
 
     public function handle(): void
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         $symbol = $this->option('symbol');
         $symbol = Carbon::parse($symbol)->setTime(23, 50, 0);
         $endAt = $symbol->format('Y-m-d H:i:s');
