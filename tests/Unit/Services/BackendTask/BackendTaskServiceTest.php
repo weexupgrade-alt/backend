@@ -38,16 +38,18 @@ class BackendTaskServiceTest extends FeatureTestCase
     }
 
     /**
+     * @deprecated 此测试已弃用，因为 https://github.com/zipto/backend-app/pull/3003 去掉了锁的判断
      * 任务拿锁失败
      */
     public function testGetLockFailed()
     {
+        $this->markTestSkipped('deprecated');
         // 占锁
-        Cache::lock(LockDefine::backendTaskUser($this->user), 50)->get();
+        //Cache::lock(LockDefine::backendTaskUser($this->user), 50)->get();
         // 预期抛出异常
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('当前有相同类型的任务正在创建中，请重试。');
-        BTaskOutboundOrdersConfirm::makeNew($this->targets, $this->user, $this->originParams);
+        //$this->expectException(LogicException::class);
+        //$this->expectExceptionMessage('当前有相同类型的任务正在创建中，请重试。');
+        //BTaskOutboundOrdersConfirm::makeNew($this->targets, $this->user, $this->originParams);
     }
 
     /**

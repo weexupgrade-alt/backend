@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
+use App\BackendTask;
 use App\Commodity;
 use App\Warehouse;
 use App\WarehouseEntry;
@@ -345,6 +346,7 @@ class WarehouseCommoditiesControllerTest extends TestCase
      * 测试导出库存显示多个密集区储位
      * @group WarehouseCommodities
      * @return void
+     * @group ExcelExport
      */
     public function testExport(): void
     {
@@ -392,6 +394,10 @@ class WarehouseCommoditiesControllerTest extends TestCase
             )
         );
         $response->assertStatus(200);//异步导出只会返回状态码200，无法断言具体内容
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
 //        $response->assertDownload();
 //        // 显示流通区储位的ID
 //        $response->assertSee($container->conainer_id);

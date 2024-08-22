@@ -6,13 +6,18 @@ use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Traits\CommoditiesController\EditRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\ExcelReader\MutipleSheetReader;
-use App\Services\ExcelWriter\CommodityWriter;
+use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
+use App\Services\SnowflakeService;
 use App\Warehouse;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +40,9 @@ trait CommoditiesController
         view()->share('modelName', $this->getResourceModel()->modelName());
     }
 
+    /**
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $barCode = $request->input('barCode');
@@ -103,13 +111,52 @@ trait CommoditiesController
 
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-
-            return (new CommodityWriter(
-                ['resources' => $commoditiesQuery->get(), 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code],
-                $warehouse->code . '-' . Auth::user()->id . '-产品列表.csv'
-            ))->download();
+            try {
+                $dataRedis['warehouseId'] = $warehouseId;
+                $dataRedis['warehouseCode'] = $warehouse->code;
+                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id . '-产品导出';
+                $list = $commoditiesQuery->get();
+                $model = new Warehouse();
+                foreach ($list as &$v) {
+                    $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
+                    $v->category = $v->category_name;
+                }
+                $dataRedis['list'] = $list;
+                $makeData = CommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    Auth::user(),
+                    [
+                        'taskHash' => [
+                            'barCode'     => $barCode,
+                            'full'        => $full,
+                            'categoryId'  => $categoryId,
+                            'name'        => $name,
+                            'isEnabled'   => $isEnabled,
+                            'needStorage' => $needStorage,
+                            'exportExcel' => $exportExcel,
+                            'ids'         => $ids
+                        ],
+                        'concurrency' => CommoditiesExcelWriter::$concurrency,
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $res = (new AsyncTaskService())
+                    ->redisLPush(CommoditiesExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
+            }
         }
-
         if ($full) {
             $commodities = $commoditiesQuery->get();
         } else {
@@ -168,22 +215,10 @@ trait CommoditiesController
         $rules = $modelName::$rules;
 
         // 添加唯一性校验
-        if ($modelName == Commodity::class) {
-            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
-                return $query->where('data_type', 'commodity');
-            });
-            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
-                return $query->where('data_type', 'commodity');
-            });
-        }
-        if ($modelName == BulkCommodity::class) {
-            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
-                return $query->where('data_type', 'bulk_commodity');
-            });
-            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->where(function ($query) {
-                return $query->where('data_type', 'bulk_commodity');
-            });
-        }
+        $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
+        $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+        $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+        $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
 
         $this->validate($request, $rules);
 
@@ -203,6 +238,7 @@ trait CommoditiesController
         }
 
         $data['user_id'] = \auth()->id();
+
         $commodity = $this->createCommodity($data);
 
         // 异常货物认领

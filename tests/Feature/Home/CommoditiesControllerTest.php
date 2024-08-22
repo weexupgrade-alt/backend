@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Http\Controllers\Home;
+namespace Tests\Feature\Home;
 
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
@@ -11,7 +11,6 @@ use App\StorageBox;
 use App\StorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -125,7 +124,8 @@ class CommoditiesControllerTest extends FeatureTestCase
         //测试大宗修改
         $bulk_params['declareChineseName'] = "测\n试2!@#";
         $bulk_params['declareEnglishName'] = "ce\nshi2!@#";
-        $response = $this->signIn($this->user)->putJson("bulk-service/commodities/" . $warehouseFirst['id'], $bulk_params);
+        $response = $this->signIn($this->user)
+            ->putJson("bulk-service/commodities/" . $warehouseFirst['id'], $bulk_params);
         $response->assertStatus(200);
         $warehouseFirst = BulkCommodity::latest()->first();
         $this->assertEquals('测试2', $warehouseFirst->declareChineseName);

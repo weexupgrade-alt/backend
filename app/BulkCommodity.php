@@ -10,7 +10,6 @@ use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
@@ -313,7 +312,7 @@ class BulkCommodity extends Commodity implements Auditable
     public function toCommodity($changeCount, $warehouseId, $commonCommodity, $shelvesData, $taskId)
     {
         $now = Carbon::now();
-        \DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now, $taskId) {
+        DB::transaction(function () use ($changeCount, $warehouseId, $commonCommodity, $shelvesData, $now, $taskId) {
             $this->transferCount = $changeCount;
 
             // 创建批次信息
@@ -351,7 +350,7 @@ class BulkCommodity extends Commodity implements Auditable
 
     public function fetchReturnPlanEntryError()
     {
-        \DB::transaction(function () {
+        DB::transaction(function () {
             $entryErrors = ReturnPlanEntryError::query()
                 ->where('barcode', $this->barCode)
                 ->whereNull('new_barcode')
@@ -384,11 +383,16 @@ class BulkCommodity extends Commodity implements Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY => new Services\Inventory\Manager\BulkCommodityManager($this),
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
-            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new Services\Inventory\Manager\BulkScatteredPutAwayManager($this),
-            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
+            InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY =>
+                new Services\Inventory\Manager\BulkCommodityManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR =>
+                new Services\Inventory\Manager\ReturnPlanErrorManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY =>
+                new Services\Inventory\Manager\BulkWarehouseEntryManager($this),
+            InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY =>
+                new Services\Inventory\Manager\BulkScatteredPutAwayManager($this),
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY =>
+                new Services\Inventory\Manager\ReturnPlanEntryManager($this),
         ];
     }
 
@@ -427,10 +431,20 @@ class BulkCommodity extends Commodity implements Auditable
         parent::boot();
         self::creating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
+
+            $model->declareChineseName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
+            $model->declareEnglishName =
+                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
 
         // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据

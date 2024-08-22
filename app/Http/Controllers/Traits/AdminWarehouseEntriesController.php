@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Traits;
 use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
@@ -174,9 +177,19 @@ trait AdminWarehouseEntriesController
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
                     ->redisLPush(WarehouseEntryExcelWriter::TYPE, $dataRedis);
-                return $this->response(['res' => $res, 'task_name' => $dataRedis['exportName']]);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
-                throw new LogicException($e->getMessage());
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    WarehouseEntryExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
 

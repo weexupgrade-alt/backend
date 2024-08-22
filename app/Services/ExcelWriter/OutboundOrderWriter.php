@@ -27,6 +27,8 @@ class OutboundOrderWriter extends DefaultWriter
         '服务费' => 0.00,
         '燃油费' => 0.00,
         '加州地区附加费' => 0.00,
+        '包装费' => 0.00,
+        '基础运费' => 0.00,
     ];
 
     /**

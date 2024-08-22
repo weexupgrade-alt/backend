@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b427c9b5163bc1db8bf84dc591345241",
+    "content-hash": "0206b83c1561d0beff46298202ba4fc6",
     "packages": [
         {
             "name": "adbario/php-dot-notation",
@@ -1149,16 +1149,16 @@
         },
         {
             "name": "casbin/casbin",
-            "version": "v3.23.0",
+            "version": "v3.21.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-casbin/php-casbin.git",
-                "reference": "c285aca784390c06b84c7477c72b9b891c059916"
+                "reference": "eb6d958ef003b8b9dde8443a39808421c58ace0f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-casbin/php-casbin/zipball/c285aca784390c06b84c7477c72b9b891c059916",
-                "reference": "c285aca784390c06b84c7477c72b9b891c059916",
+                "url": "https://api.github.com/repos/php-casbin/php-casbin/zipball/eb6d958ef003b8b9dde8443a39808421c58ace0f",
+                "reference": "eb6d958ef003b8b9dde8443a39808421c58ace0f",
                 "shasum": "",
                 "mirrors": [
                     {
@@ -1170,7 +1170,7 @@
             "require": {
                 "php": ">=7.1.0",
                 "s1lentium/iptools": "^1.1",
-                "symfony/expression-language": "^3.4|^4.0|^5.0|^6.0|^7.0"
+                "symfony/expression-language": "^3.4|^4.0|^5.0|^6.0"
             },
             "require-dev": {
                 "mockery/mockery": "^1.2",
@@ -1206,7 +1206,7 @@
             ],
             "support": {
                 "issues": "https://github.com/php-casbin/php-casbin/issues",
-                "source": "https://github.com/php-casbin/php-casbin/tree/v3.23.0"
+                "source": "https://github.com/php-casbin/php-casbin/tree/v3.21.5"
             },
             "funding": [
                 {
@@ -1214,20 +1214,20 @@
                     "type": "open_collective"
                 }
             ],
-            "time": "2024-06-16T03:37:37+00:00"
+            "time": "2023-12-28T08:31:56+00:00"
         },
         {
             "name": "casbin/laravel-authz",
-            "version": "v3.2.0",
+            "version": "v3.1.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-casbin/laravel-authz.git",
-                "reference": "783c4017b0667b97a3518964e764231e2058a2bd"
+                "reference": "4ba72d3b3417b4861b4dbd7a6b1d641adc155af9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-casbin/laravel-authz/zipball/783c4017b0667b97a3518964e764231e2058a2bd",
-                "reference": "783c4017b0667b97a3518964e764231e2058a2bd",
+                "url": "https://api.github.com/repos/php-casbin/laravel-authz/zipball/4ba72d3b3417b4861b4dbd7a6b1d641adc155af9",
+                "reference": "4ba72d3b3417b4861b4dbd7a6b1d641adc155af9",
                 "shasum": "",
                 "mirrors": [
                     {
@@ -1239,16 +1239,16 @@
             "require": {
                 "casbin/casbin": "~3.1",
                 "casbin/psr3-bridge": "^1.1",
-                "illuminate/console": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0|~11.0",
-                "illuminate/database": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0|~11.0",
-                "illuminate/support": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0|~11.0",
+                "illuminate/console": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0",
+                "illuminate/database": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0",
+                "illuminate/support": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0",
                 "php": ">=7.1.0"
             },
             "require-dev": {
-                "laravel/laravel": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0|~11.0",
+                "laravel/laravel": "~5.5|~6.0|~7.0|~8.0|~9.0|~10.0",
                 "mockery/mockery": "^1.0",
                 "php-coveralls/php-coveralls": "^2.4",
-                "phpunit/phpunit": "~7.0|~8.0|~9.0|~10.5"
+                "phpunit/phpunit": "~7.0|~8.0|~9.0"
             },
             "type": "library",
             "extra": {
@@ -1290,9 +1290,9 @@
             ],
             "support": {
                 "issues": "https://github.com/php-casbin/laravel-authz/issues",
-                "source": "https://github.com/php-casbin/laravel-authz/tree/v3.2.0"
+                "source": "https://github.com/php-casbin/laravel-authz/tree/v3.1.4"
             },
-            "time": "2024-05-24T05:39:57+00:00"
+            "time": "2023-02-16T15:24:21+00:00"
         },
         {
             "name": "casbin/psr3-bridge",

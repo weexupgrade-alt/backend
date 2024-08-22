@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Home;
 
+use App\BackendTask;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
@@ -715,6 +716,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 小包出库导出特定订单 - 成功
      * @group OutboundOrders
+     * @group ExcelExport
      */
     public function testOutboundOrdersExportSuccess()
     {
@@ -736,10 +738,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ),
         );
         $response->assertStatus(200);
-        $response->assertDownload();
-        $expectedFileName = $order->user_id . '-订单列表.csv';
-        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
-        $response->assertSee($order->orderId);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
     /**
      * 小包出库使用仓库未绑定的渠道

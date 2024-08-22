@@ -44,7 +44,6 @@ class CommodityPlansTest extends FeatureTestCase
             'from_SKU' => null,
         ]);
 
-
         $resposne = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.commodity-plans', [
             'barCode' =>  $commodityPlan->fromCommodity->barCode . ',' . $commodityPlan->toCommodity->SKU,
             'name' =>  $commodityPlan->fromCommodity->declareChineseName,
@@ -59,5 +58,53 @@ class CommodityPlansTest extends FeatureTestCase
         $resposne->assertSee($commodityPlan->from_barCode);
         $resposne->assertSee($commodityPlan->fromCommodity->SKU);
         $resposne->assertSee($commodityPlan->toCommodity->SKU);
+
+        // 已处理修改类型的计划 from_commodity 和 to_commodity 应该互换
+        $modifyCommodityPlan = factory(CommodityPlan::class)->create([
+            'user_id' => $this->user->id,
+            'plan_type' => CommodityPlan::PLAN_TYPE_MODIFY,
+            'state' => CommodityPlan::STATE_PROCESSED,
+        ]);
+
+        $modifyFromCommodity = $modifyCommodityPlan->fromCommodity;
+        $modifyToCommodity = $modifyCommodityPlan->toCommodity;
+
+        $resposne = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.commodity-plans', [
+            'state' => $modifyCommodityPlan->state,
+            'planType' => $modifyCommodityPlan->plan_type,
+        ]));
+        $resposne->assertOk();
+
+        // 断言已处理的修改类型 from_commodity 和 to_commodity 是否互换
+        $data = json_decode($resposne->getContent(), true)['data']['data'][0];
+        $resultFromCommodity = $data['from_commodity'];
+        $resultToCommodity = $data['to_commodity'];
+
+        $this->assertEquals($modifyToCommodity->SKU, $resultFromCommodity['SKU']);
+        $this->assertEquals($modifyFromCommodity->SKU, $resultToCommodity['SKU']);
+
+        // 处理中修改类型的计划 from_commodity 和 to_commodity 不应该互换
+        $modifyCommodityPlan1 = factory(CommodityPlan::class)->create([
+            'user_id' => $this->user->id,
+            'plan_type' => CommodityPlan::PLAN_TYPE_MODIFY,
+            'state' => CommodityPlan::STATE_PROCESSING,
+        ]);
+
+        $modifyFromCommodity1 = $modifyCommodityPlan1->fromCommodity;
+        $modifyToCommodity1 = $modifyCommodityPlan1->toCommodity;
+
+        $resposne = $this->signIn($this->user)->get(route('home.commodities-merge-preprocess.commodity-plans', [
+            'state' => $modifyCommodityPlan1->state,
+            'planType' => $modifyCommodityPlan1->plan_type,
+        ]));
+        $resposne->assertOk();
+
+        // 断言已处理的修改类型 from_commodity 和 to_commodity 不互换
+        $data = json_decode($resposne->getContent(), true)['data']['data'][0];
+        $resultFromCommodity1 = $data['from_commodity'];
+        $resultToCommodity1 = $data['to_commodity'];
+
+        $this->assertEquals($modifyToCommodity1->SKU, $resultToCommodity1['SKU']);
+        $this->assertEquals($modifyFromCommodity1->SKU, $resultFromCommodity1['SKU']);
     }
 }

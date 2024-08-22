@@ -95,6 +95,8 @@ use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameBarCodeCommodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
@@ -136,6 +138,7 @@ use App\Console\Commands\Sys\Charge\LockForSchedulesMaking;
 use App\Console\Commands\Sys\Charge\ReturnBulkStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
+use App\Console\Commands\Sys\Check\CheckWeightSizeNegative;
 use App\Console\Commands\Sys\Check\CommodityTotalMountedCountCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck;
 use App\Console\Commands\Sys\Check\InventoryCheck2;
@@ -250,6 +253,8 @@ class Kernel extends ConsoleKernel
 
         //once扣费项流水检查
         CheckChargeOnceModeInvoices::class,
+        //检查有重量尺寸的字段
+        CheckWeightSizeNegative::class,
 
         // 库存相关
         ReLockStockOutboundOrder::class,
@@ -337,6 +342,8 @@ class Kernel extends ConsoleKernel
         // 商品合并预处理
         InsertUniqueCommodities::class,
         CompleteUniqueCommodityIdToV2Commodities::class,
+        InitDiffUserSameSKUCommodities::class,
+        InitDiffUserSameBarCodeCommodities::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -502,6 +509,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(CheckChargeOnceModeInvoices::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('00:10')->runInBackground()->onOneServer();
         // 每天9点10分检测所有充值记录核对状态和金额
         $schedule->command(CheckOnlineChargeOrder::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('09:10')->runInBackground()->onOneServer();
+        // 第天23点20检查有重量尺寸的字段值存在有无异常
+        $schedule->command(CheckWeightSizeNegative::class, ["--symbol='{$symbol}'", "--sendType='feiShu'"])->dailyAt('23:20')->runInBackground()->onOneServer();
 
         $schedule->command('horizon:snapshot')->everyFiveMinutes();
         $schedule->command(SystemReconcile::class)->dailyAt('00:05');

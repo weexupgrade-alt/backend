@@ -6,9 +6,13 @@ use App\Helper;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
 use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use App\Commodity;
@@ -21,6 +25,7 @@ use App\ReturnPlanEntryBox;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -167,10 +172,44 @@ trait WarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
+            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程" : "大宗头程";
             $entries = $resourcesQuery->limit(8000)->get();
-            $entries = $this->getResourceModelName() == WarehouseEntry::class ? WarehouseEntry::getFirstPutOnTimeBatch($entries) : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
-            return (new WarehouseEntryWriter($entries, $exportName))->download();
+            $entries = $this->getResourceModelName() == WarehouseEntry::class ?
+                WarehouseEntry::getFirstPutOnTimeBatch($entries) :
+                BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
+            $user = Auth::user();
+            try {
+                $makeData = ClientWarehouseEntryExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'state'          => $state,
+                            'resourcesQuery' => $resourcesQuery,
+                        ],
+                        'concurrency' => ClientWarehouseEntryExcelWriter::$concurrency
+                    ]
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $exportName;
+                $res = (new AsyncTaskService())
+                    ->redisLPush(ClientWarehouseEntryExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    ClientWarehouseEntryExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException($e->getMessage());
+            }
+            //            return (new WarehouseEntryWriter($entries, $exportName))->download();
         }
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
@@ -298,7 +337,7 @@ trait WarehouseEntriesController
             $sheetsReader = new MutipleSheetReader($warehouseEntryReader);
             Excel::import($sheetsReader, $request->file('file'));
             $count = $warehouseEntryReader->getRowCount();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             throw new LogicException($e->getMessage());
         }
 

@@ -90,6 +90,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 
     public function testUpdate()
     {
+        $url = 'https://cdn-assets.iannil.net//commodities/2023/03/93743168-778e-4a40-b681-e51b1c1a17a5';
         $bodyList = array(
             0 =>
                 array(
@@ -108,7 +109,7 @@ class CommoditiesControllerTest extends FeatureTestCase
                     'platformSKU' => '100INK-Powder',
                     'hsCode' => '3506919090',
                     'provenance' => '中国',
-                    'imageUrl' => 'https://cdn-assets.iannil.net//commodities/2023/03/93743168-778e-4a40-b681-e51b1c1a17a5',
+                    'imageUrl' => $url,
                     'hasBattery' => false,
                     'state' => 'enabled',
                     'url' => null,

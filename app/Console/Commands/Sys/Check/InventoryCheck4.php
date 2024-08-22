@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands\Sys\Check;
 
+use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
+use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
@@ -23,10 +25,20 @@ class InventoryCheck4 extends Command
 
     protected $description = '库存对账检查4';
 
+    private $commodityForUnique;
+
     public function handle(): void
     {
+        $commodity = Commodity::query()
+            ->withoutGlobalScopes()
+            ->withTrashed()
+            ->setEagerLoads([]) // 什么都不加载，节约性能
+            ->get();
+        $this->commodityForUnique = $commodity->groupBy('unique_commodity_id');
+
         list($totalCount, $errCount) = $this->checkOrders();
         list($totalBulkCount, $errBulkCount) = $this->checkBulkOrders();
+
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 订单与出入库日志一致性校验：\n";
         $message .= "小包订单，共有：$totalCount 个订单出库, 其中：$errCount 条出入库日志异常\n";
@@ -158,11 +170,18 @@ class InventoryCheck4 extends Command
         }
         foreach ($orderByCommodity as $commodityId => $items) {
             $count = $items->sum('count');
+
+            $commodityIds = [$commodityId];
+            /** @var BulkCommodity $commodity */
+            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+            if ($commodity->unique_commodity_id) {
+                $commodityIds = $this->commodityForUnique->get($commodity->unique_commodity_id)->pluck('id');
+            }
             $logs = BulkWarehouseInventoryLog::where([
-                'commodity_id' => $commodityId,
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 'order_id' => $order->id,
-            ])->get();
+            ])->whereIn('commodity_id', $commodityIds)
+                ->get();
             if ($logs->isEmpty() || $logs->sum('deduce_quantity') != $count) {
                 Helper::writeLog('inventory-check-4', "大宗订单 {$order->orderId} 中商品{$commodityId} 没有对应的出库日志");
                 return false;

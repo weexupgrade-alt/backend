@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException as ExceptionsLogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
@@ -119,25 +120,42 @@ class CommodityPlan extends AppModel implements Auditable
 
             // 实际情况应该只有一个，如果还有多个不做处理（采用其他类型继续进行处理）
             if (1 == $uniqueCommoditiesAfterProcess->count()) {
-                $uniqueCommodityAfterProcess = $uniqueCommoditiesAfterProcess->first();
-                $uniqueCommodity = UniqueCommodity::create($uniqueCommodityAfterProcess->toArray());
-                // 保留这里应该插入原商品的 id
-                $uniqueCommodity->id = $uniqueCommodityAfterProcess->id;
-                $uniqueCommodity->save();
+                // 判断 SKU、barCode 在唯一表是否已存在
+                if (
+                    UniqueCommodity::query()
+                        ->where('SKU', $uniqueCommoditiesAfterProcess->first()->SKU)
+                        ->exists()
+                    || UniqueCommodity::query()
+                    ->where('barCode', $uniqueCommoditiesAfterProcess->first()->barCode)
+                    ->exists()
+                ) {
+                    throw  new ExceptionsLogicException(
+                        '产品：' . $uniqueCommoditiesAfterProcess->first()->id . ' - ' . $uniqueCommoditiesAfterProcess->first()->SKU . ' - SKU 或 barCode 已存在不能自动创建保留计划',
+                        422
+                    );
+                }
 
-                CommodityPlan::create([
-                    'plan_type'         => self::PLAN_TYPE_PRESERVE,
-                    'state'             => self::STATE_PROCESSED,
-                    'user_id'           => $this->user_id,
-                    'from_commodity_id' => $uniqueCommodityAfterProcess->id,
-                    'to_commodity_id'   => $uniqueCommodity->id,
-                    'from_SKU'          => $uniqueCommodityAfterProcess->SKU,
-                    'from_barCode'      => $uniqueCommodityAfterProcess->barCode,
-                ]);
+                DB::transaction(function () use ($uniqueCommoditiesAfterProcess) {
+                    $uniqueCommodityAfterProcess = $uniqueCommoditiesAfterProcess->first();
+                    $uniqueCommodity = UniqueCommodity::create($uniqueCommodityAfterProcess->toArray());
+                    // 保留这里应该插入原商品的 id
+                    $uniqueCommodity->id = $uniqueCommodityAfterProcess->id;
+                    $uniqueCommodity->save();
 
-                // 把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
-                $uniqueCommodityAfterProcess->unique_commodity_id = $uniqueCommodity->id;
-                $uniqueCommodityAfterProcess->save();
+                    CommodityPlan::create([
+                        'plan_type'         => self::PLAN_TYPE_PRESERVE,
+                        'state'             => self::STATE_PROCESSED,
+                        'user_id'           => $this->user_id,
+                        'from_commodity_id' => $uniqueCommodityAfterProcess->id,
+                        'to_commodity_id'   => $uniqueCommodity->id,
+                        'from_SKU'          => $uniqueCommodityAfterProcess->SKU,
+                        'from_barCode'      => $uniqueCommodityAfterProcess->barCode,
+                    ]);
+
+                    // 把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
+                    $uniqueCommodityAfterProcess->unique_commodity_id = $uniqueCommodity->id;
+                    $uniqueCommodityAfterProcess->save();
+                });
             }
         }
     }
@@ -700,7 +718,7 @@ class CommodityPlan extends AppModel implements Auditable
     public function runMerge()
     {
         if (self::STATE_PROCESSING != $this->state) {
-            throw  new LogicException('计划为「' . $this->state . '」状态不支持执行合并');
+            throw  new LogicException('计划 - ' . $this->id . ' - 为「' . $this->state . '」状态不支持执行合并');
         }
 
         // 开始进行合并，关闭相同产品间属性同步修改
@@ -708,60 +726,75 @@ class CommodityPlan extends AppModel implements Auditable
 
         switch ($this->plan_type) {
             case self::PLAN_TYPE_DELETE:
-                // 软删来源商品和目标商品
-                $this->fromCommodity->delete();
-                $this->toCommodity->delete();
-                $this->state = self::STATE_PROCESSED;
-                $this->save();
+                DB::transaction(function () {
+                    $uniqueCommodity = UniqueCommodity::query()
+                    ->find($this->from_commodity_id);
+
+                    if (!$uniqueCommodity) {
+                        $uniqueCommodity = UniqueCommodity::create($this->fromCommodity->toArray());
+                        // 删除这里应该插入原商品的 id
+                        $uniqueCommodity->id = $this->from_commodity_id;
+                        $uniqueCommodity->save();
+                    }
+
+                    // 软删来源商品和目标商品
+                    $this->refresh();
+                    $this->fromCommodity->delete();
+                    $this->toCommodity->delete();
+                    $this->state = self::STATE_PROCESSED;
+                    $this->save();
+                });
 
                 // 合并完成之后，解锁产品id
                 $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$this->from_commodity_id]);
                 Cache::forget($key);
                 break;
             case self::PLAN_TYPE_MODIFY:
-                $fromCommodity = $this->fromCommodity;
-                $fromCommodityId = $fromCommodity->id;
-                $toCommodity = $this->toCommodity;
-                $toCommodityId = $toCommodity->id;
+                DB::transaction(function () {
+                    $fromCommodity = $this->fromCommodity;
+                    $fromCommodityId = $fromCommodity->id;
+                    $toCommodity = $this->toCommodity;
+                    $toCommodityId = $toCommodity->id;
 
-                // 来源商品插入到「唯一商品」表
-                $uniqueFromCommodity = new UniqueCommodity($fromCommodity->toArray());
+                    // 来源商品插入到「唯一商品」表
+                    $uniqueFromCommodity = new UniqueCommodity($fromCommodity->toArray());
 
-                // 「唯一商品表」的目标商品 id 更新为来源商品 id
-                $toCommodity->id = $fromCommodityId;
-                $toCommodity->save();
+                    // 「唯一商品表」的目标商品 id 更新为来源商品 id
+                    $toCommodity->id = $fromCommodityId;
+                    $toCommodity->save();
 
-                // 「唯一商品表」的来源商品 id 更新为目标商品 id
-                $uniqueFromCommodity->id = $toCommodityId;
-                $uniqueFromCommodity->save();
-                $uniqueFromCommodity->delete();
+                    // 「唯一商品表」的来源商品 id 更新为目标商品 id
+                    $uniqueFromCommodity->id = $toCommodityId;
+                    $uniqueFromCommodity->save();
+                    $uniqueFromCommodity->delete();
 
-                // 目标商品插入到「v2_commodities」表
-                $commodity = null;
-                if ('bulk_commodity' == $fromCommodity->data_type) {
-                    $commodity = new BulkCommodity($toCommodity->toArray());
-                    $commodity->data_type = 'bulk_commodity';
-                } elseif ('commodity' == $fromCommodity->data_type) {
-                    $commodity = new Commodity($toCommodity->toArray());
-                    $commodity->data_type = 'commodity';
-                }
+                    // 目标商品插入到「v2_commodities」表
+                    $commodity = null;
+                    if ('bulk_commodity' == $fromCommodity->data_type) {
+                        $commodity = new BulkCommodity($toCommodity->toArray());
+                        $commodity->data_type = 'bulk_commodity';
+                    } elseif ('commodity' == $fromCommodity->data_type) {
+                        $commodity = new Commodity($toCommodity->toArray());
+                        $commodity->data_type = 'commodity';
+                    }
 
-                // 「v2_commodities」表的来源商品 id 更新为目标商品 id
-                $fromCommodity->id = $toCommodityId;
-                $fromCommodity->save();
-                $fromCommodity->delete();
+                    // 「v2_commodities」表的来源商品 id 更新为目标商品 id
+                    $fromCommodity->id = $toCommodityId;
+                    $fromCommodity->save();
+                    $fromCommodity->delete();
 
-                // 「v2_commodities」表的目标商品 id 更新为来源商品 id
-                $commodity->id = $fromCommodityId;
-                $commodity->save();
+                    // 「v2_commodities」表的目标商品 id 更新为来源商品 id
+                    $commodity->id = $fromCommodityId;
+                    $commodity->save();
 
-                // 更新最终商品的 unique_commodity_id 为自身 id
-                $commodity->unique_commodity_id = $fromCommodityId;
-                $commodity->save();
+                    // 更新最终商品的 unique_commodity_id 为自身 id
+                    $commodity->unique_commodity_id = $fromCommodityId;
+                    $commodity->save();
 
-                // 更新计划为已处理
-                $this->state = self::STATE_PROCESSED;
-                $this->save();
+                    // 更新计划为已处理
+                    $this->state = self::STATE_PROCESSED;
+                    $this->save();
+                });
 
                 // 合并完成之后，解锁产品id
                 $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$this->from_commodity_id]);
@@ -786,45 +819,52 @@ class CommodityPlan extends AppModel implements Auditable
 
                 // 大宗小包一对一合并
                 if (1 == $bulkCommodityCount && 1 == $commodityCount) {
-                    // 循环处理产品计划
-                    /** @var CommodityPlan $commodityPlanToProcess */
-                    foreach ($commodityPlans as $commodityPlanToProcess) {
-                        $fromCommodity = $commodityPlanToProcess->fromCommodity;
-                        $fromCommodityId = $fromCommodity->id;
-                        $toCommodity = $commodityPlanToProcess->toCommodity;
+                    DB::transaction(function () use ($commodityPlans) {
+                        // 循环处理产品计划
+                        /** @var CommodityPlan $commodityPlanToProcess */
+                        foreach ($commodityPlans as $commodityPlanToProcess) {
+                            $commodityPlanToProcess->refresh();
+                            if (self::STATE_PROCESSING != $commodityPlanToProcess->state) {
+                                throw  new LogicException('计划 - ' . $commodityPlanToProcess->id . ' - 为「' . $commodityPlanToProcess->state . '」状态不支持执行合并');
+                            }
 
-                        // 往「v2_commodities」创建一个大宗商品
-                        $commodity = null;
-                        if ('bulk_commodity' == $fromCommodity->data_type) {
-                            $commodity = new BulkCommodity($toCommodity->toArray());
-                            $commodity->data_type = 'bulk_commodity';
-                        } elseif ('commodity' == $fromCommodity->data_type) {
-                            // 往「v2_commodities」创建一个小包商品
-                            $commodity = new Commodity($toCommodity->toArray());
-                            $commodity->data_type = 'commodity';
+                            $fromCommodity = $commodityPlanToProcess->fromCommodity;
+                            $fromCommodityId = $fromCommodity->id;
+                            $toCommodity = $commodityPlanToProcess->toCommodity;
+
+                            // 往「v2_commodities」创建一个大宗商品
+                            $commodity = null;
+                            if ('bulk_commodity' == $fromCommodity->data_type) {
+                                $commodity = new BulkCommodity($toCommodity->toArray());
+                                $commodity->data_type = 'bulk_commodity';
+                            } elseif ('commodity' == $fromCommodity->data_type) {
+                                // 往「v2_commodities」创建一个小包商品
+                                $commodity = new Commodity($toCommodity->toArray());
+                                $commodity->data_type = 'commodity';
+                            }
+
+                            // 「v2_commodities」表的来源商品 id 更新为目标商品 id
+                            $fromCommodity->id = $commodity->id;
+                            $fromCommodity->save();
+                            $fromCommodity->delete();
+
+                            // 「v2_commodities」表的目标商品 id 更新为来源商品 id
+                            $commodity->id = $fromCommodityId;
+                            $commodity->save();
+
+                            // 更新最终商品的 unique_commodity_id 目标商品 id
+                            $commodity->unique_commodity_id = $toCommodity->id;
+                            $commodity->save();
+
+                            // 更新计划为已处理
+                            $commodityPlanToProcess->state = self::STATE_PROCESSED;
+                            $commodityPlanToProcess->save();
+
+                            // 合并完成之后，解锁产品id
+                            $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityPlanToProcess->from_commodity_id]);
+                            Cache::forget($key);
                         }
-
-                        // 「v2_commodities」表的来源商品 id 更新为目标商品 id
-                        $fromCommodity->id = $commodity->id;
-                        $fromCommodity->save();
-                        $fromCommodity->delete();
-
-                        // 「v2_commodities」表的目标商品 id 更新为来源商品 id
-                        $commodity->id = $fromCommodityId;
-                        $commodity->save();
-
-                        // 更新最终商品的 unique_commodity_id 目标商品 id
-                        $commodity->unique_commodity_id = $toCommodity->id;
-                        $commodity->save();
-
-                        // 更新计划为已处理
-                        $commodityPlanToProcess->state = self::STATE_PROCESSED;
-                        $commodityPlanToProcess->save();
-
-                        // 合并完成之后，解锁产品id
-                        $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityPlanToProcess->from_commodity_id]);
-                        Cache::forget($key);
-                    }
+                    });
                 } else {
                     // 大宗小包一对多合并
                     $this->oneToManyMerge();
@@ -860,6 +900,11 @@ class CommodityPlan extends AppModel implements Auditable
         // 手动触发访问器
         $attributes['from_SKU'] = $this->from_SKU;
         $attributes['from_barCode'] = $this->from_barCode;
+
+        if (CommodityPlan::STATE_PROCESSED == $this->state && CommodityPlan::PLAN_TYPE_MODIFY == $this->plan_type) {
+            $attributes['from_commodity'] = $this->toCommodity;
+            $attributes['to_commodity'] = $this->fromCommodity;
+        }
 
         return $attributes;
     }

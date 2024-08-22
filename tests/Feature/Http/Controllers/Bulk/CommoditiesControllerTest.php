@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
@@ -181,13 +182,11 @@ class CommoditiesControllerTest extends FeatureTestCase
                 ),
             2 =>
                 array(
-                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             3 =>
                 array(
                     'barCode' => 'ABHYF-WB-03S-BLUE',
-                    'exportExcel' => true,
                     'language' => 'zh_CN',
                 ),
             4 =>
@@ -207,6 +206,34 @@ class CommoditiesControllerTest extends FeatureTestCase
              */
             $response = $this->json('GET', 'bulk-service/commodities', $body);
             $response->assertStatus(200);
+        }
+    }
+    /**
+     * @group ExcelExport3
+     * @return void
+     */
+    public function testIndexExcel()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'barCode' => 'ABHYF-WB-03S-BLUE',
+                    'exportExcel' => true,
+                    'language' => 'zh_CN',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /bulk-service/commodities
+             * method = GET
+             * body = [{"full":"true"},{"perPage":"50","page":"1"},{"exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwMzE0MDc0LCJleHAiOjE2ODA0MDA0NzQsIm5iZiI6MTY4MDMxNDA3NCwianRpIjoiaFZBSlJXYzBOOHlFSlhqZiIsInN1YiI6IjgxOTI0IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.-ifSWuDqBO2kdcvMicWeRdhTntcPXd0giMt7uybe6tI","language":"zh_CN"},{"barCode":"ABHYF-WB-03S-BLUE","exportExcel":"true","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwNDgyODM5LCJleHAiOjE2ODA1NjkyMzksIm5iZiI6MTY4MDQ4MjgzOSwianRpIjoiczFLTm9Idk9NcU5mNGg2MSIsInN1YiI6IjgxOTI0IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.vOJZso7LG5nTLlky6XyIYJ5Ot_3zq4glJ1AR_LuXwLg","language":"zh_CN"},{"g":"1681089738413","perPage":"50","page":"1","warehouseId":"2","barCode":"TG25BL1"}]
+             */
+            $response = $this->json('GET', 'bulk-service/commodities', $body);
+            $response->assertStatus(200);
+            $responseContent = $response->getContent();
+            $responseArray = json_decode($responseContent, true);
+            $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+            $this->assertTrue($res);
         }
     }
 

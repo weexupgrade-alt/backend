@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class OutboundOrdersExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'OutboundOrdersExcelWriter';
+    public const TYPE = 'outbound_orders_excel_writer';
 
     protected static $type = self::TYPE;
 

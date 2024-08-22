@@ -35,6 +35,7 @@ class HomeMiddleware
         'home.me',
         'home.bar',
         'home.backend-task.active-num',
+        'home.backend-task.select-excel-read',
         'home.account.send-email-code',
         'home.account.change-email',
         'home.account.check-email-verify',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Home;
 
+use App\BackendTask;
 use App\Commodity;
 use App\InventoryLog;
 use App\User;
@@ -98,6 +99,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
      * 小包出入库日志 - 导出 - 成功
      * @test
      * @group Feature/Home
+     * @group ExcelExport
      */
     public function testInventoryLogExportSuccess()
     {
@@ -122,9 +124,10 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->get(
             route('home.inventory-logs.index', $params)
         );
-
-        $response->assertDownload();
-        $expectedFileName = $this->user->id . '-出入库记录.csv';
-        $response->assertHeader('Content-Disposition', 'attachment; filename="' . $expectedFileName . '"');
+        $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 }

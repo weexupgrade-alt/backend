@@ -216,7 +216,9 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('home.backend-task.active-num');
         Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('home.backend-task.details');
-        Route::resource('backend-task', 'BackendTaskController', ['as' => 'home']);
+        Route::resource('backend-task', 'BackendTaskController', ['as' => 'home', 'except' => ['show']]);
+        Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Home\BackendTaskController::class,'selectExcelIsRead'])->name('home.backend-task.select-excel-read');
+
 
         Route::resource('warehouse-address', 'WarehouseAddressController', ['as' => 'home']);
         Route::patch('warehouse-address/set-default/{id}', 'WarehouseAddressController@setDefaultAddress')->name('home.warehouse-address.set-default');
@@ -652,7 +654,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'selectExcelIsRead'])->name('admin.backend-task.select-excel-read');
     Route::post('backend-task/put-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'putExcelIsRead']);
 
-    Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin']);
+    Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin', 'except' => ['show']]);
 
     Route::resource('return-plan-entry-errors', 'ReturnPlanEntryErrorsController', ['as' => 'admin']);
 

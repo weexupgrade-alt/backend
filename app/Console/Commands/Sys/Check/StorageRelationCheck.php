@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys\Check;
 
+use App\Helper;
 use App\Services\Notify\Feishu;
 use App\StorageBox;
 use App\StorageHistory;
@@ -51,6 +52,10 @@ class StorageRelationCheck extends Command
      */
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        $dbLog = Helper::switchReadDatabase(true);
+        \Helper::writeLog('storage-relation-check', "switchReadDatabase finished . db_info:" . json_encode($dbLog));
+
         //表名从模型来获取
         $this->setTables();
 
