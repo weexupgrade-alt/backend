@@ -166,6 +166,8 @@ class BulkWarehouseEntryManager extends InventoryManager
             }
         }
 
-        $stockTake->runEvent('finished');
+        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_FINISHED) {
+            $stockTake->runEvent('finished');
+        }
     }
 }

@@ -56,7 +56,8 @@ class MergeCommodity
             $sendStr = $allCommodityPlan->first()->id . ' 合并已经完成，确又推入了队列，已经阻止继续合并，请查明原因';
             Feishu::sendNotifyText($sendStr, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
             Helper::writeLog('commodity-run-merge', $sendStr);
-            throw new LogicException('已经有完成的合并计划了，请检查后再次尝试');
+            return;
+//            throw new LogicException('已经有完成的合并计划了，请检查后再次尝试');
         }
 
         $allCommodityPlan->each(function ($item) {
