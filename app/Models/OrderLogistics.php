@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
+use Carbon\CarbonTimeZone;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -88,45 +90,62 @@ class OrderLogistics extends Model implements Auditable
     ];
 
     public const CODE_ACCEPTED = [
-        'code' => 'ACCEPTED',
-        'en' => 'accepted',
-        'cn' => '已接受',
+        'code'      => 'ACCEPTED',
+        'en'        => 'accepted',
+        'cn'        => '已接受',
+        'temu_code' => '10016',
     ];
 
     public const CODE_PICKED_UP = [
-        'code' => 'PICKED UP',
-        'en' => 'picked up',
-        'cn' => '已取件',
+        'code'      => 'PICKED UP',
+        'en'        => 'picked up',
+        'cn'        => '已取件',
+        'temu_code' => '70500',
     ];
 
     public const CODE_OUT_FOR_DELIVERY = [
-        'code' => 'OUT FOR DELIVERY',
-        'en' => 'out for delivery',
-        'cn' => '外出投递',
+        'code'      => 'OUT FOR DELIVERY',
+        'en'        => 'out for delivery',
+        'cn'        => '外出投递',
+        'temu_code' => '10017',
     ];
 
     public const CODE_IN_TRANSIT = [
-        'code' => 'IN TRANSIT',
-        'en' => 'in transit',
-        'cn' => '转运中',
+        'code'      => 'IN TRANSIT',
+        'en'        => 'in transit',
+        'cn'        => '转运中',
+        'temu_code' => '10014',
     ];
 
     public const CODE_ON_THE_WAY = [
-        'code' => 'ON THE WAY',
-        'en' => 'on the way',
-        'cn' => '在途',
+        'code'      => 'ON THE WAY',
+        'en'        => 'on the way',
+        'cn'        => '在途',
+        'temu_code' => '10014',
     ];
 
     public const CODE_DELIVERED = [
-        'code' => 'DELIVERED',
-        'en' => 'delivered',
-        'cn' => '送达',
+        'code'      => 'DELIVERED',
+        'en'        => 'delivered',
+        'cn'        => '送达',
+        'temu_code' => '10021',
     ];
 
     public const CODE_EXCEPTION = [
-        'code' => 'EXCEPTION',
-        'en' => 'exception',
-        'cn' => '异常',
+        'code'      => 'EXCEPTION',
+        'en'        => 'exception',
+        'cn'        => '异常',
+        'temu_code' => '10015',
+    ];
+
+    public static $codeMaps = [
+        'accepted'          => self::CODE_ACCEPTED,
+        'picked up'         => self::CODE_PICKED_UP,
+        'out for delivery'  => self::CODE_OUT_FOR_DELIVERY,
+        'in transit'        => self::CODE_IN_TRANSIT,
+        'on the way'        => self::CODE_ON_THE_WAY,
+        'delivered'         => self::CODE_DELIVERED,
+        'exception'         => self::CODE_EXCEPTION,
     ];
 
     /**
@@ -151,5 +170,45 @@ class OrderLogistics extends Model implements Auditable
             ->orderBy('id', 'desc')
             ->orderBy('event_time', 'desc')
             ->get();
+    }
+
+    /**
+     * 根据订单 id 获取订单的完整物流轨迹信息转换为 temu 格式
+     * @param mixed $orderId
+     * @param string $type
+     * @return mixed
+     */
+    public static function getFullOrderLogisticsForTemuByOrderId($orderId, $type = 'App\OutboundOrder')
+    {
+        $events = self::where('orderable_id', $orderId)
+            ->where('orderable_type', $type)
+            ->orderBy('id', 'desc')
+            ->orderBy('event_time', 'desc')
+            ->get();
+
+        $temuEvents = [];
+        foreach ($events as $event) {
+            $temuEvents[] = [
+                'timeZone'          => self::getTimeZoneOffsetString($event->time_zone),                // 事件发生时区，需为当地准确时区，且要考虑冬令时/夏令时的切换，比如美国冬令时时区有美国本土（-5、-6、-7、-8），
+                                                                                                        // 阿拉斯加（-9），夏威夷（-10），当变为夏令时时，时区要+1 字段格式：“GMT+08:00”、“GMT-06:00”
+                'eventTime'         => strtotime($event->event_time),                                   // 事件发生时间
+                'eventDescription'  => $event->event_description,                                       // 轨迹描述
+                'eventStatus'       => self::$codeMaps[$event->event_description]['temu_code'],         // 轨迹状态,枚举
+                'location'          => $event->city,                                                    // 事件发生地点
+                'eventCountry'      => $event->country,                                                 // 事件发生国家
+                'eventProvince'     => $event->state,                                                   // 事件发生省份/州二字码缩写
+                'eventCity'         => strtoupper($event->city),                                        // 事件发生城市, 需为英文，所有字母大写
+                'eventZipCode'      => $event->postal_code,                                             // 事件发生地邮编
+                'lastEvent'         => self::CODE_DELIVERED['code'] == $event->event_code ? 'Y' : 'N',  // 最后轨迹(Y/N),Y 表示当前订单后续不再有轨迹更新
+            ];
+        }
+
+        return $temuEvents;
+    }
+
+    public static function getTimeZoneOffsetString(string $timeZone)
+    {
+        $carbon = Carbon::now(new CarbonTimeZone($timeZone));
+        return 'GMT' . $carbon->getOffsetString();
     }
 }
