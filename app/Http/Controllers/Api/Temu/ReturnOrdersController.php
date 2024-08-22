@@ -35,7 +35,7 @@ class ReturnOrdersController extends TemuController
     ];
 
     /**
-     * @desc   退货单创建接口
+     * @desc   9.1 退货单推送合作仓接口
      * @param  Request  $request
      * @return array
      */
@@ -114,14 +114,14 @@ class ReturnOrdersController extends TemuController
         $returnGoodsList = $request->json('returnGoodsList');
         $packageInfo = $request->json('packageInfo');
 
-        // 退货单更新接口 TODO: 增量 减量 还是全量更新 目前是按照全量更新做的
+        // 退货单更新接口 按照全量更新处理
         $old = TemuQueryReturnOrder::where('return_order_no', $returnOrderNo)->first();
 
         if (!in_array($old->returnOrderable->state, $canUpdateStatus)) {
             return [
                 'success' => false,
                 'errorCode' => 65,
-                'errorMsg' => '订单状态不允许更新',
+                'errorMsg' => 'Return order status does not allow update',
                 'serverTime' => time(),
                 'result' => [
                     'returnOrderNo' => $returnOrderNo,
@@ -198,13 +198,6 @@ class ReturnOrdersController extends TemuController
      */
     public function returnOrdersCancel(Request $request)
     {
-        //TODO: 定义可以取消的状态 && 原始数据是否需要保留??
-        $cwProviderCode = $request->json('cwProviderCode');
-        $cwProviderName = $request->json('cwProviderName');
-        $cwCustomCode = $request->json('cwCustomCode');
-        $cwAppKey = $request->json('cwAppKey');
-        $cwAccessToken = $request->json('cwAccessToken');
-        $platform = $request->json('platform');
         $returnOrderNo = $request->json('returnOrderNo');
 
         // 先做幂等性处理
@@ -230,7 +223,7 @@ class ReturnOrdersController extends TemuController
             return [
                 'success' => false,
                 'errorCode' => 99,
-                'errorMsg' => '订单状态不允许取消',
+                'errorMsg' => 'Return order status does not allow cancellation',
                 'serverTime' => time(),
                 'result' => [
                     'returnOrderNo' => $returnOrderNo,

@@ -42,11 +42,15 @@ class DeliveryFeeCalcPush extends LogService implements ShouldQueue
         $this->feeCalc = $feeCalc;
     }
 
+    /**
+     * @desc 拆单数据保存到子表
+     *  主表关联子表 一对多
+     * @return Collection
+     */
     public function splitOrder(): Collection
     {
         return $this->feeCalc->splitOrders;
     }
-
 
 
     /**
@@ -58,11 +62,10 @@ class DeliveryFeeCalcPush extends LogService implements ShouldQueue
     {
         $businessData = $this->feeCalc();
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.delivery-fee-calc-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'user_id' => $this->feeCalc->user_id,
             'batch_group_id' => $this->feeCalc->batch_group_id,
             'split_order' => $this->splitOrder()

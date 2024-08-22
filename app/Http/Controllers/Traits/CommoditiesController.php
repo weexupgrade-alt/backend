@@ -245,7 +245,7 @@ trait CommoditiesController
         // 判断是否是temu的用户
         if (TemuSkuMap::where('user_id', $data['user_id'])->exists()) {
             if ($this->getResourceModelName() == BulkCommodity::class) {
-                // 自动创建小包商品 sku 条码一致
+                // 合并的时候，需要保留小包的产品信息 自动创建小包商品 sku 条码一致
                 $data = $commodity->toArray();
                 $attributes = BulkCommodity::changeAbleColumns();
                 $data = array_filter($data, function ($v, $key) use ($attributes) {
@@ -254,6 +254,11 @@ trait CommoditiesController
                 $commonCommodity = new Commodity($data);
                 $commonCommodity->barCode = $commodity->barCode;
                 $commonCommodity->save();
+                // 替换唯一产品表里面的产品为小包商品
+                UniqueCommodity::where('id', $commodity->unique_commodity_id)->update(['id' => $commonCommodity->id]);
+                $commonCommodity->unique_commodity_id = $commonCommodity->id;
+                // 解除大宗商品的唯一产品关联
+                $commodity->unique_commodity_id = null;
             } else {
                 // 自动创建对应的 大宗商品
                 $data = $commodity->toArray();

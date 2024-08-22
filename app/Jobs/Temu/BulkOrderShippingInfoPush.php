@@ -105,11 +105,10 @@ class BulkOrderShippingInfoPush extends LogService implements ShouldQueue
             'trackingNumber' => $trackingNumber
         ];
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.order-shipping-info-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'user_id' => $this->bulkOutboundOrder->user_id,
             'temu_query_bulk_batch_orders_id' => $temuQueryBulkBatchOrder->id,
             'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,

@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Temu;
 
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Jobs\Temu\Http\TemuHttp;
 use App\Models\TemuSkuMap;
 use App\Services\SnowflakeService;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 
 class AuthorizationController extends Controller
 {
+    use TemuHttp;
+
+
     /**
      * @desc 至美通授权建联接口
      * frontend 访问该接口给用户授权
@@ -86,10 +89,8 @@ class AuthorizationController extends Controller
         // 前端对接先不推送
         return ['success' => true, 'message' => 'success'];
 
-        $url = config('temu.test.us.url');
-        $uri = config('temu.common_uri.token-info-push');
-        $host = $url . '/' . $uri;
 
+        $uri = config('temu.common_uri.token-info-push');
         $data = [
             'cwProviderName' => config('temu.cw_provider_name'),
             'cwProviderCode' => config('temu.cw_provider_code'),
@@ -98,40 +99,15 @@ class AuthorizationController extends Controller
             'ticket' => $ticket
         ];
         $request = TemuTools::addRequestCommonParams($data, $uri);
-
         // 发送请求
-        try {
-            $response = Http::timeout(3)
-                ->withHeaders(['Content-Type' => 'application/json'])
-                ->post($host, $request)
-                ->throw();
+        return $this->sendRequest($uri, $request, [
+            'user_id' => $cwCustomCode,
+            'cw_access_token' => $cwAccessToken,
+            'ticket' => $ticket
+        ],'warehouse_token_info_push');
 
-            // 如果请求失败 会抛出异常 不会执行下面的代码
-            $this->saveSuccessLog($request, [
-                'status' => $response->status(),
-                'body' => $response->body()
-            ], [
-                'user_id' => $cwCustomCode
-            ], 'warehouse_token_info_push', $host);
-            return ['success' => true, 'message' => 'success'];
-        } catch (\Illuminate\Http\Client\RequestException $e) {
-            $this->saveFailLog($request, [
-                'status' => $e->response->status(),
-                'body' => $e->response->body()
-            ], [
-                'user_id' => $cwCustomCode
-            ], 'warehouse_token_info_push', $host);
-            return ['success' => false, 'message' => $e->getMessage()];
-        } catch (\Exception $e) {
-            $this->saveErrorLog($request, [
-                'status' => $e->getCode(),
-                'body' => $e->getMessage()
-            ], [
-                'user_id' => $cwCustomCode
-            ], 'warehouse_token_info_push', $host);
-            return ['success' => false, 'message' => $e->getMessage()];
-        }
     }
+
 
     /**
      * 生成货主token
@@ -143,63 +119,6 @@ class AuthorizationController extends Controller
         return TemuTools::makeToken($uerId);
     }
 
-    /**
-     * @desc 保存推送成功日志
-     * @param array $request
-     * @param array $response
-     * @param array $append
-     * @param string $pushType
-     * @param string $host
-     */
-    private function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host): void
-    {
-        // 记录下成功推送日志
-        Helper::writeLog('zipto_token_info_push_success', [
-            'push_type' => $pushType,
-            'host' => $host,
-            'append' => $append,
-            'request' => $request,
-            'response' => $response
-        ]);
-    }
-
-    /**
-     * @desc 保存推送失败日志
-     * @param array $request
-     * @param array $response
-     * @param array $append
-     * @param string $pushType
-     * @param string $host
-     */
-    private function saveFailLog(array $request, array $response, array $append, string $pushType, string $host): void
-    {
-        Helper::writeLog('zipto_token_info_push_fail', [
-            'push_type' => $pushType,
-            'host' => $host,
-            'append' => $append,
-            'request' => $request,
-            'response' => $response
-        ], 'error');
-    }
-
-    /**
-     * @desc 保存推送错误日志
-     * @param array $request
-     * @param array $response
-     * @param array $append
-     * @param string $pushType
-     * @param string $host
-     */
-    private function saveErrorLog(array $request, array $response, array $append, string $pushType, string $host)
-    {
-        Helper::writeLog('zipto_token_info_push_error', [
-            'push_type' => $pushType,
-            'host' => $host,
-            'append' => $append,
-            'request' => $request,
-            'response' => $response
-        ], 'error');
-    }
 
     /**
      * 保存原始请求日志

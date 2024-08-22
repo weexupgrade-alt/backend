@@ -99,11 +99,10 @@ class BulkOrderStatusChange extends LogService implements ShouldQueue
 //            'failReason' => '',
         ];
 
-        $url = config('temu.url');
         $uri = config('temu.common_uri.order-status-change');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'user_id' => $this->bulkOutboundOrder->user_id,
             'temu_query_bulk_batch_orders_id' => $temuQueryBulkBatchOrder->id,
             'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,

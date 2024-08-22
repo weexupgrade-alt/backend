@@ -148,11 +148,10 @@ class WarehouseInventoryChangePush extends LogService implements ShouldQueue
             'changeTime' => time(),
         ];
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.warehouse-inventory-change-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'warehouse_inventory_log' => $this->data,

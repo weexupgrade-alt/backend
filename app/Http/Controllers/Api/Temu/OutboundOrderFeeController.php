@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -59,44 +60,55 @@ class OutboundOrderFeeController extends TemuController
 
 
     /**
-     * @desc   4.2 获取出库订单费用
+     * @desc   6.3 获取出库订单费用
      * bg.certified.warehouse.order.getOutboundOrderFee
      * @param Request $request
      * @return array
      */
     public function getOutboundOrderFee(Request $request): array
     {
-        $preData = $this->preRequest($request);
-        $batchOrderNo = $preData['batchOrderNo'];
-        $userId = $preData['userId'];
+        try {
+            $preData = $this->preRequest($request);
+            $batchOrderNo = $preData['batchOrderNo'];
+            $userId = $preData['userId'];
 
-        $temuQueryBatchOrder = TemuQueryBatchOrder::where('batch_order_no', $batchOrderNo)
-            ->where('user_id', $userId)
-            ->first();
+            $temuQueryBatchOrder = TemuQueryBatchOrder::where('batch_order_no', $batchOrderNo)
+                ->where('user_id', $userId)
+                ->first();
 
-        if (!$temuQueryBatchOrder) {
+            if (!$temuQueryBatchOrder) {
+                return [
+                    'success' => false,
+                    'errorCode' => self::OUTBOUND_ORDER_FEE_NOT_FOUND['code'],
+                    'errorMsg' => self::OUTBOUND_ORDER_FEE_NOT_FOUND['msg'],
+                    'result' => [],
+                    'serverTime' => time(),
+                ];
+            }
+
+            // 从批单查询子订单
+            $orders = $temuQueryBatchOrder->orderList->load('outboundOder');
+
+            // 获取费用
+            $result = $this->feeResult($orders, $this->getTemplate());
+
+            return [
+                'success' => true,
+                'errorCode' => 0,
+                'errorMsg' => '',
+                'result' => $result,
+                'serverTime' => time(),
+            ];
+        } catch (\Exception $e) {
+            TemuNotify::responseError(self::OUTBOUND_ORDER_FEE_ERROR['msg'] . ':' . $e->getMessage());
             return [
                 'success' => false,
-                'errorCode' => 1001,
-                'errorMsg' => '批单不存在',
+                'errorCode' => self::OUTBOUND_ORDER_FEE_ERROR['code'],
+                'errorMsg' => self::OUTBOUND_ORDER_FEE_ERROR['msg'],
                 'result' => [],
                 'serverTime' => time(),
             ];
         }
-
-        // 从批单查询子订单
-        $orders = $temuQueryBatchOrder->orderList->load('outboundOder');
-
-        // 获取费用
-        $result = $this->feeResult($orders, $this->getTemplate());
-
-        return [
-            'success' => true,
-            'errorCode' => 0,
-            'errorMsg' => '',
-            'result' => $result,
-            'serverTime' => time(),
-        ];
     }
 
     /**
@@ -106,7 +118,6 @@ class OutboundOrderFeeController extends TemuController
      */
     private function preRequest($request): array
     {
-        // TODO 是否要保存 @肖铭
         $cwAccessToken = $request->json('cwAccessToken');
         $cwCustomCode = $request->json('cwCustomCode');
         $cwProviderCode = $request->json('cwProviderCode');
@@ -148,12 +159,12 @@ class OutboundOrderFeeController extends TemuController
     private function getTemplate(): array
     {
         return [
-            'weight' => 0,                     // 总重量 mg
-            'length' => 0,                     // 总长 mm
-            'width' => 0,                      // 总宽 mm
-            'height' => 0,                     // 总高 mm
-            'volume' => 0,                     // 总体积 mm3
-            'volumeWeight' => 0,               // 体积重量 mm3
+            'weight' => 0,                      // 总重量 mg
+            'length' => 0,                      // 总长 mm
+            'width' => 0,                       // 总宽 mm
+            'height' => 0,                      // 总高 mm
+            'volume' => 0,                      // 总体积 mm3
+            'volumeWeight' => 0,                // 体积重量 mm3
             'chargeWeight' => 0,                // 计费重量 mg
             'currency' => 'USD',                // 币种
             'totalFee' => 0,                    // 总费用
@@ -188,15 +199,15 @@ class OutboundOrderFeeController extends TemuController
             $actualHeight = $order->outboundOder->actual_height;                                        // 单个订单的实际长高
             $actualWeight = $order->outboundOder->actual_weight;                                        // 单个订单的实际重量
             $returnData['weight'] += $actualWeight * 1000;                                              // 总重量 mg
-            $returnData['length'] = max($returnData['length'], $actualLength * 10);                       // 总长 mm 取最大值
-            $returnData['width'] = max($returnData['width'], $actualWidth * 10);                         // 总宽 mm 取最大值
-            $returnData['height'] = max($returnData['height'], $actualHeight * 10);                       // 总高 mm 取最大值
+            $returnData['length'] = max($returnData['length'], $actualLength * 10);              // 总长 mm 取最大值
+            $returnData['width'] = max($returnData['width'], $actualWidth * 10);                 // 总宽 mm 取最大值
+            $returnData['height'] = max($returnData['height'], $actualHeight * 10);              // 总高 mm 取最大值
             $returnData['volume'] = max($returnData['length'] * $returnData['width'] * $returnData['height'], $actualLength * $actualWidth * $actualHeight * 1000);   // 总体积 mm3
             $returnData['volumeWeight'] = max($returnData['volume'] / 5000, $actualWeight * 1000);  // 体积重量 mm3
-            $returnData['chargeWeight'] += $actualHeight * 1000;            // 计费重量 mg
-            $currentCurrency = $order->outboundOder->currency;              // 当前订单币种
-            $returnData['currency'] = $currentCurrency;                     // 币种
-            $returnData['totalFee'] = bcadd($returnData['totalFee'], $priceTable['sum'], 2);                  // 总费用
+            $returnData['chargeWeight'] += $actualHeight * 1000;                                         // 计费重量 mg
+            $currentCurrency = $order->outboundOder->currency;                                           // 当前订单币种
+            $returnData['currency'] = $currentCurrency;                                                  // 币种
+            $returnData['totalFee'] = bcadd($returnData['totalFee'], $priceTable['sum'], 2);       // 总费用
 
             foreach ($priceTable['items'] as $item) {
                 $feeCode = $codeMapping[$item['name']];

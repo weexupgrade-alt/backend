@@ -91,11 +91,10 @@ class OrderStatusChange extends LogService implements ShouldQueue
 //            'failReason' => '',
         ];
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.order-status-change');
         $request['sign'] = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'user_id' => $this->outboundOrder->user_id,
             'temu_query_batch_orders_id' => $temuOrderList->id,
             'temu_query_order_lists_id' => $temuOrderList->id,

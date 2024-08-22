@@ -24,6 +24,8 @@ class TemuController extends Controller
     public const DELIVERY_FEE_CALC_ERROR = ['code' => '10011', 'msg' => 'delivery_fee_calc_error'];
     public const ORDER_CREATE_ERROR = ['code' => '99', 'msg' => 'order_create_error'];
     public const BULK_ORDER_CREATE_ERROR = ['code' => '99', 'msg' => 'bulk_order_create_error'];
+    public const OUTBOUND_ORDER_FEE_NOT_FOUND = ['code' => '10012', 'msg' => 'get_outbound_order_fee_failed: not found'];
+    public const OUTBOUND_ORDER_FEE_ERROR = ['code' => '10013', 'msg' => 'get_outbound_order_fee_failed: error'];
 
 
 

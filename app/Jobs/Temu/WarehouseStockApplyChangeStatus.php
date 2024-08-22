@@ -93,11 +93,10 @@ class WarehouseStockApplyChangeStatus extends LogService implements ShouldQueue
             $request['containerNo'] = $this->data['trackingNumber'];
         }
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.warehouse-stock-apply-change-status');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'v2_warehouse_entries' => $this->data,
             'fromState' => $this->fromState,
             'toState' => $this->toState,

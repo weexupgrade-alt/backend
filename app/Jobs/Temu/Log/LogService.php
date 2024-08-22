@@ -3,6 +3,7 @@
 namespace App\Jobs\Temu\Log;
 
 use App\Helper;
+use App\Services\SnowflakeService;
 
 abstract class LogService
 {
@@ -21,7 +22,8 @@ abstract class LogService
             'host' => $host,
             'append' => $append,
             'request' => $request,
-            'response' => $response
+            'response' => $response,
+            'push_id' => SnowflakeService::getInstance()->getRequestId()
         ]);
     }
 
@@ -35,12 +37,25 @@ abstract class LogService
      */
     public function saveFailLog(array $request, array $response, array $append, string $pushType, string $host): void
     {
+        Helper::writeLog('zipto_push_temu_fail', [
+            'push_type' => $pushType,
+            'host' => $host,
+            'append' => $append,
+            'request' => $request,
+            'response' => $response,
+            'push_id' => SnowflakeService::getInstance()->getRequestId()
+        ], 'error');
+    }
+
+    public function saveErrorLog(array $request, array $response, array $append, string $pushType, string $host): void
+    {
         Helper::writeLog('zipto_push_temu_error', [
             'push_type' => $pushType,
             'host' => $host,
             'append' => $append,
             'request' => $request,
-            'response' => $response
+            'response' => $response,
+            'push_id' => SnowflakeService::getInstance()->getRequestId()
         ], 'error');
     }
 }

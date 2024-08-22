@@ -56,11 +56,10 @@ class CooperationChangePush extends LogService implements ShouldQueue
             'remark' => $this->model->remark
         ];
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.cooperation-change-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'temu_cooperation_traces_id' => $this->model->id
         ], 'cooperation_change_push');
     }

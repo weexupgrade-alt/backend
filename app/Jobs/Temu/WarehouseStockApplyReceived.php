@@ -97,11 +97,10 @@ class WarehouseStockApplyReceived extends LogService implements ShouldQueue
             'skuList' => $skuList,
         ];
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.warehouse-stock-apply-received');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'v2_warehouse_entries' => $this->data,
         ], 'warehouse_stock_apply_received_push');
     }

@@ -74,12 +74,11 @@ class SkuInfoChangePush extends LogService implements ShouldQueue
             'weight' => $this->newData['weight'],
         ];
 
-        $url = config('temu.test.us.url');
         $uri = config('temu.common_uri.sku-change-info-push');
 
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($url, $uri, $request, [
+        $this->sendRequest($uri, $request, [
             'user_id' => $this->user_id,
             'commodity_id' => $this->commodity_id,
             'update_data' => $this->updateData,

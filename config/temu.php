@@ -1,8 +1,10 @@
 <?php
 
 return [
+    'env' => env('APP_ENV', 'local'),
     'test' => [
         'us' => [
+            'dispatch' => 'https://dev-api.ziptousa.com/transfer?redirectLink=',
             'url' => 'https://openapi-b-us.temudemo.com/ark/router',
         ],
         'eu' => [
@@ -11,6 +13,7 @@ return [
     ],
     'prod' => [
         'us' => [
+            'dispatch' => 'https://api.ziptousa.com/transfer?redirectLink=',
             'url' => 'https://openapi-b-us.temu.com/ark/router',
         ],
         'eu' => [

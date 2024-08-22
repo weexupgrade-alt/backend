@@ -78,7 +78,7 @@ class InventoryController extends TemuController
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->where('user_id', $userId)
                 ->with([
-                    'warehouses' => fn (Relation $query) => $query->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])->withoutGlobalScope(DataTypeScope::class)
+                    'warehouses' => fn (Relation $query) => $query->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])->withoutGlobalScope(DataTypeScope::class) /** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
@@ -90,7 +90,7 @@ class InventoryController extends TemuController
             $onOrder = WarehouseEntry::where(['user_id' => $userId, 'state' => WarehouseEntry::STATE_SHIPPING])
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->with([
-                    'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->withoutGlobalScope(DataTypeScope::class)->select(['count', 'box_id', 'commodity_id'])
+                    'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->withoutGlobalScope(DataTypeScope::class)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'trackingNumber', 'warehouse_id'])
                 ->get();
