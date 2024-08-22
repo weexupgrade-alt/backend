@@ -40,10 +40,19 @@ class CommoditiesController extends BaseController
         }
 
         DB::transaction(function () use ($commodity, $changeCount, $warehouseId) {
-            $bulkCommodity = BulkCommodity::where('SKU', $commodity->SKU)->first();
+            $bulkCommodity = BulkCommodity::query()
+                ->where([
+                    'SKU' => $commodity->SKU,
+                    'barCode' => $commodity->barCode,
+                ])
+                ->first();
 
             if ($bulkCommodity && $bulkCommodity->user_id != \auth()->id()) {
                 throw new LogicException("SKU is exists, please choose new one.");
+            }
+            // 如果需要转换的大宗产品被禁用，那么需要进行一个警告
+            if ($bulkCommodity && $bulkCommodity->state == 'disabled') {
+                throw new LogicException("对应大宗产品SKU：{$commodity->SKU}，已经禁用，请启用后重新开启转换");
             }
 
             // 如果大宗商品不存在，在此新建
