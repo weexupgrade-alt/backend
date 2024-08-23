@@ -159,6 +159,9 @@ class OrdersControllerTest extends FeatureTestCase
             ->assertJsonFragment(['success' => true])
             ->assertSee($batchOrder->batch_order_no)
             ->assertSee($batchOrder->status);
+
+        // 断言未重复创建逻辑层
+        $this->assertEquals(1, TemuQueryBatchOrder::count());
     }
     /**
      * @group Temu

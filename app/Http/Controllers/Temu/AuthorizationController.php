@@ -104,8 +104,7 @@ class AuthorizationController extends Controller
             'user_id' => $cwCustomCode,
             'cw_access_token' => $cwAccessToken,
             'ticket' => $ticket
-        ],'warehouse_token_info_push');
-
+        ], 'warehouse_token_info_push');
     }
 
 
@@ -135,7 +134,6 @@ class AuthorizationController extends Controller
             ],
             'request' => $request->all()
         ]);
-
     }
 
     /**

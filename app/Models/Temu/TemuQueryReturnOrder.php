@@ -149,7 +149,7 @@ class TemuQueryReturnOrder extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state): ?int
+    public static function getStateMapCode($state): int
     {
         $map = [
             self::STATE_ACCEPTED => 20, // 退货单接单成功
@@ -158,7 +158,7 @@ class TemuQueryReturnOrder extends Model implements Auditable
             self::STATE_CANCELLING => 70, // 退货单取消接单成功
             self::STATE_CANCELLED => 80, // 退货单取消成功
         ];
-        return $map[$state] ?? null;
+        return $map[$state] ?? -1;
     }
 
     public function __construct(array $attributes = [])
@@ -194,7 +194,7 @@ class TemuQueryReturnOrder extends Model implements Auditable
             ],
             [
                 'name' => 'cancel_finish',
-                'from' => static::STATE_CANCELLED,
+                'from' => static::STATE_CANCELLING,
                 'to' => static::STATE_CANCELLED,
             ],
         ];
@@ -207,7 +207,7 @@ class TemuQueryReturnOrder extends Model implements Auditable
         return $this->morphTo();
     }
 
-    public function getStatusAttribute(): ?int
+    public function getStatusAttribute(): int
     {
         return self::getStateMapCode($this->currentState());
     }

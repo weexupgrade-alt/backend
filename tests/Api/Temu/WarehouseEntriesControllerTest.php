@@ -72,6 +72,69 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     }
     /**
      * @group Temu
+     * 测试重复创建入库单成功
+     */
+    public function testReCreateTemuQueryEntrySuccess()
+    {
+        Queue::fake();
+        $temuItem = factory(TemuQueryEntryItems::class)->create();
+        $temuEntry = $temuItem->entry;
+        $temuEntry->runEvent('accept');
+        $entryData = [
+            'stockApplySn' => $temuEntry->stock_apply_sn,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'platform' => 'Temu',
+            'cwWarehouseCode' => 'IL1',
+            'cwWarehouseName' => 'IL1',
+            'expectFinishTs' => Carbon::now()->timestamp,
+            'requirePickUpService' => false,
+            'pickUpAddress' => '',
+            "interface_type" => "bg.certified.warehouse.create.stock.apply",
+            "source_app_key" => "source_app_key",
+            "target_app_key" => "target_app_key",
+            "scene_id" => 1234,
+        ];
+        $entryData['sign'] = TemuTools::makeSign($entryData);
+        $this->postJson(route('temu.warehouse-entries.store'), $entryData)
+        ->assertStatus(200)
+        ->assertJsonFragment(['success' => true])
+        ->assertSee($temuEntry->stock_apply_sn);
+
+        // 断言未重复创建逻辑层
+        $this->assertEquals(1, TemuQueryEntries::count());
+    }
+    /**
+     * @group Temu
+     * 测试创建入库单失败 - 参数错误
+     */
+    public function testCreateTemuQueryEntryFail()
+    {
+        $applySn = $this->faker->numerify('sn#####');
+        $entryData = [
+            'stockApplySn' => $applySn,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'platform' => 'Temu',
+            'cwWarehouseCode' => 'IL1',
+            'cwWarehouseName' => 'IL1',
+            'expectFinishTs' => Carbon::now()->timestamp,
+            'requirePickUpService' => false,
+            'pickUpAddress' => '',
+            "interface_type" => "bg.certified.warehouse.create.stock.apply",
+            "source_app_key" => "source_app_key",
+            "target_app_key" => "target_app_key",
+            "scene_id" => 1234,
+        ];
+        $entryData['sign'] = TemuTools::makeSign($entryData);
+        $this->postJson(route('temu.warehouse-entries.store'), $entryData)
+        ->assertStatus(200)
+        ->assertJsonFragment(['success' => false]);
+    }
+    /**
+     * @group Temu
      * 测试Temu创建并关联入库单成功
      */
     public function testCreateTemuQueryEntryStoreWarehouseEntrySuccess()

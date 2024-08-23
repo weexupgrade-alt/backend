@@ -102,7 +102,7 @@ class TemuQueryEntries extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state): ?int
+    public static function getStateMapCode($state): int
     {
         $map = [
             self::STATE_ACCEPTED => 100,
@@ -116,7 +116,7 @@ class TemuQueryEntries extends Model implements Auditable
             self::STATE_WAREHOUSE_ARRIVED => 108,
             self::STATE_FINISHED => 109,
         ];
-        return $map[$state] ?? null;
+        return $map[$state] ?? -1;
     }
 
     public function __construct(array $attributes = [])
@@ -160,7 +160,7 @@ class TemuQueryEntries extends Model implements Auditable
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
 
-    public function getStatusAttribute(): ?int
+    public function getStatusAttribute(): int
     {
         return self::getStateMapCode($this->currentState());
     }

@@ -176,10 +176,14 @@ class ReturnOrdersController extends TemuController
             ];
         } catch (Exception $e) {
             DB::rollBack();
+            $message = $e->getMessage();
+            if ($e instanceof ValidationException) {
+                $message = $e->validator->errors()->first();
+            }
             return [
                 'success' => false,
                 'errorCode' => 65,
-                'errorMsg' => $e->getMessage(),
+                'errorMsg' => $message,
                 'serverTime' => time(),
                 'result' => [
                     'returnOrderNo' => $returnOrderNo,
