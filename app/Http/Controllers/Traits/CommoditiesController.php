@@ -257,8 +257,6 @@ trait CommoditiesController
                 // 替换唯一产品表里面的产品为小包商品
                 UniqueCommodity::where('id', $commodity->unique_commodity_id)->update(['id' => $commonCommodity->id]);
                 $commonCommodity->unique_commodity_id = $commonCommodity->id;
-                // 解除大宗商品的唯一产品关联
-                $commodity->unique_commodity_id = null;
             } else {
                 // 自动创建对应的 大宗商品
                 $data = $commodity->toArray();
@@ -268,6 +266,8 @@ trait CommoditiesController
                 }, ARRAY_FILTER_USE_BOTH);
                 $bulkCommodity = new BulkCommodity($data);
                 $bulkCommodity->barCode = $commodity->barCode;
+                // 关联唯一产品表
+                $bulkCommodity->unique_commodity_id = $commodity->id;
                 $bulkCommodity->save();
             }
         }
