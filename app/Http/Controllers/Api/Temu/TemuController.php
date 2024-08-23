@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\Helper;
+use App\Commodity;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\JsonResponse;
 
 class TemuController extends Controller
 {
@@ -28,11 +27,58 @@ class TemuController extends Controller
     public const OUTBOUND_ORDER_FEE_ERROR = ['code' => '10013', 'msg' => 'get_outbound_order_fee_failed: error'];
 
 
-
-    public function splitLogic($orderList, $consignee): array
+    /**
+     * @desc 拆单逻辑
+     * 一个 orderList 就是一个 batchOrder
+     * 一个 batchOrder 里面有多个 orderSn  orderSn 是最小的单位 不可拆分
+     * @param array $orderList
+     * @return array|array[]
+     */
+    public function splitLogic(array $orderList): array
     {
-        //TODO: 拆单逻辑 & 校验逻辑
-        return collect($orderList)->chunk(100)->toArray();
+        $maxWeight = config('temu.max_weight');                    // 20kg
+        $collectList = collect($orderList);
+        $skus = $collectList->values()->flatten(1)->pluck('cwSkuCode')->unique()->all();
+        // 查询商品信息
+        $commodity = Commodity::whereIn('SKU', $skus)->where('user_id', auth()->id())->get()->keyBy('SKU');
+
+        // 判断整个批单的重量是否超过20kg
+        $totalWeight = $collectList->values()->flatten(1)->sum(function ($item) use ($commodity) {
+            return $commodity[$item['cwSkuCode']]['weight'] * $item['qty'];
+        });
+
+        if ($totalWeight <= $maxWeight) {
+            return [$orderList];
+        }
+
+        // 计算总共需要多少个订单
+        $totalCount = intval(ceil($totalWeight / $maxWeight));
+        // 每个订单的平均重量
+        $averageWeight = intval(ceil($totalWeight / $totalCount));
+
+        // 如果单个商品的重量超过20kg 直接对应的整个 orderSn 作为一个订单
+        // 简化一下 获取每个orderSn的重量
+        $splitOrder = [];
+        $sumWeight = 0;
+        $orderSnList = [];
+
+        foreach ($orderList as $orderSn => $order) {
+            $orderSnWeight = collect($order)->sum(fn($item) => $commodity[$item['cwSkuCode']]['weight'] * $item['qty']);
+            $sumWeight += $orderSnWeight;
+            $orderSnList[$orderSn] = $order;
+
+            if ($sumWeight >= $averageWeight) {
+                $splitOrder[] = $orderSnList;
+                $sumWeight = 0;
+                $orderSnList = [];
+            }
+        }
+
+        if (!empty($orderSnList)) {
+            $splitOrder[] = $orderSnList;
+        }
+
+        return $splitOrder;
     }
 
     /**

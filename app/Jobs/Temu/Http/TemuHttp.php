@@ -17,7 +17,9 @@ trait TemuHttp
      */
     public function sendRequest(string $uri, array $request, array $logAppend, string $pushType): ?array
     {
-        $host = $this->getHost($uri);
+        $hostArr = $this->getHost($uri);
+        $host = $hostArr['host'];
+        $temuHost = $hostArr['temu_host'];
 
         try {
             $response = Http::timeout(3)
@@ -31,13 +33,13 @@ trait TemuHttp
                 'body' => $response->body()
             ];
             // 记录下成功推送日志
-            $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host);
+            $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => true, 'message' => 'success'];
             }
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             TemuNotify::pushError($e->getMessage());
-            $this->saveErrorLog($request, ['error' => 'http链接错误: ' . $e->getMessage()], $logAppend, $pushType, $host);
+            $this->saveErrorLog($request, ['error' => 'http链接错误: ' . $e->getMessage()], $logAppend, $pushType, $host, $temuHost);
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
@@ -48,14 +50,14 @@ trait TemuHttp
                 'body' => $e->response->body()
             ];
             TemuNotify::pushError(json_encode($logResponse));
-            $this->saveFailLog($request, $logResponse, $logAppend, $pushType, $host);
+            $this->saveFailLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
         } catch (\Exception $e) {
             // 其他错误 curl error
             TemuNotify::pushError($e->getMessage());
-            $this->saveErrorLog($request, ['error' => 'curl错误: ' . $e->getMessage()], $logAppend, $pushType, $host);
+            $this->saveErrorLog($request, ['error' => 'curl错误: ' . $e->getMessage()], $logAppend, $pushType, $host, $temuHost);
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
@@ -67,9 +69,9 @@ trait TemuHttp
     /**
      * @desc 获取host
      * @param string $uri
-     * @return string
+     * @return array
      */
-    private function getHost(string $uri): string
+    private function getHost(string $uri): array
     {
         // 根据环境选择不同的url
         if (config('temu.env') !== 'production') {
@@ -82,6 +84,9 @@ trait TemuHttp
             $temuHost = $temuUrl . '/' . $uri;
             $host = config('temu.prod.us.dispatch') . encrypt(urlencode($temuHost));
         }
-        return $host;
+        return [
+            'host' => $host,
+            'temu_host' => $temuHost
+        ];
     }
 }

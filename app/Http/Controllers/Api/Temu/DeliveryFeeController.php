@@ -82,7 +82,7 @@ class DeliveryFeeController extends TemuController
         return $formatData->map(function (array $item) {
             return [
                 'orderInfo' => $item['orderInfo'],
-                'splitOrder' => $this->splitLogic($item['orderList'], $item['orderInfo'])
+                'splitOrder' => $this->splitLogic($item['orderList'])
             ];
         });
     }

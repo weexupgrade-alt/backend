@@ -14,18 +14,21 @@ abstract class LogService
      * @param array $append
      * @param string $pushType
      * @param string $host
+     * @param string $temuHost
      */
-    public function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host): void
+    public function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
     {
         Helper::writeLog('zipto_push_temu_success', [
             'push_type' => $pushType,
             'host' => $host,
+            'origin_host' => $temuHost,
             'append' => $append,
             'request' => $request,
             'response' => $response,
             'push_id' => SnowflakeService::getInstance()->getRequestId()
         ]);
     }
+
 
     /**
      * @desc 保存推送失败日志
@@ -34,12 +37,14 @@ abstract class LogService
      * @param array $append
      * @param string $pushType
      * @param string $host
+     * @param string $temuHost
      */
-    public function saveFailLog(array $request, array $response, array $append, string $pushType, string $host): void
+    public function saveFailLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
     {
         Helper::writeLog('zipto_push_temu_fail', [
             'push_type' => $pushType,
             'host' => $host,
+            'origin_host' => $temuHost,
             'append' => $append,
             'request' => $request,
             'response' => $response,
@@ -47,11 +52,22 @@ abstract class LogService
         ], 'error');
     }
 
-    public function saveErrorLog(array $request, array $response, array $append, string $pushType, string $host): void
+
+    /**
+     * @desc 保存推送错误日志
+     * @param array $request
+     * @param array $response
+     * @param array $append
+     * @param string $pushType
+     * @param string $host
+     * @param string $temuHost
+     */
+    public function saveErrorLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
     {
         Helper::writeLog('zipto_push_temu_error', [
             'push_type' => $pushType,
             'host' => $host,
+            'origin_host' => $temuHost,
             'append' => $append,
             'request' => $request,
             'response' => $response,

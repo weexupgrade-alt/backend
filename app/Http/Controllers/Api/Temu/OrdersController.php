@@ -53,7 +53,7 @@ class OrdersController extends TemuController
         // 业务逻辑
         $orderList = collect($preData['orderList'])->groupBy('orderSn')->toArray();
         // 拆单
-        $preData['splitOrderList'] = $this->splitLogic($orderList, $preData['consignee']);
+        $preData['splitOrderList'] = $this->splitLogic($orderList);
 
         DB::beginTransaction();
         try {

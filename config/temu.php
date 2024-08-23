@@ -2,6 +2,7 @@
 
 return [
     'env' => env('APP_ENV', 'local'),
+    'max_weight' => 20000,
     'test' => [
         'us' => [
             'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
