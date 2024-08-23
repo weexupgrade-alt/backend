@@ -187,12 +187,14 @@ class InventoryCheck3 extends Command
         if (!$order) {
             return false;
         }
-        $commodity = BulkCommodity::withTrashed()->find($commodityId);
         // 统计该订单的商品数量
-        $orderCount = $order->items->filter(function ($item) use ($commodity, $commodityId) {
+        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
             if ($commodityId == $item->commodity_id) {
                 return true;
-            } elseif (
+            }
+            /** @var BulkCommodity $commodity*/
+            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+            if (
                 $this->commodityForUnique[$commodity->unique_commodity_id] &&
                 $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
             ) {
@@ -288,11 +290,22 @@ class InventoryCheck3 extends Command
     private function checkBulkReturnPlan($remark, $commodityId, $addQuantity)
     {
         $entryId = str_replace("头程号：", '', $remark);
-
         /** @var BulkWarehouseEntry $entry */
         $entry = ReturnPlanEntry::where('entryId', $entryId)->first();
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
-            return $item->commodity_id == $commodityId;
+            if ($commodityId == $item->commodity_id) {
+                return true;
+            }
+            /** @var BulkCommodity $commodity*/
+            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+            if (
+                $this->commodityForUnique[$commodity->unique_commodity_id] &&
+                $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
+            ) {
+                return $item->commodity_id == $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
+                        ->whereNull('deleted_at')->first()->id;
+            }
+            return false;
         })->sum('count');
         return $orderCount == $addQuantity;
     }
