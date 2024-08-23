@@ -75,12 +75,12 @@ trait TemuHttp
         if (config('temu.env') !== 'production') {
             $temuUrl = config('temu.test.us.url');
             $temuHost = $temuUrl . '/' . $uri;
-            $host = config('temu.test.us.dispatch') . urlencode($temuHost);
+            $host = config('temu.test.us.dispatch') . encrypt(urlencode($temuHost));
 
         } else {
             $temuUrl = config('temu.prod.us.url');
             $temuHost = $temuUrl . '/' . $uri;
-            $host = config('temu.prod.us.dispatch') . urlencode($temuHost);
+            $host = config('temu.prod.us.dispatch') . encrypt(urlencode($temuHost));
         }
         return $host;
     }

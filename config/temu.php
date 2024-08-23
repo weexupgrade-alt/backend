@@ -4,7 +4,7 @@ return [
     'env' => env('APP_ENV', 'local'),
     'test' => [
         'us' => [
-            'dispatch' => 'https://dev-api.ziptousa.com/transfer?redirectLink=',
+            'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
             'url' => 'https://openapi-b-us.temudemo.com/ark/router',
         ],
         'eu' => [
@@ -13,7 +13,7 @@ return [
     ],
     'prod' => [
         'us' => [
-            'dispatch' => 'https://api.ziptousa.com/transfer?redirectLink=',
+            'dispatch' => 'https://api.ziptousa.com/transfer?a=',
             'url' => 'https://openapi-b-us.temu.com/ark/router',
         ],
         'eu' => [
