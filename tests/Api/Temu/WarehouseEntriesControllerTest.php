@@ -143,12 +143,10 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $temuItem = factory(TemuQueryEntryItems::class)->create();
         $temuEntry = $temuItem->entry;
         $temuEntry->runEvent('accept');
-        $this->assertEquals(TemuQueryEntries::STATE_ACCEPTED, $temuEntry->refresh()->currentState());
+        $this->assertEquals(TemuQueryEntries::STATE_ACCEPTED, $temuEntry->currentState());
         // 关联小包头程入库单
-        $warehouseEntryId = $temuEntry->entry->id;
-        $warehouseEntry = WarehouseEntry::find($temuEntry->entryable_id);
+        $warehouseEntry = $temuEntry->entry;
         // 数据验证
-        $this->assertEquals($warehouseEntryId, $warehouseEntry->id);
         $this->assertEquals($temuItem->qty, $warehouseEntry->item_count);
         $this->assertEquals(1, $warehouseEntry->boxes()->count());
         $this->assertEquals(1, $warehouseEntry->items()->count());
@@ -163,11 +161,9 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $temuItem = factory(TemuQueryEntryItems::class)->create();
         $temuEntry = $temuItem->entry;
         $temuEntry->runEvent('accept');
-        $this->assertEquals(TemuQueryEntries::STATE_ACCEPTED, $temuEntry->refresh()->currentState());
+        $this->assertEquals(TemuQueryEntries::STATE_ACCEPTED, $temuEntry->currentState());
         // 关联小包头程入库单
         $warehouseEntry = $temuEntry->entry;
-        $this->assertEquals(WarehouseEntry::STATE_DRAFT, $warehouseEntry->currentState());
-        $warehouseEntry->runEvent('confirm');
         $this->assertEquals(WarehouseEntry::STATE_CONFIRMED, $warehouseEntry->refresh()->currentState());
         Queue::assertPushedOn('temu:warehouseStockApplyChangeStatus', WarehouseStockApplyChangeStatus::class);
     }

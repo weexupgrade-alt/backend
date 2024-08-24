@@ -63,7 +63,7 @@ class TemuController extends Controller
         $orderSnList = [];
 
         foreach ($orderList as $orderSn => $order) {
-            $orderSnWeight = collect($order)->sum(fn($item) => $commodity[$item['cwSkuCode']]['weight'] * $item['qty']);
+            $orderSnWeight = collect($order)->sum(fn ($item) => $commodity[$item['cwSkuCode']]['weight'] * $item['qty']);
             $sumWeight += $orderSnWeight;
             $orderSnList[$orderSn] = $order;
 

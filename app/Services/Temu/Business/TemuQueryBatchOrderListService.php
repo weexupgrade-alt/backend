@@ -17,7 +17,6 @@ use Illuminate\Validation\ValidationException;
 
 class TemuQueryBatchOrderListService extends TemuService
 {
-
     /**
      * @desc 构建系统内小包出库单数据
      * @param TemuQueryBatchOrderList $model

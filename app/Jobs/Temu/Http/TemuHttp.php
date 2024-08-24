@@ -78,7 +78,6 @@ trait TemuHttp
             $temuUrl = config('temu.test.us.url');
             $temuHost = $temuUrl . '/' . $uri;
             $host = config('temu.test.us.dispatch') . encrypt(urlencode($temuHost));
-
         } else {
             $temuUrl = config('temu.prod.us.url');
             $temuHost = $temuUrl . '/' . $uri;

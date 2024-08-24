@@ -169,20 +169,16 @@ class OrdersControllerTest extends FeatureTestCase
      */
     public function testCreateTemuQueryBatchOrderFail()
     {
+        $commodity = factory(Commodity::class)->create([
+            'width' => 10,
+            'length' => 10,
+            'height' => 10,
+            'weight' => 10,
+            'user_id' => $this->userId
+        ]);
         $batchData = [
             'batchOrderNo' => $this->faker->numerify('test-batch-order-no-###'),
-            "consignee" => [
-                "addressLine1" => "address1 Postfiliale 560",
-                "addressLine2" => null,
-                "cityName" => "Mayo",
-                "email" => "1receivertest@w.com.cn",
-                "houseNo" => "12345",
-                "mobile" => "1234567890",
-                "postCode" => "32066",
-                "receiptName" => "apitestlong001",
-                "regionCode" => "US",
-                "stateName" => "FL"
-            ],
+            "consignee" => [],
             "createOrderTs" => Carbon::now()->timestamp,
             "cwAccessToken" => $this->temuMap->cw_access_token,
             "cwCustomCode" => "10000",
@@ -192,7 +188,13 @@ class OrdersControllerTest extends FeatureTestCase
             "cwWarehouseRegionCode" => "US",
             "interface_type" => "bg.certified.warehouse.order.create",
             "logisticsProductList" => ['UPS_GRD'],
-            "orderList" => [[]],
+            "orderList" => [
+                [
+                    "cwSkuCode" => $commodity->SKU,
+                    "orderSn" => "o00001",
+                    "qty" => 2
+                ],
+            ],
             "platform" => "Temu",
             "scene_id" => 57464976,
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
