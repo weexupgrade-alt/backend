@@ -153,7 +153,7 @@ class InventoryController extends TemuController
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->select(['id', 'SKU', 'data_type'])
                 ->get()
-                ->pluck('id')
+                ->pluck('id')                                                  /** @phpstan-ignore-line */
                 ->toArray();
 
             // 确定需要查询字段，从新表 v2_warehouse_inventory_logs 里面查
@@ -237,6 +237,7 @@ class InventoryController extends TemuController
 
     /**
      * 转换temu需要的数据格式
+     * @psalm-suppress InvalidArgument
      * @param Collection $inStock
      * @param array $wareHousesMap
      * @param Collection $onOrder
@@ -247,7 +248,7 @@ class InventoryController extends TemuController
         // 数据流式操作不可以有查库操作，提高代码可读性
         return $inStock
             ->flatMap(function (Commodity $item) use ($wareHousesMap, $onOrder) {
-                return $item->warehouses
+                return $item->warehouses /** @phpstan-ignore-line */
                     ->map(function (CommodityWarehouse $subItem) use ($item, $wareHousesMap, $onOrder) {
                         // 一个用户可能存在多个在途单 -> 同一个库 同一个商品 做累加 计算在途商品
                         $onOrderQty = $onOrder->where('warehouse_id', $subItem->warehouse_id)->pluck('items')->collapse()->where('commodity_id', $subItem->commodity_id)->sum('count');

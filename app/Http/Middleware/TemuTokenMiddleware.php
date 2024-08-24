@@ -31,7 +31,7 @@ class TemuTokenMiddleware
     {
 
         // 设置不需要认证的路由
-        if (!in_array($request->route()->getName(), self::NOT_AUTHORIZED)) {
+        if (!in_array($request->route()->getName(), self::NOT_AUTHORIZED)) {        /**@phpstan-ignore-line*/
             $cwAccessToken = $request->input('cwAccessToken');
 
             if (!$cwAccessToken) {

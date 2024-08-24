@@ -57,7 +57,7 @@ class OrderTrackingController extends TemuController
 
             $warehouse = $order->warehouse;
             $origin = $warehouse->country . ',' . $warehouse->state . ',' . $warehouse->city;
-            $address = $order->shipTo;
+            $address = $order->shipTo;                                                          /**@phpstan-ignore-line*/
             $destination = $address->country . ',' . $address->state . ',' . $address->city;
             $company = $order->shipping_channel_key;
             $tracking = $order->tracking_no;

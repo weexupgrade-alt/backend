@@ -74,7 +74,7 @@ class OrderCancelController extends TemuController
 
     /**
      * @desc 取消订单逻辑
-     * @param  mixed  $batchOrderNo
+     * @param  string  $batchOrderNo
      * @return void
      * @throws LogicException
      */
