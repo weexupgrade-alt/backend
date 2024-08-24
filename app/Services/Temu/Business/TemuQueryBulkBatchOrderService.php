@@ -34,7 +34,7 @@ class TemuQueryBulkBatchOrderService extends TemuService
         'order_list' => 'required|array',
         'split_order_list' => 'required|array',
         'split_order_list.*.*.*.orderSn' => 'required|string',
-        'split_order_list.*.*.*.cwSkuCode' => 'required|alpha_num',
+        'split_order_list.*.*.*.cwSkuCode' => 'required|alpha_dash',
         'split_order_list.*.*.*.qty' => 'required|numeric',
     ];
 

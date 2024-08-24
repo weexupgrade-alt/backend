@@ -132,6 +132,7 @@ class TemuQueryEntries extends Model implements Auditable
                     $this->storeWarehouseEntry();
                 },
                 'after' => function () {
+                    $this->afterAccept();
                 }
             ],
             [
@@ -183,8 +184,16 @@ class TemuQueryEntries extends Model implements Auditable
         /**
          * @var TemuQueryEntryService $service
          */
-
         $service = TemuService::getService(self::class);
         $service->storeWarehouseEntry($this);
+    }
+    /**
+     * 执行关联入库单事件
+     */
+    public function afterAccept()
+    {
+        if ($this->entry) {
+            $this->entry->runEvent('confirm');
+        }
     }
 }

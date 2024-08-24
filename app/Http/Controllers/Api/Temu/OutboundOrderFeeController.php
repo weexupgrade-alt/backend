@@ -87,7 +87,7 @@ class OutboundOrderFeeController extends TemuController
             }
 
             // 从批单查询子订单
-            $orders = $temuQueryBatchOrder->orderList->load('outboundOder');
+            $orders = $temuQueryBatchOrder->orderList->load('outboundOrder');
 
             // 获取费用
             $result = $this->feeResult($orders, $this->getTemplate());
@@ -124,7 +124,7 @@ class OutboundOrderFeeController extends TemuController
         $cwProviderName = $request->json('cwProviderName');
         $platform = $request->json('platform');
         $batchOrderNo = $request->json('batchOrderNo');
-        $userId = auth()->id ?? 80000;
+        $userId = auth()->id();
 
         return compact(
             'cwAccessToken',
@@ -193,11 +193,11 @@ class OutboundOrderFeeController extends TemuController
          * @var TemuQueryBatchOrderList $order
          */
         foreach ($orders as $order) {
-            $priceTable = $order->outboundOder->price_table;                                            // 单个订单的价格表
-            $actualLength = $order->outboundOder->actual_length;                                        // 单个订单的实际长
-            $actualWidth = $order->outboundOder->actual_width;                                          // 单个订单的实际宽
-            $actualHeight = $order->outboundOder->actual_height;                                        // 单个订单的实际长高
-            $actualWeight = $order->outboundOder->actual_weight;                                        // 单个订单的实际重量
+            $priceTable = $order->outboundOrder->price_table;                                            // 单个订单的价格表
+            $actualLength = $order->outboundOrder->actual_length;                                        // 单个订单的实际长
+            $actualWidth = $order->outboundOrder->actual_width;                                          // 单个订单的实际宽
+            $actualHeight = $order->outboundOrder->actual_height;                                        // 单个订单的实际长高
+            $actualWeight = $order->outboundOrder->actual_weight;                                        // 单个订单的实际重量
             $returnData['weight'] += $actualWeight * 1000;                                              // 总重量 mg
             $returnData['length'] = max($returnData['length'], $actualLength * 10);              // 总长 mm 取最大值
             $returnData['width'] = max($returnData['width'], $actualWidth * 10);                 // 总宽 mm 取最大值
@@ -205,7 +205,7 @@ class OutboundOrderFeeController extends TemuController
             $returnData['volume'] = max($returnData['length'] * $returnData['width'] * $returnData['height'], $actualLength * $actualWidth * $actualHeight * 1000);   // 总体积 mm3
             $returnData['volumeWeight'] = max($returnData['volume'] / 5000, $actualWeight * 1000);  // 体积重量 mm3
             $returnData['chargeWeight'] += $actualHeight * 1000;                                         // 计费重量 mg
-            $currentCurrency = $order->outboundOder->currency;                                           // 当前订单币种
+            $currentCurrency = $order->outboundOrder->currency;                                           // 当前订单币种
             $returnData['currency'] = $currentCurrency;                                                  // 币种
             $returnData['totalFee'] = bcadd($returnData['totalFee'], $priceTable['sum'], 2);       // 总费用
 
