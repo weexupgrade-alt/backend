@@ -54,12 +54,14 @@ class OrderTrackingController extends TemuController
                     'result' => []
                 ];
             }
+
+            $warehouse = $order->warehouse;
+            $origin = $warehouse->country . ',' . $warehouse->state . ',' . $warehouse->city;
+            $address = $order->shipTo;
+            $destination = $address->country . ',' . $address->state . ',' . $address->city;
             $company = $order->shipping_channel_key;
-            $warehouseId = $order->warehouse_id;
             $tracking = $order->tracking_no;
-            // TODO 下面这两个方法需要确认
-            $trackingInfo = LogisticsService::getTrackingStatusV2($company, $warehouseId, $tracking);
-            $traceEventList = OrderLogistics::getLatestStatusByOrderIds([$order->id]);
+            $traceEventList = OrderLogistics::getFullOrderLogisticsForTemuByOrderId($order->id);
 
             return [
                 'success' => true,
@@ -68,30 +70,11 @@ class OrderTrackingController extends TemuController
                 'result' => [
                     'orderNo' => $order->id,                                    // 订单号
                     'trackingNo' => $tracking,                                  // 追踪号
-                    'origin' => '',                                             // 起始地,细化到三级地址(市),每级地址逗号分割  TODO 确认
-                    'destination' => '',                                        // 目的地,细化到三级地址(市),每级地址逗号分割  TODO 确认
+                    'origin' => $origin,                                        // 起始地,细化到三级地址(市),每级地址逗号分割
+                    'destination' => $destination,                              // 目的地,细化到三级地址(市),每级地址逗号分割
                     'carrierName' => $company,                                  // 承运商
-                    'status' => $trackingInfo['status'],                        // 物流状态
-                    'traceEventList' => [                                       // TODO 替换为真实数据
-                        [
-                            'timeZone' => 'GMT+08:00',
-                            // 事件发生时区，需为当地准确时区，且要考虑冬令时/夏令时的切换，比如美国冬令时时区有美国本土（-5、-6、-7、-8），阿拉斯加（-9），夏威夷（-10），当变为夏令时时，时区要+1 字段格式：“GMT+08:00”、“GMT-06:00”
-                            'eventTime' => 1627584000,
-                            // 事件发生时间
-                            'eventDescription' => '已揽收',
-                            // 轨迹描述
-                            'eventStatus' => 'IN_TRANSIT',
-                            // 轨迹状态,枚举
-                            'location' => '广州市',
-                            // 事件发生地点
-//                            'eventCountry' => '中国',               // 事件发生国家
-//                            'eventProvince' => 'GD',                // 事件发生省份/州二字码缩写
-//                            'eventCity' => 'GUANGZHOU',             // 事件发生城市, 需为英文，所有字母大写
-//                            'eventZipCode' => '510000',             // 事件发生地邮编
-                            'lastEvent' => 'N'
-                            // 最后轨迹(Y/N),Y 表示当前订单后续不再有轨迹更新
-                        ],
-                    ]
+                    'status' => $traceEventList[0]['eventStatus'],              // 物流状态
+                    'traceEventList' => $traceEventList
                 ]
             ];
         } catch (\Exception $e) {
