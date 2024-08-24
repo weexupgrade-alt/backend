@@ -35,7 +35,7 @@ class TemuTokenMiddleware
             $cwAccessToken = $request->input('cwAccessToken');
 
             if (!$cwAccessToken) {
-                return response()->json(['errors' => 'No Unauthorized'], 401);
+                return response()->json(['errors' => 'Not Found Token'], 401);
             }
 
             $check = $this->checkToken($cwAccessToken);

@@ -104,12 +104,6 @@ class ReturnOrdersController extends TemuController
         //TODO: 定义可以更新的状态
         $canUpdateStatus = [ReturnOrder::STATE_DRAFT, ReturnOrder::STATE_CONFIRMED];
 
-        $cwProviderCode = $request->json('cwProviderCode');
-        $cwProviderName = $request->json('cwProviderName');
-        $cwCustomCode = $request->json('cwCustomCode');
-        $cwAppKey = $request->json('cwAppKey');
-        $cwAccessToken = $request->json('cwAccessToken');
-        $platform = $request->json('platform');
         $returnOrderNo = $request->json('returnOrderNo');
         $returnGoodsList = $request->json('returnGoodsList');
         $packageInfo = $request->json('packageInfo');
@@ -130,37 +124,16 @@ class ReturnOrdersController extends TemuController
             ];
         }
 
-        $cwWarehouseCode = $old->cw_warehouse_code;
-        $logistics_provider_name = $old->logistics_provider_name;
-        $waybill_sn = $old->waybill_sn;
-        $recipient_address = $old->recipient_address;
-        $userId = $old->user_id;
-        $auxiliary_waybill_sn_list = $old->auxiliary_waybill_sn_list;
-
         try {
             DB::beginTransaction();
             // 删除之前的退单数据
             $old->returnOrderable->items()->delete();
             $old->returnOrderable->shipFrom()->delete();
             $old->returnOrderable->delete();
-            $old->delete();
-            // 重新创建退单数据
-            $temuQueryReturnOrder = TemuQueryReturnOrderService::store(compact(
-                'cwProviderCode',
-                'cwProviderName',
-                'cwCustomCode',
-                'cwAppKey',
-                'cwAccessToken',
-                'platform',
-                'returnOrderNo',
-                'cwWarehouseCode',
-                'logistics_provider_name',
-                'waybill_sn',
-                'auxiliary_waybill_sn_list',
-                'recipient_address',
+            // 更新退单数据
+            $temuQueryReturnOrder = TemuQueryReturnOrderService::update($old, compact(
                 'returnGoodsList',
-                'packageInfo',
-                'userId'
+                'packageInfo'
             ));
             $temuQueryReturnOrder->runEvent('accept');
             DB::commit();

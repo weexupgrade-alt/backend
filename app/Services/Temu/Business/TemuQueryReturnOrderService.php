@@ -52,6 +52,24 @@ class TemuQueryReturnOrderService extends TemuService
     }
 
     /**
+     * 更新 Temu 退货入库单
+     * @param TemuQueryReturnOrder $old
+     * @param array $preData
+     * @return TemuQueryReturnOrder
+     */
+    public static function update(TemuQueryReturnOrder $old, array $preData): TemuQueryReturnOrder
+    {
+        $preData = Helper::arrayKeyToSnake($preData);
+
+        $old->update($preData);
+        $old->state = TemuQueryReturnOrder::STATE_DRAFT;
+        $old->save();
+
+        return $old;
+    }
+
+
+    /**
      * 保存系统内部退货入库单
      * @param TemuQueryReturnOrder $model
      * @throws LogicException

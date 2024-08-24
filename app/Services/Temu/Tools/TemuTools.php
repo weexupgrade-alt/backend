@@ -105,17 +105,17 @@ class TemuTools
             $decoded = JWT::decode($token, new Key($authKey, 'HS256'));
             return ['auth' => true, 'message' => 'success', 'data' => $decoded];
         } catch (InvalidArgumentException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized InvalidArgument'];
+            return ['auth' => false, 'message' => 'Authorize InvalidArgument'];
         } catch (DomainException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Domain'];
+            return ['auth' => false, 'message' => 'Authorize Domain'];
         } catch (SignatureInvalidException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Signature'];
+            return ['auth' => false, 'message' => 'Authorize Signature'];
         } catch (BeforeValidException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Not Ready'];
+            return ['auth' => false, 'message' => 'Authorize Not Ready'];
         } catch (ExpiredException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Expire'];
+            return ['auth' => false, 'message' => 'Authorize Expire'];
         } catch (UnexpectedValueException $e) {
-            return ['auth' => false, 'message' => 'Unauthorized Wrong'];
+            return ['auth' => false, 'message' => 'Authorize Wrong'];
         }
     }
 

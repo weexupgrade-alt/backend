@@ -114,12 +114,7 @@ class CommoditiesController extends TemuController
 
             $userId = auth()->id();
 
-            // 更新用户sku列表
-            $oldSkus = TemuSkuMap::query()->where('user_id', $userId)->first()->skus ?? [];
-            $uniqueSkuCodeList = array_unique(array_merge($oldSkus, $cwSkuCodeList));
-            TemuSkuMap::query()->where('user_id', $userId)->update(
-                ['skus' => $uniqueSkuCodeList]
-            );
+
 
             $commodities = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
@@ -140,6 +135,13 @@ class CommoditiesController extends TemuController
                 ])
                 ->values()
                 ->toArray();
+
+            // 更新用户sku列表
+            $oldSkus = TemuSkuMap::query()->where('user_id', $userId)->first()->skus ?? [];
+            $uniqueSkuCodeList = array_unique(array_merge($oldSkus, array_column($commodities, 'cwSkuCode')));
+            TemuSkuMap::query()->where('user_id', $userId)->update(
+                ['skus' => $uniqueSkuCodeList]
+            );
 
             DB::commit();
             return [

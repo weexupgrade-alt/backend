@@ -112,20 +112,10 @@ class OrderTrackingController extends TemuController
      */
     private function preData(Request $request): array
     {
-        $cwProviderCode = $request->json('cwProviderCode');
-        $cwProviderName = $request->json('cwProviderName');
-        $cwCustomCode = $request->json('cwCustomCode');
-        $cwAccessToken = $request->json('cwAccessToken');
-        $platform = $request->json('platform');
         $trackingNo = $request->json('trackingNo');
-        $userId = auth()->id ?? 80000;
+        $userId = auth()->id();
 
         return compact(
-            'cwProviderCode',
-            'cwProviderName',
-            'cwCustomCode',
-            'cwAccessToken',
-            'platform',
             'trackingNo',
             'userId'
         );
