@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Console\Commands\Manuals\Import;
+namespace App\Console\Commands\Ones\Fixtures;
 
 use App\BackendTask;
 use Illuminate\Console\Command;
@@ -81,9 +81,9 @@ class ExcelImportHump extends Command
     /**
      * Execute the console command.
      *
-     * @return mixed
+     * @return void
      */
-    public function handle()
+    public function handle(): void
     {
         // 需要修复的数据
         $items = BackendTask::query()
@@ -99,7 +99,7 @@ class ExcelImportHump extends Command
             $count++;
             $this->info('backend_task数据：' . $item->id . '；变动字段：' . json_encode($changes));
             $item->forceFill($changes);
-//                $item->save();
+            $item->save();
         });
         $this->info('处理条数：' . $count);
         $this->info('检测完毕');
