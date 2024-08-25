@@ -885,7 +885,7 @@ class UserPanelService
 
     public function pushUser($user)
     {
-        $this->request("User", "POST", "/users", [
+        $code = $this->request("User", "POST", "/users", [
             "json" => [
                 "id" => $user->id,
                 "username" => $user->username,
@@ -898,7 +898,13 @@ class UserPanelService
                 "latest_billed_at" => Carbon::now("UTC")->startOfDay(),
                 "status" => $user->state == "disabled" ? ($user->state ?: "unsubmit") : "active",
             ],
-        ]);
+        ], 'code');
+        // 用户面板创建完成后再设置折扣
+        if ($code != 200) {
+            // https://github.com/zipto/backend-app/issues/3029
+            // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
+            throw new LogicException("用户初始化失败,请检查提交数据");
+        }
         $this->pushCommodityHandleDiscounts08($user->id);
     }
 
