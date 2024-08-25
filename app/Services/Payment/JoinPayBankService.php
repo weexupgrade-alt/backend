@@ -8,6 +8,7 @@ use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPaySDK\entity\Request;
 use App\Services\Payment\JoinPaySDK\entity\SecretKey;
+use App\Services\Payment\JoinPaySDK\exceptions\ExistPaidException;
 use App\Services\Payment\JoinPaySDK\utils\RequestUtil;
 use App\Services\Payment\JoinPaySDK\utils\RSAUtil;
 use App\Services\Payment\JoinPaySDK\utils\SignUtil;
@@ -180,11 +181,16 @@ class JoinPayBankService
                 $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $data, $remark);
             } catch (Exception $e) {
                 $message = $e->getMessage();
+                $level = Feishu::LEVEL_CRITICAL;
+                //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
+                if ($e instanceof ExistPaidException) {
+                    $level = Feishu::LEVEL_INFO;
+                }
                 \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE,
-                ], Feishu::LEVEL_CRITICAL);
+                ], $level);
                 return 'error';
             }
         } else {
@@ -196,11 +202,16 @@ class JoinPayBankService
                 $paymentService->callbackChargeFailed($orderNumber, $orderNumber, $data);
             } catch (Exception $e) {
                 $message = $e->getMessage();
+                $level = Feishu::LEVEL_CRITICAL;
+                //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
+                if ($e instanceof ExistPaidException) {
+                    $level = Feishu::LEVEL_INFO;
+                }
                 \Log::error('joinpay exception: ' . json_encode($data) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-bank-error: ' . json_encode($data) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($data) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE,
-                ], Feishu::LEVEL_CRITICAL);
+                ], $level);
                 return 'error';
             }
         }

@@ -10,6 +10,7 @@ use App\Http\Requests\Home\OnlineChargeController\SearchRequest;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Payment\JoinPayBankService;
+use App\Services\Payment\JoinPaySDK\exceptions\ExistPaidException;
 use App\Services\Payment\JoinPayUniService;
 use App\Services\Payment\PaymentService;
 use App\User;
@@ -166,11 +167,16 @@ class OnlineChargeController extends Controller
                 }
             } catch (\Throwable $exception) {
                 $message = $exception->getMessage();
+                $level = Feishu::LEVEL_CRITICAL;
+                //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
+                if ($exception instanceof ExistPaidException) {
+                    $level = Feishu::LEVEL_INFO;
+                }
                 \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
-                ], Feishu::LEVEL_ERROR);
+                ], $level);
                 return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
             }
         } else {
@@ -182,11 +188,16 @@ class OnlineChargeController extends Controller
                 $paymentService->callbackChargeFailed($orderNumber, $orderNumber, $params);
             } catch (\Throwable $exception) {
                 $message = $exception->getMessage();
+                $level = Feishu::LEVEL_CRITICAL;
+                //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
+                if ($exception instanceof ExistPaidException) {
+                    $level = Feishu::LEVEL_INFO;
+                }
                 \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
                 Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
-                ], Feishu::LEVEL_ERROR);
+                ], $level);
                 return response('false');
             }
         }
@@ -241,11 +252,16 @@ class OnlineChargeController extends Controller
             return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
         } catch (PayPalConnectionException | \Throwable $exception) {
             $message = $exception->getMessage();
+            $level = Feishu::LEVEL_CRITICAL;
+            //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
+            if ($exception instanceof ExistPaidException) {
+                $level = Feishu::LEVEL_INFO;
+            }
             $data = $exception instanceof PayPalConnectionException ? $exception->getData() : "";
             Helper::writeLog('paypal', 'paypal exception: data: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId);
             NotifyServer::sendError('paypalCallback exception: ' . $data . 'message:' . $message . ' PaymentId : ' . $paymentId . ' PayerId : ' . $payerId, [
                 Feishu::TAG_RECHARGE
-            ], Feishu::LEVEL_CRITICAL);
+            ], $level);
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => $message], false));
         }
