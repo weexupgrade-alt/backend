@@ -220,8 +220,8 @@ class BackendTask extends Model implements Auditable
             self::putExcelIsRead($user);
         }
         return [
-            'count' => $count, // 将计数强制转换为整数
-            'task_name_arr' => $task_name_arr
+            'count'       => $count, // 将计数强制转换为整数
+            'taskNameArr' => $task_name_arr
         ];
     }
 

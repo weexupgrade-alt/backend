@@ -228,6 +228,7 @@ trait AdminCommoditiesController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
@@ -260,7 +261,8 @@ trait AdminCommoditiesController
                             'SKU'                 => $request->input('SKU'),
                         ],
                         'concurrency' => AdminCommoditiesExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['warehouseId'] = $warehouseId;

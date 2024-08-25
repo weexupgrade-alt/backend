@@ -453,6 +453,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
             //创建任务
@@ -484,7 +485,8 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                             'orderDir'          => $orderDir,
                         ],
                         'concurrency' => BulkWarehouseCommoditiesExcelWriter::$concurrency
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $warehouse->code .

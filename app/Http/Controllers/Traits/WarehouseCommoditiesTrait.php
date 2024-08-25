@@ -29,6 +29,7 @@ trait WarehouseCommoditiesTrait
 
     public function getIndexList($request, $params = [])
     {
+        $startTime = date('Y-m-d H:i:s', time());
         $barCode     = $request->input('barCode');
         $isEnabled   = $request->input('enabled');
         $exportExcel = $request->input('exportExcel', false);
@@ -226,7 +227,8 @@ trait WarehouseCommoditiesTrait
                                 'orderDir'    => $orderDir,
                             ],
                             'concurrency' => WarehouseCommoditiesHomeExcelWriter::$concurrency
-                        ]
+                        ],
+                        $startTime
                     );
                     $dataRedis['id'] = $makeData->getModelId();
                     $dataRedis['exportName'] = $filename;
@@ -268,7 +270,8 @@ trait WarehouseCommoditiesTrait
                             'orderDir'    => $orderDir,
                         ],
                         'concurrency' => WarehouseCommoditiesExcelWriter::$concurrency
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $filename;

@@ -103,6 +103,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
@@ -126,7 +127,8 @@ class ReturnPlanEntriesController extends BaseController
                             'warehouseId'              => $warehouseId,
                             'ids'                      => $ids,
                         ],
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = AdminReturnPlanEntriesExcelWriter::$name;

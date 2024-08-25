@@ -86,7 +86,7 @@ trait BackendTaskController
             'activeNum'     => $activeNum,
             'failedNum'     => $failedNum,
             'count'         => $selectArr['count'],
-            'task_name_arr' => $selectArr['task_name_arr']
+            'taskNameArr'   => $selectArr['taskNameArr']
         ]);
     }
 }

@@ -108,6 +108,7 @@ class UserStatementsController extends BaseController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $user = Auth::guard('admin')->user();
             try {
@@ -128,7 +129,8 @@ class UserStatementsController extends BaseController
                             'queryCatgory'     => $queryCatgory,
                         ],
                         'concurrency' => HostUserStatementsExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;

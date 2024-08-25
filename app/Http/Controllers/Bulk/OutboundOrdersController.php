@@ -162,6 +162,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $query->whereIn('id', explode(',', $ids));
             }
@@ -188,7 +189,8 @@ class OutboundOrdersController extends BaseController
                             'SKU'                 => $request->input('SKU'),
                         ],
                         'concurrency' => BulkOutboundOrdersHomeExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 // 抛入异步服务处理excel导出
