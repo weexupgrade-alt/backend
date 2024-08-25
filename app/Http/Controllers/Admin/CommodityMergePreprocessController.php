@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
+use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\CommodityMergePreprocessController\BatchConfirmCommodityPlanRequest;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\CancelCommodityPlanRequest;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\ConfirmCommodityPlanRequest;
 use App\Http\Requests\Admin\CommodityMergePreprocessController\StoreCommodityPlanRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\PendingCommodity;
+use App\Services\CommodityMerge\BaseData;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\UniqueCommodity;
+use App\Warehouse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -354,6 +358,65 @@ class CommodityMergePreprocessController extends BaseController
                 });
                 break;
         }
+
+        return $this->response([], "操作成功");
+    }
+
+    /**
+     * 批量确认合并计划
+     */
+    public function batchConfirmCommodityPlan(BatchConfirmCommodityPlanRequest $request)
+    {
+        $ids = $request->input('ids');
+        $ids = explode(',', $ids);
+        // 拿到需要确认的计划
+        $commodityPlans = CommodityPlan::query()
+            ->whereIn('id', $ids)
+            ->get();
+
+        if ($commodityPlans->count() <= 0) {
+            throw new LogicException('勾选的合并计划没有找到对应计划， 请刷新页面重新提交');
+        }
+
+        $commodityPlans->each(function ($commodityPlan) {
+            // 针对每种计划进行一些验证
+            if (CommodityPlan::STATE_DRAFT != $commodityPlan->state) {
+                throw new LogicException($commodityPlan->from_SKU . ' 不是「草稿」状态不支持确认');
+            }
+
+            // 如果是 delete 类型，判断商品是否有库存
+            if (CommodityPlan::PLAN_TYPE_DELETE == $commodityPlan->plan_type) {
+                $warehouses = Warehouse::getActiveWarehouses();
+                $commodity = $commodityPlan->fromCommodity;
+                foreach ($warehouses as $warehouse) {
+                    $totalMountedCount = $commodity->warehouseMountedCount($warehouse->id);
+                    if ($totalMountedCount > 0) {
+                        throw new LogicException($commodityPlan->from_SKU . ' - SKU:' . $commodity->SKU . ' - 仓库 ' . $warehouse->code . ' - 库存数为：' . $totalMountedCount . ' - 不支持删除');
+                    }
+                }
+
+                // 判断是否有未完成的业务
+                $modelList = BaseData::getModelList();
+
+                // 同步查询
+                $results = BaseData::queryData($modelList, $commodity->id);
+                // 清除查询为空的数据
+                foreach ($results as $modelName => $result) {
+                    if (count($result) == 0) {
+                        unset($results[$modelName]);
+                    }
+                }
+
+                if (!empty($results)) {
+                    throw new LogicException($commodityPlan->from_SKU . ' - SKU:' . $commodity->SKU . ' - 存在未完成的业务 - 不支持删除');
+                }
+            }
+        })
+            ->groupBy('to_commodity_id')
+            ->each(function ($plans) {
+                // 开始执行确认
+                $plans->first()->confirm();
+            });
 
         return $this->response([], "操作成功");
     }

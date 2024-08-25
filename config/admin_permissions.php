@@ -2173,6 +2173,13 @@ return [
                 ],
             ],
             [
+                'key' => 'commodities-merge-preprocess-commodity-plans-batch-confirm',
+                'name' => '批量确认产品处理计划',
+                'values' => [
+                    'admin.commodities-merge-preprocess.commodity-plans.batch-confirm',
+                ],
+            ],
+            [
                 'key' => 'commodities-merge-preprocess-commodity-plans-confirm',
                 'name' => '确认产品处理计划',
                 'values' => [

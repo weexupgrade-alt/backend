@@ -75,6 +75,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse305;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
@@ -338,6 +339,7 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewBulkWarehouse20240719::class,
         AddPermissionsToRoleNewCommodityPreprocess01::class,
         AddPermissionsToRoleNewCommodityPreprocess02::class,
+        AddPermissionsToRoleNewCommodityPreprocess03::class,
 
         // 商品合并预处理
         InsertUniqueCommodities::class,
