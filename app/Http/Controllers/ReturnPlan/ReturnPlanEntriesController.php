@@ -117,7 +117,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         if ($request->input('exportExcel')) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $dataRedis['exportName'] = UserReturnPlanEntryExcelWriter::$name;
             $dataRedis['list'] = (new UserReturnPlanEntryWriter(

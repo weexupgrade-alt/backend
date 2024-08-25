@@ -74,7 +74,7 @@ class InventoryLogsController extends BaseController
         }
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             $data['list'] = (new InventoryLogWriter(
                 $logsQuery->with('warehouse')->get(),
                 InventoryLogExcelWriter::$name

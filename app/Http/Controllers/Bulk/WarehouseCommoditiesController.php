@@ -31,7 +31,7 @@ class WarehouseCommoditiesController extends BaseController
      */
     public function index(Request $request)
     {
-        $startTime = date('Y-m-d H:i:s',time());
+        $startTime = date('Y-m-d H:i:s', time());
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');

@@ -50,7 +50,7 @@ class UserStatementsController extends BaseController
         }
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             $fileName = $query['user_id'];
             foreach ($query as $k => $v) {
                 if (!in_array($k, ['page', 'per_page', 'user_id'])) {

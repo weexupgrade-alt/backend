@@ -103,7 +103,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }

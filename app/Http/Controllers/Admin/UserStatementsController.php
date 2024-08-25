@@ -108,7 +108,7 @@ class UserStatementsController extends BaseController
         }
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $user = Auth::guard('admin')->user();
             try {

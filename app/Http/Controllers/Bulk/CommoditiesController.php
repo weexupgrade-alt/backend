@@ -232,7 +232,7 @@ class CommoditiesController extends BaseController
         }
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             if (!$queryDateRange) {
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();

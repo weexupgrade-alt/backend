@@ -228,7 +228,7 @@ trait AdminCommoditiesController
         }
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }

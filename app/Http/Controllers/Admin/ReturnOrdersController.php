@@ -139,7 +139,7 @@ class ReturnOrdersController extends BaseController
         }
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s',time());
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $orders_query->whereIn('id', explode(',', $ids));
             }
