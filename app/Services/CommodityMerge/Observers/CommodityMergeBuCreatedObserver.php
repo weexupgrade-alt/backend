@@ -38,7 +38,7 @@ class CommodityMergeBuCreatedObserver
         $lock = Cache::get($cacheKey);
         if ($lock) {
             /** @var Commodity|BulkCommodity|null $commodity */
-            $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($commodityId);
+            $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->withTrashed()->find($commodityId);
             throw new LogicException("产品SKU：{$commodity->SKU}，正在进行合并，在此期间暂时不能进行业务操作");
         }
     }

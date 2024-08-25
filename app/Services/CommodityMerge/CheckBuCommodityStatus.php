@@ -25,7 +25,7 @@ class CheckBuCommodityStatus
     public array $sendLog = [];
     public $result = [];
     private string $publishKey;
-    private bool $isSendFeiShu = true;
+    private bool $isSendFeiShu = false;
     // 查询订单数量过多，是否使用异步查询
     private bool $async = false;
 

@@ -157,6 +157,8 @@ class CheckMergeResult extends Command
                         $infoBulkIds = [
                             '664415592740163584', '662269099707076608',
                             '662553077404012544', '662243034678824960',
+                            '413503949384060928', '471959746610597888',
+                            '397978339542962176', '504940521635057664',
                         ];
                         if (in_array($bulkCommodity->id, $infoBulkIds)) {
                             $this->infoSend[] = vsprintf("大宗产品：%s，小包产品：%s，unique_commodity_id 相同，v2产品表字段数据不相同", [$bulkCommodity->id, $smallCommodity->id]);

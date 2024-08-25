@@ -56,7 +56,8 @@ class MergeCommodity
             $sendStr = $allCommodityPlan->first()->id . ' 合并已经完成，确又推入了队列，已经阻止继续合并，请查明原因';
             Feishu::sendNotifyText($sendStr, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
             Helper::writeLog('commodity-run-merge', $sendStr);
-            throw new LogicException('已经有完成的合并计划了，请检查后再次尝试');
+            return;
+//            throw new LogicException('已经有完成的合并计划了，请检查后再次尝试');
         }
 
         $allCommodityPlan->each(function ($item) {
@@ -74,11 +75,26 @@ class MergeCommodity
             // 这里要看下，可能会出现的并发问题，如果当前产品已经被锁了， 说明正在处理
             CommodityMergeBuCreatedObserver::isCommodityExits($nowCommodityPlan->from_commodity_id);
             DB::transaction(function () use ($allCommodityPlan, $nowCommodityPlan) {
+                $isExit = 0;
+                $allCommodityPlan->each(function ($item) use (&$isExit) {
+                    $item->refresh();
+                    if ($item->state == CommodityPlan::STATE_PROCESSED) {
+                        $isExit = 1;
+                    }
+                });
+                // 如果有已完成的， 那么就停止进行继续合并
+                if ($isExit === 1) {
+                    return;
+                }
+
                 $allCheck = true;
                 // 合并计划可能是多个为一组，如果要进行合并那么要查出来所有的组来进行产品的业务检测
                 $allCommodityPlan->each(function ($item) use (&$allCheck) {
-                    $item->state = CommodityPlan::STATE_PROCESSING;
-                    $item->save();
+                    $item->refresh();
+                    if ($item->state != CommodityPlan::STATE_PROCESSING) {
+                        $item->state = CommodityPlan::STATE_PROCESSING;
+                        $item->save();
+                    }
 
                     // 检测产品占用情况
                     $checkManager = new CheckBuCommodityStatus($item->from_commodity_id);
@@ -90,8 +106,11 @@ class MergeCommodity
 
                 if (!$allCheck) {
                     // 有业务占据, 等待业务结束
-                    $nowCommodityPlan->state = CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
-                    $nowCommodityPlan->save();
+                    $nowCommodityPlan->refresh();
+                    if ($nowCommodityPlan->state != CommodityPlan::STATE_WAITING_FOR_BUSINESS_END) {
+                        $nowCommodityPlan->state = CommodityPlan::STATE_WAITING_FOR_BUSINESS_END;
+                        $nowCommodityPlan->save();
+                    }
                     return;
                 }
                 // 第二次检查锁的情况，避免极限情况的并发

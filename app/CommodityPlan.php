@@ -557,9 +557,20 @@ class CommodityPlan extends AppModel implements Auditable
                 ->where('commodity_id', $bulkCommodityId);
             $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
             Helper::writeLog('commodity-run-merge', $sendStr);
-            $query->update([
-                'commodity_id' => $newBulkCommodity->id,
-            ]);
+            $query->get()->each(function ($item) use ($newBulkCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = BulkWarehousesPutCommodityBatch::query()
+                    ->where('commodity_id', $newBulkCommodity->id)
+                    ->where('parent_batch_id', $item->parent_batch_id);
+                if ($query->exists()) {
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
+                }
+            });
+
             // v2_commodity_warehouses
             $query = BulkCommodityWarehouse::query()
                 ->where('commodity_id', $bulkCommodityId)
