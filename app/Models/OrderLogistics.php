@@ -153,8 +153,12 @@ class OrderLogistics extends Model implements Auditable
      */
     public static function getLatestStatusByOrderIds($order_ids, $type = 'App\OutboundOrder')
     {
-        return  self::whereIn('orderable_id', $order_ids)->where('orderable_type', $type)
-            ->get()->groupBy('orderable_id')->sortByDesc('event_time');
+        return  self::whereIn('orderable_id', $order_ids)
+            ->where('orderable_type', $type)
+            ->orderBy('id', 'DESC')
+            ->orderBy('event_time', 'desc')
+            ->get()
+            ->groupBy('orderable_id');
     }
 
     /**
