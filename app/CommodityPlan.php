@@ -728,10 +728,14 @@ class CommodityPlan extends AppModel implements Auditable
             case self::PLAN_TYPE_DELETE:
                 DB::transaction(function () {
                     $uniqueCommodity = UniqueCommodity::query()
-                    ->find($this->from_commodity_id);
+                        ->withTrashed()
+                        ->find($this->from_commodity_id);
 
                     if (!$uniqueCommodity) {
-                        $uniqueCommodity = UniqueCommodity::create($this->fromCommodity->toArray());
+                        $toCommodityArr = $this->fromCommodity->toArray();
+                        $toCommodityArr['deleted_at'] = now();
+                        $uniqueCommodity = UniqueCommodity::create($toCommodityArr);
+
                         // 删除这里应该插入原商品的 id
                         $uniqueCommodity->id = $this->from_commodity_id;
                         $uniqueCommodity->save();
@@ -757,7 +761,9 @@ class CommodityPlan extends AppModel implements Auditable
                     $toCommodityId = $toCommodity->id;
 
                     // 来源商品插入到「唯一商品」表
-                    $uniqueFromCommodity = new UniqueCommodity($fromCommodity->toArray());
+                    $fromCommodityArr = $fromCommodity->toArray();
+                    $fromCommodityArr['deleted_at'] = now();
+                    $uniqueFromCommodity = new UniqueCommodity($fromCommodityArr);
 
                     // 「唯一商品表」的目标商品 id 更新为来源商品 id
                     $toCommodity->id = $fromCommodityId;

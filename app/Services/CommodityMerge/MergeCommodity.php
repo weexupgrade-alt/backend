@@ -64,8 +64,9 @@ class MergeCommodity
             $item->state = CommodityPlan::STATE_PROCESSING;
 
             // 确认时，把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
-            $item->fromCommodity->unique_commodity_id = $item->to_commodity_id;
-            $item->fromCommodity->save();
+            $fromCommodity = $item->fromCommodity;
+            $fromCommodity->unique_commodity_id = $item->to_commodity_id;
+            $fromCommodity->save();
             $item->save();
         });
         // 推个队列异步任务出去

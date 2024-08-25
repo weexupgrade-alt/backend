@@ -198,7 +198,7 @@ class StorageRelationCheck extends Command
                 left join {$warehousesStoragesTable} as s
                     on sbc.warehouse_id = s.warehouse_id  and
                     sbc.container_id = s.container_id::bigint and sbc.storage_area = s.storage_area and
-                    sbc.data_type=s.data_type and s.commodity_id is not null
+                    sbc.data_type=s.data_type 
             where sbc.container_id is not null and sbc.commodity_id is not null and sbc.mounted_count > 0 and sbc.data_type = '{$dataType}'
               and sbc.deleted_at is null and s.id is null;";
         $tables = [

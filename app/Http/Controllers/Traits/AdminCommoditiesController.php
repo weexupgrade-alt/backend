@@ -12,6 +12,7 @@ use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Traits\RoleUser;
@@ -21,6 +22,7 @@ use App\Warehouse;
 use Auth;
 use DB;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\Rule;
 
 trait AdminCommoditiesController
@@ -304,28 +306,29 @@ trait AdminCommoditiesController
     public function update($id, Request $request)
     {
         $commodity = $this->findResourceById($id);
-        $modelName = $this->getResourceModelName();
         $rules = $this->getResourceModel()::$rules;
-        if ($modelName == Commodity::class) {
-            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())
-                ->ignore($commodity->id)->where(function ($query) {
-                    return $query->where('data_type', 'commodity');
-                });
-        }
-        if ($modelName == BulkCommodity::class) {
-            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())
-                ->ignore($commodity->id)->where(function ($query) {
-                    return $query->where('data_type', 'bulk_commodity');
-                });
 
-            // 如果是特殊管理员，且修改了SKU
-            if (RoleUser::isSpecialAdmin() && $request->input('SKU') && $request->input('SKU') != $commodity->SKU) {
-                $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())
-                    ->ignore($commodity->id)->where(function ($query) {
-                        return $query->where('data_type', 'bulk_commodity');
-                    });
-            }
+        $ignoreIds = [$commodity->id];
+        if ($commodity->unique_commodity_id) {
+            $ignoreIds = Commodity::query()
+            ->withoutGlobalScope(DataTypeScope::class)
+            ->where('unique_commodity_id', $commodity->unique_commodity_id)
+            ->pluck('id')
+            ->toArray();
         }
+
+        // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
+        $rules['SKU'][] = Rule::unique('v2_commodities')
+            ->where(function (QueryBuilder $query) use ($ignoreIds) {
+                return $query->whereNotIn('id', $ignoreIds);
+            })
+            ->whereNull('deleted_at');
+
+        $rules['barCode'][] = Rule::unique('v2_commodities')
+            ->where(function (QueryBuilder $query) use ($ignoreIds) {
+                return $query->whereNotIn('id', $ignoreIds);
+            })
+            ->whereNull('deleted_at');
 
         // 兼容历史数据，历史长度小于5的仍然可以提交
         if (strlen($commodity->barCode) < 5) {

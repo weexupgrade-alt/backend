@@ -376,6 +376,52 @@ class BulkShelvesStorageInfoTest extends TestCase
     }
 
     /**
+     * 测试一下通过清点推荐储位的时候，count=0时不用给对应产品推荐储位
+     * @group bulk-warehouse-entries-shelves-storage3
+     * @return void
+     */
+    public function testBulkShelvesStorageStockInfoZeroResponse()
+    {
+        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        ]);
+        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $commodity1 = factory(BulkCommodity::class)->create();
+        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity1,
+            'count' => 0,
+            'stocktake_id' => $stockTake->id,
+            'warehouse_id' => 1,
+        ]);
+        $commodity2 = factory(BulkCommodity::class)->create();
+        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+            'commodity_id' => $commodity2,
+            'count' => 10,
+            'stocktake_id' => $stockTake->id,
+            'warehouse_id' => 1,
+        ]);
+
+        // 走推荐储位流程
+        $url = route('admin.bulk-warehouse-entries.recommend');
+        $requestData = [
+            'stocktake_id' => $stockTake->id,
+        ];
+        $httpBuildQuery = http_build_query($requestData);
+        // 首次上架，返回一个流通区储位，和一个密集区储位
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $data = collect($content['data']['data']);
+        $stockTakeItemIds = $data->pluck('stocktake_item_id')->unique()->toArray();
+        $this->assertCount(1, $stockTakeItemIds);
+        if (!in_array($item2->id, $stockTakeItemIds)) {
+            $this->fail('清点id 不存在返回列表');
+        }
+    }
+
+    /**
      * @test
      * @group bulk-warehouse-entries-shelves-storage
      * @return void

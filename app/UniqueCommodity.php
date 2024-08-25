@@ -20,6 +20,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property String $barCode
  * @property String $platformSKUs
  * @property String $platformBarCodes
+ * @property String $deleted_at
  */
 class UniqueCommodity extends AppModel implements Auditable
 {
@@ -52,6 +53,7 @@ class UniqueCommodity extends AppModel implements Auditable
         'lower_than',
         'warehouse_id',
         'need_measure',
+        'deleted_at',
     ];
 
     public function scopeBySKU(Builder $query, $SKU)
@@ -68,19 +70,21 @@ class UniqueCommodity extends AppModel implements Auditable
 
         self::creating(
             function (UniqueCommodity $model) {
-                // 判断 SKU、barCode 在唯一表是否已存在
-                if (
-                    UniqueCommodity::query()
-                        ->where('SKU', $model->SKU)
+                if (!$model->deleted_at) {
+                    // 判断 SKU、barCode 在唯一表是否已存在
+                    if (
+                        UniqueCommodity::query()
+                            ->where('SKU', $model->SKU)
+                            ->exists()
+                        || UniqueCommodity::query()
+                        ->where('barCode', $model->barCode)
                         ->exists()
-                    || UniqueCommodity::query()
-                    ->where('barCode', $model->barCode)
-                    ->exists()
-                ) {
-                    throw  new LogicException(
-                        '产品SKU - ' . $model->SKU . ' - 或 barCode - ' . $model->barCode . ' 已存在不能创建唯一产品',
-                        422
-                    );
+                    ) {
+                        throw  new LogicException(
+                            '产品SKU - ' . $model->SKU . ' - 或 barCode - ' . $model->barCode . ' 已存在不能创建唯一产品',
+                            422
+                        );
+                    }
                 }
             }
         );

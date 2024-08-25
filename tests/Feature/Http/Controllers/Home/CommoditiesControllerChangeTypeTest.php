@@ -412,4 +412,51 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'code' => 422,
         ]);
     }
+
+    /**
+     * 小转大，SKU 有一个对用的大宗商品，且商品禁用时进行提示
+     * @group warehouses_storage_3.0
+     * @return void
+     */
+    public function testCommodityChangeToBulkHasOneDisabledBulkCommodityFail()
+    {
+        $this->withExceptionHandling();
+        [$commodity, $container, $batch] = $this->factoryChangeType(10);
+        factory(BulkCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'SKU' => $commodity->SKU,
+            'state' => 'disabled',
+        ]);
+
+        $newBarcode = $this->faker->numerify('#####');
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(422);
+
+        $response->assertExactJson([
+            'message' => "对应大宗产品sku：{$commodity->SKU}，已经禁用，请启用后重新开始转换",
+            'code' => 0,
+        ]);
+    }
+
+    /**
+     * 小转大，SKU 有一个对应的大宗商品，且商品启用时，允许转换
+     * @group warehouses_storage_3.0
+     * @return void
+     */
+    public function testCommodityChangeToBulkHasOneEnabledBulkCommoditySuccess()
+    {
+        $this->withExceptionHandling();
+        [$commodity, $container, $batch] = $this->factoryChangeType(10);
+        factory(BulkCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'SKU' => $commodity->SKU,
+            'state' => 'enabled',
+        ]);
+
+        $newBarcode = $this->faker->numerify('#####');
+        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
+        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $commodity->id), $body);
+        $response->assertStatus(200);
+    }
 }
