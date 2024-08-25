@@ -40,6 +40,9 @@ class CheckWarehouseStorageRack extends Command
      */
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         $isCommodityError = false;
         $isContainerError = false;
         $isRackError = false;

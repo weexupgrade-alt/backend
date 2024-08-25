@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntryBox;
@@ -75,6 +76,9 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
 
     public function handle(): void
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         //参数设置
         $symbol = $this->option('symbol') ?? Carbon::now()->format('Y-m-d');
         $this->symbol = $symbol;
