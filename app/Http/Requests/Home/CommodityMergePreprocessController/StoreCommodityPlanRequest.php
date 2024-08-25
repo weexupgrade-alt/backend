@@ -176,6 +176,12 @@ class StoreCommodityPlanRequest extends FormRequest
                     }
 
                     $value['user_id'] = \auth()->id();
+
+                    // 去掉 image 字段中的 oss url
+                    if (!empty($value['image'])) {
+                        $value['image'] = str_replace(config('filesystems.disks.oss.domains'), '', $value['image']);
+                    }
+
                     $this->offsetSet('toCommodity', $value);
                 },
             ]

@@ -91,6 +91,41 @@ class CommodityPlanTest extends FeatureTestCase
     }
 
     /**
+     * 产品处理计划合并 - 删除类型 - 创建计划时没有插入唯一表 - 成功
+     * @test
+     * @group Unit/Models
+     */
+    public function testRunMergeDeleteTypeNotCreateUniqueCommoditySuccess()
+    {
+        $fromCommodity = factory(Commodity::class)->create([
+            'user_id' => User::query()->first()->id
+        ]);
+
+        $commodityPlan =  factory(CommodityPlan::class)->create([
+            'state' => CommodityPlan::STATE_PROCESSING,
+            'plan_type' => CommodityPlan::PLAN_TYPE_DELETE,
+            'from_commodity_id' => $fromCommodity->id,
+            'to_commodity_id' => $fromCommodity->id,
+        ]);
+        $commodityPlan->fromCommodity->unique_commodity_id = $commodityPlan->to_commodity_id;
+        $commodityPlan->fromCommodity->save();
+        $commodityPlan->runMerge();
+
+        // 断言任务是否完成
+        $commodityPlan->refresh();
+        $this->assertEquals(CommodityPlan::STATE_PROCESSED, $commodityPlan->state);
+
+        // 断言来源商品被删除
+        $this->assertNotNull($commodityPlan->fromCommodity()->withTrashed()->first()->deleted_at);
+
+        // 断言目标商品被删除
+        $this->assertNotNull($commodityPlan->toCommodity()->withTrashed()->first()->deleted_at);
+
+        // 断言来源商品的 unique_commodity_id 符合预期
+        $this->assertEquals($commodityPlan->to_commodity_id, $commodityPlan->fromCommodity()->withTrashed()->first()->unique_commodity_id);
+    }
+
+    /**
      * 产品处理计划合并 - 删除类型 - 被删除产品不在唯一表 - 成功
      * @test
      * @group Unit/Models

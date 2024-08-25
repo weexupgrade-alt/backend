@@ -69,10 +69,16 @@ class CommodityMergePreprocessController extends BaseController
             $queryBarCode = explode(',', $barCode);
 
             if (count($queryBarCode) > 1) {
-                $query = $query->bySKU($queryBarCode);
+                $query = $query->where(function (Builder $query) use ($queryBarCode) {
+                    $query->whereIn('SKU', $queryBarCode)
+                        ->orWhereIn('barCode', $queryBarCode);
+                });
             } else {
                 $qBarCode = array_pop($queryBarCode);
-                $query = $query->bySKU($qBarCode);
+                $query = $query->where(function (Builder $query) use ($qBarCode) {
+                    $query->where('SKU', $qBarCode)
+                        ->orWhere('barCode', $qBarCode);
+                });
             }
         }
 

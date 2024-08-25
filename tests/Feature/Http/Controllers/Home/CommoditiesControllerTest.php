@@ -462,4 +462,65 @@ class CommoditiesControllerTest extends FeatureTestCase
             'code' => 400,
         ]);
     }
+
+
+    /**
+     * 测试更新小包商品数据，SKU 验证是忽略 unique_commodit_id 相同的商品
+     */
+    public function testUpdateCommodityHasSameUniqueCommoditylSuccess()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000
+        ]);
+        // unique_commodity_id 相同的产品不提示 SKU,barCode 重复
+        $uniqueCommodity = factory(UniqueCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+        ]);
+
+        $commodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodity->save();
+        factory(Commodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'SKU' => $commodity->SKU,
+            'barCode' => $commodity->barCode,
+            'unique_commodity_id' => $uniqueCommodity->id,
+        ]);
+
+
+        $declareValue = $this->faker->randomNumber(2);
+        $data = $commodity->toArray();
+        $data['declareValue'] = $declareValue;
+        $this->patchJson(route('home.commodities.update', ['commodity' => $commodity->id]), $data)
+            ->assertStatus(200);
+        $this->assertEquals($declareValue, $commodity->fresh()->declareValue);
+    }
+
+    /**
+     * 测试更新小包商品数据，SKU 验证是忽略 unique_commodit_id 相同的商品
+     */
+    public function testUpdateCommodityDontHasSameUniqueCommoditylSuccess()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000
+        ]);
+        // unique_commodity_id 相同的产品不提示 SKU,barCode 重复
+        $uniqueCommodity = factory(UniqueCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+        ]);
+
+        $commodity->unique_commodity_id = $uniqueCommodity->id;
+        $commodity->save();
+        factory(Commodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'SKU' => $commodity->SKU,
+            'barCode' => $commodity->barCode,
+        ]);
+
+        $response = $this->patchJson(route('home.commodities.update', ['commodity' => $commodity->id]), $commodity->toArray());
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => 'SKU 已存在',
+            'code' => 400,
+        ]);
+    }
 }
