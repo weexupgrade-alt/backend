@@ -8,6 +8,7 @@ use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityMerge\DeleteDeadLockCommand;
 use App\Console\Commands\Manuals\CommodityMerge\RunCommodityPlanCommand;
+use App\Console\Commands\Manuals\Import\ExcelImportHump;
 use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -463,6 +464,7 @@ class Kernel extends ConsoleKernel
         FixCommodityAttributeDiffError2::class, // 修复产品表，由于合并导致的字段属性不同
         CheckMergeDeleteResult::class, // 产品合并可用性检查（删除产品可用性）
         CheckMergeResult2::class, // 产品合并可用性检查 2
+        ExcelImportHump::class, // 修复backend_task表type 驼峰改蛇型
 
         // 新增小包储位
         AddStackStorage1::class,
