@@ -485,8 +485,8 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                             'orderDir'          => $orderDir,
                         ],
                         'concurrency' => BulkWarehouseCommoditiesExcelWriter::$concurrency
-                    ]
-                    , $startTime
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $warehouse->code .
