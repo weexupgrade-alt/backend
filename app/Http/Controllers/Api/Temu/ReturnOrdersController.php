@@ -95,7 +95,8 @@ class ReturnOrdersController extends TemuController
     }
 
     /**
-     * @desc   退货单更新接口
+     * @desc   9.2 退货单更新接口
+     * bg.certified.warehouse.return.order.update
      * @param  Request  $request
      * @return array
      */
@@ -169,7 +170,8 @@ class ReturnOrdersController extends TemuController
 
 
     /**
-     * @desc   退货单取消接口
+     * @desc   9.3 退货单取消接口
+     * bg.certified.warehouse.return.order.cancel
      * @param  Request  $request
      * @return array
      */

@@ -12,6 +12,7 @@ class CooperationController extends TemuController
 {
     /**
      * @desc 10.1 合作意向推送接口
+     * bg.certified.warehouse.cooperation.create
      * @param Request $request
      * @return array
      */

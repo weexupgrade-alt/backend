@@ -36,6 +36,13 @@ class OrderTrackingController extends TemuController
         100100 => 'Invalid information' // 来自服务商、尾程物流商官方 API 的轨迹，官网没有展示，是我们不需要且不对消费者进行展示的轨
     ];
 
+
+    /**
+     * @desc 7.1 半托管合作对接仓轨迹查询接口
+     * bg.certified.warehouse.order.tracking.get
+     * @param Request $request
+     * @return array
+     */
     public function orderTracking(Request $request)
     {
         $preData = $this->preData($request);

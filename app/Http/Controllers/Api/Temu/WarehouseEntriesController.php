@@ -13,9 +13,8 @@ use Illuminate\Validation\ValidationException;
 class WarehouseEntriesController extends TemuController
 {
     /**
-     * 11.1 备货入库委托单创建接口
-     * 头程单
-     *
+     * @desc  11.1 备货入库委托单创建接口
+     * bg.certified.warehouse.stockapply.create
      * @param Request $request
      * @return array
      */
