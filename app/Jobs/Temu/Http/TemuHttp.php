@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Jobs\Temu\Http;
+
+use App\Services\Notify\TemuNotify;
+use Illuminate\Support\Facades\Http;
+
+trait TemuHttp
+{
+    /**
+     * @desc 发起推送请求
+     * @param string $uri
+     * @param array $request
+     * @param array $logAppend
+     * @param string $pushType
+     * @return array|null
+     */
+    public function sendRequest(string $uri, array $request, array $logAppend, string $pushType): ?array
+    {
+        $hostArr = $this->getHost($uri);
+        $host = $hostArr['host'];
+        $temuHost = $hostArr['temu_host'];
+
+        try {
+            $response = Http::timeout(3)
+                ->retry(3, 100)
+                ->withHeaders(['Content-Type' => 'application/json'])
+                ->post($host, $request);
+
+            // 如果请求失败 会抛出异常 不会执行下面的代码
+            $logResponse = [
+                'status' => $response->status(),
+                'body' => $response->body()
+            ];
+            // 记录下成功推送日志
+            $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
+            if ($pushType === 'warehouse_token_info_push') {
+                return ['success' => true, 'message' => 'success'];
+            }
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            TemuNotify::pushError($e->getMessage());
+            $this->saveErrorLog($request, ['error' => 'http链接错误: ' . $e->getMessage()], $logAppend, $pushType, $host, $temuHost);
+            if ($pushType === 'warehouse_token_info_push') {
+                return ['success' => false, 'message' => $e->getMessage()];
+            }
+        } catch (\Illuminate\Http\Client\RequestException $e) {
+            // 4xx 或 5xx 响应码 重试也失败
+            $logResponse = [
+                'status' => $e->response->status(),
+                'body' => $e->response->body()
+            ];
+            TemuNotify::pushError(json_encode($logResponse));
+            $this->saveFailLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
+            if ($pushType === 'warehouse_token_info_push') {
+                return ['success' => false, 'message' => $e->getMessage()];
+            }
+        } catch (\Exception $e) {
+            // 其他错误 curl error
+            TemuNotify::pushError($e->getMessage());
+            $this->saveErrorLog($request, ['error' => 'curl错误: ' . $e->getMessage()], $logAppend, $pushType, $host, $temuHost);
+            if ($pushType === 'warehouse_token_info_push') {
+                return ['success' => false, 'message' => $e->getMessage()];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @desc 获取host
+     * @param string $uri
+     * @return array
+     */
+    private function getHost(string $uri): array
+    {
+        // 根据环境选择不同的url
+        if (config('temu.env') !== 'production') {
+            $temuUrl = config('temu.test.us.url');
+            $temuHost = $temuUrl . '/' . $uri;
+            $host = config('temu.test.us.dispatch') . encrypt(urlencode($temuHost));
+        } else {
+            $temuUrl = config('temu.prod.us.url');
+            $temuHost = $temuUrl . '/' . $uri;
+            $host = config('temu.prod.us.dispatch') . encrypt(urlencode($temuHost));
+        }
+        return [
+            'host' => $host,
+            'temu_host' => $temuHost
+        ];
+    }
+}

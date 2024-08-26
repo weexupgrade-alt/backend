@@ -1,0 +1,41 @@
+<?php
+
+return [
+    'env' => env('APP_ENV', 'local'),
+    'max_weight' => 20000,
+    'test' => [
+        'us' => [
+            'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
+            'url' => 'https://openapi-b-us.temudemo.com/ark/router',
+        ],
+        'eu' => [
+            'url' => 'https://openapi-b-eu.temudemo.com/ark/router',
+        ]
+    ],
+    'prod' => [
+        'us' => [
+            'dispatch' => 'https://api.ziptousa.com/transfer?a=',
+            'url' => 'https://openapi-b-us.temu.com/ark/router',
+        ],
+        'eu' => [
+            'url' => 'https://openapi-b-eu.temu.com/ark/router',
+        ]
+    ],
+    'auth_key' => 'inGcWPz3cYl4EAOiCeDUy',
+    'app_secret' => 'testSecret',
+    'client_id' => 123456,
+    'target_client_id' => 654321,
+    'cw_provider_code' => 'ZIPTO',
+    'cw_provider_name' => '至美通',
+    'common_uri' => [
+        'sku-change-info-push' => 'bg.certified.warehouse.sku.change.info.push',                      // 2.2 商品信息变更推送接口
+        'warehouse-stock-apply-change-status' => 'bg.warehouse.stock.apply.change.status',            // 11.2 备货入库委托单状态回传接口
+        'warehouse-stock-apply-received' => 'bg.certified.warehouse.stock.apply.received',            // 11.3 备货入库委托单收货数量回传接口
+        'warehouse-inventory-change-push' => 'bg.certified.warehouse.inventory.change.push',          // 3.3 对接仓推送库存变动流水接口
+        'delivery-fee-calc-push' => 'bg.certified.warehouse.delivery.fee.calc.push',                  // 6.2 预估派送费用推送接口
+        'order-shipping-info-push' => 'bg.certified.warehouse.order.shippingInfo.push',               // 4.3 合作仓推送订单发运信息
+        'order-status-change' => 'bg.certified.warehouse.order.status.change',                        // 4.4 合作仓订单状态变更接口
+        'token-info-push' => 'bg.certified.warehouse.token.info.push',                                // 1.1 授权信息推送接口
+        'cooperation-change-push' => 'bg.certified.warehouse.cooperation.change',                     // 10.1 合作意向推送接口
+    ],
+];

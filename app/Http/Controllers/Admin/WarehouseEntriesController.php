@@ -8,6 +8,8 @@ use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
+use App\Jobs\Temu\WarehouseStockApplyReceived;
+use App\Models\TemuSkuMap;
 use App\Models\WarehouseEntriesStockTakeBox;
 use App\Rules\SnowflakeId;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
@@ -122,6 +124,10 @@ class WarehouseEntriesController extends BaseController
                 // 解除储位锁定
                 $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
             });
+            if (TemuSkuMap::where('user_id', $entry->user_id)->exists()) {
+                // 上架数量变更推送 事务提交后在触发，可能会多次触发 因为可以多次清点 多次上架
+                WarehouseStockApplyReceived::dispatch($entry->toArray())->onQueue('temu:warehouse-stock-apply-received');
+            }
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);

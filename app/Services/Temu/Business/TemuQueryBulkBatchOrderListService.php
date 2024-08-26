@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Services\Temu\Business;
+
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Services\Internal\Abstract\InternalService;
+use App\Services\Internal\Business\BulkOutboundOrderService;
+use App\Services\Temu\Abstract\TemuService;
+use App\Services\Temu\Tools\TemuTools;
+
+class TemuQueryBulkBatchOrderListService extends TemuService
+{
+    /**
+     * 保存大宗出库单的订单
+     * @param TemuQueryBulkBatchOrderList $model
+     * @throws LogicException
+     */
+    public static function storeBulkOutboundOrder(TemuQueryBulkBatchOrderList $model): void
+    {
+        $batchOrder = $model->bulkBatchOrder;
+
+        $warehouseId = TemuTools::getWarehouse($batchOrder->cw_warehouse_code)->id;
+        $type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+        $isTransport = false;
+        $userId = $model->user_id;
+        $refNo = '';        // TODO 确认字段含义
+        $deliveries = [
+            'reference_1' => 'temu_bulk' . $model->batch_order_no,
+        ];
+        $splitOrderList = $model->split_order_list;
+        // 查询所有大宗商品
+        $bulkCommoditiesSkuMap = BulkCommodity::whereIn('SKU', collect($splitOrderList)->collapse()->pluck('cwSkuCode'))->where(['user_id' => $userId])->get()->keyBy('SKU');
+
+        $items = collect($splitOrderList)->collapse()->groupBy('cwSkuCode')->map(function ($items) {
+            return $items->reduce(function ($carry, $item) {
+                if ($carry) {
+                    $item['qty'] += $carry['qty'];
+                }
+                return $item;
+            });
+        })->map(function ($item, $sku) use ($bulkCommoditiesSkuMap) {
+            $bulkCommodity = $bulkCommoditiesSkuMap->get($sku);
+            return [
+                'id' => $bulkCommodity->id,
+                'count' => $item['qty'],
+            ];
+        });
+
+        $boxes = [
+            [
+                "_id" => $model->batch_order_no,
+                'items' => $items->values()->toArray(),
+                'label_image_base64' => $batchOrder->shipping_label,
+                'tracking_no' => $batchOrder->tracking_number,
+            ]
+        ];
+
+        // 构造存储数据
+        $data = [
+            'warehouse_id' => $warehouseId,
+            'type' => $type,
+            'is_transport' => $isTransport,
+            'user_id' => $userId,
+            'ref_no' => $refNo,
+            'deliveries' => $deliveries,
+            'boxes' => $boxes
+        ];
+
+        /** @var BulkOutboundOrderService $service */
+        $service = InternalService::getService(BulkOutboundOrder::class);
+        $bulkOrder = $service::store($data);
+        $model->bulk_outbound_order_id = $bulkOrder->id;
+        $model->save();
+    }
+}
