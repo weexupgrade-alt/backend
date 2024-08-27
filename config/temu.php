@@ -10,7 +10,10 @@ return [
         ],
         'eu' => [
             'url' => 'https://openapi-b-eu.temudemo.com/ark/router',
-        ]
+        ],
+        'client_id' => 'demo-825e59fdb66afae048ec37db4d6',                                  // 对应 temu 的 app_key
+        'target_client_id' => 'b6817d656d6cd7777cacc44fa4990625',                           // 对应 temu 的 app_key
+        'app_secret' => 'e3548ba6ed9b6a37848cf1c1975e21add85aa924'                          // 加签密钥
     ],
     'prod' => [
         'us' => [
@@ -19,12 +22,12 @@ return [
         ],
         'eu' => [
             'url' => 'https://openapi-b-eu.temu.com/ark/router',
-        ]
+        ],
+        'client_id' => '87d5b23b02c5bc5c29d8b25403eddbe3',
+        'target_client_id' => 'bd4ccf66c61b69806e0ebe1e544d7e58',
+        'app_secret' => '0ab782db77040efb80a78804905e68d6dfebe712'
     ],
     'auth_key' => 'inGcWPz3cYl4EAOiCeDUy',
-    'app_secret' => '0ab782db77040efb80a78804905e68d6dfebe712',                                       // 加签密钥
-    'client_id' => '87d5b23b02c5bc5c29d8b25403eddbe3',                                                // 对应 temu 的 app_key？
-    'target_client_id' => '87d5b23b02c5bc5c29d8b25403eddbe3',                                         // 对应 temu 的 app_key？
     'cw_provider_code' => 'ZIPTO',
     'cw_provider_name' => '至美通',
     'common_uri' => [

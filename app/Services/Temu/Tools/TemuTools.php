@@ -47,8 +47,8 @@ class TemuTools
     public static function addRequestCommonParams(array $data, string $type): array
     {
         $data['type'] = $type;
-        $data['client_id'] = config('temu.client_id');
-        $data['target_client_id'] = config('temu.target_client_id');
+        $data['client_id'] = config('temu.env') !== 'production' ? config('temu.test.client_id') : config('temu.prod.client_id');
+        $data['target_client_id'] = config('temu.env') !== 'production' ? config('temu.test.target_client_id') : config('temu.prod.target_client_id');
         $data['timestamp'] = time();
         $data['data_type'] = 'JSON';
         $data['sign'] = self::makeSign($data);
@@ -165,7 +165,7 @@ class TemuTools
     {
 
         unset($data['sign']);           // 去除sign参数
-        $secretKey = config('temu.app_secret');
+        $secretKey = config('temu.env') !== 'production' ? config('temu.test.app_secret') : config('temu.prod.app_secret');
         $sortedParams = self::sortParams($data);
         $signSource = self::buildSignSource($sortedParams, $secretKey);
 
