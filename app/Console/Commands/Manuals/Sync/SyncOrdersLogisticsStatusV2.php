@@ -81,6 +81,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                 // 过滤掉不需要的渠道； 这个过滤原本是在 where 条件中，但是因为 where 条件中的 in 较多的选项，会导致查询变慢
                 // 为了不影响查询速度所以先查询出来，再过滤
                 $orders = $orders->filter(function ($order) use ($channelKeys) {
+                    Helper::writeLog('memory-sync-logistics', 'orderId - ' . $order->id . ' - channel - ' . $order->shipping_channel_key . ' - in channels - ' . (int)in_array($order->shipping_channel_key, array_keys($channelKeys)));
                     return in_array($order->shipping_channel_key, array_keys($channelKeys));
                 });
 
@@ -90,11 +91,16 @@ class SyncOrdersLogisticsStatusV2 extends Command
                     try {
                         $company = $channelKeys[$order->shipping_channel_key];
                         if ($this->specialContinueOrder($order, $company)) {
+                            Helper::writeLog('memory-sync-logistics', 'special continue - company - ' . $company . ' - warehouesId - ' . $order->warehouse_id . ' - trackingNo - ' . $order->tracking_no);
                             continue;
                         }
 
                         $start_time = microtime(true);
                         $events = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
+
+                        Helper::writeLog('memory-sync-logistics', 'company - ' . $company . ' - warehouesId - ' . $order->warehouse_id . ' - trackingNo - ' . $order->tracking_no);
+                        Helper::writeLog('memory-sync-logistics', 'events - ' . json_encode($events));
+
                         $result = $events[0] ?? [];
                         $end_time = microtime(true);
                         $diff_time = floor(($end_time - $start_time) * 1000);
