@@ -103,6 +103,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
@@ -126,7 +127,8 @@ class ReturnPlanEntriesController extends BaseController
                             'warehouseId'              => $warehouseId,
                             'ids'                      => $ids,
                         ],
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = AdminReturnPlanEntriesExcelWriter::$name;
@@ -210,6 +212,19 @@ class ReturnPlanEntriesController extends BaseController
         // 验证上架数据和清点数据是否一致
         // 首先拿取所有的清点数据
         $stockTakeIds = explode(',', $stockTakeId);
+
+        // 拿取所有清点单
+        $finishedExitis = WarehouseEntriesStocktake::query()
+            ->whereIn('id', $stockTakeIds)
+            ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
+            ->first();
+        if ($finishedExitis) {
+            Helper::writeLog(
+                'return-plan-batch-putaway',
+                '需要上架的清点单已经有部分上架了，请查询后继续上架，清点单ID' . $finishedExitis->id
+            );
+            throw new LogicException('需要上架的清点单已经有部分上架了，请查询后继续上架');
+        }
 
         // 拿取所有清点数据
         $stockTakeItems = WarehouseEntriesStocktakeItem::query()
@@ -468,6 +483,11 @@ class ReturnPlanEntriesController extends BaseController
         // 拿取清点条目
         /** @var WarehouseEntriesStocktake|null $stockTake */
         $stockTake = WarehouseEntriesStocktake::findOrFail($stockTakeId);
+
+        // 如果清点单已经完成，则不允许继续上架
+        if ($stockTake->status == WarehouseEntriesStocktake::STATUS_FINISHED) {
+            throw new LogicException('需要上架的清点单已经上架了，请查询后继续上架');
+        }
         /** @var ReturnPlanEntryBox|null $returnBox */
         $returnBox = $stockTake->items->first()->returnBox;
 

@@ -4,6 +4,7 @@ namespace App\Services\Payment;
 
 use App\AccountChargeOrder;
 use App\Incrementer;
+use App\Services\Payment\JoinPaySDK\exceptions\ExistPaidException;
 use Carbon\Carbon;
 
 class PaymentService
@@ -94,7 +95,18 @@ class PaymentService
                 ->lockForUpdate()
                 ->first();
             if (!$orderCharge) {
-                throw new \Exception("充值记录不存在或已支付成功");
+                //判断是否已存在已完成的订单，包括已支付成功和已失败
+                $orderExists = AccountChargeOrder::query()
+                    ->where('charge_order_id', $chargeOrderId)
+                    ->whereIn('pay_state', [self::PAY_STATE_PAID, self::PAY_STATE_PAID_FAILED])->first();
+                if ($orderExists) {
+                    $payStatus = "已支付失败";
+                    if ($orderExists->pay_state === self::PAY_STATE_PAID) {
+                        $payStatus = "已支付成功";
+                    }
+                    throw new ExistPaidException($chargeOrderId . $payStatus . "，重复回调或调用");
+                }
+                throw new \Exception("未支付状态的充值记录不存在");
             }
 
             $orderCharge->pay_state = self::PAY_STATE_PAID;
@@ -125,6 +137,17 @@ class PaymentService
                 ->lockForUpdate()
                 ->first();
             if (!$orderCharge) {
+                //判断是否已存在已完成的订单，包括已支付成功和已失败
+                $orderExists = AccountChargeOrder::query()
+                    ->where('charge_order_id', $chargeOrderId)
+                    ->whereIn('pay_state', [self::PAY_STATE_PAID, self::PAY_STATE_PAID_FAILED])->first();
+                if ($orderExists) {
+                    $payStatus = "已支付失败";
+                    if ($orderExists->pay_state === self::PAY_STATE_PAID) {
+                        $payStatus = "已支付成功";
+                    }
+                    throw new ExistPaidException($chargeOrderId . $payStatus . "，重复回调或调用");
+                }
                 throw new \Exception("未支付状态的充值记录不存在");
             }
 

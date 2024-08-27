@@ -161,6 +161,10 @@ class StorageManager
             $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
             /** @psalm-suppress InaccessibleProperty */
             foreach ($stockTake->items as $item) {
+                //清点数量为0的跳过
+                if ($item->count <= 0) {
+                    continue;
+                }
                 if (!in_array($item->commodity_id, $commodityIdShelvesList)) {
                     throw new LogicException('发现清点中的商品没有进行上架');
                 }
@@ -200,7 +204,7 @@ class StorageManager
             });
 
             // 开始判断2
-            /** @psalm-suppress UndefinedMagicPropertyFetch  */
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             if ($stockTake->state == WarehouseEntriesStocktake::STATUS_FINISHED) {
                 throw new LogicException('请点状态已完成，不可以重复上架');
             }

@@ -31,6 +31,7 @@ class WarehouseCommoditiesController extends BaseController
      */
     public function index(Request $request)
     {
+        $startTime = date('Y-m-d H:i:s', time());
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
@@ -150,7 +151,8 @@ class WarehouseCommoditiesController extends BaseController
                             'exportExcel'       => $exportExcel,
                         ],
                         'concurrency' => BulkWarehouseCommodityHomeExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())

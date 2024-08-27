@@ -47,6 +47,9 @@ class VerifyOssFileUrl extends Command
      */
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         $this->setNull = $this->option('setNull');
         // 小包产品
         Commodity::whereNotNull('image')->chunk(500, function ($commodities) {

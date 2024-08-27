@@ -134,6 +134,7 @@ class ReturnOrdersController extends BaseController
         $ordersQuery->orderBy('id', 'desc');
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             /**
              * 进行导出操作
              * 在这里做下查询限制：如果用户提交条件没有关于时间的筛选，那么默认查询最近3个月的单，
@@ -157,7 +158,8 @@ class ReturnOrdersController extends BaseController
                             'queryDateRange' => $queryDateRange,
                         ],
                         'concurrency' => ReturnOrderHomeExcelWriter::$concurrency
-                    ]
+                    ],
+                    $startTime
                 );
                 $data['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())->redisLPush(ReturnOrderHomeExcelWriter::TYPE, $data);

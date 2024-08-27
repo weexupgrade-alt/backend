@@ -557,9 +557,20 @@ class CommodityPlan extends AppModel implements Auditable
                 ->where('commodity_id', $bulkCommodityId);
             $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
             Helper::writeLog('commodity-run-merge', $sendStr);
-            $query->update([
-                'commodity_id' => $newBulkCommodity->id,
-            ]);
+            $query->get()->each(function ($item) use ($newBulkCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = BulkWarehousesPutCommodityBatch::query()
+                    ->where('commodity_id', $newBulkCommodity->id)
+                    ->where('parent_batch_id', $item->parent_batch_id);
+                if ($query->exists()) {
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
+                }
+            });
+
             // v2_commodity_warehouses
             $query = BulkCommodityWarehouse::query()
                 ->where('commodity_id', $bulkCommodityId)
@@ -717,10 +728,14 @@ class CommodityPlan extends AppModel implements Auditable
             case self::PLAN_TYPE_DELETE:
                 DB::transaction(function () {
                     $uniqueCommodity = UniqueCommodity::query()
-                    ->find($this->from_commodity_id);
+                        ->withTrashed()
+                        ->find($this->from_commodity_id);
 
                     if (!$uniqueCommodity) {
-                        $uniqueCommodity = UniqueCommodity::create($this->fromCommodity->toArray());
+                        $toCommodityArr = $this->fromCommodity->toArray();
+                        $toCommodityArr['deleted_at'] = now();
+                        $uniqueCommodity = UniqueCommodity::create($toCommodityArr);
+
                         // 删除这里应该插入原商品的 id
                         $uniqueCommodity->id = $this->from_commodity_id;
                         $uniqueCommodity->save();
@@ -746,7 +761,9 @@ class CommodityPlan extends AppModel implements Auditable
                     $toCommodityId = $toCommodity->id;
 
                     // 来源商品插入到「唯一商品」表
-                    $uniqueFromCommodity = new UniqueCommodity($fromCommodity->toArray());
+                    $fromCommodityArr = $fromCommodity->toArray();
+                    $fromCommodityArr['deleted_at'] = now();
+                    $uniqueFromCommodity = new UniqueCommodity($fromCommodityArr);
 
                     // 「唯一商品表」的目标商品 id 更新为来源商品 id
                     $toCommodity->id = $fromCommodityId;

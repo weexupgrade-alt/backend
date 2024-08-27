@@ -73,9 +73,7 @@ class AsyncTaskService
             $first->status = $params['status'];
             $first->progress_current = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
             $first->succeed_num = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
-            if ($params['status'] == BackendTask::STATUS_PROCESSING) {
-                $first->started_at = $params['date'];
-            } elseif ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
+            if ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
                 $first->ended_at = $params['date'];
             } elseif ($params['status'] == BackendTask::STATUS_ENDED) {
                 $first->ended_at = $params['date'];

@@ -1176,6 +1176,7 @@ class UserPanelController extends BaseController
             // 系统扣仓储费时，不允许导出流水
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             $query = $request->validated();
+            $startTime = date('Y-m-d H:i:s', time());
             $res = $this->userPanel->postExportStatementsForTransfer($query);
             $user = Auth::guard('admin')->user();
             try {
@@ -1188,7 +1189,8 @@ class UserPanelController extends BaseController
                             'query'     => $query,
                         ],
                         'concurrency' => HostUserStatementsExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;

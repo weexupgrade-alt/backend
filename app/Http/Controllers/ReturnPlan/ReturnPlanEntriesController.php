@@ -117,6 +117,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         if ($request->input('exportExcel')) {
+            $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $dataRedis['exportName'] = UserReturnPlanEntryExcelWriter::$name;
             $dataRedis['list'] = (new UserReturnPlanEntryWriter(
@@ -135,7 +136,8 @@ class ReturnPlanEntriesController extends BaseController
 
                         ],
                         'concurrency' => UserReturnPlanEntryExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 // 抛入异步服务处理excel导出

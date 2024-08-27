@@ -157,6 +157,12 @@ class PendingCommoditiesTest extends FeatureTestCase
         $resposne->assertSee($bulkCommodity4->id);
         $resposne->assertSee($commodity4->id);
 
+        // 查询单个 SKU
+        $resposne2 = $this->adminSignIn()->get(route('admin.commodities-merge-preprocess.pending-commodities', [
+            'barCode' =>  $sku4,
+        ]));
+        $resposne2->assertSee($sku4);
+
         // 没有处理计划，unique_commodity_id 不为 null 的商品不应该出现在待处理列表
         $resposne->assertDontSee($sku5);
         $resposne->assertDontSee($bulkCommodity5->id);

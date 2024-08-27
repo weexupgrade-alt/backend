@@ -441,12 +441,43 @@ class UserPanelServiceTest extends TestCase
         $warehouseCount = Warehouse::query()->where("code", "IL1")->count();
         $responseArr = [];
         for ($i = 0; $i < $warehouseCount + 2; $i++) {
-            $responseArr[] = new Response();
+            $responseArr[] = new Response(200, [], json_encode(['code' => 200, 'message' => 'OK']));
         }
 
         $userService = $this->mockUserServiceWithResponse($responseArr);
         $userService->pushUser($user);
         $this->assertTrue(true);
+    }
+    /**
+     * 用户面板创建用户失败抛异常
+     * @group Unit/Services
+     */
+    public function testUserPanelPushUserFailWithException()
+    {
+        $user = (object)[
+            'id' => $this->faker->numberBetween(80000, 100000),
+            'username' => $this->faker->word(),
+            'email' => $this->faker->word(),
+            'state' => 'active'
+        ];
+        $userService = $this->mockUserServiceWithResponse([
+            new Response(422, [], json_encode([
+                "code" => 422,
+                "message" => "VALIDATION_ERROR",
+                "data" => [
+                    [
+                        "type" => "email",
+                        "message" => "The 'email' field must be a valid e-mail.",
+                        "field" => "email",
+                        "actual" => $user->email,
+                        "nodeID" => "USER.PANEL",
+                        "action" => "users.create"
+                    ]
+                ]
+            ]))
+        ]);
+        $this->expectExceptionMessage('用户初始化失败,请检查提交数据');
+        $userService->pushUser($user);
     }
     /**
      * 用户面板创建产品日志

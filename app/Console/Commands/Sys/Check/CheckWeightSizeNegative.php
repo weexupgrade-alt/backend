@@ -4,6 +4,7 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
+use App\Helper;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\Notify\Feishu;
@@ -53,6 +54,9 @@ class CheckWeightSizeNegative extends Command
      */
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         //参数设置
         $symbol = $this->option('symbol') ?? Carbon::now()->format('Y-m-d');
         if ($symbol) {

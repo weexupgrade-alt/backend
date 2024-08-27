@@ -20,6 +20,9 @@ class CheckContainerBackLog extends Command
 
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         $log = 'check-container-backlog';
         Helper::writeLog($log, '开始检测储位锁定和储位最老批次时间字段');
         $containers = WarehousesStorage::whereNotNull('commodity_id')

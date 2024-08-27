@@ -146,6 +146,10 @@ class SystemReconcile extends Command
                     $errMsg = $this->sortingError($item, $priceTable['items']);
 
                     if (0 === count($errMsg)) {
+                        //如果有discount=0,且只有一个收费项，就可能$priceTable['sum']就是为0。所以这里跳过，不告警。
+                        if (isset($priceTable['sum']) && $priceTable['sum'] == 0) {
+                            continue;
+                        }
                         $errMsg[] = '未知错误';
                     }
                     ReconcileLog::record($item, implode(' | ', $errMsg));

@@ -243,6 +243,7 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->with(['items.commodity','shipTo']);
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
@@ -268,7 +269,8 @@ class OutboundOrdersController extends BaseController
                             'SKU'                 => $request->input('SKU'),
                         ],
                         'concurrency' => OutboundOrdersExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = OutboundOrdersExcelWriter::$name;

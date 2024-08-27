@@ -12,12 +12,14 @@ use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
+use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use App\Services\SnowflakeService;
 use App\Warehouse;
 use Exception;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -105,6 +107,7 @@ trait CommoditiesController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
@@ -137,7 +140,8 @@ trait CommoditiesController
                             'ids'         => $ids
                         ],
                         'concurrency' => CommoditiesExcelWriter::$concurrency,
-                    ]
+                    ],
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())
@@ -275,17 +279,28 @@ trait CommoditiesController
         $modelName = $this->getResourceModelName();
         $rules = $modelName::$rules;
 
-        // 添加唯一性校验(不包括自己)
-        if ($modelName == Commodity::class) {
-            $rules['SKU'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                return $query->where('data_type', 'commodity');
-            });
+        $ignoreIds = [$commodity->id];
+        if ($commodity->unique_commodity_id) {
+            $ignoreIds = Commodity::query()
+            ->withoutGlobalScope(DataTypeScope::class)
+            ->where('unique_commodity_id', $commodity->unique_commodity_id)
+            ->pluck('id')
+            ->toArray();
         }
-        if ($modelName == BulkCommodity::class) {
-            $rules['barCode'][] = Rule::unique($this->getResourceModel()->getTable())->ignore($commodity->id)->where(function ($query) {
-                return $query->where('data_type', 'bulk_commodity');
-            });
-        }
+
+        // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
+        $rules['SKU'][] = Rule::unique('v2_commodities')
+            ->where(function (Builder $query) use ($ignoreIds) {
+                return $query->whereNotIn('id', $ignoreIds);
+            })
+            ->whereNull('deleted_at');
+
+        $rules['barCode'][] = Rule::unique('v2_commodities')
+            ->where(function (Builder $query) use ($ignoreIds) {
+                return $query->whereNotIn('id', $ignoreIds);
+            })
+            ->whereNull('deleted_at');
+
         // 兼容历史数据，历史长度小于5的仍然可以提交
         if (strlen($commodity->barCode) < 5) {
             $rules['barCode'] = array_diff($rules['barCode'], ['min:5']);

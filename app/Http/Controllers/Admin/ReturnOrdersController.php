@@ -139,6 +139,7 @@ class ReturnOrdersController extends BaseController
         }
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $orders_query->whereIn('id', explode(',', $ids));
             }
@@ -170,7 +171,8 @@ class ReturnOrdersController extends BaseController
                             'ids' => $ids, 'reference' => $reference, 'userId' => $user->id
                         ],
                         'concurrency' => ReturnOrderExcelWriter::$concurrency
-                    ]
+                    ],
+                    $startTime
                 );
                 $data['id'] = $makeData->getModelId();
                 $res = (new AsyncTaskService())
