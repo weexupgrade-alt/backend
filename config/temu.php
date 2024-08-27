@@ -22,9 +22,9 @@ return [
         ]
     ],
     'auth_key' => 'inGcWPz3cYl4EAOiCeDUy',
-    'app_secret' => 'testSecret',
-    'client_id' => 123456,
-    'target_client_id' => 654321,
+    'app_secret' => '0ab782db77040efb80a78804905e68d6dfebe712',                                       // 加签密钥
+    'client_id' => '87d5b23b02c5bc5c29d8b25403eddbe3',                                                // 对应 temu 的 app_key？
+    'target_client_id' => '87d5b23b02c5bc5c29d8b25403eddbe3',                                         // 对应 temu 的 app_key？
     'cw_provider_code' => 'ZIPTO',
     'cw_provider_name' => '至美通',
     'common_uri' => [
