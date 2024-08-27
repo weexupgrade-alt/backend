@@ -431,20 +431,23 @@ class BulkCommodity extends Commodity implements Auditable
         parent::boot();
         self::creating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
-
-            $model->declareChineseName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
+            $model->declareChineseName = preg_replace(
+                '/[^\x{4e00}-\x{9fa5}A-Za-z0-9_ .-]/u',
+                '',
+                $model->declareChineseName
+            );
+            $model->declareEnglishName = preg_replace('/[^A-Za-z0-9_ .-]/', '', $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
 
-            $model->declareChineseName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
+            $model->declareChineseName = preg_replace(
+                '/[^\x{4e00}-\x{9fa5}A-Za-z0-9_ .-]/u',
+                '',
+                $model->declareChineseName
+            );
+            $model->declareEnglishName = preg_replace('/[^A-Za-z0-9_ .-]/', '', $model->declareEnglishName);
         });
 
         // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据

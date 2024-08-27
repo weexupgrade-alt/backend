@@ -688,14 +688,22 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->fillWarehouse();
             }
             RobotTrait::checkBarcodeIsReserve($model->barCode);
-            $model->declareChineseName = preg_replace('/[^\x{4e00}-\x{9fa5}A-Za-z0-9_-]/u', '', $model->declareChineseName);
-            $model->declareEnglishName = preg_replace('/[^A-Za-z0-9_-]/', '', $model->declareEnglishName);
+            $model->declareChineseName = preg_replace(
+                '/[^\x{4e00}-\x{9fa5}A-Za-z0-9_ .-]/u',
+                '',
+                $model->declareChineseName
+            );
+            $model->declareEnglishName = preg_replace('/[^A-Za-z0-9_ .-]/', '', $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
-            $model->declareChineseName = preg_replace('/[^\x{4e00}-\x{9fa5}A-Za-z0-9_-]/u', '', $model->declareChineseName);
-            $model->declareEnglishName = preg_replace('/[^A-Za-z0-9_-]/', '', $model->declareEnglishName);
+            $model->declareChineseName = preg_replace(
+                '/[^\x{4e00}-\x{9fa5}A-Za-z0-9_ .-]/u',
+                '',
+                $model->declareChineseName
+            );
+            $model->declareEnglishName = preg_replace('/[^A-Za-z0-9_ .-]/', '', $model->declareEnglishName);
         });
 
         // 控制一下是否启用同步更新
