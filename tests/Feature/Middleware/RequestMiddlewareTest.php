@@ -1,6 +1,6 @@
 <?php
 
-namespace Feature\Middleware;
+namespace Tests\Feature\Middleware;
 
 use App\User;
 use Database\Seeders\TestingSeeder;
