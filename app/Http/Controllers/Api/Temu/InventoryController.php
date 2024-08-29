@@ -45,7 +45,8 @@ class InventoryController extends TemuController
             $commodityIds = $inStock->pluck('id')->toArray();
 
             // 在途商品 全部按照小包处理&&一个在途单只能对应一个仓库&&shipping 状态
-            $onOrder = WarehouseEntry::where(['user_id' => $userId, 'state' => WarehouseEntry::userShippingState()])
+            $onOrder = WarehouseEntry::where(['user_id' => $userId])
+                ->whereIn('state', WarehouseEntry::userShippingState())
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->with([
                     'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->withoutGlobalScope(DataTypeScope::class)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */
