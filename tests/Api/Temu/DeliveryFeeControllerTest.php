@@ -3,12 +3,12 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseBindChannel;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
-use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -39,6 +39,7 @@ class DeliveryFeeControllerTest extends FeatureTestCase
      */
     public function testCreateTemuQueryDeliveryFeeCalcSuccess()
     {
+        Queue::fake();
         $commodity = factory(Commodity::class)->create([
             'length' => 10,
             'width' => 10,
@@ -85,6 +86,8 @@ class DeliveryFeeControllerTest extends FeatureTestCase
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true]);
 
+        // 推送计算数据
+        Queue::assertPushedOn('temu:delivery-fee-calc', DeliveryFeeCalcPush::class);
         //  断言已创建抽象层数据
         $this->assertNotNull(TemuQueryDeliveryFeeCalc::where('batch_group_id', $queryData['batchGroupId'])->first());
     }

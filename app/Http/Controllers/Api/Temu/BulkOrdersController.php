@@ -12,8 +12,6 @@ use Illuminate\Validation\ValidationException;
 
 class BulkOrdersController extends TemuController
 {
-
-
     /**
      * @desc 4.5 履约订单带平台面单接口
      * bg.certified.warehouse.order.createWithLabel

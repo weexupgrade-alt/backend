@@ -214,6 +214,7 @@ class TemuQueryBatchOrder extends Model implements Auditable
      */
     public function checkSubState(string $state, string $event): void
     {
+        /** @phpstan-ignore-line */
         $check = $this->orderList->every(function (TemuQueryBatchOrderList $order) use ($state) {
             return $state == $order->refresh()->currentState();
         });

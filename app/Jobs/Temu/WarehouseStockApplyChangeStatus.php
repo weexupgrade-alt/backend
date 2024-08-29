@@ -4,6 +4,7 @@ namespace App\Jobs\Temu;
 
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
+use App\Models\Temu\TemuQueryEntries;
 use App\Services\Temu\Tools\TemuTools;
 use App\WarehouseEntry;
 use Illuminate\Bus\Queueable;
@@ -65,7 +66,11 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     {
         // 多次提交只会触发一次 finished 的 状态切换
         // 如果不存在 备货单号 或者 备货来源不是 temu
-        if (!$this->data['stock_apply_sn']) {
+        $temuEntry = TemuQueryEntries::where([
+            'entryable_id' => $this->data['id'],
+            'entryable_type' => WarehouseEntry::class
+        ])->first();
+        if (!$temuEntry) {
             return;
         }
 
@@ -79,26 +84,26 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
         //        errorCode INTEGER
 
         $businessData = [
-            'stockApplySn' => $this->data['stock_apply_sn'],
+            'stockApplySn' => $temuEntry->stock_apply_sn,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'status' => $this->data['status'],
+            'status' => $temuEntry->status,
             'statusChangeTs' => time(),
-            'remark' => $this->data['remark'] ?? '',
+            'remark' => $temuEntry->remark ?? '',
 //            'errorCode' => $this->data['errorCode'],
 //            'errorMsg' => $this->data['errorMsg'],
         ];
+
+        $uri = config('temu.common_uri.warehouse-stock-apply-change-status');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         // 集装箱柜号，当状态为离港时必传 shipping 状态 TODO:需要确认这块创建的时候没有写 trackingNumber 后面也没法修改，因为已经自动确认了，但是temu里又没有给运单信息
         if ($this->toState == WarehouseEntry::STATE_SHIPPING) {
             $request['containerNo'] = $this->data['trackingNumber'];
         }
-
-        $uri = config('temu.common_uri.warehouse-stock-apply-change-status');
-        $request = TemuTools::addRequestCommonParams($businessData, $uri);
-
         $this->sendRequest($uri, $request, [
             'v2_warehouse_entries' => $this->data,
+            'temu_query_entries' => $temuEntry,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
         ], 'warehouse_stock_apply_change_status_push');

@@ -82,7 +82,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
         ];
     }
 
-    public static function getStateMapCode($state): ?int
+    public static function getStateMapCode($state): int
     {
         $map = [
             self::STATE_ACCEPTED => 10,
@@ -92,7 +92,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
             self::STATE_CANCELLING => 55,
             self::STATE_CANCELLED => 60
         ];
-        return $map[$state] ??  null;
+        return $map[$state] ??  -1;
     }
 
     public function __construct(array $attributes = [])

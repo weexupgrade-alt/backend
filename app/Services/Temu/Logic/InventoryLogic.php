@@ -126,8 +126,12 @@ class InventoryLogic
         // 零星上架 零星下架 有加减操作
         if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY])) {
             $optType = $changeQty > 0 ? self::OPT_TYPE[$changeMethod]['+'] : self::OPT_TYPE[$changeMethod]['-'];
-        } elseif (in_array($changeMethod,
-            [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
+        } elseif (
+            in_array(
+                $changeMethod,
+                [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER]
+            )
+        ) {
             $optType = $batchOrderNo ? 130 : 140;
         } else {
             // 确定的操作类型直接取映射值

@@ -151,7 +151,7 @@ class TemuQueryEntries extends Model implements Auditable
             ],
             [
                 'name' => 'finish',
-                'from' => static::STATE_WAREHOUSE_ARRIVED,
+                'from' => [static::STATE_DOMESTIC_SHIPPED,static::STATE_WAREHOUSE_ARRIVED],
                 'to' => static::STATE_FINISHED,
                 'after' => function () {
                 }

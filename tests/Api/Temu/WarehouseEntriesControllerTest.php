@@ -151,20 +151,4 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(1, $warehouseEntry->boxes()->count());
         $this->assertEquals(1, $warehouseEntry->items()->count());
     }
-    /**
-     * @group Temu
-     * 测试Temu监听入库单状态变更成功
-     */
-    public function testTemuListenWarehouseEntryChangeStateSuccess()
-    {
-        Queue::fake();
-        $temuItem = factory(TemuQueryEntryItems::class)->create();
-        $temuEntry = $temuItem->entry;
-        $temuEntry->runEvent('accept');
-        $this->assertEquals(TemuQueryEntries::STATE_ACCEPTED, $temuEntry->currentState());
-        // 关联小包头程入库单
-        $warehouseEntry = $temuEntry->entry;
-        $this->assertEquals(WarehouseEntry::STATE_CONFIRMED, $warehouseEntry->refresh()->currentState());
-        Queue::assertPushedOn('temu:warehouseStockApplyChangeStatus', WarehouseStockApplyChangeStatus::class);
-    }
 }

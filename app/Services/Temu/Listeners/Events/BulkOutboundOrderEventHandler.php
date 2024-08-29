@@ -21,7 +21,7 @@ class BulkOutboundOrderEventHandler
         $model = $event->model;
         $modelName = $event->modelName;
         $toState = $event->toState;
-        $fromState = $event->fromState;
+        $fromState = $model->currentState();
 
         if ($modelName != BulkOutboundOrder::class) {
             return;

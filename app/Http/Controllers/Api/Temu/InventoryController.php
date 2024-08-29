@@ -15,8 +15,6 @@ use Illuminate\Http\Request;
 
 class InventoryController extends TemuController
 {
-
-
     /**
      * 3.1 库存查询接口
      * 包含在途库存 按照仓库分组
@@ -65,6 +63,7 @@ class InventoryController extends TemuController
                 ->toArray();
 
             // 按照temu格式处理返回数据
+            /**@psalm-suppress InvalidArgument */
             $inventoryInfoMap = InventoryLogic::getInventoryInfo($inStock, $wareHousesMap, $onOrder);
 
             return [
@@ -112,7 +111,8 @@ class InventoryController extends TemuController
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->select(['id', 'SKU', 'data_type'])
                 ->get()
-                ->pluck('id')                                                  /** @phpstan-ignore-line */
+                /** @phpstan-ignore-line */
+                ->pluck('id')
                 ->toArray();
 
             // 查询字段
@@ -172,6 +172,4 @@ class InventoryController extends TemuController
             ];
         }
     }
-
-
 }

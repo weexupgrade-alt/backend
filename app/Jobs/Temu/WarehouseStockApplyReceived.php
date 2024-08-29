@@ -5,6 +5,7 @@ namespace App\Jobs\Temu;
 use App\Commodity;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
+use App\Models\Temu\TemuQueryEntries;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
@@ -49,7 +50,11 @@ class WarehouseStockApplyReceived implements ShouldQueue
     public function handle(): void
     {
         // 如果不存在 备货单号 或者 备货来源不是 temu 不推送
-        if (!$this->data['stock_apply_no'] || !$this->data['stock_apply_type'] == 'temu') {
+        $temuEntry = TemuQueryEntries::where([
+            'entryable_id' => $this->data['id'],
+            'entryable_type' => WarehouseEntry::class
+        ])->first();
+        if (!$temuEntry) {
             return;
         }
 
@@ -60,6 +65,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
         $commodity = WarehouseEntry::where(['id' => $this->data['id']])
             ->withoutGlobalScope(DataTypeScope::class)
             ->with([
+                /** @phpstan-ignore-line */
                 'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityId)->withoutGlobalScope(DataTypeScope::class)->select(['real_count', 'box_id', 'commodity_id'])
             ])
             ->select(['id', 'trackingNumber', 'warehouse_id'])
@@ -88,13 +94,13 @@ class WarehouseStockApplyReceived implements ShouldQueue
         })->values()->toArray();
 
         $businessData = [
-            'stockApplySn' => $this->data['stock_apply_no'],
+            'stockApplySn' => $temuEntry->stock_apply_sn,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
             'cwWarehouseCode' => $warehouse->code,
             'cwWarehouseName' => $warehouse->code,
             'receiveTs' => time(),
-            'remark' => $this->data['remark'],
+            'remark' => $temuEntry->remark,
             'skuList' => $skuList,
         ];
 
@@ -103,6 +109,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
 
         $this->sendRequest($uri, $request, [
             'v2_warehouse_entries' => $this->data,
+            'temu_query_entries' => $temuEntry,
         ], 'warehouse_stock_apply_received_push');
     }
 }

@@ -193,10 +193,11 @@ class DeliveryFeeCalcPush implements ShouldQueue
 
         foreach ($package->toArray() as $key => $item) {
             $commodity = Commodity::where(['SKU' => $key, 'user_id' => $userId, 'data_type' => 'commodity'])->first();
-            $orderItem = new OrderItem();
-            $orderItem->commodity_id = $commodity->id;
-            $orderItem->count = $item['qty'];
-            $items[] = $orderItem;
+            $items[] = (object)[
+                'commodity_id' => $commodity->id,
+                'commodity' => $commodity,
+                'count' => $item['qty'],
+            ];
         }
 
         $order->setMockOrderAddress($address);

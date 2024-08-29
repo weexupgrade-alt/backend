@@ -44,17 +44,17 @@ class CommoditiesController extends TemuController
 //                ->withoutGlobalScope(DataTypeScope::class)
                 ->when(
                     $updateTimeFrom,
-                    fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom))
+                    fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom))
                 )
                 ->when(
                     $updateTimeTo,
-                    fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo))
+                    fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo))
                 )
                 ->orderBy('id', 'desc')
                 ->forPage($pageNum, $pageSize)
                 ->get()
                 ->groupBy('SKU')
-                ->map(fn($item) => [
+                ->map(fn ($item) => [
                     'cwSkuCode' => $item->first()->SKU,
                     'cnName' => $item->first()->declareChineseName,
                     'name' => $item->first()->declareEnglishName,
@@ -120,7 +120,7 @@ class CommoditiesController extends TemuController
 //            ->withoutGlobalScope(DataTypeScope::class)
                 ->get()
                 ->groupBy('SKU')
-                ->map(fn($item) => [
+                ->map(fn ($item) => [
                     'cnName' => $item->first()->declareChineseName,
                     'cwSkuCode' => $item->first()->SKU,
                     'name' => $item->first()->declareEnglishName,

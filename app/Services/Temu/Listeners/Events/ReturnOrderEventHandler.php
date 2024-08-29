@@ -19,7 +19,7 @@ class ReturnOrderEventHandler
         $model = $event->model;
         $modelName = $event->modelName;
         $toState = $event->toState;
-        $fromState = $event->fromState;
+        $fromState = $model->currentState();
 
         if ($modelName != ReturnOrder::class) {
             return;

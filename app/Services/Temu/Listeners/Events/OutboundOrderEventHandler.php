@@ -21,7 +21,7 @@ class OutboundOrderEventHandler
         $model = $event->model;
         $modelName = $event->modelName;
         $toState = $event->toState;
-        $fromState = $event->fromState;
+        $fromState = $model->currentState();
 
         if ($modelName != OutboundOrder::class) {
             return;
