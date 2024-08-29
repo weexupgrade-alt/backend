@@ -12,13 +12,14 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class SkuInfoChangePush extends LogService implements ShouldQueue
+class SkuInfoChangePush implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
     use TemuHttp;
+    use LogService;
 
 
     private int $commodity_id;  // 商品id

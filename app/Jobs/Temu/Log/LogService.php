@@ -5,7 +5,7 @@ namespace App\Jobs\Temu\Log;
 use App\Helper;
 use App\Services\SnowflakeService;
 
-abstract class LogService
+trait LogService
 {
     /**
      * @desc 保存推送成功日志

@@ -20,13 +20,14 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 
-class DeliveryFeeCalcPush extends LogService implements ShouldQueue
+class DeliveryFeeCalcPush implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
     use TemuHttp;
+    use LogService;
 
     private TemuQueryDeliveryFeeCalc $feeCalc;  // 处理后的接口请求数据
 

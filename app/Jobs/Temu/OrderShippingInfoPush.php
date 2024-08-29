@@ -16,13 +16,14 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class OrderShippingInfoPush extends LogService implements ShouldQueue
+class OrderShippingInfoPush implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
     use TemuHttp;
+    use LogService;
 
     private OutboundOrder $outboundOrder;   // 出库单
     private string $fromState;                  // 转换前的状态

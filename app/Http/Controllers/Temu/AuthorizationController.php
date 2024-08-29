@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Temu;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
 use App\Services\SnowflakeService;
 use App\Services\Temu\Tools\TemuTools;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 class AuthorizationController extends Controller
 {
     use TemuHttp;
+    use LogService;
 
 
     /**

@@ -13,13 +13,14 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class WarehouseStockApplyChangeStatus extends LogService implements ShouldQueue
+class WarehouseStockApplyChangeStatus implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
     use TemuHttp;
+    use LogService;
 
 
     //    100 服务商已接单 服务商确认接单后推送该状态

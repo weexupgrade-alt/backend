@@ -15,9 +15,6 @@ class CommoditiesController extends TemuController
     //        101:含有电池
     //        102:含有液体
     //        103:含有化学品
-    public const SPECIAL_GOODS = [
-        101, 102, 103
-    ];
 
     public const HAS_BATTERY = 101;
     public const HAS_LIQUID = 102;
@@ -45,13 +42,19 @@ class CommoditiesController extends TemuController
 
             $commodities = Commodity::where('user_id', $userId)
 //                ->withoutGlobalScope(DataTypeScope::class)
-                ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
-                ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                ->when(
+                    $updateTimeFrom,
+                    fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom))
+                )
+                ->when(
+                    $updateTimeTo,
+                    fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo))
+                )
                 ->orderBy('id', 'desc')
                 ->forPage($pageNum, $pageSize)
                 ->get()
                 ->groupBy('SKU')
-                ->map(fn ($item) => [
+                ->map(fn($item) => [
                     'cwSkuCode' => $item->first()->SKU,
                     'cnName' => $item->first()->declareChineseName,
                     'name' => $item->first()->declareEnglishName,
@@ -111,17 +114,13 @@ class CommoditiesController extends TemuController
             DB::beginTransaction();
             // sku列表
             $cwSkuCodeList = $request->json('cwSkuCodeList');
-
             $userId = auth()->id();
-
-
-
             $commodities = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
 //            ->withoutGlobalScope(DataTypeScope::class)
                 ->get()
                 ->groupBy('SKU')
-                ->map(fn ($item) => [
+                ->map(fn($item) => [
                     'cnName' => $item->first()->declareChineseName,
                     'cwSkuCode' => $item->first()->SKU,
                     'name' => $item->first()->declareEnglishName,

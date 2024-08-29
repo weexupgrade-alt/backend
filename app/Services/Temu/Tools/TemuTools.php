@@ -46,7 +46,7 @@ class TemuTools
      */
     public static function addRequestCommonParams(array $data, string $type): array
     {
-        $data['type'] = $type;
+        $data['type'] = str_replace('/', '.', $type);
         $data['client_id'] = config('temu.env') !== 'production' ? config('temu.test.client_id') : config('temu.prod.client_id');
         $data['target_client_id'] = config('temu.env') !== 'production' ? config('temu.test.target_client_id') : config('temu.prod.target_client_id');
         $data['timestamp'] = time();

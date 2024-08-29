@@ -17,13 +17,14 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class WarehouseStockApplyReceived extends LogService implements ShouldQueue
+class WarehouseStockApplyReceived implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
     use TemuHttp;
+    use LogService;
 
     private array $data;   // v2_warehouse_entries
 

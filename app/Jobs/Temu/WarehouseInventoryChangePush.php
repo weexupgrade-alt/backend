@@ -2,15 +2,11 @@
 
 namespace App\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
-use App\InventoryLog;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\OutboundOrder;
+use App\Services\Temu\Logic\InventoryLogic;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -21,48 +17,15 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class WarehouseInventoryChangePush extends LogService implements ShouldQueue
+class WarehouseInventoryChangePush implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
     use TemuHttp;
+    use LogService;
 
-
-    //100:入库上架
-    //110:退货上架
-    //120:盘盈
-    //130:平台出库
-    //140:非平台出库
-    //150:盘亏
-    //160:退供出库
-    //170:正转残
-    //180:残转正
-    //190:其它库存增加
-    //200:其它库存减少
-    //201:temu 平台取消库存减增加
-    // TODO:: 130  140 160 170 201  需要确认?? 目前已定义的也需要确认?? 小转大 大转小对temu用户来说在temu那边的总数不变??
-    // 定义查询的流水操作类型范围，以及映射temu流水和至美通流水类型
-    public const OPT_TYPE = [
-        InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => 100,                            //  小包头程上架 +
-        inventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY => 100,                       //  大宗头程上架 +
-        InventoryLog::CHANGE_METHOD_RETURN_ORDER => 110,                                //  小包退件上架 +
-        InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => 110,                           //  大宗退仓入库 +
-        InventoryLog::CHANGE_METHOD_INVENTORY_CHECK => ['+' => 120, '-' => 150],        //  盘点 + -
-        InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => 130,                              //  小包出库 -
-        InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => 130,                         //  大宗出库 -
-//        InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => ['+' => 190, '-' => 200],      //  小包转大宗 + -
-        InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => 180,                           //  大宗异常货物入库 +
-//        InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY => ['+' => 190, '-' => 200],    //  大宗转小 + -
-        InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE => 190,                          //  退仓计划删除 +
-        InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => 190,                          //  零星上架 +
-        InventoryLog::CHANGE_METHOD_RETURN_CLAIM => 190,                                //  小包退件认领 +
-        InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD => 200,                           //  一件代发弃置 -
-        InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD => 200,                      //  大宗弃置 -
-//        InventoryLog::MIGRATION, // 数据库老数据，可考虑去掉
-//        InventoryLog::MIGRATE, // 数据库老数据，可考虑去掉
-    ];
     private WarehouseInventoryLog $data;        // v2_warehouse_entries 表的数据
 
 
@@ -89,47 +52,20 @@ class WarehouseInventoryChangePush extends LogService implements ShouldQueue
         $commodityId = $this->data->commodity_id;
         $commodity = Commodity::find($commodityId);
         $temuSkuMap = TemuSkuMap::where('user_id', $commodity->user_id)->first();
-
-        // 如果该商品不在temu映射表中，不推送
-        if (!in_array($commodity->SKU, $temuSkuMap->skus)) {
-            return;
-        }
         $changeMethod = $this->data->makeVisible('change_method')->change_method;
 
         // 不在范围内的操作类型不推送
-        if (!in_array($changeMethod, array_keys(self::OPT_TYPE))) {
+        if (!in_array($changeMethod, array_keys(InventoryLogic::OPT_TYPE))) {
             return;
         }
 
         // 查询仓库信息
-        $warehouseId = $this->data->warehouse_id;
-        $warehouse = Warehouse::find($warehouseId);
+        $warehouse = Warehouse::find($this->data->warehouse_id);
 
         // 变动数量有正负之分
         $changeQty = $this->data->add_quantity > 0 ? $this->data->add_quantity : -$this->data->deduce_quantity;
 
-        // TODO: 确认库存清点是不是包含 + - 操作 ??
-        if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_INVENTORY_CHECK])) {
-            $optType = $changeQty > 0 ? self::OPT_TYPE[$changeMethod]['+'] : self::OPT_TYPE[$changeMethod]['-'];
-        } else {
-            // 确定的操作类型直接取映射值
-            $optType = self::OPT_TYPE[$changeMethod];
-        }
-        // 处理batchOrderNo
-
-        $batchOrderNo = '';
-        if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
-            $orderId = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                ? OutboundOrder::where('orderId', TemuTools::convertOrderNumber($this->data->remark))->value('id')
-                : BulkOutboundOrder::where('orderId', TemuTools::convertOrderNumber($this->data->remark))->value('id');
-
-            $batchOrderNo = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                ? TemuQueryBatchOrderList::where('outbound_order_id', $orderId)->first()->batchOrder->value('batch_order_no')
-                : TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $orderId)->first()->bulkBatchOrder->value('batch_order_no');
-
-            $batchOrderNo = empty($batchOrderNo) ? '' : $batchOrderNo;
-        }
-
+        [$batchOrderNo, $optType] = InventoryLogic::getBatchOrderInfo($this->data, $changeQty);
 
         // 按照单个商品推送
         $businessData = [
@@ -153,7 +89,7 @@ class WarehouseInventoryChangePush extends LogService implements ShouldQueue
 
         $this->sendRequest($uri, $request, [
             'commodity_id' => $commodityId,
-            'warehouse_id' => $warehouseId,
+            'warehouse_id' => $this->data->warehouse_id,
             'warehouse_inventory_log' => $this->data,
         ], 'warehouse_inventory_change_push');
     }
