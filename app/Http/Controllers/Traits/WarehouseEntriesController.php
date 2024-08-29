@@ -259,7 +259,7 @@ trait WarehouseEntriesController
         $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
         $query = $this->dealCommonQueries($request);
         if ($state == 'user_shipping') {
-            // 用户看到的 在途状态
+            // 用户看到的运输中状态
             $query->shipping();
         } else {
             $query->where('state', $state);
