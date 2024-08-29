@@ -133,7 +133,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                                     'time_zone'             => $event['time_zone'],
                                     'event_time'            => $event['event_time'],
                                     'event_code'            => $event['event_code'],
-                                    'event_description'     => $event['event_description'],
+                                    'event_description'     => mb_strtolower($event['event_description']),
                                     'event_cn_description'  => $event['event_cn_description'],
                                 ]);
                             }
