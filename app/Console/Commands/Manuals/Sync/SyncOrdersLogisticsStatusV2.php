@@ -4,8 +4,10 @@ namespace App\Console\Commands\Manuals\Sync;
 
 use App\Helper;
 use App\Models\OrderLogistics;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Logistics\LogisticsService;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -159,19 +161,24 @@ class SyncOrdersLogisticsStatusV2 extends Command
         if (strtotime($order->created_at) < strtotime('-9 months') && $order->delivery_info == null) {
             //送达时间设置为订单创建时间的五天后
             $date = date('Y-m-d', strtotime($order->created_at) + 5 * 24 * 60 * 60);
-            $this->updateLogistics($order->id, ['status' => '送达', 'status_time' => $date]);
+            $this->updateLogistics($order->id, ['event_cn_description' => '送达', 'event_time' => $date]);
+            $shipTo = OrderAddress::query()
+                ->where('orderable_id', $order->id)
+                ->where('orderable_type', OutboundOrder::class)
+                ->first();
+
             OrderLogistics::create([
                 'orderable_id'          => $order->id,
                 'orderable_type'        => 'App\OutboundOrder',
                 'channel'               => $company,
                 'channel_key'           => $order->shipping_channel_key,
-                'city'                  => $order->shipTo->city,
-                'state'                 => $order->shipTo->state,
-                'country'               => $order->shipTo->country,
-                'country_code'          => $order->shipTo->country,
-                'postal_code'           => $order->shipTo->postal_code,
-                'time_zone'             => OrderLogistics::$teateToTimeZone[$order->shipTo->state],
-                'event_time'            => $date,
+                'city'                  => $shipTo->city,
+                'state'                 => $shipTo->state,
+                'country'               => $shipTo->country,
+                'country_code'          => $shipTo->country,
+                'postal_code'           => $shipTo->postal_code,
+                'time_zone'             => OrderLogistics::$teateToTimeZone[$shipTo->state],
+                'event_time'            => Carbon::parse($order->created_at)->addMonths(-9)->setTimezone('UTC')->toISOString(), // 设置为 UTC 时间
                 'event_code'            => OrderLogistics::CODE_DELIVERED['code'],
                 'event_description'     => OrderLogistics::CODE_DELIVERED['en'],
                 'event_cn_description'  => OrderLogistics::CODE_DELIVERED['cn'],

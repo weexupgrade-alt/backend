@@ -193,7 +193,7 @@ class OrderLogistics extends Model implements Auditable
         $temuEvents = [];
         foreach ($events as $event) {
             $temuEvents[] = [
-                'timeZone'          => self::getTimeZoneOffsetString($event->time_zone),                // 事件发生时区，需为当地准确时区，且要考虑冬令时/夏令时的切换，比如美国冬令时时区有美国本土（-5、-6、-7、-8），
+                'timeZone'          => $event->time_zone ? self::getTimeZoneOffsetString($event->time_zone) : '', // 事件发生时区，需为当地准确时区，且要考虑冬令时/夏令时的切换，比如美国冬令时时区有美国本土（-5、-6、-7、-8），
                                                                                                         // 阿拉斯加（-9），夏威夷（-10），当变为夏令时时，时区要+1 字段格式：“GMT+08:00”、“GMT-06:00”
                 'eventTime'         => strtotime($event->event_time),                                   // 事件发生时间
                 'eventDescription'  => $event->event_description,                                       // 轨迹描述

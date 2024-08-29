@@ -46,7 +46,7 @@ $factory->define(OrderLogistics::class, function (Faker $faker) {
         'country_code'          => $faker->countryCode,
         'postal_code'           => $faker->postcode,
         'time_zone'             => $faker->timezone,
-        'event_time'            => now()->format('Y-m-d H:i:s'),
+        'event_time'            => now('UTC')->toISOString(),
         'event_code'            => $code['code'],
         'event_description'     => $code['en'],
         'event_cn_description'  => $code['cn'],
