@@ -3,8 +3,11 @@
 namespace App\Console\Commands\Ones\CommodityMerge;
 
 use App\BulkWarehouseEntry;
+use App\CommodityPlan;
+use App\Helper;
 use App\WarehouseEntry;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class FindOldWarehouseEntryItems extends Command
@@ -15,12 +18,48 @@ class FindOldWarehouseEntryItems extends Command
 
     public function handle()
     {
+//        $startTime = microtime(true);
+//        // 查看下现在产品合并计划数量
+        $whiteData = Helper::readCsv(config_path('commoditymerge/whiteData.csv'));
+        $whiteData = collect($whiteData);
+        $whiteData = $whiteData->map(function ($item) {
+            $item['commodity_id'] = str_replace("\t", '', $item['commodity_id']);
+            return $item;
+        });
+//        $abc = $whiteData->reduce(function ($carry, $item) {
+//            $key = $item['entry'] . '_' . $item['commodity_id']; // 构建复合键
+//            $carry[$key] = $item; // 将数据存入一维数组
+//            return $carry;
+//        }, []);
+//
+//        $endTime = microtime(true);
+//
+//        $this->info('耗费时间：' . ($endTime - $startTime));
+//        die;
+////        print_r($ware);die;
+////
+        $fromCommodityIds = $whiteData->pluck('commodity_id')->unique()->toArray();
+        $fromCommodityIds = array_values($fromCommodityIds);
+//
+        $planCount = CommodityPlan::query()
+            ->whereIn('from_commodity_id', $fromCommodityIds)
+            ->whereIn('state', [CommodityPlan::STATE_DRAFT, CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
+//            ->count();
+            ->limit(10)
+            ->get()
+//            ->groupBy('to_commodity_id');
+            ->pluck('id')
+            ->toArray();
+
+        print_r($planCount);
+        echo PHP_EOL;
+        die;
         // 查找所有用户
         $users = DB::table('users')->get()->keyBy('id');
 
         $query = WarehouseEntry::query()
             ->with(['items.commodity'])
-            ->where('created_at', '<=', '2024-01-01 00:00:00');
+            ->where('created_at', '<=', '2024-03-01 00:00:00');
 
         $count = $query->count();
         $bar = $this->output->createProgressBar($count);
@@ -53,7 +92,7 @@ class FindOldWarehouseEntryItems extends Command
 
         $query = BulkWarehouseEntry::query()
             ->with(['items.commodity'])
-            ->where('created_at', '<=', '2024-01-01 00:00:00');
+            ->where('created_at', '<=', '2024-03-01 00:00:00');
 
         $count = $query->count();
         $bar = $this->output->createProgressBar($count);
@@ -89,7 +128,7 @@ class FindOldWarehouseEntryItems extends Command
         $this->info("大宗总计数量：" . count($result2));
         echo PHP_EOL;
         $this->info('开始整理下载文件');
-        $header = "头程单号,头程状态,所属用户,用户状态,产品ID,产品SKU,产品barCode,计划上架数量,实际上架数量,头程创建时间," . PHP_EOL;
+        $header = "entry,state,user_id,user_state,commodity_id,SKU,barCode,count,real_count,create_at," . PHP_EOL;
         $data = "";
         foreach ($result as $item) {
             $data .= $item['entryId'] . "," . $item['state'] . "," . $item['user_id'] . ',' . $users[$item['user_id']]->state . ',' . $item['commodityId'] . "\t," . $item['SKU'] . "," . $item['barCode'] . "\t," . $item['count'] . ',' . $item['real_count'] . ',' . $item['createdAt'] . PHP_EOL;
@@ -98,7 +137,7 @@ class FindOldWarehouseEntryItems extends Command
             $data .= $item2['entryId'] . "," . $item2['state'] . "," . $item2['user_id'] . ',' . $users[$item2['user_id']]->state . ',' . $item2['commodityId'] . "\t," . $item2['SKU'] . "," . $item2['barCode'] . "\t," . $item2['count'] . ',' . $item2['real_count'] . ',' . $item2['createdAt'] . PHP_EOL;
         }
 
-        file_put_contents(storage_path('头程上架数量未达标整理.csv'), $header . $data);
+        file_put_contents(storage_path('whiteData.csv'), $header . $data);
         $this->info('文件整理完成');
     }
 }

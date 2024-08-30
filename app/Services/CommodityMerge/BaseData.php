@@ -16,6 +16,7 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
@@ -244,10 +245,25 @@ class BaseData
      */
     public static function baseModelQuery($commodityId)
     {
+        // 引入白名单，根据白名单选择性跳过对应头程
+        $warehouseEntry = Cache::remember('temp_white_data_cache_3', 3000, function () {
+            $whiteData = Helper::readCsv(config_path('commoditymerge/whiteData.csv'));
+            $whiteData = collect($whiteData);
+            $whiteData = $whiteData->map(function ($item) {
+                $item['commodity_id'] = str_replace("\t", '', $item['commodity_id']);
+                return $item;
+            });
+            return $whiteData->reduce(function ($carry, $item) {
+                $key = $item['entry'] . '_' . $item['commodity_id']; // 构建复合键
+                $carry[$key] = $item; // 将数据存入一维数组
+                return $carry;
+            }, []);
+        });
+
         return [
             // 小包头程
             self::MODEL_WAREHOUSE_ENTRY => [
-                'func' => function () use ($commodityId) {
+                'func' => function () use ($commodityId, $warehouseEntry) {
                     $result = [];
                     // 查询小包头程单， 产品是否被业务占用
                     WarehouseEntry::query()
@@ -257,7 +273,13 @@ class BaseData
                             return $query->where('commodity_id', $commodityId);
                         })
                         ->get()
-                        ->each(function ($entry) use (&$result, $commodityId) {
+                        ->each(function ($entry) use (&$result, $commodityId, $warehouseEntry) {
+                            // 属于白名单 直接返回
+                            $key = $entry->entryId . '_' . $commodityId;
+                            if (!empty($warehouseEntry[$key])) {
+                                Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，小包头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . 0);
+                                return ;
+                            }
                             // 小包头程单这里比较特殊，小包头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
                             if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
                                 $result[] = [
@@ -284,7 +306,7 @@ class BaseData
                 }
             ],
             self::MODEL_BULK_WAREHOUSE_ENTRY => [
-                'func' => function () use ($commodityId) {
+                'func' => function () use ($commodityId, $warehouseEntry) {
                     $result = [];
                     // 查询小包头程单， 产品是否被业务占用
                     BulkWarehouseEntry::query()
@@ -294,7 +316,13 @@ class BaseData
                             return $query->where('commodity_id', $commodityId);
                         })
                         ->get()
-                        ->each(function ($entry) use (&$result, $commodityId) {
+                        ->each(function ($entry) use (&$result, $commodityId, $warehouseEntry) {
+                            // 属于白名单 直接返回
+                            $key = $entry->entryId . '_' . $commodityId;
+                            if (!empty($warehouseEntry[$key])) {
+                                Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，大宗头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . 0);
+                                return ;
+                            }
                             // 大宗头程单这里比较特殊，大宗头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
                             if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
                                 $result[] = [

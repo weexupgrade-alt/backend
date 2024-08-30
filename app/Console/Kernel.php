@@ -87,6 +87,7 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCo
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\FindOldWarehouseEntryItems;
@@ -470,6 +471,7 @@ class Kernel extends ConsoleKernel
         // 新增小包储位
         AddStackStorage1::class,
         FindOldWarehouseEntryItems::class,
+        BatchHandleWhiteCommodityPlan::class,
     ];
 
     /**
