@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
 use App\Exceptions\PublishCancelException;
+use App\Helper;
 use App\Jobs\CommodityMerge\QueryBuCommodityBatchJob;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
@@ -302,11 +303,29 @@ class BaseData
                                     'state' => $entry->state,
                                 ];
                             } else {
+                                // 新增一个白名单，对应头程的对应SKU手动设置上架百分比
+                                $whiteList = [
+                                    [
+                                        'id' => 'BA824632110220002',
+                                        'commodityId' => '97694',
+                                        'rate' => 0.1,
+                                    ]
+                                ];
                                 // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
                                 $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
                                     return $item->commodity_id == $commodityId;
                                 });
-                                if ($commodityItem->sum('mounted_count') < ($commodityItem->sum('count') * 0.8)) {
+                                // 默认上架百分比
+                                $rate = 0.8;
+                                // 查看当前头程和产品是否处于白名单当中
+                                $white = collect($whiteList)->filter(function ($data) use ($entry, $commodityId) {
+                                    return $data['id'] == $entry->entryId && $data['commodityId'] == $commodityId;
+                                })->first();
+                                if ($white) {
+                                    $rate = $white['rate'];
+                                    Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，大宗头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . $rate);
+                                }
+                                if ($commodityItem->sum('mounted_count') < ($commodityItem->sum('count') * $rate)) {
                                     // 计划数量和上架数量不一致，这种情况也记录下来
                                     $result[] = [
                                         'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
