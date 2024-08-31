@@ -4,10 +4,12 @@ namespace Tests\Feature\Home;
 
 use App\AccountChargeOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Payment\JoinPayUniService;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
+use Mockery\MockInterface;
 use PayPal\Exception\PayPalConnectionException;
 use Tests\FeatureTestCase;
 
@@ -24,7 +26,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        //$this->mockUserPanel([]);
         $user = User::query()->first();
         $this->user = $user;
     }
@@ -119,6 +121,10 @@ class OnlineChargeControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ])->first();
         $this->assertNotNull($accountChargeOrder);
+        //paypal无汇率
+        $this->assertEquals(0, $accountChargeOrder->current_exchange_rate);
+        //paypal无支付平台对应币种
+        $this->assertNull($accountChargeOrder->payment_amount_currency);
         $payment = \Mockery::mock('PaypalPaymentFromPaymentId');
         $paymentExecuteReturn = new class {
             public function getState()
@@ -136,9 +142,25 @@ class OnlineChargeControllerTest extends FeatureTestCase
         });
         //登出
         auth()->logout();
+        //预期charge用户面板调用amount金额，paypal需要收5%的手续费
+        $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0.05 * $accountChargeOrder->amount, 2);
+        $remark = "paypal: 订单号: " . $paymentId;
+        $currency = $accountChargeOrder->currency;
+        $this->partialMock('user_panel', function (MockInterface $mock) use ($actualDepositAmount, $currency, $remark) {
+            $mock->shouldReceive('charge')->once()->with(
+                $this->isInstanceOf(User::class),
+                $actualDepositAmount,
+                $currency,
+                true,
+                null,
+                $remark,
+                null
+            )->andReturn(null);
+        });
         $response = $this->get(route('home.online-charge.paypal-callback', [
             'paymentId' => $paymentId, 'PayerID' => 2, 'u' => 3, 'id' => $accountChargeOrder->charge_order_id
         ]));
+        \Mockery::close();
         $response->assertStatus(302);
         $accountChargeOrder = AccountChargeOrder::query()->where([
             'payment' => 'paypay',
@@ -149,6 +171,12 @@ class OnlineChargeControllerTest extends FeatureTestCase
         ])->first();
         $this->assertNotNull($accountChargeOrder);
         $this->assertEquals($accountChargeOrder->payment_id, $paymentId);
+        $this->assertEquals(0.05, $accountChargeOrder->service_fee_rate);
+        $this->assertEquals(Helper::roundUp(0.05 * $accountChargeOrder->amount, 2), $accountChargeOrder->service_fee_amount);
+        $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0.05 * $accountChargeOrder->amount, 2);
+        $this->assertEquals($actualDepositAmount, $accountChargeOrder->actual_deposit_amount);
+        //paypal无支付平台对应币种
+        $this->assertNull($accountChargeOrder->payment_amount_currency);
 
         //再请求一次
         $response = $this->get(route('home.online-charge.paypal-callback', [
@@ -187,6 +215,10 @@ class OnlineChargeControllerTest extends FeatureTestCase
                 'user_id' => $this->user->id,
             ])->first();
             $this->assertNotNull($accountChargeOrder);
+            //有汇率
+            $this->assertNotEquals(0, $accountChargeOrder->current_exchange_rate);
+            //汇率大于0
+            $this->assertTrue($accountChargeOrder->current_exchange_rate > 0);
 
             $params = [
                 "r1_MerchantNo" => "888106900005727",
@@ -211,7 +243,25 @@ class OnlineChargeControllerTest extends FeatureTestCase
             $publickey->expects($this->any())->willReturn($params['hmac']);
             //登出
             auth()->logout();
+
+            //预期charge用户面板调用amount金额
+            $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0 * $accountChargeOrder->amount, 2);
+            $orderNumber = $params['r2_OrderNo'];
+            $remark = "joinpay: 微信支付，订单号: " . $orderNumber;
+            $currency = $accountChargeOrder->currency;
+            $this->partialMock('user_panel', function (MockInterface $mock) use ($actualDepositAmount, $currency, $remark) {
+                $mock->shouldReceive('charge')->once()->with(
+                    $this->isInstanceOf(User::class),
+                    $actualDepositAmount,
+                    $currency,
+                    true,
+                    null,
+                    $remark,
+                    null
+                )->andReturn(null);
+            });
             $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+            \Mockery::close();
             $response->assertStatus(200);
             $response->assertSeeText('success');
             $accountChargeOrder = AccountChargeOrder::query()->where([
@@ -222,6 +272,12 @@ class OnlineChargeControllerTest extends FeatureTestCase
                 'payment_id' => $accountChargeOrder->charge_order_id,
             ])->first();
             $this->assertNotNull($accountChargeOrder);
+            $this->assertEquals(0, $accountChargeOrder->service_fee_rate);
+            $this->assertEquals(Helper::roundUp(0 * $accountChargeOrder->amount, 2), $accountChargeOrder->service_fee_amount);
+            $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0 * $accountChargeOrder->amount, 2);
+            $this->assertEquals($actualDepositAmount, $accountChargeOrder->actual_deposit_amount);
+            $this->assertEquals('CNY', $accountChargeOrder->payment_amount_currency);
+            $this->assertEquals($accountChargeOrder->amount, $accountChargeOrder->actual_deposit_amount);
 
             //再请求一次
             $response = $this->get(route('home.online-charge.joinpay-callback', $params));
@@ -261,6 +317,10 @@ class OnlineChargeControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ])->first();
         $this->assertNotNull($accountChargeOrder);
+        //有汇率
+        $this->assertNotEquals(0, $accountChargeOrder->current_exchange_rate);
+        //汇率大于0
+        $this->assertTrue($accountChargeOrder->current_exchange_rate > 0);
 
         $data = [
             "bank_code" => "BOC",
@@ -279,7 +339,25 @@ class OnlineChargeControllerTest extends FeatureTestCase
 
         //登出
         auth()->logout();
+        //预期charge用户面板调用amount金额
+        $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0 * $accountChargeOrder->amount, 2);
+        $orderNumber = $data['mch_order_no'];
+        $bankName = "中国银行";
+        $remark = "joinpay: 网银支付，银行：{$bankName}，订单号：{$orderNumber}";
+        $currency = $accountChargeOrder->currency;
+        $this->partialMock('user_panel', function (MockInterface $mock) use ($actualDepositAmount, $currency, $remark) {
+            $mock->shouldReceive('charge')->once()->with(
+                $this->isInstanceOf(User::class),
+                $actualDepositAmount,
+                $currency,
+                true,
+                null,
+                $remark,
+                null
+            )->andReturn(null);
+        });
         $response = $this->post(route('home.online-charge.joinpay-callback-bank', $params));
+        \Mockery::close();
         $response->assertStatus(200);
         $response->assertSeeText('success');
         $accountChargeOrder = AccountChargeOrder::query()->where([
@@ -290,6 +368,12 @@ class OnlineChargeControllerTest extends FeatureTestCase
             'payment_id' => $accountChargeOrder->charge_order_id,
         ])->first();
         $this->assertNotNull($accountChargeOrder);
+        $this->assertEquals(0, $accountChargeOrder->service_fee_rate);
+        $this->assertEquals(Helper::roundUp(0 * $accountChargeOrder->amount, 2), $accountChargeOrder->service_fee_amount);
+        $actualDepositAmount = Helper::roundUp($accountChargeOrder->amount - 0 * $accountChargeOrder->amount, 2);
+        $this->assertEquals($actualDepositAmount, $accountChargeOrder->actual_deposit_amount);
+        $this->assertEquals($accountChargeOrder->amount, $accountChargeOrder->actual_deposit_amount);
+        $this->assertEquals('CNY', $accountChargeOrder->payment_amount_currency);
 
         //再请求一次
         $response = $this->post(route('home.online-charge.joinpay-callback-bank', $params));
