@@ -197,7 +197,7 @@ class OrderLogistics extends Model implements Auditable
                                                                                                         // 阿拉斯加（-9），夏威夷（-10），当变为夏令时时，时区要+1 字段格式：“GMT+08:00”、“GMT-06:00”
                 'eventTime'         => strtotime($event->event_time),                                   // 事件发生时间
                 'eventDescription'  => $event->event_description,                                       // 轨迹描述
-                'eventStatus'       => self::$codeMaps[$event->event_description]['temu_code'],         // 轨迹状态,枚举
+                'eventStatus'       => self::$codeMaps[mb_strtolower($event->event_code)]['temu_code'], // 轨迹状态,枚举
                 'location'          => $event->city,                                                    // 事件发生地点
                 'eventCountry'      => $event->country,                                                 // 事件发生国家
                 'eventProvince'     => $event->state,                                                   // 事件发生省份/州二字码缩写
