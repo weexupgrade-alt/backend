@@ -32,46 +32,20 @@ trait LogService
 
     /**
      * @desc 保存推送失败日志
-     * @param array $request
-     * @param array $response
-     * @param array $append
-     * @param string $pushType
-     * @param string $host
-     * @param string $temuHost
+     * @param array $message
      */
-    public function saveFailLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
+    public function saveFailLog(array $message): void
     {
-        Helper::writeLog('zipto_push_temu_fail', [
-            'push_type' => $pushType,
-            'host' => $host,
-            'origin_host' => $temuHost,
-            'append' => $append,
-            'request' => $request,
-            'response' => $response,
-            'push_id' => SnowflakeService::getInstance()->getRequestId()
-        ], 'error');
+        Helper::writeLog('zipto_push_temu_fail', $message, 'error');
     }
 
 
     /**
      * @desc 保存推送错误日志
-     * @param array $request
-     * @param array $response
-     * @param array $append
-     * @param string $pushType
-     * @param string $host
-     * @param string $temuHost
+     * @param array $message
      */
-    public function saveErrorLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
+    public function saveErrorLog(array $message): void
     {
-        Helper::writeLog('zipto_push_temu_error', [
-            'push_type' => $pushType,
-            'host' => $host,
-            'origin_host' => $temuHost,
-            'append' => $append,
-            'request' => $request,
-            'response' => $response,
-            'push_id' => SnowflakeService::getInstance()->getRequestId()
-        ], 'error');
+        Helper::writeLog('zipto_push_temu_error', $message, 'error');
     }
 }

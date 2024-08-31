@@ -21,7 +21,7 @@ class TemuNotify extends NotifyServer
      */
     public static function responseError($content): void
     {
-        $msg = self::$responseError . "\n" . $content . "\n" . '请求id为：' . SnowflakeService::getInstance()->getRequestId();
+        $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId();
         self::sendInfo($msg, [Feishu::TAG_TEMU], Feishu::LEVEL_ERROR);
         self::saveResError($content);
     }
@@ -51,7 +51,7 @@ class TemuNotify extends NotifyServer
      */
     public static function pushError($content): void
     {
-        $msg = self::$pushError . "\n" . $content . "\n" . '推送id为：' . SnowflakeService::getInstance()->getRequestId();
+        $msg = self::$pushError . "\n" . $content;
         self::sendInfo($msg, [Feishu::TAG_TEMU_RESPONSE], Feishu::LEVEL_ERROR);
     }
 }

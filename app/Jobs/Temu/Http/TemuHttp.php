@@ -3,6 +3,7 @@
 namespace App\Jobs\Temu\Http;
 
 use App\Services\Notify\TemuNotify;
+use App\Services\SnowflakeService;
 use Illuminate\Support\Facades\Http;
 
 trait TemuHttp
@@ -38,8 +39,17 @@ trait TemuHttp
                 return ['success' => true, 'message' => 'success'];
             }
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
-            TemuNotify::pushError($e->getMessage());
-            $this->saveErrorLog($request, ['error' => 'http链接错误: ' . $e->getMessage()], $logAppend, $pushType, $host, $temuHost);
+            $message = [
+                'push_type' => $pushType,
+                'host' => $host,
+                'origin_host' => $temuHost,
+                'append' => $logAppend,
+                'request' => $request,
+                'response' => ['error' => 'http链接错误: ' . $e->getMessage()],
+                'push_id' => SnowflakeService::getInstance()->getRequestId()
+            ];
+            TemuNotify::pushError(json_encode($message));
+            $this->saveErrorLog($message);
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
@@ -49,15 +59,33 @@ trait TemuHttp
                 'status' => $e->response->status(),
                 'body' => $e->response->body()
             ];
-            TemuNotify::pushError(json_encode($logResponse));
-            $this->saveFailLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
+            $message = [
+                'push_type' => $pushType,
+                'host' => $host,
+                'origin_host' => $temuHost,
+                'append' => $logAppend,
+                'request' => $request,
+                'response' => $logResponse,
+                'push_id' => SnowflakeService::getInstance()->getRequestId()
+            ];
+            TemuNotify::pushError(json_encode($message));
+            $this->saveFailLog($message);
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
         } catch (\Exception $e) {
             // 其他错误 curl error
-            TemuNotify::pushError($e->getMessage());
-            $this->saveErrorLog($request, ['error' => 'curl错误: ' . $e->getMessage()], $logAppend, $pushType, $host, $temuHost);
+            $message = [
+                'push_type' => $pushType,
+                'host' => $host,
+                'origin_host' => $temuHost,
+                'append' => $logAppend,
+                'request' => $request,
+                'response' => ['error' => 'curl错误: ' . $e->getMessage()],
+                'push_id' => SnowflakeService::getInstance()->getRequestId()
+            ];
+            TemuNotify::pushError(json_encode($message));
+            $this->saveErrorLog($message);
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => false, 'message' => $e->getMessage()];
             }

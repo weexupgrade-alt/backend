@@ -50,35 +50,7 @@ class TemuController extends Controller
         if ($totalWeight <= $maxWeight) {
             return [$orderList];
         }
-
-        // 计算总共需要多少个订单
-        $totalCount = intval(ceil($totalWeight / $maxWeight));
-        // 每个订单的平均重量
-        $averageWeight = intval(ceil($totalWeight / $totalCount));
-
-        // 如果单个商品的重量超过20kg 直接对应的整个 orderSn 作为一个订单
-        // 简化一下 获取每个orderSn的重量
-        $splitOrder = [];
-        $sumWeight = 0;
-        $orderSnList = [];
-
-        foreach ($orderList as $orderSn => $order) {
-            $orderSnWeight = collect($order)->sum(fn ($item) => $commodity[$item['cwSkuCode']]['weight'] * $item['qty']);
-            $sumWeight += $orderSnWeight;
-            $orderSnList[$orderSn] = $order;
-
-            if ($sumWeight >= $averageWeight) {
-                $splitOrder[] = $orderSnList;
-                $sumWeight = 0;
-                $orderSnList = [];
-            }
-        }
-
-        if (!empty($orderSnList)) {
-            $splitOrder[] = $orderSnList;
-        }
-
-        return $splitOrder;
+        throw new \LogicException('Order splitting for orders exceeding 20kg is not supported', 99);
     }
 
     /**

@@ -73,6 +73,7 @@ class WarehouseInventoryChangePush implements ShouldQueue
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
             'cwSkuCode' => $commodity->SKU,
+            'uniqueId' => $this->data->id,
             'cwWarehouseCode' => $warehouse->code,
             'startQty' => $this->data->before_quantity,
             'endQty' => $this->data->after_quantity,

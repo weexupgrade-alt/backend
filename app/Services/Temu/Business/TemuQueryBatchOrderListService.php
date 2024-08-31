@@ -4,16 +4,12 @@ namespace App\Services\Temu\Business;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Internal\Business\OutboundOrderService;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Tools\TemuTools;
-use EasyWeChat\Kernel\Support\Arr;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class TemuQueryBatchOrderListService extends TemuService
 {

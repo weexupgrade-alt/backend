@@ -51,12 +51,12 @@ class OrdersController extends TemuController
             ];
         }
         // 业务逻辑
-        $orderList = collect($preData['orderList'])->groupBy('orderSn')->toArray();
-        // 拆单
-        $preData['splitOrderList'] = $this->splitLogic($orderList);
-
         DB::beginTransaction();
         try {
+            $orderList = collect($preData['orderList'])->groupBy('orderSn')->toArray();
+            // 拆单
+            $preData['splitOrderList'] = $this->splitLogic($orderList);
+
             /** @var TemuQueryBatchOrderService $service */
             $service = TemuService::getService(TemuQueryBatchOrder::class);
             $batchOrder = $service::store($preData);
@@ -83,7 +83,7 @@ class OrdersController extends TemuController
             return [
                 'success' => false,
                 'errorCode' => self::ORDER_CREATE_ERROR['code'],
-                'errorMsg' => self::ORDER_CREATE_ERROR['msg'],
+                'errorMsg' => self::ORDER_CREATE_ERROR['msg'] . ':' . $message,
                 'result' => [
                     'batchOrderNo' => $preData['batchOrderNo'],
                     'orderStatus' => 99

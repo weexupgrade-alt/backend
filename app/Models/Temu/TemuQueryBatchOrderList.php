@@ -26,7 +26,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $batch_order_no
  * @property array $split_order_list
  * @property OutboundOrder $outboundOder
- * @property TemuQueryBatchOrder $batchOrder
  *
  */
 class TemuQueryBatchOrderList extends Model implements Auditable

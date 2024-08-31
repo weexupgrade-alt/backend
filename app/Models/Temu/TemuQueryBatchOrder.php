@@ -39,7 +39,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $scene
  * @property string $sign
  * @property string $state
- * @property TemuQueryBatchOrderList $orderList
  */
 class TemuQueryBatchOrder extends Model implements Auditable
 {
