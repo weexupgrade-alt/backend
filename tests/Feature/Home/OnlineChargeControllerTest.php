@@ -26,7 +26,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
-        //$this->mockUserPanel([]);
+        $this->mockUserPanel([]);
         $user = User::query()->first();
         $this->user = $user;
     }
