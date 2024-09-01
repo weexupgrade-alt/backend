@@ -129,6 +129,7 @@ use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Fixtures\ExcelImportHump;
+use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -469,6 +470,7 @@ class Kernel extends ConsoleKernel
 
         // 新增小包储位
         AddStackStorage1::class,
+        SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
     ];
 
