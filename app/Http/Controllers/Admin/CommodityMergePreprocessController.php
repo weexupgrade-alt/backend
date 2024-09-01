@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
@@ -22,6 +23,16 @@ use Illuminate\Support\Facades\DB;
 class CommodityMergePreprocessController extends BaseController
 {
     use \App\Http\Controllers\Traits\CommoditiesController;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        // 当前用户如果是非超级管理员角色，则提示功能已停用
+        if (!AdminUser::isSuperAdmin()) {
+            throw new LogicException('该功能已停用', 422);
+        }
+    }
 
     /**
      * 待处理的商品列表
