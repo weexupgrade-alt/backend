@@ -195,6 +195,7 @@ class TemuQueryBatchOrder extends Model implements Auditable
      * @desc 循环创建系统小包订单
      * @param string $eventName
      * @return void
+     * @throws LogicException
      */
     private function triggerSubEvent(string $eventName): void
     {

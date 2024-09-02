@@ -9,7 +9,6 @@ use Illuminate\Support\Collection;
 /**
  * Class TemuQueryOrder
  * @package App\Models\Temu
- * @property string $shipping_channel_key
  * @property string $price_table
  * @property string $order_type
  * @property string $currency

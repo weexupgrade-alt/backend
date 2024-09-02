@@ -47,9 +47,9 @@ class OrderShippingInfoPush implements ShouldQueue
 //        OutboundOrder::STATE_DRAFT, //草稿
 //        LockableOrder::STATE_CONFIRMING, // 确认中
 //        LockableOrder::STATE_ACCOUNTING_INVENTORY, //核算库存中
-        LockableOrder::STATE_WAITING_FOR_SORT => 10,//等待分拣
+//        LockableOrder::STATE_WAITING_FOR_SORT => 10,//等待分拣
 //        LockableOrder::STATE_SORTING, // 分拣中
-//        LockableOrder::STATE_SORTED => 30, // 分拣完成
+        LockableOrder::STATE_SORTED => 30, // 分拣完成
 //        OutboundOrder::STATE_UNCHARGED, //未扣费
 //        OutboundOrder::STATE_CHARGING, // 扣费中
 //        OutboundOrder::STATE_FINISHED => 50, //订单完成
