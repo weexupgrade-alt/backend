@@ -9,6 +9,7 @@ use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\ChargeItem;
@@ -632,6 +633,10 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
         $this->morphMany(OrderLogistics::class, 'order');
     }
 
+    public function temuBulkBatchOrder()
+    {
+        return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
+    }
 
     public function hasSorted()
     {
