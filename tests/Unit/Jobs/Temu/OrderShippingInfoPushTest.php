@@ -4,6 +4,7 @@ namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
 use App\Jobs\Temu\OrderShippingInfoPush;
+use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\OutboundOrder;
@@ -46,18 +47,22 @@ class OrderShippingInfoPushTest extends FeatureTestCase
      * @group Temu
      * 测试小包出库单确认触发订单状态推送 - 成功
      */
-    public function testOrderWaitForSortShippingInfoPushSuccess()
+    public function testOrderSortedInfoPushSuccess()
     {
         Queue::fake();
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $batchOrder = $batchOrderList->batchOrder;
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
-        $outboundOrder->state = OutboundOrder::STATE_ACCOUNTING_INVENTORY;
+        $outboundOrder->state = OutboundOrder::STATE_SORTING;
         $outboundOrder->save();
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
         $batchOrderList->save();
-        $outboundOrder->runEvent('accounting_inventory');
-        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $outboundOrder->refresh()->currentState());
+        $batchOrder->state = TemuQueryBatchOrder::STATE_MULTI_CASTED;
+        $batchOrder->save();
+        $outboundOrder->runEvent('finish_sort');
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->refresh()->currentState());
         Queue::assertPushedOn('temu:order-shipping-info-push', OrderShippingInfoPush::class);
     }
     /**
@@ -73,8 +78,8 @@ class OrderShippingInfoPushTest extends FeatureTestCase
         $batchOrderList->save();
         $instance = new FakeOrderShippingInfoPush(
             $outboundOrder,
-            OutboundOrder::STATE_ACCOUNTING_INVENTORY,
-            OutboundOrder::STATE_WAITING_FOR_SORT
+            OutboundOrder::STATE_SORTING,
+            OutboundOrder::STATE_SORTED
         );
         $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) {
             $this->assertEquals(config('temu.common_uri.order-shipping-info-push'), $uri);

@@ -42,30 +42,6 @@ class OrderStatusChangeTest extends FeatureTestCase
         $sku = array_get($temuMap->skus, 0);
         $this->commodity = Commodity::where('SKU', $sku)->first();
     }
-
-    /**
-     * @group Temu
-     * 测试大宗出库单分拣完成触发订单状态推送 - 成功
-     */
-    public function testOrderWaitForShipPushSuccess()
-    {
-        Queue::fake();
-        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $batchOrderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
-        $batchOrderList->save();
-        $batchOrder = $batchOrderList->BatchOrder;
-        $batchOrder->state = TemuQueryBatchOrder::STATE_MULTI_CASTED;
-        $batchOrder->save();
-        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
-        $outboundOrder->state = OutboundOrder::STATE_SORTING;
-        $outboundOrder->save();
-        // 关联 OutboundOrder 和 TemuQueryBatchOrderList
-        $batchOrderList->outbound_order_id = $outboundOrder->id;
-        $batchOrderList->save();
-        $outboundOrder->runEvent('finish_sort');
-        $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->refresh()->currentState());
-        Queue::assertPushedOn('temu:order-status-change', OrderStatusChange::class);
-    }
     /**
      * @group Temu
      * 测试大宗出库单发货触发订单状态推送 - 成功

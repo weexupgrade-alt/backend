@@ -33,7 +33,7 @@ class OutboundOrderEventHandler
         switch ($toState) {
             case OutboundOrder::STATE_SORTED:
                 // 只监从 分拣中 到 分拣完成 的状态变化
-                if ($fromState == OutboundOrder::STATE_SORTING) {
+                if ($event->fromState == OutboundOrder::STATE_SORTING) {
                     $temuOrder->runEvent('sort');
                     OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push');
                 }
