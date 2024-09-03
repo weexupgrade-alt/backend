@@ -30,8 +30,8 @@ class DeleteCommoditiesWhichUserIsDisabled extends Command
             $this->handelMsg('不保存数据');
         }
 
-        //限制使用4G内存
-        ini_set('memory_limit', '4G');
+        //限制使用6G内存
+        ini_set('memory_limit', '6G');
 
         // 已禁用用户总数
         $disabledUsersCount = DB::table('users')
@@ -39,7 +39,7 @@ class DeleteCommoditiesWhichUserIsDisabled extends Command
             ->count();
         $this->handelMsg('需要处理的客户数量：' . $disabledUsersCount);
 
-        $chunkNum = 200;
+        $chunkNum = 2;
         $totalChunks = (int)ceil($disabledUsersCount / $chunkNum);
         $progressBar = $this->output->createProgressBar($totalChunks);
         $progressBar->start();
@@ -165,6 +165,7 @@ class DeleteCommoditiesWhichUserIsDisabled extends Command
                     $this->handelMsg("{$userId} 客户处理完成");
                 }
                 $progressBar->advance();
+                gc_collect_cycles(); // 处理每个块后清理内存
             });
 
         $progressBar->finish();
