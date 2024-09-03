@@ -5,6 +5,8 @@ namespace App\Console\Commands\Ones\CommodityMerge;
 use App\BulkWarehouseEntry;
 use App\CommodityPlan;
 use App\Helper;
+use App\Services\CommodityMerge\BaseData;
+use App\Services\CommodityMerge\CheckBuCommodityStatus;
 use App\WarehouseEntry;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +20,59 @@ class FindOldWarehouseEntryItems extends Command
 
     public function handle()
     {
+        $csvData = '用户id,产品id,SKU,条码,合并计划id,合并计划类型,合并计划状态,阻塞业务,业务id,业务状态,业务创建时间' . PHP_EOL;
+        file_put_contents(storage_path('Thesituationwhereunconsolidatedproductsareblocked.csv'), $csvData, FILE_APPEND);
+        // 获取所有未完成的合并计划， 去查找还有哪些产品阻塞在业务中，使用白名单
+
+        $ids = [];
+        if (file_exists(storage_path('temp_handle_plans.log'))) {
+            $ids = json_decode(file_get_contents(storage_path('temp_handle_plans.log')), true);
+        }
+        $plans = CommodityPlan::query()
+            ->with(['fromCommodity'])
+            ->whereIn('state', [CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END, CommodityPlan::STATE_DRAFT])
+            ->whereNotIn('id', $ids)
+            ->get();
+
+        $count = $plans->count();
+        $bar = $this->output->createProgressBar($count);
+
+        $plans->each(function ($plan) use (&$bar, &$ids) {
+            $bar->advance();
+            // 判断是否有未完成的业务
+            $modelList = BaseData::getModelList();
+            // 同步查询
+            $results = BaseData::queryData($modelList, $plan->from_commodity_id);
+            // 清除查询为空的数据
+            foreach ($results as $modelName => $result) {
+                if (count($result) == 0) {
+                    unset($results[$modelName]);
+                }
+            }
+
+            if (count($results) > 0 && !empty($results)) {
+                $index = 0;
+                foreach ($results as $modelName => $result) {
+                    foreach ($result as $result1) {
+                        if ($index == 0) {
+                            $csvData = $plan->user_id . ',' . $plan->from_commodity_id . "\t," . $plan->fromCommodity->SKU . ',' . $plan->fromCommodity->barCode . "\t," . $plan->id . "\t," . $plan->plan_type . ',' . $plan->state . ',' . $result1['modelName'] . ',' . $result1['modelId'] . "\t," . $result1['state'] . ',' . $result1['createdAt'] . PHP_EOL;
+                        } else {
+                            $csvData = ',,,,,,,' . $result1['modelName'] . ',' . $result1['modelId'] . "\t," . $result1['state'] . ',' . $result1['createdAt'] . PHP_EOL;
+                        }
+                        file_put_contents(storage_path('Thesituationwhereunconsolidatedproductsareblocked.csv'), $csvData, FILE_APPEND);
+                        $index++;
+                    }
+                }
+                unset($buContent);
+            }
+            unset($results);
+            // 下次继续执行
+            $ids[] = $plan->id;
+            file_put_contents(storage_path('temp_handle_plans.log'), json_encode($ids));
+        });
+        $bar->finish();
+        echo PHP_EOL;
+        die;
 //        $startTime = microtime(true);
 //        // 查看下现在产品合并计划数量
         $whiteData = Helper::readCsv(config_path('commoditymerge/whiteData.csv'));
@@ -36,24 +91,27 @@ class FindOldWarehouseEntryItems extends Command
 //
 //        $this->info('耗费时间：' . ($endTime - $startTime));
 //        die;
-////        print_r($ware);die;
-////
-        $fromCommodityIds = $whiteData->pluck('commodity_id')->unique()->toArray();
-        $fromCommodityIds = array_values($fromCommodityIds);
-//
-        $planCount = CommodityPlan::query()
-            ->whereIn('from_commodity_id', $fromCommodityIds)
-            ->whereIn('state', [CommodityPlan::STATE_DRAFT, CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
-//            ->count();
-            ->limit(10)
-            ->get()
-//            ->groupBy('to_commodity_id');
-            ->pluck('id')
-            ->toArray();
 
-        print_r($planCount);
-        echo PHP_EOL;
-        die;
+
+////
+//        $fromCommodityIds = $whiteData->pluck('commodity_id')->unique()->toArray();
+//        $fromCommodityIds = array_values($fromCommodityIds);
+////
+//        $planCount = CommodityPlan::query()
+//            ->whereIn('from_commodity_id', $fromCommodityIds)
+//            ->whereIn('state', [CommodityPlan::STATE_DRAFT, CommodityPlan::STATE_PROCESSING, CommodityPlan::STATE_WAITING_FOR_BUSINESS_END])
+////            ->count();
+//            ->limit(10)
+//            ->get()
+////            ->groupBy('to_commodity_id');
+//            ->pluck('id')
+//            ->toArray();
+//
+//        print_r($planCount);
+//        echo PHP_EOL;
+//        die;
+
+
         // 查找所有用户
         $users = DB::table('users')->get()->keyBy('id');
 
