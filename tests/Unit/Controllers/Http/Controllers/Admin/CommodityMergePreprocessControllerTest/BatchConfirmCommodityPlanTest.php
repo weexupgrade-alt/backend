@@ -1,6 +1,6 @@
 <?php
 
-namespace CommodityMergePreprocessControllerTest;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\CommodityMergePreprocess;
 
 use App\Commodity;
 use App\CommodityPlan;

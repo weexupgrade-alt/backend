@@ -89,8 +89,10 @@ use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBul
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
 use App\Console\Commands\Ones\CommodityMerge\BatchHandleCommodityPlan;
+use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
+use App\Console\Commands\Ones\CommodityMerge\FindOldWarehouseEntryItems;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError2;
 use App\Console\Commands\Ones\CommodityMerge\FixUniqueCommodityStateIsNull;
@@ -473,6 +475,8 @@ class Kernel extends ConsoleKernel
         AutoCreateMergePlan::class,
 
         BatchHandleCommodityPlan::class,
+        FindOldWarehouseEntryItems::class,
+        BatchHandleWhiteCommodityPlan::class,
     ];
 
     /**
