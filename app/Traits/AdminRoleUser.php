@@ -18,7 +18,7 @@ trait AdminRoleUser
 
     public static function isSuperAdmin()
     {
-        $role = Auth::guard('admin')->user()->role;
+        $role = Auth::guard('admin')->user()->role ?? null;
         if ($role) {
             return $role->isSuperAdmin();
         }

@@ -194,7 +194,7 @@ class PendingCommoditiesTest extends FeatureTestCase
     }
 
     /**
-     * pendingCommodities - 待处理商品 - 成功
+     * pendingCommodities - 待处理商品 - 失败
      * @test
      * @group Unit/Controllers
      */
@@ -210,6 +210,21 @@ class PendingCommoditiesTest extends FeatureTestCase
         );
         $resposne = $this->adminSignIn($adminUser)->get(route('admin.commodities-merge-preprocess.pending-commodities'));
 
+        $resposne->assertStatus(422);
+        $resposne->assertExactJson([
+            'message' => '该功能已停用',
+            'code' => 422,
+        ]);
+    }
+
+    /**
+     * pendingCommodities - 未登录用户
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testPendingCommoditiesNotLoginFail()
+    {
+        $resposne = $this->get(route('admin.commodities-merge-preprocess.pending-commodities'));
         $resposne->assertStatus(422);
         $resposne->assertExactJson([
             'message' => '该功能已停用',
