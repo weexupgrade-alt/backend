@@ -96,6 +96,7 @@ use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\ConfirmDraftDeletePlans;
 use App\Console\Commands\Ones\CommodityMergePreprocess\DeleteCommoditiesWhichUserIsDisabled;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameBarCodeCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommodities;
@@ -351,6 +352,7 @@ class Kernel extends ConsoleKernel
         InitDiffUserSameSKUCommodities::class,
         InitDiffUserSameBarCodeCommodities::class,
         DeleteCommoditiesWhichUserIsDisabled::class,
+        ConfirmDraftDeletePlans::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
