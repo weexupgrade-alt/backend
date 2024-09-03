@@ -32,9 +32,6 @@ class BulkOutboundOrderEventHandler
             return;
         }
         switch ($toState) {
-            case BulkOutboundOrder::STATE_WAITING_FOR_SORT:
-                BulkOrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-shipping-info-push');
-                break;
             case BulkOutboundOrder::STATE_WAITING_FOR_SHIP:
                 $temuOrder->runEvent('pack');
                 BulkOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-status-change');
