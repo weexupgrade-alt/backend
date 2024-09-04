@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\Models\WarehouseBindChannel;
 use App\Services\Notify\TemuNotify;
+use App\Services\Temu\Tools\TemuTools;
 use App\ShippingChannel;
 use App\Warehouse;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ class ShippingChannelsController extends TemuController
             // 拿取仓库ID
             $warehouseId = Warehouse::where(['code' => $warehouseCode, 'active' => true])->first()->id;
             // 获取仓库绑定渠道
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = TemuTools::getShippingChannelKeys($warehouseId);
             // 数据处理
             $channels = ShippingChannel::all($userId, $warehouseId)
                 ->filter(fn (ShippingChannel $channel) => $channel->getAttribute('disabled') != 'true' && in_array($channel->getAttribute('key'), $channelKeys)) // 过滤掉不可用物流渠道

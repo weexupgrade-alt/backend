@@ -2,8 +2,9 @@
 
 namespace App\Services\Temu\Tools;
 
-use App\Warehouse;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseBindChannel;
+use App\Warehouse;
 use DomainException;
 use Exception;
 use Firebase\JWT\BeforeValidException;
@@ -16,6 +17,19 @@ use UnexpectedValueException;
 
 class TemuTools
 {
+    /**
+     * @desc 获取仓库和TEMU都支持的渠道KEY
+     * @param int $warehouseId
+     * @return array
+     */
+    public static function getShippingChannelKeys(int $warehouseId): array
+    {
+        // 获取仓库绑定渠道
+        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        $temuSupport = config('temu.supported_shipping_channels');
+        return array_intersect($temuSupport, $channelKeys);
+    }
+
     /**
      * @desc 校验签名
      * @param array $data

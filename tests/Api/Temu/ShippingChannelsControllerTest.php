@@ -37,8 +37,12 @@ class ShippingChannelsControllerTest extends FeatureTestCase
     public function testGetWarehousesListSuccess()
     {
         $warehouse = Warehouse::first();
-        $channelKey = 'PAC_SS';
+        // TEMU 支持的渠道
+        $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels'));
+        // TEMU 不支持的渠道
+        $unSupportChannelKey = 'PAC_SS';
         factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
+        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $unSupportChannelKey]);
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
             'cwWarehouseCode' => $warehouse->code
@@ -48,6 +52,7 @@ class ShippingChannelsControllerTest extends FeatureTestCase
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['cwWarehouseCode' => $warehouse->code])
-            ->assertJsonFragment(['logisticsProductCode' => $channelKey]);
+            ->assertJsonFragment(['logisticsProductCode' => $channelKey])
+            ->assertDontSee($unSupportChannelKey);
     }
 }
