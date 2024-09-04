@@ -48,9 +48,9 @@ class DeliveryFeeCalcPush implements ShouldQueue
      *  主表关联子表 一对多
      * @return Collection
      */
-    public function splitOrder(): Collection
+    public function batchOrders(): Collection
     {
-        return $this->feeCalc->splitOrders;
+        return $this->feeCalc->batchOrders;
     }
 
 
@@ -69,7 +69,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
         $this->sendRequest($uri, $request, [
             'user_id' => $this->feeCalc->user_id,
             'batch_group_id' => $this->feeCalc->batch_group_id,
-            'split_order' => $this->splitOrder()
+            'batch_orders' => $this->batchOrders()
         ], 'delivery_fee_calc_push');
     }
 
@@ -80,9 +80,9 @@ class DeliveryFeeCalcPush implements ShouldQueue
      */
     public function feeCalc(): array
     {
-        $splitOrder = $this->splitOrder();
+        $batchOrders = $this->batchOrders();
 
-        $deliveryFeeList = $splitOrder->map(function (TemuQueryDeliveryFeeCalcBatch $item) {
+        $deliveryFeeList = $batchOrders->map(function (TemuQueryDeliveryFeeCalcBatch $item) {
             // 每个批单
             $batchId = $item->batch_id;
             $userId = $item->user_id;
@@ -93,53 +93,70 @@ class DeliveryFeeCalcPush implements ShouldQueue
             $warehouseCode = $item->cw_warehouse_code;
             $logisticsProductCode = $item->logistics_product_code;
             $feeTemplate = $this->getFeeTemplate();
+            // 捕获物流渠道不可用异常
+            try {
+                // 一个批单可能被拆分成多个包裹
+                $splitOrderFeeList = collect($item['order_list'])
+                    ->map(function (array $orderList) use ($regionCode, $stateName, $cityName, $postCode, $warehouseCode, $logisticsProductCode, $userId, $item) {
+                        // 分包结果
+                        // 循环处理 一个orderList 对应系统中的 一个小包出库订单, 可能有多个 orderSn
+                        $orderList = collect($orderList);
+                        // 合并相同 sku
+                        $package = $this->getPackage($orderList);
+                        // 对每个 package 进行运费预估 这里可能会抛出异常
+                        return $this->createOrder($regionCode, $stateName, $cityName, $postCode, $warehouseCode, $logisticsProductCode, $package, $userId);
+                    })
+                    ->reduce(function ($carry, $item) {
+                        // 对这个批单下的所有包裹进行费用累加
+                        foreach ($item['items'] as $chargeItem) {
+                            $chargePrice = $chargeItem['price'];
+                            $chargeName = $chargeItem['chargeName'];
+                            // 高精度计算保留两位小数
+                            $carry[$chargeName] = bcadd($carry[$chargeName], $chargePrice, 2);
+                            $carry['total'] = bcadd($carry['total'], $chargePrice, 2);
+                            $carry['currency'] = $chargeItem['currency'];
+                        }
+                        return $carry;
+                    }, $feeTemplate);
 
-            // 一个批单可能被拆分成多个包裹
-            $splitOrderFeeList = collect($item['order_list'])
-                ->map(function (array $orderList) use ($regionCode, $stateName, $cityName, $postCode, $warehouseCode, $logisticsProductCode, $userId, $item) {
-                    // 分包结果
-                    // 循环处理 一个orderList 对应系统中的 一个小包出库订单, 可能有多个 orderSn
-                    $orderList = collect($orderList);
-                    // 合并相同 sku
-                    $package = $this->getPackage($orderList);
-                    // 对每个 package 进行运费预估
-                    $priceList = $this->createOrder($regionCode, $stateName, $cityName, $postCode, $warehouseCode, $logisticsProductCode, $package, $userId);
-                    // 保存费用列表到抽象层
-                    $item->price_list = $priceList;
-                    $item->save();
-                    return $priceList;
-                })
-                ->reduce(function ($carry, $item) {
-                    // 对这个批单下的所有包裹进行费用累加
-                    foreach ($item['items'] as $chargeItem) {
-                        $chargePrice = $chargeItem['price'];
-                        $chargeName = $chargeItem['chargeName'];
-                        $carry[$chargeName] += $chargePrice;
-                        $carry['total'] += $chargePrice;
-                        $carry['currency'] = $chargeItem['currency'];
-                    }
-                    return $carry;
-                }, $feeTemplate);
-
-            // 根据合并后的费用细项生成temu的费用列表
-            $feeList = $this->getFeeList($splitOrderFeeList);
-
-            // 保存费用列表到抽象层
-            $this->feeCalc->fee_list = $feeList;
-            $this->feeCalc->save();
-
-            return [
-                'batchId' => $batchId,
-                'canDelivery' => true,                                              // 是否可派送
-                'currency' => $splitOrderFeeList['currency'],                       // 币种仓库拿的
-                'cwWarehouseCode' => $warehouseCode,
-                'logisticsProductCode' => $logisticsProductCode,
-                'totalFee' => $splitOrderFeeList['total'],                          // 总费用
-                'feeList' => $feeList
-            ];
+                // 根据合并后的费用细项生成temu的费用列表
+                $feeList = $this->getFeeList($splitOrderFeeList);
+                $batchFeeList = [
+                    'batchId' => $batchId,
+                    'canDelivery' => true,                                              // 是否可派送
+                    'canNotDeliveryReason' => '',                                       // 不可派送原因
+                    'currency' => $splitOrderFeeList['currency'],                       // 币种仓库拿的
+                    'cwWarehouseCode' => $warehouseCode,
+                    'logisticsProductCode' => $logisticsProductCode,
+                    'totalFee' => $splitOrderFeeList['total'],                          // 总费用
+                    'feeList' => $feeList
+                ];
+                // 一个批单的费用列表(可能有多个子单这里保存的是批单的费用列表)
+                $item->price_list = $batchFeeList;
+                $item->save();
+                return $batchFeeList;
+            } catch (\Exception $e) {
+                $batchFeeList = [
+                    'batchId' => $batchId,
+                    'canDelivery' => false,
+                    'canNotDeliveryReason' => $e->getMessage(),
+                    'currency' => '',
+                    'cwWarehouseCode' => $warehouseCode,
+                    'logisticsProductCode' => $logisticsProductCode,
+                    'totalFee' => 0,
+                    'feeList' => []
+                ];
+                $item->price_list = $batchFeeList;
+                $item->can_delivery = false;
+                $item->can_not_delivery_reason = $e->getMessage();
+                $item->save();
+                return $batchFeeList;
+            }
         })
         ->toArray();
-
+        // 保存整个批次组的费用列表（一个批次组，货物相同但是可以选多个物流渠道）
+        $this->feeCalc->fee_list = $deliveryFeeList;
+        $this->feeCalc->save();
         return [
             'batchGroupId' => $this->feeCalc->batch_group_id,
             'cwProviderCode' => config('temu.cw_provider_code'),
@@ -181,10 +198,10 @@ class DeliveryFeeCalcPush implements ShouldQueue
         $order = new TemuQueryOrder($orderData);
         $addressData = [
             'country' => $regionCode,
-            'contact_name' => 'temu',   // TODO:没有联系人
+            'contact_name' => 'temu',
             'state' => $stateName,
             'city' => $cityName,
-            'street1' => 'street1',     // TODO:没有详细地址
+            'street1' => 'street1',
             'postal_code' => $postCode
         ];
         // 模拟地址
@@ -203,8 +220,9 @@ class DeliveryFeeCalcPush implements ShouldQueue
         $order->setMockOrderAddress($address);
         $order->setCurrency();
         $order->setItems(collect($items));
+        // 检查验证当前物流渠道是否可用
+        $order->validateShippingChannel();
         $priceTable = $order->getPriceTableAttribute();
-
         foreach ($priceTable['items'] as &$priceItem) {
             $priceItem['currency'] = $order->getCurrency();
             $priceItem['chargeName'] = $mapping[$priceItem['name']] ?? '';

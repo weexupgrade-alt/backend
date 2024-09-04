@@ -64,7 +64,7 @@ class TemuQueryDeliveryFeeCalc extends Model implements Auditable
         'fee_list' => 'array'
     ];
 
-    public function splitOrders(): HasMany
+    public function batchOrders(): HasMany
     {
         return $this->hasMany(TemuQueryDeliveryFeeCalcBatch::class, 'calc_id', 'id');
     }

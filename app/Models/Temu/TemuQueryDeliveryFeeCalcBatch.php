@@ -20,6 +20,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $logistics_product_code
  * @property array $order_list
  * @property array $price_list
+ * @property bool $can_delivery default true
+ * @property string $can_not_delivery_reason
  */
 class TemuQueryDeliveryFeeCalcBatch extends Model implements Auditable
 {
@@ -34,6 +36,9 @@ class TemuQueryDeliveryFeeCalcBatch extends Model implements Auditable
         'cw_warehouse_code',
         'logistics_product_code',
         'order_list',
+        'price_list',
+        'can_delivery',
+        'can_not_delivery_reason'
     ];
 
     protected $casts = [

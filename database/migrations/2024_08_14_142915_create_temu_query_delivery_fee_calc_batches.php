@@ -22,6 +22,8 @@ class CreateTemuQueryDeliveryFeeCalcBatches extends Migration
             $table->string('batch_id')->comment('订单号');
             $table->string('cw_warehouse_code')->comment('合作仓仓库的代码');
             $table->string('logistics_product_code')->comment('合作仓仓库的代码');
+            $table->boolean('can_delivery')->default(true)->comment('是否可送达');
+            $table->string('can_not_delivery_reason')->nullable()->comment('不可送达原因');
             $table->jsonb('order_list')->comment('订单列表信息');
             $table->jsonb('price_list')->nullable()->comment('计算结果');
             $table->timestamps();
