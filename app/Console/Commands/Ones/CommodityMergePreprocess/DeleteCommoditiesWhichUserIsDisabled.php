@@ -39,7 +39,7 @@ class DeleteCommoditiesWhichUserIsDisabled extends Command
             ->count();
         $this->handelMsg('需要处理的客户数量：' . $disabledUsersCount);
 
-        $chunkNum = 2;
+        $chunkNum = 200;
         $totalChunks = (int)ceil($disabledUsersCount / $chunkNum);
         $progressBar = $this->output->createProgressBar($totalChunks);
         $progressBar->start();

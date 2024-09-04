@@ -63,8 +63,8 @@ class ConfirmDraftDeletePlansTest extends FeatureTestCase
             }
         }
 
-        $this->artisan('ones:commodityMergePreprocess:confirm-draft-delete-plans --save=1')
-             ->expectsOutput('所有草稿状态的删除计划确认完成')
+        $this->artisan('ones:commodityMergePreprocess:confirm-draft-plans --save=1')
+             ->expectsOutput('所有草稿状态的处理计划确认完成')
              ->assertExitCode(0);
 
         foreach ($plans as $plan) {
