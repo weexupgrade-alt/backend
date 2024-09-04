@@ -96,6 +96,8 @@ use App\Console\Commands\Ones\CommodityMerge\FindOldWarehouseEntryItems;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError2;
 use App\Console\Commands\Ones\CommodityMerge\FixUniqueCommodityStateIsNull;
+use App\Console\Commands\Ones\CommodityMerge\LockAllPlan;
+use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
@@ -477,6 +479,9 @@ class Kernel extends ConsoleKernel
         BatchHandleCommodityPlan::class,
         FindOldWarehouseEntryItems::class,
         BatchHandleWhiteCommodityPlan::class,
+
+        LockAllPlan::class,
+        ManualRepairMerge::class,
     ];
 
     /**

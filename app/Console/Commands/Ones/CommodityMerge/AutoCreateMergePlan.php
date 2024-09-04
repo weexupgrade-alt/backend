@@ -24,53 +24,6 @@ class AutoCreateMergePlan extends Command
     public function handle()
     {
         DB::transaction(function () {
-            $skipTempUser = [
-                '82297',
-                '82337',
-                '82363',
-                '83341',
-                '82229',
-                '83071',
-                '82096',
-                '81764',
-                '83206',
-                '80050',
-                '80029',
-                '82362',
-                '81197',
-                '82485',
-                '83118',
-                '82224',
-                '82490',
-                '83119',
-                '80000',
-                '82480',
-                '81891',
-                '83033',
-                '83093',
-                '83340',
-                '81511',
-                '83120',
-                '82607',
-                '83277',
-                '83165',
-                '82986',
-                '83067',
-                '83358',
-                '83028',
-                '83124',
-                '82814',
-                '82955',
-                '81960',
-                '82808',
-                '83162',
-                '82428',
-                '80003',
-                '82111',
-                '82761',
-                '81850',
-                '82584',
-            ];
             $this->info('开始查询所有没有禁用的用户数据');
             // 获取所有没有禁用的用户
             $users = User::query()
@@ -134,15 +87,7 @@ class AutoCreateMergePlan extends Command
                 // 到这一步是有数据的， 那么看下是否有可合并的产品
                 $forSkus = $query->groupBy('SKU');
                 $forSkus->each(function ($items) use ($user, &$oneSku, &$plans) {
-                    if ($user->id == '81197' && $items->first()->SKU == 'T05') {
-                        $this->setErrLog('用户：' . $user->id . '；对应SKU：' . $items->first()->SKU . '；手动跳过');
-                        return;
-                    }
-                    if ($user->id == '82490' && $items->first()->SKU == 'OT43A1KAGC') {
-                        $this->setErrLog('用户：' . $user->id . '；对应SKU：' . $items->first()->SKU . '；手动跳过');
-                        return;
-                    }
-                    if ($user->id == '83117' && $items->first()->SKU == 'lanse') {
+                    if ($user->id == '83170' && $items->first()->SKU == '5580580272') {
                         $this->setErrLog('用户：' . $user->id . '；对应SKU：' . $items->first()->SKU . '；手动跳过');
                         return;
                     }
@@ -231,6 +176,7 @@ class AutoCreateMergePlan extends Command
                 'to_commodity_id'   => $uniqueCommodity->id,
                 'from_SKU'   => $fromCommodity->SKU,
                 'from_barCode'   => $fromCommodity->barCode,
+                'state' => CommodityPlan::STATE_PROCESSING,
             ]);
             $platformSKUs[] = $fromCommodity->SKU;
             $platformBarCodes[] = $fromCommodity->barCode;
