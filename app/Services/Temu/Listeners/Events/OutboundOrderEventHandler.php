@@ -3,8 +3,10 @@
 namespace App\Services\Temu\Listeners\Events;
 
 use App\Events\StateMachineAfterEvent;
+use App\Exceptions\LogicException;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OrderStatusChange;
+use App\LockableOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 
@@ -21,8 +23,11 @@ class OutboundOrderEventHandler
     {
         $model = $event->model;
         $modelName = $event->modelName;
+        $fromState = $event->fromState;
         $toState = $event->toState;
-        $fromState = $model->currentState();
+        if (is_array($fromState)) {
+            json_encode($fromState);
+        }
 
         if ($modelName != OutboundOrder::class) {
             return;
@@ -33,11 +38,15 @@ class OutboundOrderEventHandler
             return;
         }
         switch ($toState) {
-            case OutboundOrder::STATE_WAITING_FOR_SORT:
+            case LockableOrder::STATE_WAITING_FOR_SORT:
                 OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push');
                 break;
-            case OutboundOrder::STATE_SORTED:
-                OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change');
+            case LockableOrder::STATE_SORTED:
+                // 仅在从拣货完成状态切换到打包完成状态时触发
+                if ($fromState == LockableOrder::STATE_SORTING) {
+                    $temuOrder->runEvent('sort');
+                    OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change');
+                }
                 break;
             case OutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');

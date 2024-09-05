@@ -17,12 +17,10 @@ class ReturnOrderEventHandler
     public function handle(StateMachineAfterEvent $event): void
     {
         $model = $event->model;
-        $modelName = $event->modelName;
+        $fromState = $event->fromState;
         $toState = $event->toState;
-        $fromState = $model->currentState();
-
-        if ($modelName != ReturnOrder::class) {
-            return;
+        if (is_array($fromState)) {
+            json_encode($fromState);
         }
         /** @var TemuQueryReturnOrder $temuReturn */
         $temuReturn = $model->temuEntry;

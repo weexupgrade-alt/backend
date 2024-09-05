@@ -25,8 +25,8 @@ class OrderStatusChange implements ShouldQueue
     use LogService;
 
     private OutboundOrder $outboundOrder;  // 出库单
-    private string $fromState;                  // 转换前的状态
-    private string $toState;                  // 转换到的状态
+    private string $fromState;             // 转换前的状态
+    private string $toState;               // 转换到的状态
 
     /*
     10 => '接单成功',
@@ -39,18 +39,10 @@ class OrderStatusChange implements ShouldQueue
     70 => '订单取消失败',
     99 => '订单异常（带原因）'
     */
-    // TODO 状态确认
+    // 定义状态可以触发这个事件&状态码
     public const ORDER_STATUS = [
-
-//        OutboundOrder::STATE_DRAFT, //草稿
-//        LockableOrder::STATE_CONFIRMING, // 确认中
-//        LockableOrder::STATE_ACCOUNTING_INVENTORY, //核算库存中
-//        LockableOrder::STATE_WAITING_FOR_SORT => 10,//等待分拣
-//        LockableOrder::STATE_SORTING, // 分拣中
-//        LockableOrder::STATE_SORTED => 30, // 分拣完成
-//        OutboundOrder::STATE_UNCHARGED, //未扣费
-//        OutboundOrder::STATE_CHARGING, // 扣费中
-        OutboundOrder::STATE_FINISHED => 50, //订单完成
+        LockableOrder::STATE_SORTED => 30,          // 分拣完成
+        OutboundOrder::STATE_FINISHED => 50,        // 订单完成
     ];
 
     /**
@@ -74,22 +66,23 @@ class OrderStatusChange implements ShouldQueue
      *
      * @return void
      */
-    public function handle()
+    public function handle(): void
     {
-
-        $trackingNumber = $this->outboundOrder->tracking_no;
-        $carrierName = $this->outboundOrder->shipping_channel_key;
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
-        $batchOrderNo = $temuOrderList->batchOrder->batch_order_no;
+        $batchOrderNo = $temuOrderList->batch_order_no;
+        $orderSnList = collect($temuOrderList->split_order_list)
+            ->flatMap(fn($items) => collect($items)->pluck('orderSn'))
+            ->unique()
+            ->values()
+            ->all();
 
         $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'orderSnList' => $temuOrderList->split_order_list,
+            'orderSnList' => $orderSnList,
             'orderStatus' => $temuOrderList->status,
-//            'failCode' => '',
-//            'failReason' => '',
+            'statusChangeTs' => time()
         ];
 
         $uri = config('temu.common_uri.order-status-change');
@@ -100,8 +93,8 @@ class OrderStatusChange implements ShouldQueue
             'temu_query_batch_orders_id' => $temuOrderList->id,
             'temu_query_order_lists_id' => $temuOrderList->id,
             'outbound_orders_id' => $this->outboundOrder->id,
-            'tracking_number' => $trackingNumber,
-            'shipping_channel_key' => $carrierName,
+            'tracking_number' => $this->outboundOrder->tracking_no,
+            'shipping_channel_key' => $this->outboundOrder->shipping_channel_key,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
         ], 'order_status_change_push');

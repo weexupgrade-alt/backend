@@ -19,12 +19,10 @@ class BulkOutboundOrderEventHandler
     public function handle(StateMachineAfterEvent $event): void
     {
         $model = $event->model;
-        $modelName = $event->modelName;
+        $fromState = $event->fromState;
         $toState = $event->toState;
-        $fromState = $model->currentState();
-
-        if ($modelName != BulkOutboundOrder::class) {
-            return;
+        if (is_array($fromState)) {
+            json_encode($fromState);
         }
         /** @var TemuQueryBulkBatchOrderList $temuOrder */
         $temuOrder = $model->temuBulkBatchOrder;

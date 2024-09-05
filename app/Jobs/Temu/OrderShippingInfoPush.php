@@ -26,8 +26,8 @@ class OrderShippingInfoPush implements ShouldQueue
     use LogService;
 
     private OutboundOrder $outboundOrder;   // 出库单
-    private string $fromState;                  // 转换前的状态
-    private string $toState;                  // 转换到的状态
+    private string $fromState;              // 转换前的状态
+    private string $toState;                // 转换到的状态
 
 
     /*
@@ -41,18 +41,10 @@ class OrderShippingInfoPush implements ShouldQueue
     70 => '订单取消失败',
     99 => '订单异常（带原因）'
     */
-    //TODO 状态确认
-    public const ORDER_STATUS = [
 
-//        OutboundOrder::STATE_DRAFT, //草稿
-//        LockableOrder::STATE_CONFIRMING, // 确认中
-//        LockableOrder::STATE_ACCOUNTING_INVENTORY, //核算库存中
-//        LockableOrder::STATE_WAITING_FOR_SORT => 10,//等待分拣
-//        LockableOrder::STATE_SORTING, // 分拣中
-        LockableOrder::STATE_SORTED => 30, // 分拣完成
-//        OutboundOrder::STATE_UNCHARGED, //未扣费
-//        OutboundOrder::STATE_CHARGING, // 扣费中
-//        OutboundOrder::STATE_FINISHED => 50, //订单完成
+    // 定义那个状态可以触发这个事件
+    public const ORDER_STATUS = [
+        LockableOrder::STATE_WAITING_FOR_SORT
     ];
 
 
@@ -79,12 +71,19 @@ class OrderShippingInfoPush implements ShouldQueue
      */
     public function handle(): void
     {
-        $trackingNumber = $this->outboundOrder->tracking_no;
+        $trackingNumber = $this->outboundOrder->tracking_no;    // TODO 确认下如果这一状态还没获取到物流单号，是否需要抛出异常
         $carrierName = $this->outboundOrder->shipping_channel_key;
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $temuBatchOrder = $temuOrderList->batchOrder;
         $batchOrderNo = $temuBatchOrder->batch_order_no;
         $cwWarehouseCode = Warehouse::find($this->outboundOrder->warehouse_id)->code;
+
+        $orderSnList = collect($temuOrderList->split_order_list)
+            ->flatMap(fn($items) => collect($items)->pluck('orderSn'))
+            ->unique()
+            ->values()
+            ->all();
+
 
         $businessData = [
             'batchOrderNo' => $batchOrderNo,
@@ -93,7 +92,7 @@ class OrderShippingInfoPush implements ShouldQueue
             'cwProviderName' => config('temu.cw_provider_name'),
             'cwWarehouseCode' => $cwWarehouseCode,
             'cwWarehouseName' => $cwWarehouseCode,
-            'orderSnList' => $temuOrderList->split_order_list,
+            'orderSnList' => $orderSnList,
             'shippingTime' => time(),
             'trackingNumber' => $trackingNumber
         ];

@@ -18,12 +18,10 @@ class WarehouseEntryEventHandler
     public function handle(StateMachineAfterEvent $event): void
     {
         $model = $event->model;
-        $modelName = $event->modelName;
+        $fromState = $event->fromState;
         $toState = $event->toState;
-        $fromState = $model->currentState();
-
-        if ($modelName != WarehouseEntry::class) {
-            return;
+        if (is_array($fromState)) {
+            json_encode($fromState);
         }
         /** @var TemuQueryEntries $temuEntry */
         $temuEntry = $model->temuEntry;
