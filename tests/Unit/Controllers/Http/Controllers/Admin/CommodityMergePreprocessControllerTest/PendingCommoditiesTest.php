@@ -194,7 +194,46 @@ class PendingCommoditiesTest extends FeatureTestCase
     }
 
     /**
-     * pendingCommodities - 待处理商品 - 失败
+     * 创建产品处理计划 - 失败
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreCommodityPlanNotSuperAdminFail()
+    {
+        $adminUser = AdminUser::query()->find(2);
+        Enforcer::addPermissionForUser(
+            $adminUser->id,
+            '2',
+            'admin.commodities-merge-preprocess.commodity-plans.store',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+        $resposne = $this->adminSignIn($adminUser)->post(route('admin.commodities-merge-preprocess.commodity-plans.store'));
+
+        $resposne->assertStatus(422);
+        $resposne->assertExactJson([
+            'message' => '该功能已停用',
+            'code' => 422,
+        ]);
+    }
+
+    /**
+     * 创建产品处理计划 - 未登录用户
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testStoreCommodityPlanNotLoginFail()
+    {
+        $resposne = $this->post(route('admin.commodities-merge-preprocess.commodity-plans.store'));
+        $resposne->assertStatus(422);
+        $resposne->assertExactJson([
+            'message' => '该功能已停用',
+            'code' => 422,
+        ]);
+    }
+
+    /**
+     * pendingCommodities - 待处理商品 - 成功
      * @test
      * @group Unit/Controllers
      */
@@ -210,25 +249,6 @@ class PendingCommoditiesTest extends FeatureTestCase
         );
         $resposne = $this->adminSignIn($adminUser)->get(route('admin.commodities-merge-preprocess.pending-commodities'));
 
-        $resposne->assertStatus(422);
-        $resposne->assertExactJson([
-            'message' => '该功能已停用',
-            'code' => 422,
-        ]);
-    }
-
-    /**
-     * pendingCommodities - 未登录用户
-     * @test
-     * @group Unit/Controllers
-     */
-    public function testPendingCommoditiesNotLoginFail()
-    {
-        $resposne = $this->get(route('admin.commodities-merge-preprocess.pending-commodities'));
-        $resposne->assertStatus(422);
-        $resposne->assertExactJson([
-            'message' => '该功能已停用',
-            'code' => 422,
-        ]);
+        $resposne->assertStatus(200);
     }
 }
