@@ -21,7 +21,7 @@ class WarehouseEntryEventHandler
         $fromState = $event->fromState;
         $toState = $event->toState;
         if (is_array($fromState)) {
-            json_encode($fromState);
+            $fromState = json_encode($fromState);
         }
         /** @var TemuQueryEntries $temuEntry */
         $temuEntry = $model->temuEntry;

@@ -2,11 +2,11 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
-use App\Jobs\Temu\BulkOrderShippingInfoPush;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Jobs\Temu\OrderConfirmStatus;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
-class BulkOrderShippingInfoPushTest extends FeatureTestCase
+class OrderConfirmStatusTest extends FeatureTestCase
 {
     use WithFaker;
     use RefreshDatabase;
@@ -41,35 +41,43 @@ class BulkOrderShippingInfoPushTest extends FeatureTestCase
         $sku = array_get($temuMap->skus, 0);
         $this->commodity = Commodity::where('SKU', $sku)->first();
     }
+
     /**
      * @group Temu
-     * 测试大宗出库单信息推送 - 成功
+     * 测试推送出库单确认队列
      */
-    public function testBulkOrderShippingInfoPushSuccess()
+    public function testTemuQueryBatchOrderListConfirmOutboundOrder()
     {
-        $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id]);
-        // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
-        $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
-        $bulkBatchOrderList->save();
-        $instance = new FakeBulkOrderShippingInfoPush(
-            $bulkOrder,
-            BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
-            BulkOutboundOrder::STATE_WAITING_FOR_SORT
+        Queue::fake();
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $orderList->confirmOutboundOrder();
+        Queue::assertPushedOn('temu:order-confirm-status', OrderConfirmStatus::class);
+    }
+    /**
+     * @group Temu
+     * 测试小包出库单确认失败信息推送 - 成功
+     */
+    public function testOrderConfirmStatusErrorPushSuccess()
+    {
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+        // 关联 OutboundOrder 和 TemuQueryBatchOrderList
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+        $instance = new FakeOrderConfirmStatus(
+            $batchOrderList
         );
+        // 小包出库单确认失败
         $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) {
-            $this->assertEquals(config('temu.common_uri.order-shipping-info-push'), $uri);
-            $this->assertEquals('bulk_order_shipping_info_push', $pushType);
+            $this->assertEquals(config('temu.common_uri.order-status-change'), $uri);
+            $this->assertEquals('order_status_change_push', $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('batchOrderNo', $request);
-            $this->assertArrayHasKey('carrierName', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
             $this->assertArrayHasKey('cwProviderName', $request);
-            $this->assertArrayHasKey('cwWarehouseCode', $request);
-            $this->assertArrayHasKey('cwWarehouseName', $request);
             $this->assertArrayHasKey('orderSnList', $request);
-            $this->assertArrayHasKey('shippingTime', $request);
-            $this->assertArrayHasKey('trackingNumber', $request);
+            $this->assertArrayHasKey('failCode', $request);
+            $this->assertArrayHasKey('failReason', $request);
             // 公共参数
             $this->assertArrayHasKey('type', $request);
             $this->assertArrayHasKey('client_id', $request);
@@ -82,7 +90,7 @@ class BulkOrderShippingInfoPushTest extends FeatureTestCase
     }
 }
 // @codingStandardsIgnoreStart
-class FakeBulkOrderShippingInfoPush extends BulkOrderShippingInfoPush
+class FakeOrderConfirmStatus extends OrderConfirmStatus
 {
     private $testFunc;
     /**

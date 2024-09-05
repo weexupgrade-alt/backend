@@ -251,8 +251,8 @@ return [
                     'temu:warehouse-inventory-change',
                     'temu:warehouse-stock-apply-change-status',
                     'temu:order-shipping-info-push',
+                    'temu:order-confirm-status',
                     'temu:order-status-change',
-                    'temu:bulk-order-shipping-info-push',
                     'temu:bulk-order-status-change',
                     'temu:cooperation-change-push',
                     'temu:delivery-fee-calc'
@@ -377,8 +377,8 @@ return [
                     'temu:warehouse-inventory-change',
                     'temu:warehouse-stock-apply-change-status',
                     'temu:order-shipping-info-push',
+                    'temu:order-confirm-status',
                     'temu:order-status-change',
-                    'temu:bulk-order-shipping-info-push',
                     'temu:bulk-order-status-change',
                     'temu:cooperation-change-push',
                     'temu:delivery-fee-calc'
@@ -504,7 +504,7 @@ return [
                     'temu:warehouse-stock-apply-change-status',
                     'temu:order-shipping-info-push',
                     'temu:order-status-change',
-                    'temu:bulk-order-shipping-info-push',
+                    'temu:order-confirm-status',
                     'temu:bulk-order-status-change',
                     'temu:cooperation-change-push',
                     'temu:delivery-fee-calc'

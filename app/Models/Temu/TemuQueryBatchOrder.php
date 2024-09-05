@@ -157,34 +157,22 @@ class TemuQueryBatchOrder extends Model implements Auditable
                 }
             ],
             [
-                'name' => 'multi_cast',
-                'from' => static::STATE_ACCEPTED,
-                'to' => static::STATE_MULTI_CASTED,
-            ],
-            [
                 'name' => 'sort',
-                'from' => static::STATE_MULTI_CASTED,
+                'from' => static::STATE_ACCEPTED,
                 'to' => static::STATE_SORTED,
             ],
             [
-                'name' => 'pack',
-                'from' => static::STATE_SORTED,
-                'to' => static::STATE_PACKED,
-            ],
-            [
                 'name' => 'ship',
-                'from' => static::STATE_PACKED,
+                'from' => static::STATE_SORTED,
                 'to' => static::STATE_SHIPPED,
             ],
             [
                 'name' => 'cancel',
-                'from' => [static::STATE_ACCEPTED, static::STATE_MULTI_CASTED,static::STATE_SORTED, static::STATE_PACKED],
-                'to' => static::STATE_CANCELLING,
-            ],
-            [
-                'name' => 'cancel_finish',
-                'from' => static::STATE_CANCELLING,
+                'from' => [static::STATE_DRAFT,static::STATE_ACCEPTED, static::STATE_SORTED],
                 'to' => static::STATE_CANCELLED,
+                'after' => function () {
+                    $this->triggerSubEvent('cancel');
+                }
             ],
         ];
 

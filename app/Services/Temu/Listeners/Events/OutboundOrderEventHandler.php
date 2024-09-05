@@ -25,7 +25,7 @@ class OutboundOrderEventHandler
         $fromState = $event->fromState;
         $toState = $event->toState;
         if (is_array($fromState)) {
-            json_encode($fromState);
+            $fromState = json_encode($fromState);
         }
 
         /** @var TemuQueryBatchOrderList $temuOrder */

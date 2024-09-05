@@ -98,6 +98,7 @@ class OrderCancelController extends TemuController
             if ($orders->count() != count($outboundOrderIds)) {
                 throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);
             }
+            $temuQueryBatchOrder->runEvent('cancel');
             $temuQueryBatchOrder->orderList()->delete();
             $temuQueryBatchOrder->delete();
         }
@@ -112,6 +113,7 @@ class OrderCancelController extends TemuController
             if ($canDeleteCount != count($outboundOrderIds)) {
                 throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);
             }
+            $temuQueryBulkBatchOrder->runEvent('cancel');
             $temuQueryBulkBatchOrder->bulkOrderList()->delete();
             $temuQueryBulkBatchOrder->delete();
         }

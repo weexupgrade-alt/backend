@@ -57,6 +57,9 @@ class OrderCancelControllerTest extends FeatureTestCase
         $this->postJson(route('temu.order.cancel'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true]);
+        // 状态变更
+        $this->assertEquals(TemuQueryBatchOrder::STATE_CANCELLED, $batchOrder->refresh()->currentState());
+        $this->assertEquals(TemuQueryBatchOrderList::STATE_CANCELLED, $orderList->refresh()->currentState());
         // 断言数据已软删
         $this->assertNotNull($batchOrder->refresh()->deleted_at);
         $this->assertNotNull($orderList->refresh()->deleted_at);
@@ -86,6 +89,10 @@ class OrderCancelControllerTest extends FeatureTestCase
         $this->postJson(route('temu.order.cancel'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true]);
+
+        // 状态变更
+        $this->assertEquals(TemuQueryBulkBatchOrder::STATE_CANCELLED, $batchOrder->refresh()->currentState());
+        $this->assertEquals(TemuQueryBulkBatchOrderList::STATE_CANCELLED, $orderList->refresh()->currentState());
         // 断言数据已软删
         $this->assertNotNull($batchOrder->refresh()->deleted_at);
         $this->assertNotNull($orderList->refresh()->deleted_at);

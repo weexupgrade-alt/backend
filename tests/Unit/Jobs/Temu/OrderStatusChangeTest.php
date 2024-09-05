@@ -54,7 +54,7 @@ class OrderStatusChangeTest extends FeatureTestCase
         $batchOrderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
         $batchOrderList->save();
         $batchOrder = $batchOrderList->BatchOrder;
-        $batchOrder->state = TemuQueryBatchOrder::STATE_MULTI_CASTED;
+        $batchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $batchOrder->save();
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
         $outboundOrder->state = OutboundOrder::STATE_SORTING;
@@ -74,10 +74,10 @@ class OrderStatusChangeTest extends FeatureTestCase
     {
         Queue::fake();
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $batchOrderList->state = TemuQueryBatchOrderList::STATE_PACKED;
+        $batchOrderList->state = TemuQueryBatchOrderList::STATE_SORTED;
         $batchOrderList->save();
         $batchOrder = $batchOrderList->BatchOrder;
-        $batchOrder->state = TemuQueryBatchOrder::STATE_PACKED;
+        $batchOrder->state = TemuQueryBatchOrder::STATE_SORTED;
         $batchOrder->save();
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
         $outboundOrder->state = OutboundOrder::STATE_SORTED;

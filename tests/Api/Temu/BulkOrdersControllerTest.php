@@ -173,11 +173,8 @@ class BulkOrdersControllerTest extends FeatureTestCase
         $batchOrder->save();
         $orderList->state = TemuQueryBulkBatchOrderList::STATE_ACCEPTED;
         $orderList->save();
-        $orderList->confirmBulkOutboundOrder();
-        $this->assertEquals(TemuQueryBulkBatchOrder::STATE_MULTI_CASTED, $batchOrder->currentState());
         $list = [
             TemuQueryBulkBatchOrder::STATE_SORTED  => 'sort',
-            TemuQueryBulkBatchOrder::STATE_PACKED  => 'pack',
             TemuQueryBulkBatchOrder::STATE_SHIPPED  => 'ship',
         ];
         foreach ($list as $state => $event) {

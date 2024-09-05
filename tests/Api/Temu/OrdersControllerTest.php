@@ -3,6 +3,7 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
+use App\Jobs\Temu\OrderConfirmStatus;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -220,11 +221,8 @@ class OrdersControllerTest extends FeatureTestCase
         $batchOrder->save();
         $orderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
         $orderList->save();
-        $orderList->confirmOutboundOrder();
-        $this->assertEquals(TemuQueryBatchOrder::STATE_MULTI_CASTED, $batchOrder->currentState());
         $list = [
             TemuQueryBatchOrder::STATE_SORTED  => 'sort',
-            TemuQueryBatchOrder::STATE_PACKED  => 'pack',
             TemuQueryBatchOrder::STATE_SHIPPED  => 'ship',
         ];
         foreach ($list as $state => $event) {

@@ -117,16 +117,8 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
                 }
             ],
             [
-                'name' => 'pack',
-                'from' => static::STATE_SORTED,
-                'to' => static::STATE_PACKED,
-                'after' => function () {
-                    $this->afterPack();
-                }
-            ],
-            [
                 'name' => 'ship',
-                'from' => [static::STATE_SORTED,static::STATE_PACKED],
+                'from' => static::STATE_SORTED,
                 'to' => static::STATE_SHIPPED,
                 'after' => function () {
                     $this->afterShip();
@@ -134,18 +126,10 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
             ],
             [
                 'name' => 'cancel',
-                'from' => [static::STATE_ACCEPTED,static::STATE_SORTED,static::STATE_PACKED],
-                'to' => static::STATE_CANCELLING,
-                'after' => function () {
-                    $this->afterCancel();
-                }
-            ],
-            [
-                'name' => 'cancel_finish',
-                'from' => static::STATE_CANCELLING,
+                'from' => [static::STATE_DRAFT,static::STATE_ACCEPTED,static::STATE_SORTED],
                 'to' => static::STATE_CANCELLED,
                 'after' => function () {
-                    $this->afterCancelFinish();
+                    $this->afterCancel();
                 }
             ],
         ];
@@ -192,17 +176,11 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         if ($this->bulkOutboundOrder) {
             $this->bulkOutboundOrder->runEvent('to_lock_and_sort');
         }
-        $this->bulkBatchOrder->checkSubState(self::STATE_ACCEPTED, 'multi_cast');
     }
 
     public function afterSort(): void
     {
         $this->bulkBatchOrder->checkSubState(self::STATE_SORTED, 'sort');
-    }
-
-    public function afterPack(): void
-    {
-        $this->bulkBatchOrder->checkSubState(self::STATE_PACKED, 'pack');
     }
 
     public function afterShip(): void
@@ -213,10 +191,5 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
     public function afterCancel(): void
     {
         $this->bulkBatchOrder->checkSubState(self::STATE_CANCELLING, 'cancel');
-    }
-
-    public function afterCancelFinish(): void
-    {
-        $this->bulkBatchOrder->checkSubState(self::STATE_CANCELLED, 'cancel_finish');
     }
 }

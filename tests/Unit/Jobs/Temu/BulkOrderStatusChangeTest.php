@@ -51,18 +51,18 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
     {
         Queue::fake();
         $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_SORTED;
+        $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_ACCEPTED;
         $bulkBatchOrderList->save();
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
-        $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_SORTED;
+        $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $bulkBatchOrder->save();
         $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
+        $bulkOrder->state = BulkOutboundOrder::STATE_SORTED;
         $bulkOrder->save();
         // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();
-        $bulkOrder->runEvent('confirm_tracking');
+        $bulkOrder->runEvent('waiting_for_ship_confirm');
         $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SHIP, $bulkOrder->refresh()->currentState());
         Queue::assertPushedOn('temu:bulk-order-status-change', BulkOrderStatusChange::class);
     }
@@ -74,10 +74,10 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
     {
         Queue::fake();
         $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_PACKED;
+        $bulkBatchOrderList->state = TemuQueryBulkBatchOrderList::STATE_SORTED;
         $bulkBatchOrderList->save();
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
-        $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_PACKED;
+        $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_SORTED;
         $bulkBatchOrder->save();
         $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id]);
         $bulkOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
