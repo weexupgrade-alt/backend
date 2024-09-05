@@ -70,17 +70,12 @@ class OrderStatusChange implements ShouldQueue
     {
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $batchOrderNo = $temuOrderList->batch_order_no;
-        $orderSnList = collect($temuOrderList->split_order_list)
-            ->flatMap(fn($items) => collect($items)->pluck('orderSn'))
-            ->unique()
-            ->values()
-            ->all();
 
         $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'orderSnList' => $orderSnList,
+            'orderSnList' => TemuTools::getChangedOrderSn($temuOrderList->split_order_list),
             'orderStatus' => $temuOrderList->status,
             'statusChangeTs' => time()
         ];

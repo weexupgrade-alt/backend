@@ -61,6 +61,6 @@ class TemuController extends Controller
      */
     public function arrangeOrderList($orderList): array
     {
-        return collect($orderList)->chunk(10000)->toArray();
+        return [$orderList];
     }
 }

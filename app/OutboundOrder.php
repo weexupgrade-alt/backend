@@ -507,7 +507,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     /**
      * Temu 订单
      */
-    public function temuBatchOrder()
+    public function temuBatchOrder(): HasOne
     {
         return $this->hasOne(TemuQueryBatchOrderList::class, 'outbound_order_id');
     }

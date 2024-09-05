@@ -22,28 +22,25 @@ class OutboundOrderEventHandler
     public function handle(StateMachineAfterEvent $event): void
     {
         $model = $event->model;
-        $modelName = $event->modelName;
         $fromState = $event->fromState;
         $toState = $event->toState;
         if (is_array($fromState)) {
             json_encode($fromState);
         }
 
-        if ($modelName != OutboundOrder::class) {
-            return;
-        }
         /** @var TemuQueryBatchOrderList $temuOrder */
+        /** @var OutboundOrder $model */
         $temuOrder = $model->temuBatchOrder;
         if (!$temuOrder) {
             return;
         }
         switch ($toState) {
-            case LockableOrder::STATE_WAITING_FOR_SORT:
+            case OutboundOrder::STATE_WAITING_FOR_SORT:
                 OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push');
                 break;
-            case LockableOrder::STATE_SORTED:
+            case OutboundOrder::STATE_SORTED:
                 // 仅在从拣货完成状态切换到打包完成状态时触发
-                if ($fromState == LockableOrder::STATE_SORTING) {
+                if ($fromState == OutboundOrder::STATE_SORTING) {
                     $temuOrder->runEvent('sort');
                     OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change');
                 }

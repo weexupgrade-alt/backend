@@ -25,8 +25,8 @@ class BulkOrderStatusChange implements ShouldQueue
 
 
     private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
-    private string $fromState;                  // 转换前的状态
-    private string $toState;                  // 转换到的状态
+    private string $fromState;                          // 转换前的状态
+    private string $toState;                            // 转换到的状态
 
 
     /*
@@ -40,23 +40,11 @@ class BulkOrderStatusChange implements ShouldQueue
     70 => '订单取消失败',
     99 => '订单异常（带原因）'
     */
-    //TODO 状态确认
-    public const ORDER_STATUS = [
 
-//        BulkOutboundOrder::STATE_DRAFT,
-//        LockableOrder::STATE_CONFIRMING,
-//        LockableOrder::STATE_ACCOUNTING_INVENTORY, //核算库存中
-//        LockableOrder::STATE_WAITING_FOR_SORT, //等待分拣
-//        LockableOrder::STATE_SORTING, // 分拣中
-//        LockableOrder::STATE_SORTED, // 分拣完成
-        BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX => 10, // 等待分箱
-//        BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-//        BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-//        BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-        BulkOutboundOrder::STATE_WAITING_FOR_SHIP => 30, // 等待发货
-//        BulkOutboundOrder::STATE_UNCHARGED,
-//        BulkOutboundOrder::STATE_CHARGING,
-        BulkOutboundOrder::STATE_FINISHED => 50, // 订单完成
+    // 定义状态可以触发这个事件&状态码
+    public const ORDER_STATUS = [
+        BulkOutboundOrder::STATE_WAITING_FOR_SHIP => 40,    // 打包完成
+        BulkOutboundOrder::STATE_FINISHED => 50,            // 发货完成
     ];
 
 
@@ -86,18 +74,17 @@ class BulkOrderStatusChange implements ShouldQueue
     {
         $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('id', $temuBulkOrderList->bulk_batch_id)->first();
-        $trackingNumber = $temuQueryBulkBatchOrder->tracking_number;
-        $carrierName = $temuQueryBulkBatchOrder->carrier_name;
         $batchOrderNo = $temuQueryBulkBatchOrder->batch_order_no;
+
+        $orderSnList = TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list);
 
         $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'orderSnList' => $temuBulkOrderList->split_order_list,
+            'orderSnList' => $orderSnList,
             'orderStatus' => $temuBulkOrderList->status,
-//            'failCode' => '',
-//            'failReason' => '',
+            'statusChangeTs' => time()
         ];
 
         $uri = config('temu.common_uri.order-status-change');
@@ -108,8 +95,8 @@ class BulkOrderStatusChange implements ShouldQueue
             'temu_query_bulk_batch_orders_id' => $temuQueryBulkBatchOrder->id,
             'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
             'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
-            'tracking_number' => $trackingNumber,
-            'shipping_channel_key' => $carrierName,
+            'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,
+            'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
         ], 'bulk_order_status_change_push');

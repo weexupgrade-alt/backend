@@ -218,6 +218,21 @@ class TemuTools
 
 
     /**
+     * @desc 获取变更的order_sn列表
+     * @param array $splitOrderList
+     * @return array
+     */
+    public static function getChangedOrderSn(array $splitOrderList): array
+    {
+        return collect($splitOrderList)
+            ->flatMap(fn($items) => collect($items)->pluck('orderSn'))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+
+    /**
      * @desc RSA解密
      * @param string $ciphertext
      * @return string

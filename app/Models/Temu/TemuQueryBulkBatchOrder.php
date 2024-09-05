@@ -210,7 +210,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
      * @param string $event 本模型要执行的事件
      * @throws LogicException
      */
-    public function checkSubState($state, $event): void
+    public function checkSubState(string $state, string $event): void
     {
         $check = $this->bulkOrderList->every(function (TemuQueryBulkBatchOrderList $order) use ($state) {
             return $state == $order->refresh()->currentState();

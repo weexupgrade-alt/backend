@@ -44,7 +44,7 @@ class OrderShippingInfoPush implements ShouldQueue
 
     // 定义那个状态可以触发这个事件
     public const ORDER_STATUS = [
-        LockableOrder::STATE_WAITING_FOR_SORT
+        OutboundOrder::STATE_WAITING_FOR_SORT     // 由于runEvent('confirm'),由于监听全局事件一直在事件递归，所以状态最后变化，但是事件最先执行
     ];
 
 
@@ -78,12 +78,7 @@ class OrderShippingInfoPush implements ShouldQueue
         $batchOrderNo = $temuBatchOrder->batch_order_no;
         $cwWarehouseCode = Warehouse::find($this->outboundOrder->warehouse_id)->code;
 
-        $orderSnList = collect($temuOrderList->split_order_list)
-            ->flatMap(fn($items) => collect($items)->pluck('orderSn'))
-            ->unique()
-            ->values()
-            ->all();
-
+        $orderSnList = TemuTools::getChangedOrderSn($temuOrderList->split_order_list);
 
         $businessData = [
             'batchOrderNo' => $batchOrderNo,
