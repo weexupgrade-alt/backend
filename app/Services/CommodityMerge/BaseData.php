@@ -263,6 +263,7 @@ class BaseData
                                     'modelName' => self::MODEL_WAREHOUSE_ENTRY,
                                     'modelId' => $entry->id,
                                     'state' => $entry->state,
+                                    'createdAt' => $entry->created_at,
                                 ];
                             } else {
                                 // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
@@ -275,6 +276,7 @@ class BaseData
                                         'modelName' => self::MODEL_WAREHOUSE_ENTRY,
                                         'modelId' => $entry->id,
                                         'state' => $entry->state,
+                                        'createdAt' => $entry->created_at,
                                     ];
                                 }
                             }
@@ -300,6 +302,7 @@ class BaseData
                                     'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
                                     'modelId' => $entry->id,
                                     'state' => $entry->state,
+                                    'createdAt' => $entry->created_at,
                                 ];
                             } else {
                                 // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
@@ -312,6 +315,7 @@ class BaseData
                                         'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
                                         'modelId' => $entry->id,
                                         'state' => $entry->state,
+                                        'createdAt' => $entry->created_at,
                                     ];
                                 }
                             }
@@ -334,6 +338,7 @@ class BaseData
                                 'modelName' => self::MODEL_OUTBOUND,
                                 'modelId' => $order->id,
                                 'state' => $order->state,
+                                'createdAt' => $order->created_at,
                             ];
                         });
                     return $result;
@@ -354,6 +359,7 @@ class BaseData
                                 'modelName' => self::MODEL_BULK_OUTBOUND,
                                 'modelId' => $order->id,
                                 'state' => $order->state,
+                                'createdAt' => $order->created_at,
                             ];
                         });
                     return $result;
@@ -371,6 +377,7 @@ class BaseData
                                 'modelName' => self::MODEL_TASK,
                                 'modelId' => $task->id,
                                 'state' => $task->status,
+                                'createdAt' => $task->created_at,
                             ];
                         });
                     return $result;
@@ -391,6 +398,7 @@ class BaseData
                                 'modelName' => self::MODEL_RETURN_PLAN_ORDER,
                                 'modelId' => $returnPlan->id,
                                 'state' => $returnPlan->state,
+                                'createdAt' => $returnPlan->created_at,
                             ];
                         });
                     return $result;
@@ -411,6 +419,7 @@ class BaseData
                                 'modelName' => self::MODEL_RETURN_ORDER,
                                 'modelId' => $returnOrder->id,
                                 'state' => $returnOrder->state,
+                                'createdAt' => $returnOrder->created_at,
                             ];
                         });
                     return $result;
@@ -442,6 +451,7 @@ class BaseData
                                     'modelName' => self::MODEL_RETURN_PLAN_ENTRY_ERRORS,
                                     'modelId' => $errorOrder->id,
                                     'state' => $errorOrder->state,
+                                    'createdAt' => 0,
                                 ];
                             }
                         });
