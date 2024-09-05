@@ -176,15 +176,6 @@ trait AdminCommoditiesController
                     /** @psalm-suppress UndefinedInterfaceMethod  */
                     $collect = $commodities->getCollection()->transform(function ($commodity) use ($search) {
                         $commodity->oldBarCodeOrSKU = $search;
-                        $commodity->barCodeOrSKUChangeLog = CommodityChangeLog::query()
-                        ->where('data_type', 'bulk_commodity')
-                        ->where('commodity_id', $commodity->id)
-                        ->where(function (Builder $query) use ($search) {
-                            $query->where('old_SKU', $search)
-                                ->orWhere('old_barCode', $search);
-                        })
-                        ->orderByDesc('id')
-                        ->first();
                         return $commodity;
                     });
 
