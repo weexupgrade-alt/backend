@@ -24,9 +24,7 @@ class ReturnOrderEventHandler
         }
         /** @var TemuQueryReturnOrder $temuReturn */
         $temuReturn = $model->temuEntry;
-        if (!$temuReturn) {
-            return;
-        }
+
         switch ($toState) {
             case ReturnOrder::STATE_CONFIRMED:
                 $temuReturn->runEvent('confirm');

@@ -170,7 +170,6 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     /**
      * @desc 确认出库单
      * @return void
-     * @throws LogicException
      */
     public function confirmOutboundOrder(): void
     {

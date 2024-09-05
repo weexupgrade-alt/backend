@@ -25,9 +25,7 @@ class WarehouseEntryEventHandler
         }
         /** @var TemuQueryEntries $temuEntry */
         $temuEntry = $model->temuEntry;
-        if (!$temuEntry) {
-            return;
-        }
+
         switch ($toState) {
             case WarehouseEntry::STATE_CONFIRMED:
                 WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');

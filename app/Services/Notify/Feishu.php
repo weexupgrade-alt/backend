@@ -27,6 +27,7 @@ class Feishu
     public const TAG_CHARGE = 'charge';
     public const TAG_TEMU = 'temu_response';
     public const TAG_TEMU_RESPONSE = 'temu_push';
+    public const TAG_TEMU_CONFIRM_WARN = 'temu_confirm_warn';
     public const TAG_USER = 'user';
     public const TAG_OUTBOUND_ORDER = 'outbound_order';
     public const TAG_WATERMARK = 'watermark';

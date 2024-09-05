@@ -31,9 +31,7 @@ class OutboundOrderEventHandler
         /** @var TemuQueryBatchOrderList $temuOrder */
         /** @var OutboundOrder $model */
         $temuOrder = $model->temuBatchOrder;
-        if (!$temuOrder) {
-            return;
-        }
+
         switch ($toState) {
             case OutboundOrder::STATE_WAITING_FOR_SORT:
                 OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push');

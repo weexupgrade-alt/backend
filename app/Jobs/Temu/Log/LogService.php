@@ -48,4 +48,17 @@ trait LogService
     {
         Helper::writeLog('zipto_push_temu_error', $message, 'error');
     }
+
+
+    /**
+     * @desc 保存异步确认小包订单警告日志
+     * @param $content
+     */
+    public function saveConfirmWarn($content): void
+    {
+        Helper::writeLog('zipto_confirm_warn', [
+            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
+            'content' => $content,
+        ], 'warning');
+    }
 }

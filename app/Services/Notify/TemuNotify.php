@@ -13,6 +13,9 @@ class TemuNotify extends NotifyServer
     // 我们请求temu接口 -> 异常
     protected static string $pushError = '【TemuPushError】';
 
+    // temu 异步确认订单失败
+    protected static string $confirmWarn = '【TemuConfirmWarn】';
+
 
     /**
      * @desc 发送正常请求响应异常通知
@@ -53,5 +56,16 @@ class TemuNotify extends NotifyServer
     {
         $msg = self::$pushError . "\n" . $content;
         self::sendInfo($msg, [Feishu::TAG_TEMU_RESPONSE], Feishu::LEVEL_ERROR);
+    }
+
+    /**
+     * @desc 发送小包出库单异步确认失败通知
+     * @param $content
+     * @return void
+     */
+    public static function temuConfirmWarn($content): void
+    {
+        $msg = self::$confirmWarn . "\n" . $content;
+        self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], Feishu::LEVEL_WARN);
     }
 }

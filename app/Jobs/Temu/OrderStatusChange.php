@@ -85,7 +85,7 @@ class OrderStatusChange implements ShouldQueue
 
         $this->sendRequest($uri, $request, [
             'user_id' => $this->outboundOrder->user_id,
-            'temu_query_batch_orders_id' => $temuOrderList->id,
+            'temu_query_batch_orders_id' => $temuOrderList->batch_id,
             'temu_query_order_lists_id' => $temuOrderList->id,
             'outbound_orders_id' => $this->outboundOrder->id,
             'tracking_number' => $this->outboundOrder->tracking_no,

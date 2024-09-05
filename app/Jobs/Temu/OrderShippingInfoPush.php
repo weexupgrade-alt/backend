@@ -74,10 +74,7 @@ class OrderShippingInfoPush implements ShouldQueue
         $trackingNumber = $this->outboundOrder->tracking_no;    // TODO 确认下如果这一状态还没获取到物流单号，是否需要抛出异常
         $carrierName = $this->outboundOrder->shipping_channel_key;
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
-        $temuBatchOrder = $temuOrderList->batchOrder;
-        $batchOrderNo = $temuBatchOrder->batch_order_no;
-        $cwWarehouseCode = Warehouse::find($this->outboundOrder->warehouse_id)->code;
-
+        $batchOrderNo = $temuOrderList->batch_order_no;
         $orderSnList = TemuTools::getChangedOrderSn($temuOrderList->split_order_list);
 
         $businessData = [
@@ -85,8 +82,6 @@ class OrderShippingInfoPush implements ShouldQueue
             'carrierName' => $carrierName,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'cwWarehouseCode' => $cwWarehouseCode,
-            'cwWarehouseName' => $cwWarehouseCode,
             'orderSnList' => $orderSnList,
             'shippingTime' => time(),
             'trackingNumber' => $trackingNumber
@@ -99,8 +94,8 @@ class OrderShippingInfoPush implements ShouldQueue
 
         $this->sendRequest($uri, $request, [
             'user_id' => $this->outboundOrder->user_id,
-            'temu_query_batch_orders' => $temuBatchOrder->id,
-            'temu_query_order_lists' => $temuOrderList->id,
+            'temu_query_batch_orders_id' => $temuOrderList->batch_id,
+            'temu_query_order_lists_id' => $temuOrderList->id,
             'outbound_orders_id' => $this->outboundOrder->id,
             'fromState' => $this->fromState,
             'toState' => $this->toState,

@@ -45,39 +45,37 @@ class OrderConfirmStatus implements ShouldQueue
      */
     public function handle()
     {
-        /** @var TemuQueryBatchOrderList $temuOrderList */
         $temuOrderList = $this->orderList;
         /** @var OutboundOrder $outboundOrder */
-        $outboundOrder = $this->orderList->outboundOrder;
+        $outboundOrder = $temuOrderList->outboundOrder;
 
-        if (!$outboundOrder) {
-            return;
-        }
         try {
             DB::transaction(function () use ($outboundOrder) {
                 $outboundOrder->runEvent("confirm");
             });
-        } catch (\Throwable $th) {
+        } catch (\Exception $th) {
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [
                 'batchOrderNo' => $temuOrderList->batch_order_no,
                 'cwProviderCode' => config('temu.cw_provider_code'),
                 'cwProviderName' => config('temu.cw_provider_name'),
-                'orderSnList' => $temuOrderList->split_order_list,
+                'orderSnList' => TemuTools::getChangedOrderSn($temuOrderList->split_order_list),
                 'orderStatus' => 99,
                 'failCode' => '',
                 'failReason' => $errorMessage,
             ];
-            TemuNotify::pushError(json_encode($businessData));
-            $this->saveErrorLog($businessData);
+
+            // 飞书推送警告
+            TemuNotify::temuConfirmWarn(json_encode($businessData));
+            $this->saveConfirmWarn($businessData);
 
             $uri = config('temu.common_uri.order-status-change');
             $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
             $this->sendRequest($uri, $request, [
                 'user_id' => $outboundOrder->user_id,
-                'temu_query_batch_orders_id' => $temuOrderList->id,
+                'temu_query_batch_orders_id' => $temuOrderList->batch_id,
                 'temu_query_order_lists_id' => $temuOrderList->id,
                 'outbound_orders_id' => $outboundOrder->id,
                 'error_msg' => $errorMessage,

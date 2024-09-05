@@ -92,7 +92,7 @@ class BulkOrderStatusChange implements ShouldQueue
 
         $this->sendRequest($uri, $request, [
             'user_id' => $this->bulkOutboundOrder->user_id,
-            'temu_query_bulk_batch_orders_id' => $temuQueryBulkBatchOrder->id,
+            'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
             'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
             'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
             'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,

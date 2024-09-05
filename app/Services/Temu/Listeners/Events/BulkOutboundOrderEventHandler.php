@@ -29,9 +29,7 @@ class BulkOutboundOrderEventHandler
         /** @var TemuQueryBulkBatchOrderList $temuOrder */
         /** @var BulkOutboundOrder $model */
         $temuOrder = $model->temuBulkBatchOrder;
-        if (!$temuOrder) {
-            return;
-        }
+
         switch ($toState) {
             case BulkOutboundOrder::STATE_WAITING_FOR_SHIP:
                 if ($fromState == BulkOutboundOrder::STATE_SORTED) {
