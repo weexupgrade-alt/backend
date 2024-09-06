@@ -24,6 +24,10 @@ class ReturnOrderEventHandler
         }
         /** @var TemuQueryReturnOrder $temuReturn */
         $temuReturn = $model->temuEntry;
+        // 若不是关联的Temu订单，不触发事件
+        if (!$temuReturn) {
+            return;
+        }
 
         switch ($toState) {
             case ReturnOrder::STATE_CONFIRMED:

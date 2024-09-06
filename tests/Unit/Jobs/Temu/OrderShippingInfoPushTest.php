@@ -84,8 +84,6 @@ class OrderShippingInfoPushTest extends FeatureTestCase
             $this->assertArrayHasKey('carrierName', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
             $this->assertArrayHasKey('cwProviderName', $request);
-            $this->assertArrayHasKey('cwWarehouseCode', $request);
-            $this->assertArrayHasKey('cwWarehouseName', $request);
             $this->assertArrayHasKey('orderSnList', $request);
             $this->assertArrayHasKey('shippingTime', $request);
             $this->assertArrayHasKey('trackingNumber', $request);

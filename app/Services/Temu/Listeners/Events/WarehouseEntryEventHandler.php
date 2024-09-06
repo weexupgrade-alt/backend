@@ -25,6 +25,10 @@ class WarehouseEntryEventHandler
         }
         /** @var TemuQueryEntries $temuEntry */
         $temuEntry = $model->temuEntry;
+        // 若不是关联的Temu订单，不触发事件
+        if (!$temuEntry) {
+            return;
+        }
 
         switch ($toState) {
             case WarehouseEntry::STATE_CONFIRMED:

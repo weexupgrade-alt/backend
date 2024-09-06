@@ -31,6 +31,10 @@ class OutboundOrderEventHandler
         /** @var TemuQueryBatchOrderList $temuOrder */
         /** @var OutboundOrder $model */
         $temuOrder = $model->temuBatchOrder;
+        // 若不是关联的Temu订单，不触发事件
+        if (!$temuOrder) {
+            return;
+        }
 
         switch ($toState) {
             case OutboundOrder::STATE_WAITING_FOR_SORT:

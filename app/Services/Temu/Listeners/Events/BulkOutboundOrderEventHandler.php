@@ -29,6 +29,10 @@ class BulkOutboundOrderEventHandler
         /** @var TemuQueryBulkBatchOrderList $temuOrder */
         /** @var BulkOutboundOrder $model */
         $temuOrder = $model->temuBulkBatchOrder;
+        // 若不是关联的Temu订单，不触发事件
+        if (!$temuOrder) {
+            return;
+        }
 
         switch ($toState) {
             case BulkOutboundOrder::STATE_WAITING_FOR_SHIP:
