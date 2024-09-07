@@ -24,6 +24,7 @@ use DB;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 trait AdminCommoditiesController
 {
@@ -135,31 +136,7 @@ trait AdminCommoditiesController
                 && $this->getResourceModelName() == BulkCommodity::class
                 && 0 == $commoditiesQuery->count()
             ) {
-                // 查询是否有对应条码或SKU的修改记录
-                $commodityIds = CommodityChangeLog::query()
-                    ->where('data_type', 'bulk_commodity')
-                    ->where(function (Builder $query) use ($search) {
-                        $query->where('old_SKU', $search)
-                            ->orWhere('old_barCode', $search);
-                    })
-                    ->pluck('commodity_id')
-                    ->toArray();
-
-                // 没有修改记录时，查询条码或SKU是否在产品处理计划中，在则查询目标产品的条码或者SKU对应的产品
-                if (empty($commodityIds)) {
-                    $commodityPlans = CommodityPlan::query()
-                        ->with('toCommodity')
-                        ->where(function (Builder $query) use ($search) {
-                            $query->where('from_SKU', $search)
-                                ->orWhere('from_barCode', $search);
-                        })
-                        ->get();
-                    $toCommodityBarCodes = $commodityPlans->pluck('toCommodity.barCode')->toArray();
-                    $commodityIds = BulkCommodity::query()
-                        ->whereIn('barCode', $toCommodityBarCodes)
-                        ->pluck('id')
-                        ->toArray();
-                }
+                $commodityIds = self::getCommodityIdsBeforeSKUOrBarCodeUpdate($search);
 
                 // 有修改记录则查出对应的商品
                 if (!empty($commodityIds)) {
@@ -176,15 +153,6 @@ trait AdminCommoditiesController
                     /** @psalm-suppress UndefinedInterfaceMethod  */
                     $collect = $commodities->getCollection()->transform(function ($commodity) use ($search) {
                         $commodity->oldBarCodeOrSKU = $search;
-                        $commodity->barCodeOrSKUChangeLog = CommodityChangeLog::query()
-                        ->where('data_type', 'bulk_commodity')
-                        ->where('commodity_id', $commodity->id)
-                        ->where(function (Builder $query) use ($search) {
-                            $query->where('old_SKU', $search)
-                                ->orWhere('old_barCode', $search);
-                        })
-                        ->orderByDesc('id')
-                        ->first();
                         return $commodity;
                     });
 
@@ -371,5 +339,43 @@ trait AdminCommoditiesController
         }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
+    }
+
+    /**
+     * 根据 SKU 或 barCode 查询
+     * @param string $skuOrBarcode
+     * @return array
+     * @throws InvalidArgumentException
+     */
+    public static function getCommodityIdsBeforeSKUOrBarCodeUpdate(string $skuOrBarcode)
+    {
+        $commodityIds = [];
+        // 查询是否有对应条码或SKU的修改记录
+        $commodityIds = CommodityChangeLog::query()
+            ->where(function (Builder $query) use ($skuOrBarcode) {
+                $query->where('old_SKU', $skuOrBarcode)
+                    ->orWhere('old_barCode', $skuOrBarcode);
+            })
+            ->pluck('commodity_id')
+            ->toArray();
+
+        // 没有修改记录时，查询条码或SKU是否在产品处理计划中，在则查询目标产品的条码或者SKU对应的产品
+        if (empty($commodityIds)) {
+            $commodityPlans = CommodityPlan::query()
+                ->with('toCommodity')
+                ->where(function (Builder $query) use ($skuOrBarcode) {
+                    $query->where('from_SKU', $skuOrBarcode)
+                        ->orWhere('from_barCode', $skuOrBarcode);
+                })
+                ->get();
+            $toCommodityBarCodes = $commodityPlans->pluck('toCommodity.barCode')->toArray();
+
+            $commodityIds = Commodity::query()
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->whereIn('barCode', $toCommodityBarCodes)
+                ->pluck('id')
+                ->toArray();
+        }
+        return $commodityIds;
     }
 }

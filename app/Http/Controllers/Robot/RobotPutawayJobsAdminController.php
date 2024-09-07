@@ -206,6 +206,15 @@ class RobotPutawayJobsAdminController extends Controller
                     $item['warehouseStorageAvailable'] = $canCount; //所有储位可上架空间
                     $boxArray['items'][] = $item;
                 }
+
+                // 追溯合并前的 SKU
+                $item->commodity->old_barCode = null;
+                $item->commodity->old_SKU = null;
+                if (!empty($plan = $item->commodity->commodityPlan)) {
+                    $item->commodity->old_barCode = $plan->from_barCode;
+                    $item->commodity->old_SKU = $plan->from_SKU;
+                    unset($plan, $item->commodity->commodityPlan);
+                }
             }
             if (!empty($boxArray['items'])) {
                 $boxes[] = $boxArray;

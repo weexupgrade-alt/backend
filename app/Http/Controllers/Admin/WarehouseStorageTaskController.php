@@ -535,6 +535,13 @@ class WarehouseStorageTaskController extends BaseController
 
         $commodity = $commodityClass::where('barCode', $barCode)->first();
         if (!$commodity) {
+            $commodityIds = CommoditiesController::getCommodityIdsBeforeSKUOrBarCodeUpdate($barCode);
+            if (!empty($commodityIds)) {
+                $commodity = $commodityClass::whereIn('id', $commodityIds)->first();
+            }
+        }
+
+        if (!$commodity) {
             return $this->response([], '查询不到商品', 422);
         }
         $taskQuery = WarehouseStorageTask::query();

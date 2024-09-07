@@ -46,6 +46,7 @@ class OutboundOrdersController extends BaseController
 
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
+            ->with('items.commodity.commodityPlan')
             ->where('orderId', $query1)
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)
@@ -75,6 +76,15 @@ class OutboundOrdersController extends BaseController
         $newItems = [];
 
         foreach ($data['items'] as $item) {
+            // 追溯合并前的 SKU
+            $item['commodity']['old_barCode'] = null;
+            $item['commodity']['old_SKU'] = null;
+            if (!empty($plan = $item['commodity']['commodity_plan'])) {
+                $item['commodity']['old_barCode'] = $plan['from_barCode'];
+                $item['commodity']['old_SKU'] = $plan['from_SKU'];
+                unset($plan, $item['commodity']['commodity_plan']);
+            }
+
             $exists = false;
 
             foreach ($newItems as $key => $newItem) {

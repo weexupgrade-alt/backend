@@ -87,18 +87,29 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCo
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
+use App\Console\Commands\Ones\CommodityMerge\BatchHandleCommodityPlan;
+use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
+use App\Console\Commands\Ones\CommodityMerge\FindOldWarehouseEntryItems;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError2;
 use App\Console\Commands\Ones\CommodityMerge\FixUniqueCommodityStateIsNull;
+use App\Console\Commands\Ones\CommodityMerge\LockAllPlan;
+use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\ConfirmDraftDeletePlans;
+use App\Console\Commands\Ones\CommodityMergePreprocess\DeleteBusinessWhichUserIsDisabledAndExecPlans;
+use App\Console\Commands\Ones\CommodityMergePreprocess\DeleteCommoditiesWhichUserIsDisabled;
+use App\Console\Commands\Ones\CommodityMergePreprocess\ExecAllWaitingForEndPlansSkipBusinessCheck;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameBarCodeCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveCommoditiesWhichUniqueCommodityIdIsNull;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
@@ -349,6 +360,11 @@ class Kernel extends ConsoleKernel
         CompleteUniqueCommodityIdToV2Commodities::class,
         InitDiffUserSameSKUCommodities::class,
         InitDiffUserSameBarCodeCommodities::class,
+        DeleteCommoditiesWhichUserIsDisabled::class,
+        ConfirmDraftDeletePlans::class,
+        DeleteBusinessWhichUserIsDisabledAndExecPlans::class,
+        ExecAllWaitingForEndPlansSkipBusinessCheck::class,
+        PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -470,6 +486,14 @@ class Kernel extends ConsoleKernel
 
         // 新增小包储位
         AddStackStorage1::class,
+        AutoCreateMergePlan::class,
+
+        BatchHandleCommodityPlan::class,
+        FindOldWarehouseEntryItems::class,
+        BatchHandleWhiteCommodityPlan::class,
+
+        LockAllPlan::class,
+        ManualRepairMerge::class,
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
     ];
