@@ -142,6 +142,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Fixtures\ExcelImportHump;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
