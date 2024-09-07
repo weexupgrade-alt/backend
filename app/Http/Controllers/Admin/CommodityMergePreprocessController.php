@@ -61,6 +61,13 @@ class CommodityMergePreprocessController extends BaseController
                         GROUP BY user_id, "SKU"
                         HAVING COUNT(*) > 1
                     )
+                    OR (user_id, "barCode") IN (
+                        SELECT user_id, "barCode"
+                        FROM v2_commodities
+                        WHERE deleted_at IS NULL
+                        GROUP BY user_id, "barCode"
+                        HAVING COUNT(*) > 1
+                    )
                     OR  "SKU" IN (
                         SELECT "SKU"
                         FROM "v2_commodities" vc1
