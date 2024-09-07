@@ -254,9 +254,9 @@ class CheckMergeResult2 extends Command
             $smallCommodity = $commodityAll->filter(function ($c) {
                 return $c->data_type == 'commodity' && is_null($c->deleted_at);
             })->first();
-            if (!$smallCommodity) {
-                $errorLog[] = vsprintf("唯一产品：%s，对应SKU：%s，走的是一对多合并计划，从产品合并计划内没有在v2产品表中找到小包对应的产品数据", [$unique->id, $unique->SKU]);
-            }
+//            if (!$smallCommodity) {
+//                $errorLog[] = vsprintf("唯一产品：%s，对应SKU：%s，走的是一对多合并计划，从产品合并计划内没有在v2产品表中找到小包对应的产品数据", [$unique->id, $unique->SKU]);
+//            }
 
             // 1. 一对多合并后，大宗产品进行了合并，所以产品计划表中 from_commodity_id 对应的 产品表中的数据应该被软删了
             $bulkCommodity = $commodityAll->filter(function ($c) {

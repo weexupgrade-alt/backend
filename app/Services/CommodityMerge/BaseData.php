@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
 use App\Exceptions\PublishCancelException;
+use App\Helper;
 use App\Jobs\CommodityMerge\QueryBuCommodityBatchJob;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
@@ -15,6 +16,7 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
@@ -243,6 +245,20 @@ class BaseData
      */
     public static function baseModelQuery($commodityId)
     {
+        if (!Redis::exists('white_data_sorted_set')) {
+            $whiteData = Helper::readCsv(config_path('commoditymerge/whiteData.csv'));
+            $whiteData = collect($whiteData);
+            $whiteData = $whiteData->map(function ($item) {
+                $item['commodity_id'] = str_replace("\t", '', $item['commodity_id']);
+                return $item;
+            });
+
+            $whiteData->each(function ($item) {
+                $key = $item['entry'] . '_' . $item['commodity_id']; // 构建复合键
+                Redis::zadd('white_data_sorted_set', 0, $key); // 将键存储到有序集合，分数为 0
+            });
+        }
+
         return [
             // 小包头程
             self::MODEL_WAREHOUSE_ENTRY => [
@@ -255,32 +271,41 @@ class BaseData
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
-                        ->get()
-                        ->each(function ($entry) use (&$result, $commodityId) {
-                            // 小包头程单这里比较特殊，小包头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
-                            if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
-                                $result[] = [
-                                    'modelName' => self::MODEL_WAREHOUSE_ENTRY,
-                                    'modelId' => $entry->id,
-                                    'state' => $entry->state,
-                                    'createdAt' => $entry->created_at,
-                                ];
-                            } else {
-                                // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
-                                $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
-                                    return $item->commodity_id == $commodityId;
-                                });
-                                if ($commodityItem->sum('real_count') < ($commodityItem->sum('count') * 0.8)) {
-                                    // 计划数量和上架数量不一致，这种情况也记录下来
+                        ->chunkById(1000, function ($entrys) use (&$result, $commodityId) {
+                            foreach ($entrys as $entry) {
+                                // 属于白名单 直接返回
+                                $key = $entry->entryId . '_' . $commodityId;
+                                if (Redis::zscore('white_data_sorted_set', $key) !== null) {
+                                    Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，小包头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . 0);
+                                    return ;
+                                }
+                                // 小包头程单这里比较特殊，小包头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
+                                if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
                                     $result[] = [
                                         'modelName' => self::MODEL_WAREHOUSE_ENTRY,
                                         'modelId' => $entry->id,
                                         'state' => $entry->state,
                                         'createdAt' => $entry->created_at,
                                     ];
+                                } else {
+                                    // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
+                                    $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
+                                        return $item->commodity_id == $commodityId;
+                                    });
+                                    if ($commodityItem->sum('real_count') < ($commodityItem->sum('count') * 0.8)) {
+                                        // 计划数量和上架数量不一致，这种情况也记录下来
+                                        $result[] = [
+                                            'modelName' => self::MODEL_WAREHOUSE_ENTRY,
+                                            'modelId' => $entry->id,
+                                            'state' => $entry->state,
+                                            'createdAt' => $entry->created_at,
+                                        ];
+                                    }
                                 }
                             }
                         });
+//                        ->each(function ($entry) use (&$result, $commodityId) {
+//                        });
                     return $result;
                 }
             ],
@@ -294,29 +319,54 @@ class BaseData
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
-                        ->get()
-                        ->each(function ($entry) use (&$result, $commodityId) {
-                            // 大宗头程单这里比较特殊，大宗头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
-                            if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
-                                $result[] = [
-                                    'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
-                                    'modelId' => $entry->id,
-                                    'state' => $entry->state,
-                                    'createdAt' => $entry->created_at,
-                                ];
-                            } else {
-                                // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
-                                $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
-                                    return $item->commodity_id == $commodityId;
-                                });
-                                if ($commodityItem->sum('mounted_count') < ($commodityItem->sum('count') * 0.8)) {
-                                    // 计划数量和上架数量不一致，这种情况也记录下来
+                        ->chunkById(1000, function ($entrys) use (&$result, $commodityId) {
+                            foreach ($entrys as $entry) {
+                                // 属于白名单 直接返回
+                                $key = $entry->entryId . '_' . $commodityId;
+                                if (Redis::zscore('white_data_sorted_set', $key) !== null) {
+                                    Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，大宗头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . 0);
+                                    return ;
+                                }
+                                // 大宗头程单这里比较特殊，大宗头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
+                                if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
                                     $result[] = [
                                         'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
                                         'modelId' => $entry->id,
                                         'state' => $entry->state,
                                         'createdAt' => $entry->created_at,
                                     ];
+                                } else {
+                                    // 新增一个白名单，对应头程的对应SKU手动设置上架百分比
+                                    $whiteList = [
+                                        [
+                                            'id' => 'BA824632110220002',
+                                            'commodityId' => '97694',
+                                            'rate' => 0.1,
+                                        ]
+                                    ];
+                                    // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
+                                    $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
+                                        return $item->commodity_id == $commodityId;
+                                    });
+                                    // 默认上架百分比
+                                    $rate = 0.8;
+                                    // 查看当前头程和产品是否处于白名单当中
+                                    $white = collect($whiteList)->filter(function ($data) use ($entry, $commodityId) {
+                                        return $data['id'] == $entry->entryId && $data['commodityId'] == $commodityId;
+                                    })->first();
+                                    if ($white) {
+                                        $rate = $white['rate'];
+                                        Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，大宗头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . $rate);
+                                    }
+                                    if ($commodityItem->sum('mounted_count') < ($commodityItem->sum('count') * $rate)) {
+                                        // 计划数量和上架数量不一致，这种情况也记录下来
+                                        $result[] = [
+                                            'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
+                                            'modelId' => $entry->id,
+                                            'state' => $entry->state,
+                                            'createdAt' => $entry->created_at,
+                                        ];
+                                    }
                                 }
                             }
                         });
@@ -329,17 +379,19 @@ class BaseData
                     // 查询小包出库单， 产品是否被业务占用
                     OutboundOrder::query()
                         ->whereNotIn('state', [OutboundOrder::STATE_FINISHED])
+                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
-                        ->get()
-                        ->each(function ($order) use (&$result) {
-                            $result[] = [
-                                'modelName' => self::MODEL_OUTBOUND,
-                                'modelId' => $order->id,
-                                'state' => $order->state,
-                                'createdAt' => $order->created_at,
-                            ];
+                        ->chunkById(1000, function ($orders) use (&$result) {
+                            foreach ($orders as $order) {
+                                $result[] = [
+                                    'modelName' => self::MODEL_OUTBOUND,
+                                    'modelId' => $order->id,
+                                    'state' => $order->state,
+                                    'createdAt' => $order->created_at,
+                                ];
+                            }
                         });
                     return $result;
                 }
@@ -350,17 +402,19 @@ class BaseData
                     // 查询大宗出库单， 产品是否被业务占用
                     BulkOutboundOrder::query()
                         ->whereNotIn('state', [BulkOutboundOrder::STATE_FINISHED])
+                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
-                        ->get()
-                        ->each(function ($order) use (&$result) {
-                            $result[] = [
-                                'modelName' => self::MODEL_BULK_OUTBOUND,
-                                'modelId' => $order->id,
-                                'state' => $order->state,
-                                'createdAt' => $order->created_at,
-                            ];
+                        ->chunkById(1000, function ($orders) use (&$result) {
+                            foreach ($orders as $order) {
+                                $result[] = [
+                                    'modelName' => self::MODEL_BULK_OUTBOUND,
+                                    'modelId' => $order->id,
+                                    'state' => $order->state,
+                                    'createdAt' => $order->created_at,
+                                ];
+                            }
                         });
                     return $result;
                 }
@@ -370,15 +424,17 @@ class BaseData
                     $result = [];
                     WarehouseStorageTask::query()
                         ->where('commodity_id', $commodityId)
+                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereNotIn('status', [WarehouseStorageTask::STATUS_CANCELED, WarehouseStorageTask::STATUS_REJECTED, WarehouseStorageTask::STATUS_FINISHED])
-                        ->get()
-                        ->each(function ($task) use (&$result) {
-                            $result[] = [
-                                'modelName' => self::MODEL_TASK,
-                                'modelId' => $task->id,
-                                'state' => $task->status,
-                                'createdAt' => $task->created_at,
-                            ];
+                        ->chunkById(1000, function ($tasks) use (&$result) {
+                            foreach ($tasks as $task) {
+                                $result[] = [
+                                    'modelName' => self::MODEL_TASK,
+                                    'modelId' => $task->id,
+                                    'state' => $task->status,
+                                    'createdAt' => $task->created_at,
+                                ];
+                            }
                         });
                     return $result;
                 }
@@ -389,17 +445,19 @@ class BaseData
                     // 查询大宗退仓订单， 产品是否被业务占用
                     ReturnPlanEntry::query()
                         ->whereNotIn('state', [ReturnPlanEntry::STATE_CHECKED, ReturnPlanEntry::SHOW_STATE_DELETED])
+                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
-                        ->get()
-                        ->each(function ($returnPlan) use (&$result) {
-                            $result[] = [
-                                'modelName' => self::MODEL_RETURN_PLAN_ORDER,
-                                'modelId' => $returnPlan->id,
-                                'state' => $returnPlan->state,
-                                'createdAt' => $returnPlan->created_at,
-                            ];
+                        ->chunkById(1000, function ($returnPlans) use (&$result) {
+                            foreach ($returnPlans as $returnPlan) {
+                                $result[] = [
+                                    'modelName' => self::MODEL_RETURN_PLAN_ORDER,
+                                    'modelId' => $returnPlan->id,
+                                    'state' => $returnPlan->state,
+                                    'createdAt' => $returnPlan->created_at,
+                                ];
+                            }
                         });
                     return $result;
                 }
@@ -410,17 +468,19 @@ class BaseData
                     // 查询小包退件订单， 产品是否被业务占用
                     ReturnOrder::query()
                         ->whereNotIn('state', [ReturnOrder::SHOW_STATE_DELETED, ReturnOrder::STATE_FINISHED])
+                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
-                        ->get()
-                        ->each(function ($returnOrder) use (&$result) {
-                            $result[] = [
-                                'modelName' => self::MODEL_RETURN_ORDER,
-                                'modelId' => $returnOrder->id,
-                                'state' => $returnOrder->state,
-                                'createdAt' => $returnOrder->created_at,
-                            ];
+                        ->chunkById(1000, function ($returnOrders) use (&$result) {
+                            foreach ($returnOrders as $returnOrder) {
+                                $result[] = [
+                                    'modelName' => self::MODEL_RETURN_ORDER,
+                                    'modelId' => $returnOrder->id,
+                                    'state' => $returnOrder->state,
+                                    'createdAt' => $returnOrder->created_at,
+                                ];
+                            }
                         });
                     return $result;
                 }
@@ -432,27 +492,21 @@ class BaseData
                         ->whereIn('state', [
                             // 只有等待换标属于在系统内
                             ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE,
-//                            ReturnPlanEntryError::STATE_BARCODE_CLAIMED,
-//                            ReturnPlanEntryError::STATE_DISCARDED,
                         ])
-//                        ->whereHas('entryBox', function ($query) use ($commodityId) {
-//                            return $query->whereHas('items', function ($query2) use ($commodityId) {
-//                                return $query2->where('commodity_id', $commodityId);
-//                            });
-//                        })
-                        ->get()
-                        ->each(function ($errorOrder) use (&$result, $commodityId) {
-                            // 这里去手动查询对应产品，查看能否和 $commodityId 对应上
-                            $bulkCommodity = BulkCommodity::query()
-                                ->where('barCode', $errorOrder->new_barcode)
-                                ->first();
-                            if ($bulkCommodity->id == $commodityId) {
-                                $result[] = [
-                                    'modelName' => self::MODEL_RETURN_PLAN_ENTRY_ERRORS,
-                                    'modelId' => $errorOrder->id,
-                                    'state' => $errorOrder->state,
-                                    'createdAt' => 0,
-                                ];
+                        ->chunkById(1000, function ($errorOrders) use (&$result, $commodityId) {
+                            foreach ($errorOrders as $errorOrder) {
+                                // 这里去手动查询对应产品，查看能否和 $commodityId 对应上
+                                $bulkCommodity = BulkCommodity::query()
+                                    ->where('barCode', $errorOrder->new_barcode)
+                                    ->first();
+                                if ($bulkCommodity->id == $commodityId) {
+                                    $result[] = [
+                                        'modelName' => self::MODEL_RETURN_PLAN_ENTRY_ERRORS,
+                                        'modelId' => $errorOrder->id,
+                                        'state' => $errorOrder->state,
+                                        'createdAt' => 0,
+                                    ];
+                                }
                             }
                         });
                     return $result;
