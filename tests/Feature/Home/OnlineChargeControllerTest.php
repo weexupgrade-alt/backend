@@ -286,7 +286,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             $storage_path = storage_path('logs/payment.log');
             $this->assertFileExists($storage_path);
             $log = file_get_contents($storage_path);
-            $this->assertStringContainsString("未支付状态的充值记录不存在", $log);
+            $this->assertStringContainsString("已支付成功，重复回调或调用", $log);
         }
     }
 
