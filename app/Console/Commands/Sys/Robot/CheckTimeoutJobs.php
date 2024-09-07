@@ -44,6 +44,9 @@ class CheckTimeoutJobs extends Command
      */
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         $today = Carbon::today()->format('Y-m-d');
         $yesterday = Carbon::yesterday()->format('Y-m-d');
         $logs = RobotEventLog::whereBetween('created_at', [$yesterday,$today])

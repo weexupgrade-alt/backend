@@ -86,6 +86,9 @@ class InventoryCheck extends Command
 
     public function handle(): void
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         list($commodityTotalCount, $commodityErrorCount) = $this->checkByType('commodity');
         list($bulkTotalCount, $bulkErrorCount) = $this->checkByType('bulk');
         $yesterday = now()->subDay()->toDateString();

@@ -688,19 +688,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->fillWarehouse();
             }
             RobotTrait::checkBarcodeIsReserve($model->barCode);
-            $model->declareChineseName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
-
-            $model->declareChineseName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareChineseName);
-            $model->declareEnglishName =
-                preg_replace("/[\r\n\t@!#$%^&*()_+\-=\[{}\];':\"\\\\,|<>\/?]+/u", "", $model->declareEnglishName);
         });
 
         // 控制一下是否启用同步更新

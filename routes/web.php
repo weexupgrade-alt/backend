@@ -234,13 +234,13 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
 
         // 产品合并预处理
-        Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('home.commodities-merge-preprocess.pending-commodities');
-        Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('home.commodities-merge-preprocess.commodity-plans');
-        Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.store');
-        Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.confirm');
+        // Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('home.commodities-merge-preprocess.pending-commodities');
+        // Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('home.commodities-merge-preprocess.commodity-plans');
+        // Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.store');
+        // Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.confirm');
         // 批量确认
-        Route::patch('commodity-plans/batch-confirm', "CommodityMergePreprocessController@batchConfirmCommodityPlan")->name('home.commodities-merge-preprocess.commodity-plans.batch-confirm');
-        Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.cancel');
+        // Route::patch('commodity-plans/batch-confirm', "CommodityMergePreprocessController@batchConfirmCommodityPlan")->name('home.commodities-merge-preprocess.commodity-plans.batch-confirm');
+        // Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.cancel');
     });
 });
 

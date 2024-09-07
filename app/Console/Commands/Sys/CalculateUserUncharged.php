@@ -62,6 +62,9 @@ class CalculateUserUncharged extends Command
      */
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
         $notify = false;
         $error_txt = '--------------- Outbound Order ---------------';
