@@ -40,9 +40,9 @@ class DeliveryFeeController extends TemuController
                 ],
                 'orderList' => $item->pluck('orderList')->flatten(1)->groupBy('orderSn')->toArray()
             ]);
-
+            // 对每个批次下的订单进行拆分
             $splitOrder = $this->splitOrder($formatData);
-            $requestData['splitOrderList'] = $splitOrder->toArray();
+            $requestData['batchGroupSplit'] = $splitOrder->toArray();
 
             DB::beginTransaction();
             /** @var TemuQueryDeliveryFeeCalcService $service */
@@ -73,7 +73,7 @@ class DeliveryFeeController extends TemuController
 
 
     /**
-     * @desc 拆单
+     * @desc batchGroup -> batch -> orderList
      * @param Collection $formatData
      * @return Collection
      */

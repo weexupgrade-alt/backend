@@ -22,11 +22,11 @@ class TemuQueryDeliveryFeeCalcService extends TemuService
         'batch_group_id' => 'required|string',
         'user_id' => 'required|numeric',
         'batch_order_info_list' => 'required|array',
-        'split_order_list' => 'required|array',
+        'batch_group_split' => 'required|array',
     ];
 
     /**
-     * 保存拆单后的 batchGroup 以及 batch 数据
+     * 保存 batchGroup批次组 以及 batch批次 数据
      * @param array $preData
      * @return TemuQueryDeliveryFeeCalc
      * @throws ValidationException
@@ -41,9 +41,9 @@ class TemuQueryDeliveryFeeCalcService extends TemuService
         $feeCalc = new TemuQueryDeliveryFeeCalc($data);
         $feeCalc->save();
 
-        foreach ($data['split_order_list'] as $batchId => $order) {
-            $data = Helper::arrayKeyToSnake($order['orderInfo']);
-            $data['order_list'] = $order['splitOrder'];
+        foreach ($data['batch_group_split'] as $batchId => $batchOrder) {
+            $data = Helper::arrayKeyToSnake($batchOrder['orderInfo']);
+            $data['order_list'] = $batchOrder['splitOrder'];
             $data['batch_id'] = $batchId;
             $data['batch_group_id'] = $feeCalc->batch_group_id;
             $data['calc_id'] = $feeCalc->id;

@@ -44,7 +44,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
     }
 
     /**
-     * @desc 拆单数据保存到子表
+     * @desc batchGroup -> batch 数据保存到子表
      *  主表关联子表 一对多
      * @return Collection
      */

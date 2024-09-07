@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Exceptions\LogicException;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Services\Notify\TemuNotify;
@@ -12,14 +13,14 @@ use Illuminate\Support\Collection;
 class OutboundOrderFeeController extends TemuController
 {
     public const PLATFORM_FEE_TYPE = [
-        0 => ['SHIPPING',],                                 //基础物流费
-        1 => ['OVER_LONG','OVER_WEIGHT','OVER_LARGE',],  //常规附加费
-        2 => ['BUSY_SEASON'],                               //常规附加费-旺季附加费
-        3 => ['ADDRESS_REMOTE','CALSUR'],      //偏远地区附加费
-        4 => ['RESIDENCE'],                               //住址附加费
-        5 => [],                                      //住址附加费-旺季附加费
-        6 => ['FUEL'],                               //燃油附加费
-        7 => ['SIGCON','HANDLE','PACKING','SERVICE'] //其它
+        0 => ['SHIPPING'],                                              //基础物流费
+        1 => ['OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE'],                //常规附加费
+        2 => ['BUSY_SEASON'],                                           //常规附加费-旺季附加费
+        3 => ['ADDRESS_REMOTE', 'CALSUR'],                              //偏远地区附加费
+        4 => ['RESIDENCE'],                                             //住址附加费
+        5 => [],                                                        //住址附加费-旺季附加费
+        6 => ['FUEL'],                                                  //燃油附加费
+        7 => ['SIGCON', 'HANDLE', 'PACKING', 'SERVICE']                 //其它
     ];
 
     /**
@@ -39,20 +40,23 @@ class OutboundOrderFeeController extends TemuController
 
     // 总费用 = 库内费用 + 尾程退货费 + 尾程派送费 + 尾程其它费
     public const TOTAL_FEE = [
-        'SHIPPING','HANDLE','PACKING','SERVICE',
-        'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON',
-        'SIGCON', 'CALSUR'
+        'SHIPPING','HANDLE','PACKING','SERVICE', 'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE',
+        'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON', 'SIGCON', 'CALSUR'
     ];
+
     // 库内费用
     public const INNER_WAREHOUSE_FEE = [
         'SHIPPING','HANDLE','PACKING','SERVICE'
     ];
+
     // 尾程退货费
     public const TAIL_RETURN_FEE = [];
+
     // 尾程派送费
     public const TAIL_DELIVERY_FEE = [
         'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON'
     ];
+
     // 尾程其它费
     public const TAIL_OTHER_FEE = [
         'SIGCON', 'CALSUR'
@@ -60,7 +64,7 @@ class OutboundOrderFeeController extends TemuController
 
 
     /**
-     * @desc   6.3 获取出库订单费用
+     * @desc   6.3 获取出库订单费用小包
      * bg.certified.warehouse.order.getOutboundOrderFee
      * @param Request $request
      * @return array
@@ -82,13 +86,12 @@ class OutboundOrderFeeController extends TemuController
                     'errorCode' => self::OUTBOUND_ORDER_FEE_NOT_FOUND['code'],
                     'errorMsg' => self::OUTBOUND_ORDER_FEE_NOT_FOUND['msg'],
                     'result' => [],
-                    'serverTime' => time(),
+                    'serverTime' => time()
                 ];
             }
 
             // 从批单查询子订单
             $orders = $temuQueryBatchOrder->orderList->load('outboundOrder');
-
             // 获取费用
             $result = $this->feeResult($orders, $this->getTemplate());
 
@@ -97,7 +100,7 @@ class OutboundOrderFeeController extends TemuController
                 'errorCode' => 0,
                 'errorMsg' => '',
                 'result' => $result,
-                'serverTime' => time(),
+                'serverTime' => time()
             ];
         } catch (\Exception $e) {
             TemuNotify::responseError(self::OUTBOUND_ORDER_FEE_ERROR['msg'] . ':' . $e->getMessage());
@@ -106,7 +109,7 @@ class OutboundOrderFeeController extends TemuController
                 'errorCode' => self::OUTBOUND_ORDER_FEE_ERROR['code'],
                 'errorMsg' => self::OUTBOUND_ORDER_FEE_ERROR['msg'],
                 'result' => [],
-                'serverTime' => time(),
+                'serverTime' => time()
             ];
         }
     }
@@ -118,23 +121,10 @@ class OutboundOrderFeeController extends TemuController
      */
     private function preRequest($request): array
     {
-        $cwAccessToken = $request->json('cwAccessToken');
-        $cwCustomCode = $request->json('cwCustomCode');
-        $cwProviderCode = $request->json('cwProviderCode');
-        $cwProviderName = $request->json('cwProviderName');
-        $platform = $request->json('platform');
         $batchOrderNo = $request->json('batchOrderNo');
         $userId = auth()->id();
 
-        return compact(
-            'cwAccessToken',
-            'cwCustomCode',
-            'cwProviderCode',
-            'cwProviderName',
-            'platform',
-            'batchOrderNo',
-            'userId'
-        );
+        return compact('batchOrderNo', 'userId');
     }
 
     /**
@@ -182,32 +172,35 @@ class OutboundOrderFeeController extends TemuController
      * @param Collection $orders
      * @param array $returnData
      * @return array
+     * @throws LogicException
      */
     private function feeResult(Collection $orders, array $returnData): array
     {
-        // TODO:确认一个批单拆成两单或多单的情况下，费用如何计算&长宽高重量体积重计算方式
-
         $codeMapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
 
         /**
          * @var TemuQueryBatchOrderList $order
          */
         foreach ($orders as $order) {
-            $priceTable = $order->outboundOrder->price_table;                                            // 单个订单的价格表
-            $actualLength = $order->outboundOrder->actual_length;                                        // 单个订单的实际长
-            $actualWidth = $order->outboundOrder->actual_width;                                          // 单个订单的实际宽
-            $actualHeight = $order->outboundOrder->actual_height;                                        // 单个订单的实际长高
-            $actualWeight = $order->outboundOrder->actual_weight;                                        // 单个订单的实际重量
-            $returnData['weight'] += $actualWeight * 1000;                                              // 总重量 mg
-            $returnData['length'] = max($returnData['length'], $actualLength * 10);              // 总长 mm 取最大值
-            $returnData['width'] = max($returnData['width'], $actualWidth * 10);                 // 总宽 mm 取最大值
-            $returnData['height'] = max($returnData['height'], $actualHeight * 10);              // 总高 mm 取最大值
-            $returnData['volume'] = max($returnData['length'] * $returnData['width'] * $returnData['height'], $actualLength * $actualWidth * $actualHeight * 1000);   // 总体积 mm3
-            $returnData['volumeWeight'] = max($returnData['volume'] / 5000, $actualWeight * 1000);  // 体积重量 mm3
-            $returnData['chargeWeight'] += $actualHeight * 1000;                                         // 计费重量 mg
-            $currentCurrency = $order->outboundOrder->currency;                                           // 当前订单币种
-            $returnData['currency'] = $currentCurrency;                                                  // 币种
-            $returnData['totalFee'] = bcadd($returnData['totalFee'], $priceTable['sum'], 2);       // 总费用
+            $currentCurrency = $order->outboundOrder->currency;                                                               // 当前订单币种
+            $shippingChannel = $order->outboundOrder->getShippingChannel();                                                   // 获取渠道
+            $volumeWeight = $shippingChannel->volumeWeight($order->outboundOrder, 'g');                                   // 体积重量
+            $chargeWeight = $shippingChannel->shippingWeight($order->outboundOrder, 'g');                                 // 计费重量
+            $priceTable = $order->outboundOrder->price_table;                                                                 // 单个订单的价格表
+            $actualLength = $order->outboundOrder->length;                                                                    // 单个订单的实际长
+            $actualWidth = $order->outboundOrder->width;                                                                      // 单个订单的实际宽
+            $actualHeight = $order->outboundOrder->height;                                                                    // 单个订单的实际长高
+            $actualWeight = $order->outboundOrder->weight;                                                                    // 单个订单的实际重量
+            $actualVolume = $order->outboundOrder->calcVolume();                                                              // 单个订单的实际体积
+            $returnData['weight'] += $actualWeight * 1000;                                                                    // 总重量 mg
+            $returnData['length'] = max($returnData['length'], $actualLength * 10);                                   //  总长 mm 取最大值
+            $returnData['width'] = max($returnData['width'], $actualWidth * 10);                                      //  总宽 mm 取最大值
+            $returnData['height'] = max($returnData['height'], $actualHeight * 10);                                   //  总高 mm 取最大值
+            $returnData['volume'] = max($returnData['volume'], $actualVolume * 1000);                                 //  总体积 mm3
+            $returnData['volumeWeight'] = max($returnData['volumeWeight'], $volumeWeight * 1000);                     //  体积重量 mm3
+            $returnData['chargeWeight'] += $chargeWeight * 1000;                                                             //  计费重量 mg
+            $returnData['currency'] =  $currentCurrency;                                                                     //  币种
+            $returnData['totalFee'] = bcadd($returnData['totalFee'], $priceTable['sum'], 2);                            //  总费用
 
             foreach ($priceTable['items'] as $item) {
                 $feeCode = $codeMapping[$item['name']];
@@ -216,7 +209,7 @@ class OutboundOrderFeeController extends TemuController
                     'currency' => $currentCurrency,
                     'feeDesc' => $item['name'],
                     'feeCode' => $feeCode,
-                    'platformFeeType' => $this->getPlatformFeeType($feeCode),
+                    'platformFeeType' => $this->getPlatformFeeType($feeCode)
                 ];
 
                 if (in_array($feeCode, self::INNER_WAREHOUSE_FEE)) {

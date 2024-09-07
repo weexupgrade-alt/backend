@@ -26,7 +26,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
         $type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
         $isTransport = false;
         $userId = $model->user_id;
-        $refNo = '';        // TODO 确认字段含义
+        $refNo = $model->batch_order_no;        // 参考号非必填，这里写temu的批单号
         $deliveries = [
             'reference_1' => 'temu_bulk' . $model->batch_order_no,
         ];
