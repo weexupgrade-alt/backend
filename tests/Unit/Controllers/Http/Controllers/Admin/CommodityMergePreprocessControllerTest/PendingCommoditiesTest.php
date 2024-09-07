@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\CommodityMergePreprocess;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
@@ -9,6 +10,7 @@ use App\UniqueCommodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Carbon;
+use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 
 class PendingCommoditiesTest extends FeatureTestCase
@@ -189,5 +191,29 @@ class PendingCommoditiesTest extends FeatureTestCase
 
         // SKU 不重复的商品不应该出现在查询结果
         $resposne1->assertDontSee($sku2);
+    }
+
+    /**
+     * pendingCommodities - 待处理商品 - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testPendingCommoditiesNotSuperAdminFail()
+    {
+        $adminUser = AdminUser::query()->find(2);
+        Enforcer::addPermissionForUser(
+            $adminUser->id,
+            '2',
+            'admin.commodities-merge-preprocess.pending-commodities',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
+        $resposne = $this->adminSignIn($adminUser)->get(route('admin.commodities-merge-preprocess.pending-commodities'));
+
+        $resposne->assertStatus(422);
+        $resposne->assertExactJson([
+            'message' => '该功能已停用',
+            'code' => 422,
+        ]);
     }
 }

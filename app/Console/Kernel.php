@@ -135,7 +135,9 @@ use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Fixtures\ExcelImportHump;
+use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
@@ -482,6 +484,8 @@ class Kernel extends ConsoleKernel
 
         LockAllPlan::class,
         ManualRepairMerge::class,
+        SyncSequenceToRedisCommand::class,
+        AutoOutboundForUsers::class,
     ];
 
     /**
@@ -569,6 +573,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
+        $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
 
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
 

@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Admin\Auth;
 
+use App\AdminUser;
+use App\Models\AdminLogin;
 use Auth;
-use JWTAuth;
 use App\User;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Tymon\JWTAuth\Exceptions\JWTException;
 
 class LoginController extends Controller
 {
@@ -18,6 +18,25 @@ class LoginController extends Controller
         if (!$token = auth('admin')->attempt($credentials)) {
             return response()->json(['errors' => 'Unauthorized'], 401);
         }
+
+        $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
+
+        /** @var AdminUser $admin */
+        $admin = auth('admin')->user();
+        /** @psalm-suppress UndefinedInterfaceMethod  */
+        $payload = auth('admin')->payload(); // @phpstan-ignore-line
+        $jti = $payload->get('jti');
+
+        AdminLogin::updateOrCreate(
+            [
+                'admin_id' => $admin['id'],
+                'source' => $source
+            ],
+            [
+                'last_login' => now(), // IssuedAt JWT签发时间
+                'jwt_id' => $jti, // JWT唯一标识
+            ]
+        );
 
         return $this->respondWithToken($token);
     }
