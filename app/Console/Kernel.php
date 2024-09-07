@@ -103,6 +103,7 @@ use App\Console\Commands\Ones\CommodityMergePreprocess\ExecAllWaitingForEndPlans
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameBarCodeCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveCommoditiesWhichUniqueCommodityIdIsNull;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
@@ -357,6 +358,7 @@ class Kernel extends ConsoleKernel
         ConfirmDraftDeletePlans::class,
         DeleteBusinessWhichUserIsDisabledAndExecPlans::class,
         ExecAllWaitingForEndPlansSkipBusinessCheck::class,
+        PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
