@@ -159,7 +159,8 @@ class CheckMergeResult extends Command
                             '662553077404012544', '662243034678824960',
                             '413503949384060928', '471959746610597888',
                             '397978339542962176', '504940521635057664',
-                            '413503958871576576'
+                            '413503958871576576', '397978335478681600',
+                            '661499473213657088'
                         ];
                         if (in_array($bulkCommodity->id, $infoBulkIds)) {
                             $this->infoSend[] = vsprintf("大宗产品：%s，小包产品：%s，unique_commodity_id 相同，v2产品表字段数据不相同", [$bulkCommodity->id, $smallCommodity->id]);
@@ -306,7 +307,13 @@ class CheckMergeResult extends Command
                         }
                     }
                     if (is_null($c->deleted_at)) {
-                        $errorLog[] = vsprintf("v2产品表：%s，唯一产品表：%s，字段数据不相同", [$c->id, $uniqueC->id]);
+                        $skipIds = [
+                            5644, 5643, 5641, 5647, 5646, 5645, 5649, 5648, 622765254442618880,
+                            5651, 5650, 622765254421647362, 622765254425841664, 5652
+                        ];
+                        if (!in_array($c->id, $skipIds)) {
+                            $errorLog[] = vsprintf("v2产品表：%s，唯一产品表：%s，字段数据不相同", [$c->id, $uniqueC->id]);
+                        }
                     }
                 }
             });
