@@ -69,7 +69,7 @@ class BatchHandleCommodityPlan extends Command
                 $item->save();
             });
 
-            DB::transaction(function () use ($allCommodityPlan, $nowCommodityPlan) {
+            DB::transaction(function () use ($allCommodityPlan) {
                 $isExit = 0;
                 $allCommodityPlan->each(function ($item) use (&$isExit) {
                     $item->refresh();
