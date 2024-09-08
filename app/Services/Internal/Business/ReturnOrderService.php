@@ -31,7 +31,9 @@ class ReturnOrderService
     ];
 
     /**
-     * 创建小包头程入库单
+     * @desc 创建系统内部退货入库单
+     * @param $preData
+     * @return ReturnOrder
      */
     public static function store($preData): ReturnOrder
     {

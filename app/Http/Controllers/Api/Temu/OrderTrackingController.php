@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\Models\OrderLogistics;
 use App\OutboundOrder;
-use App\Services\Logistics\LogisticsService;
+use App\Services\Notify\TemuNotify;
 use Illuminate\Http\Request;
 
 class OrderTrackingController extends TemuController
@@ -50,7 +50,6 @@ class OrderTrackingController extends TemuController
         try {
             $order = OutboundOrder::where('tracking_no', $preData['trackingNo'])
                 ->where('user_id', $preData['userId'])
-                ->where('tracking_no', $preData['trackingNo'])
                 ->first();
 
             if (!$order) {
@@ -85,10 +84,12 @@ class OrderTrackingController extends TemuController
                 ]
             ];
         } catch (\Exception $e) {
+            // 飞书通知
+            TemuNotify::responseError(self::ORDER_CREATE_ERROR['msg'] . ':' . $e->getMessage());
             return [
                 'success' => false,
-                'errorCode' => 500,
-                'errorMsg' => '查询失败',
+                'errorCode' => self::ORDER_TRACKING_ERROR['code'],
+                'errorMsg' => self::ORDER_TRACKING_ERROR['msg'],
                 'result' => []
             ];
         }
