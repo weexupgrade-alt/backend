@@ -3,6 +3,9 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Jobs\Temu\WarehouseStockApplyReceived;
+use App\Models\Temu\TemuQueryEntries;
+use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
@@ -179,6 +182,8 @@ class WarehouseEntry extends AppModel implements Auditable
                 'name' => 'confirm_shipping',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_SHIPPING,
+                'after' => function () {
+                },
             ],
             [
                 'name' => 'approved',
@@ -194,6 +199,8 @@ class WarehouseEntry extends AppModel implements Auditable
                 'name' => 'reserved',
                 'from' => static::STATE_SHIPPING,
                 'to' => static::STATE_RESERVED,
+                'after' => function () {
+                },
             ],
             [
                 'name' => 'cancel_reserved',
@@ -262,6 +269,11 @@ class WarehouseEntry extends AppModel implements Auditable
     public function reservation()
     {
         return $this->morphOne(Reservation::class, 'reservable');
+    }
+
+    public function temuEntry()
+    {
+        return $this->morphOne(TemuQueryEntries::class, 'entryable');
     }
 
     public function scopeShipping($query)
@@ -649,6 +661,11 @@ class WarehouseEntry extends AppModel implements Auditable
                 $this->runEvent('finished');
             }
         });
+
+        if (TemuSkuMap::where('user_id', $this->user_id)->exists()) {
+            // 上架数量变更推送 事务提交后在触发，可能会多次触发 因为可以多次清点 多次上架
+            WarehouseStockApplyReceived::dispatch($this->toArray())->onQueue('temu:warehouse-stock-apply-received');
+        }
 
         return $res;
     }
