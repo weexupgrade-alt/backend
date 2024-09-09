@@ -14,6 +14,7 @@ use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\User;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
@@ -769,5 +770,64 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
         $response->assertSee($container->join_container_id);
+    }
+
+    /**
+     * 测试大宗头程上架查询头程信息 - 条码已修改
+     */
+    public function testSearchBulkWarehouseFirstEntryBarCodeChangedSuccess()
+    {
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => date('ymdH') . rand(1000, 9999),
+        ]);
+
+        // 创建一个合并计划
+        $plan = factory(CommodityPlan::class)->create([
+            'plan_type' => 'merge',
+            'user_id' => $bulkCommodity->user_id,
+            'from_commodity_id' => $bulkCommodity->id,
+            'state' => 'processed',
+        ]);
+
+        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+            'user_id' => $bulkCommodity->user_id,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+            'entry_type' => BulkWarehouseEntry::TYPE_EXPRESS
+        ]);
+        $warehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+        ]);
+        $warehouseEntryBox2 = factory(BulkWarehouseEntryBox::class)->create([
+            'entry_id' => $warehouseEntry->id,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $warehouseEntryBox->id,
+            'mounted_count' => 1,
+            'real_count' => 1,
+            'count' => 2,
+        ]);
+        factory(BulkWarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $warehouseEntryBox2->id,
+            'mounted_count' => 1,
+            'real_count' => 1,
+            'count' => 2,
+        ]);
+        $warehouseEntry->changeState(BulkWarehouseEntry::STATE_SHIPPING);
+        $response = $this->adminSignIn()->get(
+            route('admin.bulk-warehouse-entries.search', [
+                'id' => $warehouseEntry->entryId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJsonFragment(['isFirstEntry' => true]);
+
+        $response->assertSee($plan->from_barCode);
+        $response->assertSee($plan->from_SKU);
+        $response->assertSee('old_barCode');
+        $response->assertSee('old_SKU');
     }
 }

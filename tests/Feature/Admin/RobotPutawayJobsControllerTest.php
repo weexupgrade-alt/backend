@@ -10,6 +10,7 @@ use App\Commodity;
 use App\OrderItem;
 use App\Warehouse;
 use App\BackendTask;
+use App\CommodityPlan;
 use App\Models\Robot;
 use App\OutboundOrder;
 use App\WarehouseEntry;
@@ -1434,5 +1435,78 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         // 上架后总数量
         $exepctCount = $storageCommodity->count + $entryBoxItem->count;
         $this->assertEquals($exepctCount, $commodity->totalCountByWarehouse($entry->warehouse_id));
+    }
+
+    /**
+     * 搜索机器人头程单时获取是否可以使用机器人 - 条码已修改
+     * @group Robots
+     */
+    public function testRobotWarehouseEntrySearchBarCodeChangedSuccess()
+    {
+        $userId = 80000;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+
+        // 创建一个合并计划
+        $plan = factory(CommodityPlan::class)->create([
+            'plan_type' => 'merge',
+            'user_id' => $commodity->user_id,
+            'from_commodity_id' => $commodity->id,
+            'state' => 'processed',
+        ]);
+
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(WarehouseEntry::class)->create();
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->save();
+        $entryBox = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $entryBox->id,
+        ]);
+        $entryBox2 = factory(WarehouseEntryBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(WarehouseEntryBoxItem::class)->create([
+            'commodity_id' => $commodity2->id,
+            'box_id' => $entryBox2->id,
+        ]);
+        // 构建储位信息, entryBox 有上架信息， entryBox2 没有
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'count' => 10,
+            'mounted_count' => 10,
+            'user_id' => $commodity->user_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => $storage->warehouse_id,
+            'storage_area' => $storage->storage_area,
+            'released_at' => null,
+        ]);
+        $response = $this->adminSignIn()->getJson(
+            route(
+                "admin.robot.robot-warehouse-entry-search",
+                ['id' => $entry->entryId]
+            )
+        );
+        $response->assertStatus(200)
+        ->assertSee('warehouseStorage')
+        ->assertJsonFragment(['canUseRobot' => true])
+        ->assertJsonMissing(['canUseRobot' => false]);
+
+        $response->assertSee($plan->from_barCode);
+        $response->assertSee($plan->from_SKU);
+        $response->assertSee('old_barCode');
+        $response->assertSee('old_SKU');
     }
 }

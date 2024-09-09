@@ -29,7 +29,7 @@ class CommodityMergePreprocessController extends BaseController
         parent::__construct();
 
         // 当前用户如果是非超级管理员角色，则提示功能已停用
-        if (!AdminUser::isSuperAdmin()) {
+        if (!AdminUser::isSuperAdmin() && 'GET' != request()->getMethod()) {
             throw new LogicException('该功能已停用', 422);
         }
     }
@@ -59,6 +59,13 @@ class CommodityMergePreprocessController extends BaseController
                         FROM v2_commodities
                         WHERE deleted_at IS NULL
                         GROUP BY user_id, "SKU"
+                        HAVING COUNT(*) > 1
+                    )
+                    OR (user_id, "barCode") IN (
+                        SELECT user_id, "barCode"
+                        FROM v2_commodities
+                        WHERE deleted_at IS NULL
+                        GROUP BY user_id, "barCode"
                         HAVING COUNT(*) > 1
                     )
                     OR  "SKU" IN (

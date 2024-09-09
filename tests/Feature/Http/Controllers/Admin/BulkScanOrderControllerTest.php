@@ -7,6 +7,7 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
+use App\CommodityPlan;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
@@ -239,5 +240,74 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order->refresh();
         $this->assertEquals("包材费", $order->price_table['items'][1]['name']);
         $this->assertEquals($material->charge, $order->price_table['items'][1]['base']);
+    }
+
+
+    /**
+     * 大宗出库搜索 - 条码已修改 - 成功
+     * @group BulkOutboundOrders
+     */
+    public function testSearchBarCodeChangedSuccess()
+    {
+        $this->mockUserPanel([
+            'id' => 80000,
+            'username' => 'test_user',
+            'name' => 'test_user',
+            'email' => 'test_user@gmail.com',
+            'balance' => 0,
+            'credit' => 0,
+        ]);
+        $query1 = "9632085000654902070400396439357919";
+        $query2 = "396439357919";
+        $order = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        // 创建一个合并计划
+        $plan = factory(CommodityPlan::class)->create([
+            'plan_type' => 'merge',
+            'user_id' => $bulkCommodity->user_id,
+            'from_commodity_id' => $bulkCommodity->id,
+            'state' => 'processed',
+        ]);
+
+
+        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'tracking_no' => $query1,
+            'tracking_no' => $query2,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+
+
+        $response = $this->adminSignIn()->json('GET', 'admin/bulk-scan-order/search', [
+            'query1' => $query1,
+            'query2' => $query2,
+        ]);
+        $response->assertStatus(200);
+        $order = $response->json('data.order');
+        $this->assertArrayHasKey('items', $order);
+        $this->assertArrayHasKey('commodity', $order['items'][0]);
+
+        $response->assertSee($plan->from_barCode);
+        $response->assertSee($plan->from_SKU);
+        $response->assertSee('old_barCode');
+        $response->assertSee('old_SKU');
     }
 }

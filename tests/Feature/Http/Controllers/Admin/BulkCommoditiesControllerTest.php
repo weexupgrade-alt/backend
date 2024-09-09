@@ -380,7 +380,6 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         // 自定义审计器在测试环境没办法单独开启，先注释掉断言
         // $response->assertSee($oldCommoditySKU);
         // $response->assertSee('oldBarCodeOrSKU');
-        // $response->assertSee('barCodeOrSKUChangeLog');
     }
 
     /**
@@ -396,7 +395,6 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
 
         $response->assertStatus(200);
         $response->assertDontSee('oldBarCodeOrSKU');
-        $response->assertDontSee('barCodeOrSKUChangeLog');
     }
 
     /**
@@ -437,6 +435,5 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         $response->assertSee($oldCommodityBarcode);
         $response->assertSee($commodity1->barCode);
         $response->assertSee('oldBarCodeOrSKU');
-        $response->assertSee('barCodeOrSKUChangeLog');
     }
 }

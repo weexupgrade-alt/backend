@@ -99,6 +99,16 @@ class BulkScanOrderController extends BaseController
                         'count' => $item->count,
                         'commodity' => BulkCommodity::find($item->commodity_id)
                     ];
+
+                    // 追溯合并前的 SKU
+                    $_new['commodity']['old_barCode'] = null;
+                    $_new['commodity']['old_SKU'] = null;
+                    if (!empty($plan = $_new['commodity']->commodityPlan)) {
+                        $_new['commodity']['old_barCode'] = $plan['from_barCode'];
+                        $_new['commodity']['old_SKU'] = $plan['from_SKU'];
+                        unset($plan, $_new['commodity']->commodityPlan);
+                    }
+
                     $newItems[] = $_new;
                 }
             }
