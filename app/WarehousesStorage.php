@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
+use App\Observers\UserDisableObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\PutAwayValidateManager;
@@ -56,6 +57,28 @@ class WarehousesStorage extends Storage implements Auditable
     public const CAPACITY_STATUS_EMPTY = 'empty'; // 储位为空
     public const CAPACITY_STATUS_OVERSHOOT = 'overshoot'; // 储位超放
 
+    // 退仓计划占用储位
+    public const SOURCE_RETURN_PLAN_ENTRY = 'return_plan_entry';
+    // 大宗头程上架占用储位
+    public const SOURCE_WAREHOUSE_ENTRY = 'bulk_warehouse_entry';
+    // 小包转大宗占用储位
+    public const SOURCE_FROM_COMMODITY = 'from_commodity';
+    // 零星上架
+    public const SOURCE_SCATTERED_PUT_AWAY = 'scattered-put-away';
+    // 大宗弃置
+    public const SOURCE_BULK_COMMODITY_DISCARD = 'bulk-commodity-discard';
+    // 大宗退仓入库删除
+    public const SOURCE_RETURN_PLAN_DELETE = 'return-plan-delete';
+    // 退仓入库异常货物
+    public const CHANGE_METHOD_RETURN_PLAN_ERROR = 'return-plan-error';
+    //退仓入库异常货物认领
+    public const CHANGE_METHOD_RETURN_PLAN_ERROR_CLAIM = 'error-commodity-matched';
+
+    // 允许的操作方式
+    public const ALLOW_TYPE_ALL = 'all';
+    public const ALLOW_TYPE_PUTAWAY = 'putaway';
+    public const ALLOW_TYPE_OUTBOUND = 'outbound';
+
     public const REDIS_LOCK_OCCUPY_RELEASE_NAME = 'redis_lock_occupy_release_storage_id_%s';
 
     public static function lockStorageOccupyRelease($id)
@@ -69,20 +92,84 @@ class WarehousesStorage extends Storage implements Auditable
     }
 
     protected $fillable = [
+        'id',
         'container_id',
-        'commodity_id',
-        'release_at',
         'warehouse_id',
+        'data_type',
+        'commodity_id',
+        'user_id',
+        'type',
+        'source',
+        'storage_area',
+        'release_at',
         'maxcount',
         'is_full',
-        'data_type',
+        'lock_count',
+        'take_batch_id',
+        'take_batch_time',
+        'numeric_container_id',
+        'created_at',
+        'updated_at',
+        'deleted_at',
+        'letter_container_id',
         'container_type',
+        'allow_type',
+        'is_transport',
     ];
 
     protected $appends = [
         'total_mounted_count',
+        'join_container_id',
         'can_count',
     ];
+
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'name' => 'user_id',
+                'label' => 'user_id',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'filter.SKU',
+                'name' => 'multiSkuOrBarCode',
+                'validations' => [
+                    'isAlphanumericDash' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => '储位id',
+                'name' => 'container_id',
+                'validations' => [
+                    'isAlphanumeric' => true
+                ]
+            ],
+            [
+                'type' => 'text',
+                'label' => 'tracking_no',
+                'name' => 'tracking',
+                'validations' => [
+                    'isAlphanumericDashSpace' => true
+                ]
+            ],
+        ];
+    }
+
+    // 来源决定出库顺序
+    // 小转大，大宗头程，退仓扫描，零星上架，卡车批次
+    public static function outboundOrderBySource()
+    {
+        return [
+            static::SOURCE_FROM_COMMODITY,
+            static::SOURCE_WAREHOUSE_ENTRY,
+            static::SOURCE_RETURN_PLAN_ENTRY,
+            static::SOURCE_SCATTERED_PUT_AWAY,
+        ];
+    }
 
     public function getAvailableStatusName()
     {
@@ -128,6 +215,11 @@ class WarehousesStorage extends Storage implements Auditable
         }
 
         return array_first($histories);
+    }
+
+    public function boxes()
+    {
+        return $this->hasMany(ReturnPlanEntryBox::class, 'container_id', 'container_id');
     }
 
     public function storageBoxes()
@@ -302,6 +394,8 @@ class WarehousesStorage extends Storage implements Auditable
     }
 
     /**
+     * 原大宗BulkWarehouseStorage::class 的newTryHold合并进此方法
+     *  储位占用
      * @param $commodityId
      * @param $warehouseId
      * @param $count
@@ -365,10 +459,16 @@ class WarehousesStorage extends Storage implements Auditable
             return;
         }
 
+        // 之所以加上 user_id !== null，是因为储位3.0拆分时，没有填充这个字段，如果后面确定不会出现这种情况，可以去掉
+        if ($this->currentHistory()->user_id != $this->user_id && $this->user_id !== null) {
+            Helper::writeLog('storage_release', "储位历史记录当前占用用户与储位占用用户不一致, {$this->currentHistory()->user_id} != {$this->user_id}");
+            throw new InventoryException('[' . $this->currentHistory()->id . ']储位历史记录当前占用用户与储位占用用户不一致');
+        }
+
         $commodityId = $this->commodity_id;
         // 如果是流通区，且存在未释放的密集区储位，不释放
         // 但是在转移的情况下，即使存在密集区储位，也应当释放
-        if ($this->storage_area == Warehouse::AREA_RACK && $from !== WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER) {
+        if ($this->storage_area == Warehouse::AREA_RACK && !in_array($from, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER])) {
             $exists = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $this->commodity_id)
@@ -402,6 +502,12 @@ class WarehousesStorage extends Storage implements Auditable
         $this->storageBoxes->each(function ($box) {
             $box->tryRelease();
         });
+        // 如果有箱子还未释放，不释放储位
+        if ($this->storageBoxes()->count() > 0) {
+            Helper::writeLog('storage_release', "box Count: {$this->storageBoxes()->count()}, return ");
+            return;
+        }
+
         // 在这里释放储位对应的储位历史
         $this->currentHistory()->update([
             'released_at' => Carbon::now(),
@@ -522,6 +628,7 @@ class WarehousesStorage extends Storage implements Auditable
         parent::boot();
 
         self::observe(CreateDataTypeObserver::class);
+        self::observe(UserDisableObserver::class);
 
         self::updating(function (WarehousesStorage $container) {
             if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
@@ -563,10 +670,11 @@ class WarehousesStorage extends Storage implements Auditable
         if ($storageArea == Warehouse::AREA_RACK) {
             $container = null;
             // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
-            if ($type == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+            if (in_array($type,[WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER])) {
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', $commodityId)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->orderBy('container_id', 'asc')
                     ->first();
             }
@@ -574,6 +682,7 @@ class WarehousesStorage extends Storage implements Auditable
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', null)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->orderBy('container_id', 'asc')
                     ->first();
             }
@@ -588,6 +697,7 @@ class WarehousesStorage extends Storage implements Auditable
             $stackContainers = self::where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $commodityId)
+                ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                 ->where('id', '!=', $fromContainer->id) //排除自身
                 ->orderBy('maxcount', 'desc') // 按照容量排序
                 ->get();
@@ -602,6 +712,7 @@ class WarehousesStorage extends Storage implements Auditable
             if (count($recommendContainers) == 0) { // 如果已有储位放不下，则推荐一个空储位
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_STACK)
+                    ->whereIn('allow_type', [self::ALLOW_TYPE_ALL, self::ALLOW_TYPE_PUTAWAY]) // 不能转移到历史储位上
                     ->where('commodity_id', null)
                     ->orderBy('id', 'asc')
                     ->first();
