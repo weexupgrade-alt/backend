@@ -80,26 +80,6 @@ class WarehouseStockApplyChangeStatusTest extends FeatureTestCase
     }
     /**
      * @group Temu
-     * 测试Temu监听入库单状态已预约 - 成功
-     */
-    public function testTemuListenWarehouseEntryChangeReserveSuccess()
-    {
-        Queue::fake();
-        $entry = factory(WarehouseEntry::class)->create(['user_id' => $this->user->id]);
-        $temuItem = factory(TemuQueryEntryItems::class)->create();
-        $temuEntry = $temuItem->entry;
-        $temuEntry->entryable_id = $entry->id;
-        $temuEntry->entryable_type = WarehouseEntry::class;
-        $temuEntry->state = TemuQueryEntries::STATE_DOMESTIC_SHIPPED;
-        $temuEntry->save();
-        $entry->state = WarehouseEntry::STATE_SHIPPING;
-        $entry->save();
-        $entry->runEvent('reserved');
-        $this->assertEquals(TemuQueryEntries::STATE_WAREHOUSE_ARRIVED, $temuEntry->refresh()->currentState());
-        Queue::assertPushedOn('temu:warehouseStockApplyChangeStatus', WarehouseStockApplyChangeStatus::class);
-    }
-    /**
-     * @group Temu
      * 测试Temu监听入库单状态已上架 - 成功
      */
     public function testTemuListenWarehouseEntryChangeFinishSuccess()

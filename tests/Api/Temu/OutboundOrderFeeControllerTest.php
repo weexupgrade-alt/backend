@@ -2,9 +2,17 @@
 
 namespace Tests\Api\Temu;
 
+use App\BulkCommodity;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
+use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrderDeliveryItem;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\OrderAddress;
 use App\OrderItem;
@@ -32,10 +40,26 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $this->temuMap = $temuMap;
         $this->userId = $temuMap->user_id;
     }
-
     /**
      * @group Temu
-     * 测试获取出库单费用成功
+     * 测试获取出库单费用失败 - 未找到订单
+     */
+    public function testGetOutboundOrderFeeFail()
+    {
+        $queryData = [
+            "platform" => 'Temu',
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "batchOrderNo" => $this->faker->word()
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+        $this->json('GET', route('temu.outbound-order-fee'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => false])
+            ->assertJsonFragment(['errorCode' => "10012"]);
+    }
+    /**
+     * @group Temu
+     * 测试获取小包出库单费用成功
      */
     public function testGetOutboundOrderFeeSuccess()
     {
@@ -43,7 +67,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $batchOrder = $orderList->batchOrder;
         $this->assertNotNull($batchOrder);
         $batchOrder->user_id = $this->userId;
-        $batchOrder->state = TemuQueryBatchOrder::STATE_MULTI_CASTED;
+        $batchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $batchOrder->save();
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->userId,
@@ -75,9 +99,70 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             "batchOrderNo" => $batchOrder->batch_order_no
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.outbound-order-fee'), $queryData)
+        $res = $this->json('GET', route('temu.outbound-order-fee'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
-            ->assertJsonFragment(['feeCode' => "SHIPPING"]);
+            ->assertJsonFragment(['feeCode' => "SHIPPING"])
+            ->json();
+        // 断言费用不为0
+        $this->assertGreaterThan(0, $res['result']['totalFee']);
+    }
+    /**
+     * @group Temu
+     * 测试获取三方面单出库单费用成功
+     */
+    public function testGetBulkOutboundOrderFeeSuccess()
+    {
+        $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $batchOrder = $orderList->bulkBatchOrder;
+        $this->assertNotNull($batchOrder);
+        $batchOrder->user_id = $this->userId;
+        $batchOrder->state = TemuQueryBulkBatchOrder::STATE_ACCEPTED;
+        $batchOrder->save();
+        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->userId,
+            'warehouse_id' => 1,
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $outboundOrder->id,
+            'shipping_channel_key' => null,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'type' => 'box',
+        ]);
+        $bulkCommodity = factory(BulkCommodity::class)->create([
+            'user_id' => $outboundOrder->user_id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => BulkOutboundOrderDelivery::class,
+        ]);
+        $orderList->bulk_outbound_order_id = $outboundOrder->id;
+        $orderList->state = TemuQueryBatchOrderList::STATE_ACCEPTED;
+        $orderList->save();
+
+        $queryData = [
+            "platform" => 'Temu',
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "batchOrderNo" => $batchOrder->batch_order_no
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+        $res = $this->json('GET', route('temu.outbound-order-fee'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->json();
+        // 断言费用不为0
+        $this->assertGreaterThan(0, $res['result']['totalFee']);
     }
 }

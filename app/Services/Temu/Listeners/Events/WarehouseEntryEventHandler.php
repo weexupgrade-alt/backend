@@ -38,10 +38,6 @@ class WarehouseEntryEventHandler
                 $temuEntry->runEvent('confirm_shipping');
                 WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
                 break;
-            case WarehouseEntry::STATE_RESERVED:
-                $temuEntry->runEvent('reserve');
-                WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
-                break;
             case WarehouseEntry::STATE_ON_SHELVES:
                 $temuEntry->runEvent('finish');
                 WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
