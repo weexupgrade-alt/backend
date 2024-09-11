@@ -15,7 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property BulkStorageBox $box
  */
-class BulkStorageBoxItem extends BoxItem implements Auditable
+class BulkStorageBoxItem extends WarehousesStorageCommodity implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -24,34 +24,6 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
 
     protected $table = 'v2_warehouses_storage_box_commodities';
 
-    private $chargeManager = null;
-
-    protected $fillable = [
-        'commodity_id',
-        'count',
-        'mounted_count',
-        'tracking_id',
-        'commodity_type',
-        'put_on_at',
-        'last_executed_at',
-        'last_paid_at',
-        'next_paid_at',
-
-        //储位3.0字段
-        'warehouse_id',
-        'container_id',
-        'storage_area',
-        'source',
-        'box_id',
-        'storage_batch_id',
-        'user_id',
-    ];
-
-    public function box()
-    {
-        return $this->belongsTo(BulkStorageBox::class, 'box_id');
-    }
-
     /**
      * commodity
      * @return BelongsTo
@@ -59,34 +31,6 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
     public function commodity()
     {
         return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
-    }
-
-    public function batch()
-    {
-        return $this->belongsTo(BulkWarehousesPutStorageBatch::class, 'storage_batch_id');
-    }
-
-
-    public function currentContainer()
-    {
-        if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
-            return null;
-        }
-        return $this->box->container->currentHistory();
-    }
-
-    public function getContainerIdAttribute()
-    {
-        if (!$this->box) { /** @phpstan-ignore-line */
-            return null;
-        }
-
-        return $this->box->container->container_id;
-    }
-
-    public function getUserIdAttribute()
-    {
-        return $this->commodity->user_id;
     }
 
 
@@ -124,19 +68,6 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
         return $originPrice;
     }
 
-
-    public function getChargeManager()
-    {
-        if (!$this->chargeManager) {
-            // 如果是转运 则换一个计费manager
-            if ($this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
-                $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
-            } else {
-                $this->chargeManager = new BulkStorageBoxItemManager($this);
-            }
-        }
-        return $this->chargeManager;
-    }
 
     public function chargeDetails()
     {
@@ -241,16 +172,5 @@ class BulkStorageBoxItem extends BoxItem implements Auditable
             );
         }
         return $priceTable;
-    }
-
-    public static function boot()
-    {
-        parent::boot();
-        self::observe(CreateDataTypeObserver::class);
-    }
-
-    protected static function booted(): void
-    {
-        static::addGlobalScope(new DataTypeScope());
     }
 }

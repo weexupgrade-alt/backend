@@ -8,6 +8,7 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
@@ -52,10 +53,14 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         'storage_area',
         'box_id',
         'storage_batch_id',
+
+        //原大宗字段
+        'tracking_id',
+        'commodity_type',
     ];
 
     public const FREE_DAYS = 31;
-    private $chargeManager = null;
+    protected $chargeManager = null;
 
     public static function getFilters()
     {
@@ -95,6 +100,33 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
     public function commodity()
     {
         return $this->belongsTo(Commodity::class, 'commodity_id');
+    }
+
+    public function batch()
+    {
+        return $this->belongsTo(WarehousesPutStorageBatch::class, 'storage_batch_id');
+    }
+
+    public function currentContainer()
+    {
+        if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
+            return null;
+        }
+        return $this->box->container->currentHistory();
+    }
+
+    public function getContainerIdAttribute()
+    {
+        if (!$this->box) { /** @phpstan-ignore-line */
+            return null;
+        }
+
+        return $this->box->container->container_id;
+    }
+
+    public function getUserIdAttribute()
+    {
+        return $this->commodity->user_id;
     }
 
     public function user()
@@ -170,7 +202,11 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new CommodityStorageManager($this);
+            if ($this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+                $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+            } else {
+                $this->chargeManager = new CommodityStorageManager($this);
+            }
         }
         return $this->chargeManager;
     }

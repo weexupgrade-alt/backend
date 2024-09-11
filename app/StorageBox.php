@@ -18,126 +18,119 @@ class StorageBox extends Model implements Auditable
 
     protected $table = 'v2_warehouses_storage_boxes';
 
+    protected $fillable = [
+        'container_id',
+        'tracking_no',
+        'boxId',
+    ];
+
+    public static function appendOrderProps($boxes)
+    {
+        foreach ($boxes as $_stBox) {
+            $_stBox->occupiedByOrder();
+        }
+    }
+
     public function tryRelease(): void
     {
+        // 大宗在释放箱子时，不再软删箱子物品 https://github.com/zipto/backend-app/issues/2861
+        // $this->items()->delete();
+        // 释放箱子时，检查储位上是否有转运标记以及是否装满
+        $container = $this->container;
+        if ($container->is_transport && $container->is_full) {
+            $container->is_full = false;
+            $container->save();
+        }
         $this->delete();
     }
-//
-//    protected $fillable = [
-//        'container_id',
-//        'tracking_no',
-//        'boxId',
-//    ];
-//
-//    public static function appendOrderProps($boxes)
-//    {
-//        foreach ($boxes as $_stBox) {
-//            $_stBox->occupiedByOrder();
-//        }
-//    }
-//
-//    public function items()
-//    {
-//        return $this->hasMany(BulkStorageBoxItem::class, 'box_id');
-//    }
-//
+
+    public function items()
+    {
+        return $this->hasMany(WarehousesStorageCommodity::class, 'box_id');
+    }
+
     public function container()
     {
         return $this->belongsTo(WarehousesStorage::class, 'container_id');
     }
-//
-//    public function entryBox()
-//    {
-//        return $this->belongsTo(ReturnPlanEntryBox::class, 'tracking_no', 'trackingNumber');
-//    }
-//
-//    public function boxMap()
-//    {
-//        return $this->hasMany(BulkStorageBoxMap::class, 'bulk_storage_box_id');
-//    }
-//
-//
-//    public function getUserIdAttribute()
-//    {
-//
-//        return $this->container->currentHistory()->user_id;
-//    }
-//
-//    // 根据特殊格式的tracking（bulk_warehouse_entry-BA810842011100001）查找大宗入库单
-//    public function entry()
-//    {
-//        if (starts_with($this->tracking_no, 'bulk_warehouse_entry')) {
-//            $entryList = explode(BulkWarehouseBox::joinKey(), $this->tracking_no);
-//            $entryId = $entryList[1];
-//
-//            if (starts_with($entryId, BulkWarehouseEntry::orderIdPrefix())) {
-//                return BulkWarehouseEntry::where('entryId', $entryId)->first();
-//            }
-//        }
-//
-//        return null;
-//    }
-//
-//    public function occupiedByOrder()
-//    {
-//        $this->occupiedByOrder = null;
-//        foreach ($this->chainedEntryBoxes() as $_entryBox) {
-//            if (
-//                !is_null($_entryBox->order_id)
-//                && !$_entryBox->order->isState(BulkOutboundOrder::STATE_FINISHED)
-//            ) {
-//                $_entryBox->order->makeHidden(['deliveries']); // 阻止循环调用
-//                $this->occupiedByOrder = $_entryBox->order->id;
-//            }
-//        }
-//        return $this->occupiedByOrder;
-//    }
-//
-//    /**
-//     * 弃用关联的转运头程箱子
-//     */
-//    public function disableChainedEntryBoxes()
-//    {
-//        foreach ($this->chainedEntryBoxes() as $_entryBox) {
-//            $entry = $_entryBox->entry;
-//            if ($entry->is_transport && $entry->is_truck) {
-//                $_entryBox->disable();
-//            } elseif ($entry->is_transport) {
-//                $_entryBox->disable();
-//            }
-//        }
-//    }
-//
-//    /**
-//     * 找出关联的转运头程箱子（如果有的话）
-//     * @return array
-//     */
-//    public function chainedEntryBoxes()
-//    {
-//        $chainedEntryBoxes = [];
-//        foreach ($this->boxMap as $_map) {
-//            $entryBox = $_map->entryBox;
-//            if (!empty($entryBox->entry) && $entryBox->entry->is_transport) {
-//                $chainedEntryBoxes[] = $entryBox;
-//            }
-//        }
-//        return $chainedEntryBoxes;
-//    }
-//
-//    public function tryRelease()
-//    {
-//        if ($this->items()->sum('mounted_count') > 0) {
-//            return;
-//        }
-//
-//        $this->dumpOut();
-//    }
-//
-//    public function dumpOut()
-//    {
-//        $this->items()->delete();
-//        $this->delete();
-//    }
+
+    public function entryBox()
+    {
+        return $this->belongsTo(ReturnPlanEntryBox::class, 'tracking_no', 'trackingNumber');
+    }
+
+    public function boxMap()
+    {
+        return $this->hasMany(BulkStorageBoxMap::class, 'bulk_storage_box_id');
+    }
+
+
+    public function getUserIdAttribute()
+    {
+
+        return $this->container->currentHistory()->user_id;
+    }
+
+    // 根据特殊格式的tracking（bulk_warehouse_entry-BA810842011100001）查找大宗入库单
+    public function entry()
+    {
+        if (starts_with($this->tracking_no, 'bulk_warehouse_entry')) {
+            $entryList = explode(WarehouseEntry::joinKey(), $this->tracking_no);
+            $entryId = $entryList[1];
+
+            if (starts_with($entryId, WarehouseEntry::orderIdPrefix())) {
+                return WarehouseEntry::where('entryId', $entryId)->first();
+            }
+        }
+
+        return null;
+    }
+
+    public function occupiedByOrder()
+    {
+        $this->occupiedByOrder = null;
+        foreach ($this->chainedEntryBoxes() as $_entryBox) {
+            if (
+                !is_null($_entryBox->order_id)
+                && !$_entryBox->order->isState(OutboundOrder::STATE_FINISHED)
+            ) {
+                $_entryBox->order->makeHidden(['deliveries']); // 阻止循环调用
+                $this->occupiedByOrder = $_entryBox->order->id;
+            }
+        }
+        return $this->occupiedByOrder;
+    }
+
+    /**
+     * 弃用关联的转运头程箱子
+     */
+    public function disableChainedEntryBoxes()
+    {
+        foreach ($this->chainedEntryBoxes() as $_entryBox) {
+            $entry = $_entryBox->entry;
+            if ($entry->is_transport && $entry->is_truck) {
+                $_entryBox->disable();
+            } elseif ($entry->is_transport) {
+                $_entryBox->disable();
+            }
+        }
+    }
+
+    /**
+     * 找出关联的转运头程箱子（如果有的话）
+     * @return array
+     */
+    public function chainedEntryBoxes()
+    {
+        $chainedEntryBoxes = [];
+        foreach ($this->boxMap as $_map) {
+            $entryBox = $_map->entryBox;
+            if (!empty($entryBox->entry) && $entryBox->entry->is_transport) {
+                $chainedEntryBoxes[] = $entryBox;
+            }
+        }
+        return $chainedEntryBoxes;
+    }
 
     public static function boot()
     {
