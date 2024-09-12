@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory;
 
+use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Helper;
@@ -54,9 +55,9 @@ class WarehouseManager
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
                 $transportTypes = [WarehousesStorage::TYPE_TRANSPORT_BOX, WarehousesStorage::TYPE_TRANSPORT_TRUCK];
-                // 小包没有退仓入库，所以这里只判断转运的情况 ，但是小包暂时没有转运，所以以下逻辑只是为了未来方便统一放这里
                 if (
-                    $source === InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY && in_array(WarehousesStorage::TYPE_BOX, $transportTypes)
+                    $source === BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || (in_array($source, [BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
                 ) {
                     $nextPaidAt = Carbon::now()->startOfHour()->addDays(StorageHistory::FREE_DAYS);
                 } else {
@@ -101,7 +102,7 @@ class WarehouseManager
                     $commodity = Commodity::query()->where('id', $boxItem->commodity_id)->firstOrFail();
                     $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
                     $beforeQuantity = $commodityWarehouse->total_mounted_count;
-                    $beforeMaxCount = $container->maxcount;
+                    $beforeMaxCount = $container->maxcount !== null ? $container->maxcount : 0;
                     $afterMaxCount = 0;
 
                     // 占据储位之前，创建批次记录
@@ -156,7 +157,7 @@ class WarehouseManager
                     Commodity::releaseLock($lock, $commodityId, 'putAway');
                 }
             }
-            return $containerId;
+            return $container;
         });
 
         return [
@@ -191,9 +192,9 @@ class WarehouseManager
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
                 $transportTypes = [WarehousesStorage::TYPE_TRANSPORT_BOX, WarehousesStorage::TYPE_TRANSPORT_TRUCK];
-                // 小包没有退仓入库，所以这里只判断转运的情况 ，但是小包暂时没有转运，所以以下逻辑只是为了未来方便统一放这里
                 if (
-                    $source === InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY && in_array(WarehousesStorage::TYPE_BOX, $transportTypes)
+                    $source === BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || (in_array($source, [BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
                 ) {
                     $nextPaidAt = Carbon::now()->startOfHour()->addDays(StorageHistory::FREE_DAYS);
                     $isFillNextPaidAt = true;
