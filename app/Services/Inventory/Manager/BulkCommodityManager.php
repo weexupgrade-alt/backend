@@ -13,6 +13,9 @@ use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 
+/**
+ * @deprecated  大宗小包合并，已不存在大小转换业务。此Manager废弃掉
+ */
 class BulkCommodityManager extends InventoryManager
 {
     private $commodity;
