@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -800,6 +801,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              */
             $response = $this->signIn($this->user)->json('GET', 'bulk-service/outbound-orders/' . $bulkOutboundOrder->id . '/export-sub-boxes', $body);
             $response->assertStatus(200);
+            $responseContent = $response->getContent();
+            $responseArray = json_decode($responseContent, true);
+            $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+            $this->assertTrue($res);
         }
     }
 
