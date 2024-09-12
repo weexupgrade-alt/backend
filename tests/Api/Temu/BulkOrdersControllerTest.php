@@ -50,7 +50,6 @@ class BulkOrdersControllerTest extends FeatureTestCase
             "cwProviderName" => "XXXX",
             "cwWarehouseCode" => "IL1",
             "cwWarehouseRegionCode" => "US",
-            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
             "logisticsProductList" => [],
             "orderList" => [
                 [
@@ -60,13 +59,15 @@ class BulkOrdersControllerTest extends FeatureTestCase
                 ],
             ],
             "platform" => "Temu",
-            "scene_id" => 57464976,
+            "carrierName" => "UPS",
+            "carrierService" => "UPS Next Day Air",
+            "trackingNumber" => "xxxxxxx",
+            "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "imgType" => "PDF",
+            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
-            "carrier_name" => "UPS",
-            "carrier_service" => "UPS Next Day Air",
-            "tracking_number" => "xxxxxxx",
-            "shipping_label" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-            "img_type" => "PDF"
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $batchData['sign'] = TemuTools::makeSign($batchData);
 
@@ -97,7 +98,6 @@ class BulkOrdersControllerTest extends FeatureTestCase
             "cwProviderName" => "XXXX",
             "cwWarehouseCode" => "IL1",
             "cwWarehouseRegionCode" => "US",
-            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
             "logisticsProductList" => [],
             "orderList" => [
                 [
@@ -107,13 +107,15 @@ class BulkOrdersControllerTest extends FeatureTestCase
                 ],
             ],
             "platform" => "Temu",
-            "scene_id" => 57464976,
+            "carrierName" => "UPS",
+            "carrierService" => "UPS Next Day Air",
+            "trackingNumber" => "xxxxxxx",
+            "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "imgType" => "PDF",
+            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
-            "carrier_name" => "UPS",
-            "carrier_service" => "UPS Next Day Air",
-            "tracking_number" => "xxxxxxx",
-            "shipping_label" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-            "img_type" => "PDF"
+            'target_app_key' => $this->faker->word(),
+            "scene_id" => '57464976',
         ];
         $batchData['sign'] = TemuTools::makeSign($batchData);
 
@@ -141,17 +143,18 @@ class BulkOrdersControllerTest extends FeatureTestCase
             "cwProviderName" => "XXXX",
             "cwWarehouseCode" => "IL1",
             "cwWarehouseRegionCode" => "US",
-            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
             "logisticsProductList" => [],
             "orderList" => [[]],
             "platform" => "Temu",
-            "scene_id" => 57464976,
+            "carrierName" => "UPS",
+            "carrierService" => "UPS Next Day Air",
+            "trackingNumber" => "xxxxxxx",
+            "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "imgType" => "PDF",
+            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
-            "carrier_name" => "UPS",
-            "carrier_service" => "UPS Next Day Air",
-            "tracking_number" => "xxxxxxx",
-            "shipping_label" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-            "img_type" => "PDF"
+            'target_app_key' => $this->faker->word(),
+            "scene_id" => '57464976',
         ];
         $batchData['sign'] = TemuTools::makeSign($batchData);
 

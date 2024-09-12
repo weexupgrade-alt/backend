@@ -40,9 +40,17 @@ class OrderTrackingControllerTest extends FeatureTestCase
     public function testGetOrderTrackingFail()
     {
         $queryData = [
-            "platform" => 'Temu',
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            "trackingNo" => $this->faker->word()
+            "trackingNo" => $this->faker->word(),
+            'platform' => 'Temu',
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'cwCustomCode' => $this->faker->word(),
+            'cwAppKey' => $this->faker->word(),
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->json('GET', route('temu.order-tracking'), $queryData)

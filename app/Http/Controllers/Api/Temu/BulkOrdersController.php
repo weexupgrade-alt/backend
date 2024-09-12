@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Http\Requests\Temu\BulkOrdersController\OrderCreateWithLabelRequest;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
@@ -18,7 +19,7 @@ class BulkOrdersController extends TemuController
      * @param  Request  $request
      * @return array
      */
-    public function orderCreateWithLabel(Request $request)
+    public function orderCreateWithLabel(OrderCreateWithLabelRequest $request)
     {
         $preData = $request->all();
         $preData['user_id'] = auth()->id();

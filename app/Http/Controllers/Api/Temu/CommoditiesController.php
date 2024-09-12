@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Commodity;
+use App\Http\Requests\Temu\CommoditiesController\CommodityListRequest;
+use App\Http\Requests\Temu\CommoditiesController\SkuInfoListRequest;
 use App\Models\TemuSkuMap;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\TemuNotify;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -26,14 +27,14 @@ class CommoditiesController extends TemuController
      * @param Request $request
      * @return array
      */
-    public function skuInfoList(Request $request)
+    public function skuInfoList(SkuInfoListRequest $request)
     {
-
         try {
             $pageSize = $request->json('pageSize', 200);
             $pageNum = $request->json('pageNum', 1);
             $updateTimeFrom = $request->json('updateTimeFrom', null);
             $updateTimeTo = $request->json('updateTimeTo', null);
+            $cwSkuCodeList = $request->json('cwSkuCodeList', null);
             $userId = auth()->id();
 
             // 毫秒时间戳转秒
@@ -49,6 +50,10 @@ class CommoditiesController extends TemuController
                 ->when(
                     $updateTimeTo,
                     fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo))
+                )
+                ->when(
+                    $cwSkuCodeList,
+                    fn ($query) => $query->whereIn('SKU', $cwSkuCodeList)
                 )
                 ->orderBy('id', 'desc')
                 ->forPage($pageNum, $pageSize)
@@ -107,7 +112,7 @@ class CommoditiesController extends TemuController
      * @param Request $request
      * @return array
      */
-    public function commodityList(Request $request)
+    public function commodityList(CommodityListRequest $request)
     {
 
         try {

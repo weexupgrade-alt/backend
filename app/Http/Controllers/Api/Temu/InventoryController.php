@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Commodity;
+use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Logic\InventoryLogic;
@@ -21,7 +22,7 @@ class InventoryController extends TemuController
      * @param Request $request
      * @return array
      */
-    public function inventoryList(Request $request): array
+    public function inventoryList(InventoryListRequest $request): array
     {
 
         try {

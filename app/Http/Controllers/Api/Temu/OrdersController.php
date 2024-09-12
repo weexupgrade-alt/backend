@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Http\Requests\Temu\OrdersController\OrderCreateRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
@@ -32,7 +33,7 @@ class OrdersController extends TemuController
      * @param  Request  $request
      * @return array
      */
-    public function orderCreate(Request $request)
+    public function orderCreate(OrderCreateRequest $request)
     {
         $preData = $request->all();
         $preData['user_id'] = auth()->id();

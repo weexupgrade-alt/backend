@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Helper;
+use App\Http\Requests\Temu\CooperationController\CooperationCreateRequest;
 use App\Models\Temu\TemuCooperationTrace;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
@@ -16,7 +17,7 @@ class CooperationController extends TemuController
      * @param Request $request
      * @return array
      */
-    public function cooperationCreate(Request $request)
+    public function cooperationCreate(CooperationCreateRequest $request)
     {
         $data = $request->all();
 

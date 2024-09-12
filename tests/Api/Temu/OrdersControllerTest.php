@@ -78,23 +78,24 @@ class OrdersControllerTest extends FeatureTestCase
             "logisticsProductList" => [$channelKey],
             "orderList" => [
                 [
-                    "cwSkuCode" => $commodity->SKU,
+                    "cwSkuCode" => (string)$commodity->SKU,
                     "orderSn" => "o00001",
                     "qty" => 2
                 ],
                 [
-                    "cwSkuCode" => $commodity->SKU,
+                    "cwSkuCode" => (string)$commodity->SKU,
                     "orderSn" => "o00002",
                     "qty" => 2
                 ],
                 [
-                    "cwSkuCode" => $commodity->SKU,
+                    "cwSkuCode" => (string)$commodity->SKU,
                     "orderSn" => "o00002",
                     "qty" => 2
                 ],
             ],
             "platform" => "Temu",
-            "scene_id" => 57464976,
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => "57464976",
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
             "target_app_key" => "b9ba9f42d42a7263d26152a96f"
         ];
@@ -149,6 +150,7 @@ class OrdersControllerTest extends FeatureTestCase
                 ],
             ],
             "platform" => "Temu",
+            'cwAppKey' => $this->faker->word(),
             "scene_id" => 57464976,
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
             "target_app_key" => "b9ba9f42d42a7263d26152a96f"
@@ -179,7 +181,18 @@ class OrdersControllerTest extends FeatureTestCase
         ]);
         $batchData = [
             'batchOrderNo' => $this->faker->numerify('test-batch-order-no-###'),
-            "consignee" => [],
+            "consignee" => [
+                "addressLine1" => "address1 Postfiliale 560",
+                "addressLine2" => null,
+                "cityName" => "Mayo",
+                "email" => "1receivertest@w.com.cn",
+                "houseNo" => "12345",
+                "mobile" => "1234567890",
+                "postCode" => "32066",
+                "receiptName" => "apitestlong001",
+                "regionCode" => "US",
+                "stateName" => "FL"
+            ],
             "createOrderTs" => Carbon::now()->timestamp,
             "cwAccessToken" => $this->temuMap->cw_access_token,
             "cwCustomCode" => "10000",
@@ -191,13 +204,14 @@ class OrdersControllerTest extends FeatureTestCase
             "logisticsProductList" => ['UPS_GRD'],
             "orderList" => [
                 [
-                    "cwSkuCode" => $commodity->SKU,
+                    "cwSkuCode" => (string)$commodity->SKU,
                     "orderSn" => "o00001",
                     "qty" => 2
                 ],
             ],
             "platform" => "Temu",
-            "scene_id" => 57464976,
+            'cwAppKey' => $this->faker->word(),
+            "scene_id" => '57464976',
             "source_app_key" => "b6817d656d6cd7777cacc44fa",
             "target_app_key" => "b9ba9f42d42a7263d26152a96f"
         ];

@@ -63,7 +63,7 @@ class CooperationControllerTest extends FeatureTestCase
             "interface_type" => "bg.certified.warehouse.cooperation.create",
             "source_app_key" => "kkkkk",
             "target_app_key" => "kkkkkk",
-            "scene_id" => 12345,
+            "scene_id" => "12345",
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->postJson(route('temu.cooperation.create'), $queryData)
@@ -106,7 +106,7 @@ class CooperationControllerTest extends FeatureTestCase
             "interface_type" => "bg.certified.warehouse.cooperation.create",
             "source_app_key" => "kkkkk",
             "target_app_key" => "kkkkkk",
-            "scene_id" => 12345,
+            "scene_id" => "12345",
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->postJson(route('temu.cooperation.create'), $queryData)

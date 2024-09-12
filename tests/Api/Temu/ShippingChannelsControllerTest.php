@@ -45,7 +45,15 @@ class ShippingChannelsControllerTest extends FeatureTestCase
         factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $unSupportChannelKey]);
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            'cwWarehouseCode' => $warehouse->code
+            'cwWarehouseCode' => $warehouse->code,
+            'platform' => 'Temu',
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'cwCustomCode' => $this->faker->word(),
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->json('GET', route('temu.logistics.product.list.batch.get'), $queryData)

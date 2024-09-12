@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Http\Requests\Temu\DeliveryFeeController\FeeCalcRequest;
 use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Services\Notify\TemuNotify;
@@ -20,7 +21,7 @@ class DeliveryFeeController extends TemuController
      * @param Request $request
      * @return array
      */
-    public function deliveryFeeCalc(Request $request)
+    public function deliveryFeeCalc(FeeCalcRequest $request)
     {
         $requestData = $request->all();
         $requestData['user_id'] = auth()->id();

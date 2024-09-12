@@ -47,9 +47,18 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
     public function testGetOutboundOrderFeeFail()
     {
         $queryData = [
-            "platform" => 'Temu',
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            "batchOrderNo" => $this->faker->word()
+            "batchOrderNo" => $this->faker->word(),
+            'trackingNumber' => $this->faker->word(),
+            'platform' => 'Temu',
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'cwCustomCode' => $this->faker->word(),
+            'cwAppKey' => $this->faker->word(),
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->json('GET', route('temu.outbound-order-fee'), $queryData)
@@ -94,9 +103,18 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $orderList->save();
 
         $queryData = [
-            "platform" => 'Temu',
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            "batchOrderNo" => $batchOrder->batch_order_no
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            'trackingNumber' => $this->faker->word(),
+            'platform' => 'Temu',
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'cwCustomCode' => $this->faker->word(),
+            'cwAppKey' => $this->faker->word(),
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $res = $this->json('GET', route('temu.outbound-order-fee'), $queryData)
@@ -158,9 +176,18 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $orderList->save();
 
         $queryData = [
-            "platform" => 'Temu',
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            "batchOrderNo" => $batchOrder->batch_order_no
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            'trackingNumber' => $this->faker->word(),
+            'platform' => 'Temu',
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'cwCustomCode' => $this->faker->word(),
+            'cwAppKey' => $this->faker->word(),
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $res = $this->json('GET', route('temu.outbound-order-fee'), $queryData)

@@ -40,7 +40,7 @@ abstract class TemuService
         'interface_type' => 'nullable|string',
         'source_app_key' => 'nullable|alpha_dash',
         'target_app_key' => 'nullable|alpha_dash',
-        'scene_id' => 'nullable|numeric'
+        'scene_id' => 'nullable|string'
     ];
 
     /**

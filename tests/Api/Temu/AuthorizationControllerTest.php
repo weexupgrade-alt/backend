@@ -38,6 +38,11 @@ class AuthorizationControllerTest extends FeatureTestCase
     {
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
+            'sign' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->postJson(route('warehouse-token-verify'), $queryData)

@@ -56,7 +56,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             "interface_type" => "bg.certified.warehouse.create.stock.apply",
             "source_app_key" => "source_app_key",
             "target_app_key" => "target_app_key",
-            "scene_id" => 1234,
+            "scene_id" => "1234",
         ];
         $entryData['skuList'][] = [
             'cwSkuCode' => Arr::get($this->temuMap->skus, '0'),
@@ -94,7 +94,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             "interface_type" => "bg.certified.warehouse.create.stock.apply",
             "source_app_key" => "source_app_key",
             "target_app_key" => "target_app_key",
-            "scene_id" => 1234,
+            "scene_id" => "1234",
         ];
         $entryData['sign'] = TemuTools::makeSign($entryData);
         $this->postJson(route('temu.warehouse-entries.store'), $entryData)
@@ -126,7 +126,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             "interface_type" => "bg.certified.warehouse.create.stock.apply",
             "source_app_key" => "source_app_key",
             "target_app_key" => "target_app_key",
-            "scene_id" => 1234,
+            "scene_id" => "1234",
         ];
         $entryData['sign'] = TemuTools::makeSign($entryData);
         $this->postJson(route('temu.warehouse-entries.store'), $entryData)

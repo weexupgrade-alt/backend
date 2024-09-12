@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Temu;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Temu\OrderCancelController\OrderCancelRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\OutboundOrder;
@@ -26,7 +27,7 @@ class OrderCancelController extends TemuController
      * @param  Request  $request
      * @return array
      */
-    public function orderCancel(Request $request)
+    public function orderCancel(OrderCancelRequest $request)
     {
         $batchOrderNo = $request->json('batchOrderNo');                           // 批次单号
         // 幂等性校验

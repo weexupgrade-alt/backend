@@ -51,7 +51,16 @@ class OrderCancelControllerTest extends FeatureTestCase
         $orderList->save();
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            "batchOrderNo" => $batchOrder->batch_order_no
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            'platform' => 'Temu',
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'cwCustomCode' => $this->faker->word(),
+            'cwAppKey' => $this->faker->word(),
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->postJson(route('temu.order.cancel'), $queryData)
@@ -83,7 +92,16 @@ class OrderCancelControllerTest extends FeatureTestCase
         $orderList->save();
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            "batchOrderNo" => $batchOrder->batch_order_no
+            "batchOrderNo" => $batchOrder->batch_order_no,
+            'platform' => 'Temu',
+            'cwProviderCode' => $this->faker->word(),
+            'cwProviderName' => $this->faker->word(),
+            'cwCustomCode' => $this->faker->word(),
+            'cwAppKey' => $this->faker->word(),
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->postJson(route('temu.order.cancel'), $queryData)
