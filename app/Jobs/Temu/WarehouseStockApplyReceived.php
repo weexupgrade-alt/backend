@@ -108,6 +108,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $this->sendRequest($uri, $request, [
+            'user_id' => $temuEntry->user_id,
             'v2_warehouse_entries' => $this->data,
             'temu_query_entries' => $temuEntry,
         ], 'warehouse_stock_apply_received_push');

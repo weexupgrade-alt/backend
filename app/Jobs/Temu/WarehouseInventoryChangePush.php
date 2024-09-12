@@ -89,6 +89,7 @@ class WarehouseInventoryChangePush implements ShouldQueue
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $this->sendRequest($uri, $request, [
+            'user_id' => $commodity->user_id,
             'commodity_id' => $commodityId,
             'warehouse_id' => $this->data->warehouse_id,
             'warehouse_inventory_log' => $this->data,

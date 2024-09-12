@@ -3,6 +3,7 @@
 namespace App\Jobs\Temu\Log;
 
 use App\Helper;
+use App\Models\Temu\TemuQueryPushErrorLog;
 use App\Services\SnowflakeService;
 
 trait LogService
@@ -37,6 +38,7 @@ trait LogService
     public function saveFailLog(array $message): void
     {
         Helper::writeLog('zipto_push_temu_fail', $message, 'error');
+        $this->saveDbLog($message, 'fail');
     }
 
 
@@ -47,6 +49,7 @@ trait LogService
     public function saveErrorLog(array $message): void
     {
         Helper::writeLog('zipto_push_temu_error', $message, 'error');
+        $this->saveDbLog($message, 'error');
     }
 
 
@@ -60,5 +63,25 @@ trait LogService
             'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
             'content' => $content,
         ], 'warning');
+    }
+
+    /**
+     * @desc 保存推送错误日志到数据库
+     * @param array $message
+     * @param string $level
+     */
+    public function saveDbLog(array $message, string $level): void
+    {
+        TemuQueryPushErrorLog::create([
+            'user_id' => $message['append']['user_id'] ?? 0,
+            'push_type' => $message['push_type'],
+            'host' => $message['host'],
+            'origin_host' => $message['origin_host'],
+            'append' => $message['append'],
+            'request' => $message['request'],
+            'response' => $message['response'],
+            'push_id' => $message['push_id'],
+            'level' => $level
+        ]);
     }
 }

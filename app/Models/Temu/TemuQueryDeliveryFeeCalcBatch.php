@@ -2,11 +2,10 @@
 
 namespace App\Models\Temu;
 
-use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -27,6 +26,7 @@ class TemuQueryDeliveryFeeCalcBatch extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'user_id',
