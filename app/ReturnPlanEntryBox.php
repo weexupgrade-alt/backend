@@ -216,17 +216,6 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         return $this->entry->entryId;
     }
 
-    public function deduceMessage()
-    {
-        if ($this->isCheckRepair()) {
-            return '维修检测' .
-                $this->getOrderId() .
-                '扣费, Tracking: ' .
-                $this->trackingNumber;
-        }
-        return '退仓计划' . $this->getOrderId() . '扣费';
-    }
-
     public static function boot()
     {
         parent::boot();

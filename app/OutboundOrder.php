@@ -1369,10 +1369,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->save();
     }
 
-    public function deduceMessage()
-    {
-        return '出库订单' . $this->orderId . '扣费';
-    }
 
     public function getLabelImageUrlAttribute()
     {

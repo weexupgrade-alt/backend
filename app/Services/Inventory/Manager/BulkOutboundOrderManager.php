@@ -67,16 +67,6 @@ class BulkOutboundOrderManager extends InventoryManager
                 "订单号：" . $this->order->orderId,
             );
         }
-
-
         return $res1;
-    }
-
-    /**
-     * @return mixed
-     */
-    public function getOrder()
-    {
-        return $this->order;
     }
 }

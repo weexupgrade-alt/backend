@@ -2604,11 +2604,6 @@ class BulkOutboundOrder extends LockableOrder implements Auditable, IChargeable
         );
     }
 
-    public function deduceMessage()
-    {
-        return '大宗订单' . $this->getOrderId() . '扣费';
-    }
-
     // 检查packing slip是否都上传了
     public function checkPackingSlip()
     {
