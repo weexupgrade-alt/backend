@@ -134,6 +134,10 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         ]);
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $outboundOrder->user_id,
+            'weight' => 10,
+            'length' => 10,
+            'width' => 10,
+            'height' => 10,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
@@ -143,6 +147,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         factory(BulkOutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
@@ -164,5 +169,10 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             ->json();
         // 断言费用不为0
         $this->assertGreaterThan(0, $res['result']['totalFee']);
+        // 断言获取的尺寸重量单位转换后正确
+        $this->assertEquals(100, $res['result']['length']);    // cm -> mm
+        $this->assertEquals(100, $res['result']['width']);     // cm -> mm
+        $this->assertEquals(100, $res['result']['height']);    // cm -> mm
+        $this->assertEquals(10000, $res['result']['weight']);  // g -> mg
     }
 }

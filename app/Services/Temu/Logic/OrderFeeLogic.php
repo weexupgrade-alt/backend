@@ -8,6 +8,7 @@ use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Temu\Tools\TemuTools;
+use App\ShippingOrder;
 
 class OrderFeeLogic
 {
@@ -182,20 +183,25 @@ class OrderFeeLogic
          * @var TemuQueryBulkBatchOrderList $order
          */
         foreach ($orders as $order) {
-            $currentCurrency         = $order->bulkOutboundOrder->currency;                                          // 当前订单币种
-            $priceTable              = $order->bulkOutboundOrder->price_table;                                       // 单个订单的价格表
-            $actualLength            = $order->bulkOutboundOrder->length;                                            // 单个订单的实际长
-            $actualWidth             = $order->bulkOutboundOrder->width;                                             // 单个订单的实际宽
-            $actualHeight            = $order->bulkOutboundOrder->height;                                            // 单个订单的实际长高
-            $actualWeight            = $order->bulkOutboundOrder->weight;                                            // 单个订单的实际重量
-            $actualVolume            = $order->bulkOutboundOrder->calculateTotalVolume();                            // 单个订单的实际体积
-            $returnData['length']    = max($returnData['length'], $actualLength * 10);                        // 总长 mm 取最大值
-            $returnData['width']     = max($returnData['width'], $actualWidth * 10);                          // 总宽 mm 取最大值
-            $returnData['height']    = max($returnData['height'], $actualHeight * 10);                        // 总高 mm 取最大值
-            $returnData['volume']    = max($returnData['volume'], $actualVolume * 1000);                      // 总体积 mm3
-            $returnData['weight']   += $actualWeight * 1000;                                                         // 总重量 mg
-            $returnData['currency']  = $currentCurrency;                                                             // 币种
-            $returnData['totalFee']  = bcadd($returnData['totalFee'], $priceTable['sum'], 2);                   // 总费用
+            $dimensions                  = ShippingOrder::getDimensions($order->bulkOutboundOrder);
+            $actualWeight                = ShippingOrder::itemsSumWeight($order->bulkOutboundOrder->items);  // 单个订单的实际重量
+            $currentCurrency             = $order->bulkOutboundOrder->currency;                              // 当前订单币种
+            $priceTable                  = $order->bulkOutboundOrder->price_table;                           // 单个订单的价格表
+            $actualLength                = $dimensions['length'];                                            // 单个订单的实际长
+            $actualWidth                 = $dimensions['width'];                                             // 单个订单的实际长
+            $actualHeight                = $dimensions['height'];                                            // 单个订单的实际长
+            $actualVolume                = $order->bulkOutboundOrder->calculateTotalVolume();                // 单个订单的实际体积
+            $volumeWeight                = 0;                                                                // 体积重量
+            $chargeWeight                = max($actualWeight, $volumeWeight);                                // 计费重量
+            $returnData['length']        = max($returnData['length'], $actualLength * 10);                   // 总长 mm 取最大值
+            $returnData['width']         = max($returnData['width'], $actualWidth * 10);                     // 总宽 mm 取最大值
+            $returnData['height']        = max($returnData['height'], $actualHeight * 10);                   // 总高 mm 取最大值
+            $returnData['volume']        = max($returnData['volume'], $actualVolume * 1000);                 // 总体积 mm3
+            $returnData['volumeWeight']  = max($returnData['volumeWeight'], $volumeWeight * 1000);           // 体积重量 mm3
+            $returnData['chargeWeight'] += $chargeWeight * 1000;                                             // 计费重量 mg
+            $returnData['weight']       += $actualWeight * 1000;                                             // 总重量 mg
+            $returnData['currency']      = $currentCurrency;                                                 // 币种
+            $returnData['totalFee']      = bcadd($returnData['totalFee'], $priceTable['sum'], 2);            // 总费用
 
             foreach ($priceTable['items'] as $item) {
                 $feeCode = $codeMapping[$item['name']];
