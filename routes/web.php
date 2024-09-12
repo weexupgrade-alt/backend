@@ -130,25 +130,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::resource('direct-warehouse-entries', 'DirectWarehouseEntriesController', ['as' => 'home']);
 
-        // 手动修改订单信息
-        Route::get('shipping-orders/{id}/edit', 'ShippingOrdersController@editOrderManually')->name('home.shipping-orders.edit-order-manually');
-        Route::patch('shipping-orders/{id}', 'ShippingOrdersController@updateOrderManually')->name('home.shipping-orders.update-order-manually');
-
-        // 出库单
-        Route::get('outbound-orders/stock-out-index', 'OutboundOrdersController@index')->name('home.outbound-orders.stock-out-index');
-        Route::get('outbound-orders/print', 'OutboundOrdersController@print')->name('home.outbound-orders.print');
-        Route::patch('outbound-orders/batch-revert', 'OutboundOrdersController@batchRevert')->name('home.outbound-orders.batch-revert');
-        Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
-        Route::patch('outbound-orders/batch-confirm', 'OutboundOrdersController@batchConfirm')->name('home.outbound-orders.batch-confirm');
-        Route::delete('outbound-orders/batch-delete', 'OutboundOrdersController@batchDelete')->name('home.outbound-orders.batch-delete');
-        Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
-        Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
-        Route::patch('outbound-orders/{id}/duplicate', 'OutboundOrdersController@duplicate')->name('home.outbound-orders.duplicate');
-        Route::patch('outbound-orders/{id}/confirm', 'OutboundOrdersController@confirm')->name('home.outbound-orders.confirm');
-        Route::patch('outbound-orders/{id}/cancel-confirm', 'OutboundOrdersController@cancelConfirm')->name('home.outbound-orders.cancel-confirm');
-        Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
-        Route::resource('direct-orders', 'DirectOrdersController', ['as' => 'home']);
-
+        
         // 退件单
         Route::post('return-orders/batch-create', 'ReturnOrdersController@batchStore')->name('home.return-orders.batch-store');
         Route::patch('return-orders/{id}/confirm', 'ReturnOrdersController@confirm')->name('home.return-orders.confirm');
