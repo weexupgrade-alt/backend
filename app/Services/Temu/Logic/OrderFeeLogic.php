@@ -2,18 +2,12 @@
 
 namespace App\Services\Temu\Logic;
 
-use App\BulkOutboundOrder;
-use App\Commodity;
-use App\CommodityWarehouse;
-use App\InventoryLog;
+use App\Exceptions\LogicException;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
-use App\WarehouseInventoryLog;
-use Illuminate\Support\Collection;
 
 class OrderFeeLogic
 {
@@ -109,8 +103,7 @@ class OrderFeeLogic
 
     /**
      * 计算小包出库单费用
-     * @param Collection $orders
-     * @param array $returnData
+     * @param TemuQueryBatchOrder $temuQueryBatchOrder
      * @return array
      * @throws LogicException
      */
@@ -124,25 +117,25 @@ class OrderFeeLogic
          * @var TemuQueryBatchOrderList $order
          */
         foreach ($orders as $order) {
-            $currentCurrency             = $order->outboundOrder->currency;                               // 当前订单币种
-            $shippingChannel             = $order->outboundOrder->getShippingChannel();                   // 获取渠道
-            $volumeWeight                = $shippingChannel->volumeWeight($order->outboundOrder, 'g');    // 体积重量
-            $chargeWeight                = $shippingChannel->shippingWeight($order->outboundOrder, 'g');  // 计费重量
-            $priceTable                  = $order->outboundOrder->price_table;                            // 单个订单的价格表
-            $actualLength                = $order->outboundOrder->length;                                 // 单个订单的实际长
-            $actualWidth                 = $order->outboundOrder->width;                                  // 单个订单的实际宽
-            $actualHeight                = $order->outboundOrder->height;                                 // 单个订单的实际长高
-            $actualWeight                = $order->outboundOrder->weight;                                 // 单个订单的实际重量
-            $actualVolume                = $order->outboundOrder->calcVolume();                           // 单个订单的实际体积
-            $returnData['length']        = max($returnData['length'], $actualLength * 10);                // 总长 mm 取最大值
-            $returnData['width']         = max($returnData['width'], $actualWidth * 10);                  // 总宽 mm 取最大值
-            $returnData['height']        = max($returnData['height'], $actualHeight * 10);                // 总高 mm 取最大值
-            $returnData['volume']        = max($returnData['volume'], $actualVolume * 1000);              // 总体积 mm3
-            $returnData['volumeWeight']  = max($returnData['volumeWeight'], $volumeWeight * 1000);        // 体积重量 mm3
-            $returnData['chargeWeight'] += $chargeWeight * 1000;                                          // 计费重量 mg
-            $returnData['weight']       += $actualWeight * 1000;                                          // 总重量 mg
-            $returnData['currency']      = $currentCurrency;                                              // 币种
-            $returnData['totalFee']      = bcadd($returnData['totalFee'], $priceTable['sum'], 2);         // 总费用
+            $currentCurrency             = $order->outboundOrder->currency;                                         // 当前订单币种
+            $shippingChannel             = $order->outboundOrder->getShippingChannel();                             // 获取渠道
+            $volumeWeight                = $shippingChannel->volumeWeight($order->outboundOrder, 'g');          // 体积重量
+            $chargeWeight                = $shippingChannel->shippingWeight($order->outboundOrder, 'g');        // 计费重量
+            $priceTable                  = $order->outboundOrder->price_table;                                      // 单个订单的价格表
+            $actualLength                = $order->outboundOrder->length;                                           // 单个订单的实际长
+            $actualWidth                 = $order->outboundOrder->width;                                            // 单个订单的实际宽
+            $actualHeight                = $order->outboundOrder->height;                                           // 单个订单的实际长高
+            $actualWeight                = $order->outboundOrder->weight;                                           // 单个订单的实际重量
+            $actualVolume                = $order->outboundOrder->calcVolume();                                     // 单个订单的实际体积
+            $returnData['length']        = max($returnData['length'], $actualLength * 10);                   // 总长 mm 取最大值
+            $returnData['width']         = max($returnData['width'], $actualWidth * 10);                    // 总宽 mm 取最大值
+            $returnData['height']        = max($returnData['height'], $actualHeight * 10);                  // 总高 mm 取最大值
+            $returnData['volume']        = max($returnData['volume'], $actualVolume * 1000);                // 总体积 mm3
+            $returnData['volumeWeight']  = max($returnData['volumeWeight'], $volumeWeight * 1000);          // 体积重量 mm3
+            $returnData['chargeWeight'] += $chargeWeight * 1000;                                                    // 计费重量 mg
+            $returnData['weight']       += $actualWeight * 1000;                                                    // 总重量 mg
+            $returnData['currency']      = $currentCurrency;                                                        // 币种
+            $returnData['totalFee']      = bcadd($returnData['totalFee'], $priceTable['sum'], 2);              // 总费用
 
             foreach ($priceTable['items'] as $item) {
                 $feeCode = $codeMapping[$item['name']];
@@ -174,14 +167,13 @@ class OrderFeeLogic
 
         return $returnData;
     }
+
     /**
      * 计算大宗带面单费用 - 不包含运费
-     * @param Collection $orders
-     * @param array $returnData
+     * @param TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder
      * @return array
-     * @throws LogicException
      */
-    public static function getBulkOutboundOrderFeeResult(TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder)
+    public static function getBulkOutboundOrderFeeResult(TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder): array
     {
         $codeMapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
         $orders = $temuQueryBulkBatchOrder->bulkOrderList->load('bulkOutboundOrder');
@@ -190,20 +182,20 @@ class OrderFeeLogic
          * @var TemuQueryBulkBatchOrderList $order
          */
         foreach ($orders as $order) {
-            $currentCurrency         = $order->bulkOutboundOrder->currency;                    // 当前订单币种
-            $priceTable              = $order->bulkOutboundOrder->price_table;                 // 单个订单的价格表
-            $actualLength            = $order->bulkOutboundOrder->length;                      // 单个订单的实际长
-            $actualWidth             = $order->bulkOutboundOrder->width;                       // 单个订单的实际宽
-            $actualHeight            = $order->bulkOutboundOrder->height;                      // 单个订单的实际长高
-            $actualWeight            = $order->bulkOutboundOrder->weight;                      // 单个订单的实际重量
-            $actualVolume            = $order->bulkOutboundOrder->calculateTotalVolume();      // 单个订单的实际体积
-            $returnData['length']    = max($returnData['length'], $actualLength * 10);         // 总长 mm 取最大值
-            $returnData['width']     = max($returnData['width'], $actualWidth * 10);           // 总宽 mm 取最大值
-            $returnData['height']    = max($returnData['height'], $actualHeight * 10);         // 总高 mm 取最大值
-            $returnData['volume']    = max($returnData['volume'], $actualVolume * 1000);       // 总体积 mm3
-            $returnData['weight']   += $actualWeight * 1000;                                   // 总重量 mg
-            $returnData['currency']  = $currentCurrency;                                       // 币种
-            $returnData['totalFee']  = bcadd($returnData['totalFee'], $priceTable['sum'], 2);  // 总费用
+            $currentCurrency         = $order->bulkOutboundOrder->currency;                                          // 当前订单币种
+            $priceTable              = $order->bulkOutboundOrder->price_table;                                       // 单个订单的价格表
+            $actualLength            = $order->bulkOutboundOrder->length;                                            // 单个订单的实际长
+            $actualWidth             = $order->bulkOutboundOrder->width;                                             // 单个订单的实际宽
+            $actualHeight            = $order->bulkOutboundOrder->height;                                            // 单个订单的实际长高
+            $actualWeight            = $order->bulkOutboundOrder->weight;                                            // 单个订单的实际重量
+            $actualVolume            = $order->bulkOutboundOrder->calculateTotalVolume();                            // 单个订单的实际体积
+            $returnData['length']    = max($returnData['length'], $actualLength * 10);                        // 总长 mm 取最大值
+            $returnData['width']     = max($returnData['width'], $actualWidth * 10);                          // 总宽 mm 取最大值
+            $returnData['height']    = max($returnData['height'], $actualHeight * 10);                        // 总高 mm 取最大值
+            $returnData['volume']    = max($returnData['volume'], $actualVolume * 1000);                      // 总体积 mm3
+            $returnData['weight']   += $actualWeight * 1000;                                                         // 总重量 mg
+            $returnData['currency']  = $currentCurrency;                                                             // 币种
+            $returnData['totalFee']  = bcadd($returnData['totalFee'], $priceTable['sum'], 2);                   // 总费用
 
             foreach ($priceTable['items'] as $item) {
                 $feeCode = $codeMapping[$item['name']];
