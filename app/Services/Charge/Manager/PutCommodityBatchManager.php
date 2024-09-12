@@ -248,7 +248,7 @@ class PutCommodityBatchManager extends ChargeManager
         }
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
-        $priceTable = WarehousesStorageCommodity::getBulkPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
+        $priceTable = WarehousesStorageCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
         $discount = $this->commodity->user->getBulkStorageDiscount($this->meta['warehouse_id']);
 
         foreach ($boxItems as $_boxItem) {

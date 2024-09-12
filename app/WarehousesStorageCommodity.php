@@ -174,7 +174,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
      * @return array
      * 获取用户仓租价格表
      */
-    public static function getBulkPriceTable($userId, $warehouseId): array
+    public static function getPriceTable($userId, $warehouseId): array
     {
         $service = app('user_panel');
         $panelConfig = $service->getVendorConfig(
