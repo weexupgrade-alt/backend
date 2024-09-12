@@ -18,6 +18,7 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -229,8 +230,8 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
         ]);
         $discard->confirm();
 
-        $inventoryManager = new BulkWarehouseManager();
-        $inventoryManager->outbundByBacklog(
+        $inventoryManager = new WarehouseManager();
+        $inventoryManager->outbound(
             $bulkCommodity->id,
             1,
             1,

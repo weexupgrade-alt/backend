@@ -10,6 +10,7 @@ use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -131,8 +132,8 @@ class BulkWarehouseManagerTest extends FeatureTestCase
             'put_on_at' => now(),
             'serial_number' => 1,
         ]);
-        $warehouseManager = new BulkWarehouseManager();
-        $warehouseManager->outbundByBacklog(
+        $warehouseManager = new WarehouseManager();
+        $warehouseManager->outbound(
             $commodity->id,
             1,
             1,

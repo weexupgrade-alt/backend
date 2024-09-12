@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -112,8 +113,8 @@ class BulkCommodityDiscard extends AppModel implements Auditable
                     ]);
                 }
 
-                $inventoryManager = new BulkWarehouseManager();
-                $inventoryManager->outbundByBacklog(
+                $inventoryManager = new WarehouseManager();
+                $inventoryManager->outbound(
                     $commodity->id,
                     $warehouseId,
                     $deduceCount,
