@@ -21,15 +21,16 @@ use Illuminate\Support\Facades\DB;
 class PutCommodityBatchManager extends ChargeManager
 {
     // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
-    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
-    private $today;
+    // ReturnBulkStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
+    protected $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
+    protected $today;
 
     // 执行扣费的周期(天)
     private $costTerm = 1;
 
     protected $chargeableBoxItems = null;
 
-    private $commodity = null;
+    protected $commodity = null;
     public $newMessage = [];
 
     public static function getAllChargeables()
@@ -107,6 +108,8 @@ class PutCommodityBatchManager extends ChargeManager
                     ->on($boxItemTable . '.storage_area', '=', 's.storage_area')
                     ->whereNull('s.release_at');
             })->where('mounted_count', '>', 0)
+            ->where('s.is_transport', '=', false)
+            ->where($boxItemTable . '.source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->whereNull('released_at');
         $query = WarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
         return $query->count();
@@ -137,18 +140,18 @@ class PutCommodityBatchManager extends ChargeManager
         return $this->chargeableBoxItems;
     }
 
-    private function lastPaidAt()
+    protected function lastPaidAt()
     {
         $scheduleDate = $this->scheduleService->getScheduleDate();
         return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
-    private function nextPaidAt()
+    protected function nextPaidAt()
     {
         return $this->lastPaidAt()->addDays($this->costTerm);
     }
 
-    private function refreshPaidAt()
+    protected function refreshPaidAt()
     {
         DB::transaction(function () {
             $executedAt = $this->today;
@@ -161,13 +164,13 @@ class PutCommodityBatchManager extends ChargeManager
         });
     }
 
-    private function getWarehouseCode()
+    protected function getWarehouseCode()
     {
         $warehouse = Warehouse::singleton($this->meta()['warehouse_id']);
         return $warehouse->code;
     }
 
-    private function calcVolume($volumeOfMeter, $count)
+    protected function calcVolume($volumeOfMeter, $count)
     {
         // 体积换算 cm转换成m. 精度取小数4位
         $originVolume = floatval(sprintf("%f", $volumeOfMeter));
@@ -245,13 +248,12 @@ class PutCommodityBatchManager extends ChargeManager
         }
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
-        // 货型 和扣费区间，通过这两个去拿折扣
-        $commodityType = null;
-        $putOnDays = null;
+        $priceTable = WarehousesStorageCommodity::getBulkPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
+        $discount = $this->commodity->user->getBulkStorageDiscount($this->meta['warehouse_id']);
 
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            list($chargeMoney, $logMeta, $commodityTypeReturn, $putOnDaysReturn) = $this->getBoxItemCharge($_boxItem, $this->commodity);
+            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->bulkCommodity, $priceTable, $discount);
             $totalChargeMoney += $chargeMoney;
             $logMetaList[] = $logMeta;
 
@@ -260,32 +262,21 @@ class PutCommodityBatchManager extends ChargeManager
                     $batchStartPaidAt = $logMeta['start_paid_at'];
                 }
             }
-            if (!$commodityType) {
-                $commodityType = $commodityTypeReturn;
             }
-            if (!$putOnDays) {
-                $putOnDays = $putOnDaysReturn;
-            }
-        }
-        $boxItemFirst = $boxItems->first();
 
-        //任何批次如果不为0，则至少收1美分  小包没有发现这个逻辑，所以暂时注释
-//        if ($totalChargeMoney > 0) {
-//            $totalChargeMoney = max(0.01, round($totalChargeMoney, 2));
-//        } else {
-//            $totalChargeMoney = round($totalChargeMoney, 2);
-//        }
+        //任何批次如果不为0，则至少收1美分
+        if ($totalChargeMoney > 0) {
+            $totalChargeMoney = max(0.01, round($totalChargeMoney, 2));
+        } else {
+            $totalChargeMoney = round($totalChargeMoney, 2);
+        }
+
 
         //扣费的流水备注 - XX产品条码，在XX仓库，X日-X日，数量X，仓租X
         $batchStartPaidAtText = $batchStartPaidAt ? $batchStartPaidAt->format('Y-m-d') : '?';
         $this->newMessage[] = "{$this->commodity->barCode}, 在{$this->getWarehouseCode()}, {$batchStartPaidAtText}~{$this->today->toDateString()}, 数量:{$totalCommodityCount}, 仓租:{$totalChargeMoney}";
 
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [
-            'discount' => [
-                'value' => $boxItemFirst->getStorageChargeDiscount($commodityType, $putOnDays),
-                'operator' => "*"
-            ]
-        ], [], $logMetaList);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [], [], $logMetaList);
     }
 
     /**
@@ -296,7 +287,7 @@ class PutCommodityBatchManager extends ChargeManager
      * @throws \App\Exceptions\InventoryException
      * @throws \App\Exceptions\LogicException
      */
-    protected function getBoxItemCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity)
+    protected function getBoxItemCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity, array $priceTable, $discount)
     {
         $currentStorageHistory = $boxItem->container->currentHistory();
         $releasedAt = $currentStorageHistory->released_at;
@@ -328,8 +319,10 @@ class PutCommodityBatchManager extends ChargeManager
 
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($commodity->volume('m', 4), $count);
         //这里的价格计算都要保持足够精度，留待合并
-        $originPrice = $boxItem->getCurrentPrice();
-        $charge = round($originPrice * $totalVolume, 2); // 保留两位小数，在四舍五入，和小包保持一致
+        $originPrice = $boxItem->getCurrentPrice($priceTable);
+        $charge = $originPrice * $totalVolume;
+        $discount = $boxItem->getStorageChargeDiscountByPath($discount, $commodityType, $putOnDays);
+        $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
 
         Helper::WriteLog('commodity-storage-charge', '[containerId]' . $this->chargeable->container_id . '[commodityType]' . $commodityType . '[putOnDays]' . $putOnDays . '[charge]' . $charge);
 
@@ -356,11 +349,13 @@ class PutCommodityBatchManager extends ChargeManager
             'totalVolume' => $totalVolume,
             'originPrice' => $originPrice,
             'charge' => $charge,
+            'discount' => $discount,
+            'finalCharge' => $finalCharge,
             'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000 = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
         ];
         Helper::writeLog("storage-charge", "小包：ID:{$boxItem->id}, 商品:{$commodity->barCode}" . ", 仓租计费明细:" . json_encode($logMeta, JSON_UNESCAPED_SLASHES));
 
-        return [$charge, $logMeta, $commodityType, $putOnDays];
+        return [$finalCharge, $logMeta];
     }
 
     /**
@@ -374,36 +369,36 @@ class PutCommodityBatchManager extends ChargeManager
         }
 
         $boxItems = $this->getChargeableBoxItems();
+        $priceTable = BulkStorageBoxItem::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
 
         $totalChargeMoney = 0;
         $totalCommodityCount = 0;
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            $itemChargeRes = $this->boxItemExtraCharge($_boxItem, $this->commodity);
+            $itemChargeRes = $this->boxItemExtraCharge($_boxItem, $this->bulkCommodity, $priceTable);
             if (!is_null($itemChargeRes)) {
                 list($chargeMoney) = $itemChargeRes;
                 $totalChargeMoney += $chargeMoney;
             }
         }
-        $boxItemFirst = $boxItems->first();
 
         $totalChargeMoney = round($totalChargeMoney, 2);
         //$this->newMessage[] = "{$this->bulkCommodity->barCode}, 在{$this->getWarehouseCode()}, {$this->today->toDateString()}, 数量:{$totalCommodityCount}, 旺季附加费:{$totalChargeMoney}";
         $this->newMessage[] = "旺季附加费:{$totalChargeMoney}";
-        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $totalChargeMoney, [
-            'discount' => [
-                'value' => $boxItemFirst->getStorageBusySeasonAddtionChargeDiscount(),
-                'operator' => "*"
-            ],
-        ]);
+        return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $totalChargeMoney);
     }
 
     /**
+     * @param WarehousesStorageCommodity $boxItem
+     * @param Commodity $bulkCommodity
+     * @param $priceTable
+     * @return array|null
+     * @throws \Exception
      * 旺季附加费
      */
-    public function boxItemExtraCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity)
+    protected function boxItemExtraCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity, $priceTable)
     {
-        $originPrice = $boxItem->getCurrentPrice();
+        $originPrice = $boxItem->getCurrentPrice($priceTable);
 
         //处于免租期或非旺季区间内，无旺季附加费
         if ($originPrice <= 0 || !$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
@@ -412,10 +407,12 @@ class PutCommodityBatchManager extends ChargeManager
 
         $count = $boxItem->mounted_count;
         list($originVolume, $volume, $totalVolume) = $this->calcVolume($commodity->volume('m', 4), $count);
-        $charge = round(0.1 * $totalVolume, 2);
+        //这里的价格计算都要保持足够精度，留待合并
+        $charge = 0.1 * $totalVolume;
+        $discount = $boxItem->getStorageBusySeasonAddtionChargeDiscount();
+        $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
 
-        $this->newMessage[] = "旺季附加费{$charge}";
-        Helper::writeLog("commodity-storage-charge", "小包：{$commodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 旺季附加费: {$charge}");
+        Helper::writeLog("storage-charge", "ID:{$boxItem->id}, 商品:{$commodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 折前{$charge}, 折扣{$discount}, 旺季附加费: {$finalCharge}");
 
         return [$charge];
     }

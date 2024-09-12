@@ -2,13 +2,7 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\BulkStorageBoxItemManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -24,153 +18,8 @@ class BulkStorageBoxItem extends WarehousesStorageCommodity implements Auditable
 
     protected $table = 'v2_warehouses_storage_box_commodities';
 
-    /**
-     * commodity
-     * @return BelongsTo
-     */
-    public function commodity()
-    {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
-    }
-
-
-    /*
-     * 根据当前库龄，及货物类型，到价格表中查找当天单价
-    */
-    public function getCurrentPrice(array $priceTable, $getDayRange = false)
-    {
-        $commodityType = $this->commodity->getCommodityType();
-
-        $originPrice = 0;
-        foreach ($priceTable["price_table"] as $record) {
-            $dayRange = $record['days'];
-
-            $mather = new RangeMatcher($dayRange);
-
-            if ($mather->matching($this->putOnDays())) {
-                try {
-                    // 返回库龄区间，用于获取折扣
-                    if ($getDayRange) {
-                        return Helper::convertProductTypeRangeFormat($dayRange);
-                    }
-                    $lowerCommodityType = trim(strtolower($commodityType));
-                    $originPrice = $record[$lowerCommodityType] ?? $record[$commodityType];
-                    return $originPrice;
-                } catch (\ErrorException $e) {
-                    throw new \Exception('Cant find price of bulk commodity type ' . $commodityType);
-                }
-            }
-        }
-
-        if ($originPrice == 0) {
-            throw new \Exception('Cant find price of bulk commodity type, ' . $commodityType);
-        }
-        return $originPrice;
-    }
-
-
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
-    }
-
-    public function getStorageChargeDiscount($commodityType, $putOnDays)
-    {
-        $discountRange = $this->commodity->user->getDiscount(
-            $this->box->container->warehouse_id,
-            UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_BY_CARGO,
-            $commodityType
-        );
-        if ($discountRange) {
-            foreach ($discountRange as $dayRange => $value) {
-                $mather = new RangeMatcher($dayRange);
-                if ($mather->matching($putOnDays)) {
-                    return $value;
-                }
-            }
-        }
-        return null;
-    }
-
-    public function getStorageChargeDiscountByPath($discountRange, $commodityType, $putOnDays)
-    {
-        if ($discountRange && isset($discountRange[$commodityType])) {
-            foreach ($discountRange[$commodityType] as $dayRange => $value) {
-                $mather = new RangeMatcher($dayRange);
-                if ($mather->matching($putOnDays)) {
-                    return $value;
-                }
-            }
-        }
-        return null;
-    }
-
-    public function getStorageBusySeasonAddtionChargeDiscount()
-    {
-        return $this->commodity->user->getDiscount(
-            $this->box->container->warehouse_id,
-            UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            UserPanelService::MODE_DEFAULT
-        );
-    }
-
-    public static function chargeableItemsQuery(array $select = null)
-    {
-        $query = BulkStorageBoxItem::query()
-            // ->where('next_paid_at', '<=', Carbon::now())
-            ->where('mounted_count', '>', 0)
-            ->whereHas('batch', function ($query) {
-                // 大宗非转运扣除储位费，要去除退仓的那部分，
-                // 但是这里从批次来源来拿取数据的话，会拿取到转运的数据，所以在下面继续判断非转运
-                return $query->where('source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
-            })
-            ->whereHas('box.container', function ($query) {
-                // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的
-                return $query->where('is_transport', false);
-            });
-
-        if ($select) {
-            $query->select($select);
-        }
-        $query->setEagerLoads([]);
-        return $query;
-    }
-
-    /**
-     * @param $userId
-     * @param $warehouseId
-     * @return array
-     * 获取用户大宗仓租价格表
-     */
-    public static function getBulkPriceTable($userId, $warehouseId): array
-    {
-        $service = app('user_panel');
-        $panelConfig = $service->getVendorConfig(
-            $userId,
-            $warehouseId,
-            UserPanelService::NAME_VENDOR_SYS_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
-            'price_table'
-        ) ?: [];
-
-        // 价格表配置文件
-        $filePath = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/bulk_commodity.csv',
-            Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/bulk_commodity_cad.csv',
-        ], null, $warehouseId);
-        $priceTableFilePath = $filePath;
-        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
-        // 存在自定义价格表则覆盖
-        if (!empty($panelConfig)) {
-            $panelConfig = collect($panelConfig)->filter()->all();
-            $priceTable = array_merge(
-                $priceTable,
-                ["price_table" => $panelConfig]
-            );
-        }
-        return $priceTable;
     }
 }

@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @deprecated 大宗小包合并 仓储费合并，此manager已废弃。全部使用PutCommodityBatchManager小包ChargeManager
+ */
 class BulkPutCommodityBatchManager extends ChargeManager
 {
     // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
