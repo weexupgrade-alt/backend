@@ -37,6 +37,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use function now;
 
 class CommoditiesController extends BaseController
 {
@@ -229,17 +230,15 @@ class CommoditiesController extends BaseController
                 throw new LogicException('导出时间范围不能超过三个月');
             }
             $query->whereBetween('created_at', [$from, $to]);
+        } else {
+            $to = now()->endOfDay();
+            $from = $to->copy()->addMonths(-3)->startOfDay();
+            $query->whereBetween('created_at', [$from, $to]);
+            $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
         }
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-            if (!$queryDateRange) {
-                $to = \now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $query->whereBetween('created_at', [$from, $to]);
-                $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
-            }
-
             $records = $query->get();
             try {
                 $dataRedis['exportName'] = \auth()->id() .
