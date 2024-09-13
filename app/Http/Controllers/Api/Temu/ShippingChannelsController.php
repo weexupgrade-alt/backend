@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Http\Requests\Temu\ShippingChannelsController\WarehouseShippingChannelListRequest;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
 use App\ShippingChannel;
 use App\Warehouse;
-use Illuminate\Http\Request;
 
 class ShippingChannelsController extends TemuController
 {
     /**
      * 5.1 批量查询某个仓库支持的物流产品
      * 按照数据库配置 setting && 用户配置 user_panel 过滤
-     * @param Request $request
+     * @param WarehouseShippingChannelListRequest $request
      * @return array
      */
-    public function warehouseShippingChannelList(Request $request): array
+    public function warehouseShippingChannelList(WarehouseShippingChannelListRequest $request): array
     {
 
         try {

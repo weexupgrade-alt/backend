@@ -57,7 +57,7 @@ class OrderTrackingController extends TemuController
                 return [
                     'success' => false,
                     'errorCode' => 404,
-                    'errorMsg' => '追踪号不存在',
+                    'errorMsg' => 'Tracking number does not exist',
                     'result' => []
                 ];
             }

@@ -8,7 +8,7 @@ trait CommonRequest
         'interface_type' => 'required|string',
         'source_app_key' => 'required|string',
         'target_app_key' => 'required|string',
-        'scene_id' => 'required|string',
+        'scene_id' => 'required',
         'sign' => 'required|string',
     ];
 
@@ -20,7 +20,6 @@ trait CommonRequest
         'target_app_key.required' => 'target_app_key is required',
         'target_app_key.string' => 'target_app_key must be a string',
         'scene_id.required' => 'scene_id is required',
-        'scene_id.string' => 'scene_id must be a string',
         'sign.required' => 'sign is required',
         'sign.string' => 'sign must be a string',
     ];

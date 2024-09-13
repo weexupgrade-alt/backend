@@ -2,21 +2,21 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Http\Requests\Temu\OutboundOrderFeeController\GetOutboundOrderFeeRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Logic\OrderFeeLogic;
-use Illuminate\Http\Request;
 
 class OutboundOrderFeeController extends TemuController
 {
     /**
      * @desc   6.3 获取出库订单费用小包
      * bg.certified.warehouse.order.getOutboundOrderFee
-     * @param Request $request
+     * @param GetOutboundOrderFeeRequest $request
      * @return array
      */
-    public function getOutboundOrderFee(Request $request): array
+    public function getOutboundOrderFee(GetOutboundOrderFeeRequest $request): array
     {
         try {
             $batchOrderNo = $request->json('batchOrderNo');
