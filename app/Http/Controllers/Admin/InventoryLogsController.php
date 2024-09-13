@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
+use App\InventoryLog;
 use App\OldWarehouseInventoryLog;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
@@ -18,6 +20,7 @@ class InventoryLogsController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $containerId = $request->input('containerId');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $changeMethod = $request->input('changeMethod');
         $queryType = $request->input('queryType');
         $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
@@ -25,11 +28,17 @@ class InventoryLogsController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        $oldModel = new OldWarehouseInventoryLog();
+        //$oldModel = new OldWarehouseInventoryLog();
         // 新表旧表对齐字段
-        $fields = Schema::getColumnListing($oldModel->getTable());
+        //$fields = Schema::getColumnListing($oldModel->getTable());
 
-        $logsQuery = WarehouseInventoryLog::query()->select($fields)->with('commodity')
+        $logsQuery = WarehouseInventoryLog::query()
+            ->whereIn('event', [
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
+            ])
+            ->with('commodity')
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'desc');
 
@@ -41,10 +50,25 @@ class InventoryLogsController extends BaseController
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
                 $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
-                    $query->whereIn('barCode', $multiSkuOrBarCode)
-                        ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    if (count($multiSkuOrBarCode) > 1) {
+                        $query->whereIn('barCode', $multiSkuOrBarCode)
+                            ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    }else{
+                        $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
+                        $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
+                            ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
+                    }
                 });
             });
+        }
+
+        //变更方式
+        if ($changeMethod) {
+            if (in_array($changeMethod, array_column(BulkOutboundOrder::types(), 'type'))) {
+                $logsQuery->where('order_type', $changeMethod);
+            } else {
+                $logsQuery->where('change_method', $changeMethod);
+            }
         }
 
         if ($containerId) {
@@ -95,6 +119,13 @@ class InventoryLogsController extends BaseController
 
         /** @psalm-suppress UndefinedInterfaceMethod  */
         $collect = $logs->getCollection()->transform(function ($log) use ($containers) {
+            if ($log->commodity_id) {
+                $log['user_id'] = $log->user_id;
+                $log['name'] = $log->commodity_name;
+                $log['bar_code'] = $log->commodity_barcode;
+                $log['count'] = $log->add_quantity > 0 ? $log->add_quantity : $log->deduce_quantity;
+            }
+
             // 将返回的 container 内容替换为 join_container_id
             // 如果 container_id 为数字，从 containers 中获取 join_container_id
             if (is_numeric($log->container_id) && isset($containers[$log->container_id])) {

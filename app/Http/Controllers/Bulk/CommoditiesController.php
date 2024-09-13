@@ -169,6 +169,7 @@ class CommoditiesController extends BaseController
     }
 
     /**
+     * @deprecated 大宗小包合并，大宗出入库日志方法废弃。
      * 大宗商品出入库记录
      * @throws LogicException
      */

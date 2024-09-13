@@ -32,6 +32,12 @@ class BulkCommoditiesController extends BaseController
         return 'admin.bulk-commodities';
     }
 
+    /**
+     * @deprecated 大小包合并大宗出入库控制方法已被废弃
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Illuminate\Validation\ValidationException
+     */
     public function storageRecords(Request $request)
     {
         $this->validate($request, [
