@@ -39,3 +39,4 @@ laravel-worker-darwin.conf
 backend-app.iml
 .phpunit.result.cache
 .env.testing
+.history

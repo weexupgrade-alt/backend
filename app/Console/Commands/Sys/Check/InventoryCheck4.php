@@ -19,6 +19,9 @@ use Illuminate\Console\Command;
  * 检查当天扣费的订单所包含的货物数和出入库日志是否总数一致
  * 思路：读出当天所有扣费的订单，找到其 items , 再找到其 backlogs , 确定每条 backlogs 都有对应的出入库日志
  */
+/**
+ * whj-notice: 需要根据大宗小包的合并情况来处理，放到后面
+ */
 class InventoryCheck4 extends Command
 {
     protected $signature = 'inventory:check-4';

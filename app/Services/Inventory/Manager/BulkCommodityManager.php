@@ -42,8 +42,8 @@ class BulkCommodityManager extends InventoryManager
         );
 
         // 扣减大宗产品库存
-        $this->bulkWarehouseManager = new BulkWarehouseManager();
-        $res1 = $this->bulkWarehouseManager->outbundByBacklog(
+        $this->bulkWarehouseManager = new WarehouseManager();
+        $res1 = $this->bulkWarehouseManager->outbound(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,

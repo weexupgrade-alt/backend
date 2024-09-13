@@ -25,6 +25,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\OrderMaterial;
+use App\Traits\OrderTrait;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
@@ -68,6 +69,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     use \OwenIt\Auditing\Auditable;
     use CurrencyStorage;
     use OrderMaterial;
+    use OrderTrait;
 
     private $chargeManager = null;
     public $chargeOrderType = null;
@@ -460,15 +462,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasMany(UserStatement::class, 'orderable');
     }
 
-
-    /**
-     * 物流状态
-     */
-    public function logistics()
-    {
-        $this->morphMany(OrderLogistics::class, 'order');
-    }
-
     public function shipTo()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');
@@ -497,10 +490,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->morphOne(UserManagerProfit::class, 'orderable');
     }
 
-    public function warehouse()
-    {
-        return $this->belongsTo(Warehouse::class);
-    }
+
 
     public function changedErrorOrder($error)
     {
@@ -614,7 +604,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function canDelete()
     {
-        return in_array($this->state, static::canDeleteStates()) && is_null($this->deleted_at);
+        return in_array($this->state, static::canDeleteStates())
+            && is_null($this->deleted_at);
     }
 
     public function adminCanDelete()
@@ -1297,17 +1288,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->chargeManager;
     }
 
-    // IChargeable implements
-    // getOrderId在 ShippingOrder 中继承
-    protected function chargeItemsMap()
-    {
-        return [
-            static::TYPE_DIRECT_ORDER => new Services\Charge\Manager\DirectOrderManager($this),
-            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager($this),
-            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
-        ];
-    }
-
     //重新称重
     public function calCommodityWeight()
     {
@@ -1369,10 +1349,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->save();
     }
 
-    public function deduceMessage()
-    {
-        return '出库订单' . $this->orderId . '扣费';
-    }
 
     public function getLabelImageUrlAttribute()
     {
@@ -1760,11 +1736,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->shipToAddress()->country;
     }
 
-    public static function getOrderIdPrefix()
-    {
-        return 'O';
-    }
-
     public function printBarCode()
     {
         return $this->orderId;
@@ -1951,12 +1922,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
             }
-        });
-
-        self::created(function (OutboundOrder $model) {
-        });
-
-        self::updated(function (OutboundOrder $model) {
         });
 
         self::deleting(function (OutboundOrder $model) {
