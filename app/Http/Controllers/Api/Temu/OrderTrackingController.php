@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Http\Requests\Temu\OrderTrackingController\OrderTrackingRequest;
 use App\Models\OrderLogistics;
 use App\OutboundOrder;
 use App\Services\Notify\TemuNotify;
@@ -40,10 +41,10 @@ class OrderTrackingController extends TemuController
     /**
      * @desc 7.1 半托管合作对接仓轨迹查询接口
      * bg.certified.warehouse.order.tracking.get
-     * @param Request $request
+     * @param OrderTrackingRequest $request
      * @return array
      */
-    public function orderTracking(Request $request)
+    public function orderTracking(OrderTrackingRequest $request)
     {
         $preData = $this->preData($request);
         // 可能是大宗 也可能是小包 但是大宗是三方上传先统一只处理小包

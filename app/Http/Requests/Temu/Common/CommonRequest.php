@@ -12,7 +12,7 @@ trait CommonRequest
         'sign' => 'required|string',
     ];
 
-    public static array $message = [
+    public static array $commonMessage = [
         'interface_type.required' => 'interface_type is required',
         'interface_type.string' => 'interface_type must be a string',
         'source_app_key.required' => 'source_app_key is required',
@@ -25,7 +25,7 @@ trait CommonRequest
         'sign.string' => 'sign must be a string',
     ];
 
-     public static array $attributes = [
+     public static array $commonAttributes = [
         'interface_type' => 'Interface Type',
         'source_app_key' => 'Source App Key',
         'target_app_key' => 'Target App Key',
