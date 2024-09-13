@@ -263,7 +263,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
     }
     /**
      * @param WarehousesStorageCommodity $boxItem
-     * @param Commodity $bulkCommodity
+     * @param Commodity $commodity
      * @param $priceTable
      * @return array|null
      * @throws \Exception

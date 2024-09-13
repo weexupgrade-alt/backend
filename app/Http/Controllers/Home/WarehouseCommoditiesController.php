@@ -40,8 +40,12 @@ class WarehouseCommoditiesController extends BaseController
 
         $resources = WarehousesStorageCommodity::query()
             ->where('commodity_id', $id)
+            ->whereHas('box', function ($query) use ($warehouseId) {
+                $query->whereHas('container', function ($query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                });
+            })
             ->where('user_id', \auth()->id())
-            ->where('warehouse_id', $warehouseId)
             ->orderBy('mounted_count', 'desc')
             ->orderBy('put_on_at', 'asc')
             ->paginate(request('perPage', 20));

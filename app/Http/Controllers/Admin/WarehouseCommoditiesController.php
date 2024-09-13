@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseStorage;
 use App\Commodity;
-use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
+use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
@@ -22,9 +22,9 @@ class WarehouseCommoditiesController extends BaseController
 
     /**
      * Host获取仓库列表接口
-     * @author taiguangyin
      * @param IndexRequest $request
      * @return \Illuminate\Http\JsonResponse
+     * @author taiguangyin
      */
     public function index(IndexRequest $request)
     {
@@ -37,8 +37,8 @@ class WarehouseCommoditiesController extends BaseController
 
     /**
      * 获取商品库存批次信息
-     * @author taiguangyin
      * @return \Illuminate\Http\JsonResponse
+     * @author taiguangyin
      */
     public function batch($id, BatchRequest $request)
     {
@@ -47,24 +47,33 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $userId =  $request->input('userId');
+        $userId = $request->input('userId');
 
         $query = WarehousesStorageCommodity::query()
+            ->with([
+                'box',
+                'box.container',
+            ])
             ->where('commodity_id', $id)
-            ->where('warehouse_id', $warehouseId);
+            ->whereHas('box', function ($query) use ($warehouseId) {
+                $query->whereHas('container', function ($query) use ($warehouseId) {
+                    $query->where('warehouse_id', $warehouseId);
+                });
+            });
 
         if ($userId) {
             $query->where('user_id', $userId);
         }
 
         $resources = $query
-                    ->orderBy('mounted_count', 'desc')
-                    ->orderBy('put_on_at', 'asc')
-                    ->paginate(request('perPage', 20));
+            ->orderBy('mounted_count', 'desc')
+            ->orderBy('put_on_at', 'asc')
+            ->paginate(request('perPage', 20));
 
         foreach ($resources as $item) {
             // 计算库龄
-            $item->storage_age =  $item->putOnDays();
+            $item->storage_age = $item->putOnDays();
+            $item->join_container_id = $item->box->container->join_container_id;
         }
 
         return $this->response($resources);
