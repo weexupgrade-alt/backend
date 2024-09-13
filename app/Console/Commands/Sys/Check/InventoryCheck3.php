@@ -37,6 +37,8 @@ class InventoryCheck3 extends Command
 
     private $commodityForUnique;
 
+
+    // @whj-notice: 需要根据各个业务的合并情况来处理，放到后面
     public function handle(): void
     {
         //根据配置切换到主从DB，读自动到从库，写自动到主库
