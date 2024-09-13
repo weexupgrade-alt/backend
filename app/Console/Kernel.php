@@ -524,7 +524,7 @@ class Kernel extends ConsoleKernel
         // 小包储位费
         $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
         // 大宗按批次扣储位费
-        $schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
+        //$schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
         // 大宗按日扣储位费
         $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
         // 大宗按15天扣储位费
