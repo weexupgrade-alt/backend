@@ -786,4 +786,76 @@ class WarehousesStorage extends Storage implements Auditable
     {
         return $this->letter_container_id ? $this->letter_container_id . '(' . $this->container_id . ')' : $this->container_id;
     }
+
+
+    /**
+     * @return array
+     * 给定一批商品id 和 仓库id
+     * 统计这些品在某仓库，不同类型的库存，包含：在库总数、头程上架数、小包转存数、退仓数、转运数 和 非转运数
+     */
+    public static function getCountGroupByType($commodityIds, $warehouseId)
+    {
+        $commodityTable = (new Commodity())->getTable();
+        $commodityWarehousesTable = (new CommodityWarehouse())->getTable();
+        $storageTable = (new WarehousesStorage())->getTable();
+        $storageBoxesTable = (new StorageBox())->getTable();
+        $storageBoxCommodityTable = (new WarehousesStorageCommodity())->getTable();
+
+        $storagesByCommodity = self::query()
+            ->join($storageBoxesTable, "{$storageBoxesTable}.container_id", '=', "{$storageTable}.id")
+            ->join($storageBoxCommodityTable, "{$storageBoxCommodityTable}.box_id", '=', "{$storageBoxesTable}.id")
+            ->join($commodityWarehousesTable, "{$storageBoxCommodityTable}.commodity_id", '=', "{$commodityWarehousesTable}.commodity_id")
+            ->where("{$storageBoxesTable}.deleted_at", null)
+            ->whereIn("{$storageBoxCommodityTable}.commodity_id", $commodityIds)
+            ->where("{$storageTable}.warehouse_id", $warehouseId)
+            ->where("{$storageBoxCommodityTable}.mounted_count", '>', 0)
+            ->where("{$commodityWarehousesTable}.warehouse_id", $warehouseId)
+            ->get()
+            ->groupBy('commodity_id');
+
+        $result = [];
+        foreach ($commodityIds as $commodityId) {
+            $commodityStorages = $storagesByCommodity->get($commodityId);
+
+            // 如果没有库存，各项直接返回0
+            if (!$commodityStorages) {
+                $result[$commodityId] = [
+                    //小包头程
+                    InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => 0,
+                    'bulk_warehouse_entry' => 0,
+                    'from_commodity' => 0,
+                    'return_plan_entry' => 0,
+                    'total' => 0,
+                    'sorting_count' => 0,
+                    'transport' => 0,
+                    'non_transport' => 0,
+                    'non_transport_available' => 0,
+                ];
+                continue;
+            }
+
+            $total = $commodityStorages->sum('mounted_count');
+            // 获得各个来源的数量，默认为0
+            $inStockCountDetail = array_merge([
+                InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => 0,
+                'bulk_warehouse_entry' => 0,
+                'from_commodity' => 0,
+                'return_plan_entry' => 0,
+                'total' => $total,
+                'sorting_count' => $commodityStorages->first() ? $commodityStorages->first()->sorting_count : 0,/** @phpstan-ignore-line */
+            ], $commodityStorages->groupBy('source')->map(function ($item) {
+                return $item->sum('mounted_count');
+            })->toArray());
+            // 转运库存 和 非转运库存
+            $inStockCountDetail['transport'] = $commodityStorages->filter(function ($item) {
+                return $item->is_transport;
+            })->sum('mounted_count');
+            $inStockCountDetail['non_transport'] = $commodityStorages->filter(function ($item) {
+                return !$item->is_transport;
+            })->sum('mounted_count');
+            $inStockCountDetail['non_transport_available'] = $inStockCountDetail['non_transport'] - $inStockCountDetail['sorting_count'];
+            $result[$commodityId] = $inStockCountDetail;
+        }
+        return $result;
+    }
 }
