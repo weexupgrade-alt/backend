@@ -8,6 +8,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class CheckMergeResult extends Command
 {
@@ -153,6 +154,45 @@ class CheckMergeResult extends Command
                     }
                     // 检测两个产品是否相同
                     if (!CheckMergeResult::checkCommoditySame($bulkCommodity, $smallCommodity)) {
+                        // 正常检测
+                        $nextCheck = false;
+                        // 这里判断下， 如果只是尺寸重量不一致，那么看下是否是尺寸取整造成的。
+                        // length, width, height, weight
+                        $attributes = ['length', 'width', 'height', 'weight'];
+                        foreach ($attributes as $attribute) {
+                            $arrA = $bulkCommodity->toArray();
+                            $arrB = $smallCommodity->toArray();
+
+                            $valueA = $arrA[$attribute];
+                            $valueB = $arrB[$attribute];
+
+                            if (abs($valueA - $valueB) > 1) {
+                                // 说明不是取整造成的, 那么要正常报错
+                                $nextCheck = true;
+                            }
+                        }
+
+                        if (!$nextCheck) {
+                            // 看下是不是大转小 或者小转大造成的
+                            $bulkAudits = DB::table('audits_2024')->where('auditable_id', $bulkCommodity->id)->orderBy('created_at')->first();
+                            if ($bulkAudits) {
+                                $url = $bulkAudits->url;
+                                if (str_contains($url, 'change_type')) {
+                                    // 直接跳过
+                                    return ;
+                                }
+                            }
+
+                            $smallAudits = DB::table('audits_2024')->where('auditable_id', $smallCommodity->id)->orderBy('created_at')->first();
+                            if ($smallAudits) {
+                                $url = $smallAudits->url;
+                                if (str_contains($url, 'change-type')) {
+                                    // 直接跳过
+                                    return ;
+                                }
+                            }
+                        }
+
                         // 另外这里有一些只需要推info的情况，手动编码加一下
                         $infoBulkIds = [
                             '664415592740163584', '662269099707076608',
@@ -209,6 +249,7 @@ class CheckMergeResult extends Command
 
         $this->info('通用性检查第四步');
         $commodityPlan->where('state', CommodityPlan::STATE_PROCESSED)
+            ->whereNull('deleted_at')
             ->groupBy('from_commodity_id')
             ->filter(function ($items) {
                 return $items->count() > 1;
@@ -344,6 +385,7 @@ class CheckMergeResult extends Command
             'imageUrl',
             'image',
             'lower_than',
+            'need_measure',
         ];
 
         // 移除不需要比较的字段

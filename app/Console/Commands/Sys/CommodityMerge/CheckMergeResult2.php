@@ -166,15 +166,19 @@ class CheckMergeResult2 extends Command
             $merge1 = $mergeCommoditiesGet[0];
             $merge2 = $mergeCommoditiesGet[1];
             if (!CheckMergeResult::checkCommoditySame(collect($merge1), collect($merge2))) {
-                $errorLog[] = vsprintf("唯一产品：%s，一对一合并，通过合并修改计划，在v2产品表能查询出来的两个产品数据属性不同", [$unique->id]);
-                return;
+                if (is_null($unique->deleted_at)) {
+                    $errorLog[] = vsprintf("唯一产品：%s，一对一合并，通过合并修改计划，在v2产品表能查询出来的两个产品数据属性不同", [$unique->id]);
+                    return;
+                }
             }
             if (!CheckMergeResult::checkCommoditySame(collect($merge2), $unique)) {
                 $skipIds = [
                     663673145064034304, 663673038679707648, 663674896961900544
                 ];
                 if (!in_array($unique->id, $skipIds)) {
-                    $errorLog[] = vsprintf("唯一产品：%s，一对一合并，通过合并修改计划，在v2产品表能查询出来的产品数据和唯一产品属性不同", [$unique->id]);
+                    if (is_null($unique->deleted_at)) {
+                        $errorLog[] = vsprintf("唯一产品：%s，一对一合并，通过合并修改计划，在v2产品表能查询出来的产品数据和唯一产品属性不同", [$unique->id]);
+                    }
                 }
             }
 
@@ -190,8 +194,10 @@ class CheckMergeResult2 extends Command
             $sku1 = $skuCommodities[0];
             $sku2 = $skuCommodities[1];
             if (!CheckMergeResult::checkCommoditySame(collect($sku2), collect($sku1))) {
-                $errorLog[] = vsprintf("唯一产品：%s，一对一合并，对应SKU：%s，在v2产品表能查询出来的两个产品数据属性不同", [$unique->id, $unique->SKU]);
-                return;
+                if (is_null($unique->deleted_at)) {
+                    $errorLog[] = vsprintf("唯一产品：%s，一对一合并，对应SKU：%s，在v2产品表能查询出来的两个产品数据属性不同", [$unique->id, $unique->SKU]);
+                    return;
+                }
             }
             if (!CheckMergeResult::checkCommoditySame(collect($sku2), $unique)) {
                 $skipSku = [
@@ -200,7 +206,9 @@ class CheckMergeResult2 extends Command
                     "DOCKCASEMBP15-R-10"
                 ];
                 if (!in_array($unique->SKU, $skipSku)) {
-                    $errorLog[] = vsprintf("唯一产品：%s，一对一合并，对应SKU：%s，在v2产品表能查询出来的产品数据和唯一产品属性不同", [$unique->id, $unique->SKU]);
+                    if (is_null($unique->deleted_at)) {
+                        $errorLog[] = vsprintf("唯一产品：%s，一对一合并，对应SKU：%s，在v2产品表能查询出来的产品数据和唯一产品属性不同", [$unique->id, $unique->SKU]);
+                    }
                 }
             }
         });
