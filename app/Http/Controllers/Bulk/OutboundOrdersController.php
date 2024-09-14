@@ -717,7 +717,7 @@ class OutboundOrdersController extends BaseController
         try {
             /** @var AdminUser|null $user */
             $user = \Auth::user();
-            $makeData = BulkOutboundOrdersHomeExcelWriter::makeNew(
+            $makeData = BulkOutboundOrderBoxExcelWriter::makeNew(
                 [SnowflakeService::getInstance()->snowflake->id()],
                 $user,
                 [
