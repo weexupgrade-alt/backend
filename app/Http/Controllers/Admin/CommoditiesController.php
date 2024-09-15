@@ -11,10 +11,6 @@ class CommoditiesController extends BaseController
 {
     use AdminCommoditiesController;
 
-    protected function routeNameSpace()
-    {
-        return 'admin.commodities';
-    }
 
     public function discardRecords(Request $request)
     {
