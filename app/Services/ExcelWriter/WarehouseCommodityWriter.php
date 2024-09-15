@@ -23,6 +23,10 @@ class WarehouseCommodityWriter extends DefaultWriter
             '流通区库存',
             '密集区储位',
             '密集区库存',
+            //合并大宗的字段
+            '头程上架数',
+            '小包转存数',
+            '退仓数',
         ];
     }
 
@@ -68,6 +72,9 @@ class WarehouseCommodityWriter extends DefaultWriter
                 $item->has_container_rack ? $item->container_rack['total_mounted_count'] : '-',
                 isset($stackContainers[0]) ? $stackContainers[0]->container_id : '-',
                 isset($stackContainers[0]) ? $stackContainers[0]->total_mounted_count : '-',
+                $item->in_stock_count_detail['bulk_warehouse_entry'],
+                $item->in_stock_count_detail['from_commodity'],
+                $item->in_stock_count_detail['return_plan_entry'],
             ];
             if (count($stackContainers) > 1) {
                 // 多个密集区储位的情况，只需第一行显示货物信息，其余行只显示密集区储位和库存
@@ -87,6 +94,9 @@ class WarehouseCommodityWriter extends DefaultWriter
                         '',
                         $stackContainer->container_id,
                         $stackContainer->total_mounted_count,
+                        '',
+                        '',
+                        '',
                     ];
                 }
             }
