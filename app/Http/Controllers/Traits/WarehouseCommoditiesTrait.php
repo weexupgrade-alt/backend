@@ -35,6 +35,13 @@ trait WarehouseCommoditiesTrait
 {
     use ResponseJSON;
 
+    /**
+     * @deprecated  大宗小包合并此方法废弃，重新实现
+     * @param $request
+     * @param $params
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
     public function getIndexList($request, $params = [])
     {
         $startTime = date('Y-m-d H:i:s', time());
@@ -305,7 +312,14 @@ trait WarehouseCommoditiesTrait
         return $this->response($result);
     }
 
-    public function getNewList($request, $params = [])
+    /**
+     * 大宗小包合并，新库存列表接口
+     * @param $request
+     * @param $params
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
+    public function getNewIndexList($request, $params = [])
     {
         $startTime = date('Y-m-d H:i:s', time());
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
@@ -314,7 +328,6 @@ trait WarehouseCommoditiesTrait
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
-        $userId = $request->input('userId');
 
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');

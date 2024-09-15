@@ -22,7 +22,7 @@ class WarehouseCommoditiesController extends BaseController
     {
         $userId = \auth()->id();
         $isUser = true;
-        return $this->getIndexList($request, compact('userId', 'isUser'));
+        return $this->getNewIndexList($request, compact('userId', 'isUser'));
     }
 
     /**

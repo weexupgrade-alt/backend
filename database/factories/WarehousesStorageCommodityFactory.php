@@ -27,7 +27,6 @@ $factory->define(WarehousesStorageCommodity::class, function (Faker $faker) {
             return factory(Warehouse::class)->create()->id;
         },
         'mounted_count' => 1,
-        'box_id' => $faker->randomNumber(),
         'storage_batch_id' => $faker->randomNumber(),
         'released_at' => Carbon::now(),
         'last_paid_at' => Carbon::now(),
@@ -36,6 +35,12 @@ $factory->define(WarehousesStorageCommodity::class, function (Faker $faker) {
         'source' => $faker->word(),
         'container_id' => function () {
             return factory(WarehousesStorage::class)->create()->container_id;
+        },
+        'commodity_id' => function () {
+            return factory(\App\Commodity::class)->create()->id;
+        },
+        'box_id' => function () {
+            return factory(\App\StorageBox::class)->create()->id;
         },
     ];
 });

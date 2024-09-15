@@ -31,7 +31,7 @@ class WarehouseCommoditiesController extends BaseController
         $userId = $request->input('user_id');
         $storageArea = $request->input('storage_area');
         $containerId = $request->input('container_id');
-        return $this->getIndexList($request, compact('userId', 'storageArea', 'containerId'));
+        return $this->getNewIndexList($request, compact('userId', 'storageArea', 'containerId'));
     }
 
 
