@@ -39,8 +39,12 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
         // 库存信息查询
         Route::get('commodities/{key}/stockInfo', ['as' => 'api.v1.commodities.stockInfo', 'uses' => 'CommoditiesController@stockInfo']);
         Route::get('commodity-stock-infos', ['as' => 'api.v1.commodities.stockInfoList', 'uses' => 'CommoditiesController@stockInfoList']);
-        Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v1.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);
-        Route::get('bulk-commodity-stock-infos', ['as' => 'api.v1.bulk-commodities.stockInfoList', 'uses' => 'BulkCommoditiesController@stockInfoList']);
+
+        //Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v1.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);
+        //Route::get('bulk-commodity-stock-infos', ['as' => 'api.v1.bulk-commodities.stockInfoList', 'uses' => 'BulkCommoditiesController@stockInfoList']);
+        //大宗库存信息查询也切换到小包同控制器action里。大宗小包合并小包已经处理成同样入参和出参
+        Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v1.commodities.stockInfo', 'uses' => 'CommoditiesController@stockInfo']);
+        Route::get('bulk-commodity-stock-infos', ['as' => 'api.v1.commodities.stockInfoList', 'uses' => 'CommoditiesController@stockInfoList']);
 
 
         // 出库单

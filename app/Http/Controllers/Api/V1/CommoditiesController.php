@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Warehouse;
-use App\WarehousesStorageCommodity;
-use Auth;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\User;
-use Illuminate\Support\Facades\Redis;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Auth;
 
 class CommoditiesController extends ApiController
 {
@@ -41,7 +40,7 @@ class CommoditiesController extends ApiController
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
                 $query->where('declareChineseName', $name)
-                      ->orWhere('declareEnglishName', $name);
+                    ->orWhere('declareEnglishName', $name);
             });
         }
 
@@ -91,7 +90,7 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id'])
+        $query = CommodityWarehouse::select(['commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])
             ->whereHas('commodity', function ($q) {
                 $q->where('user_id', Auth::user()->id);
             })
@@ -108,6 +107,8 @@ class CommoditiesController extends ApiController
         }
 
         $totalCount = $this->getTotalCount($commodities);
+        //批量获取产品的分拣占用数量
+        $stocks = WarehousesStorage::getCountGroupByType(array_column($commodities->toArray(), 'commodity_id'), $warehouseId);
 
         $commodityList = [];
         foreach ($commodities->items() as $key => $commodity) {
@@ -115,6 +116,8 @@ class CommoditiesController extends ApiController
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
             $commodityList[$key]['totalCount'] = $totalCount[$commodity->commodity_id][$commodity->warehouse_id];
+            //大宗比小包多返回了此字段：可用库存字段。所以统一在这里也兼容加上此字段。@todo @whj-notice 还需要确认是否符合全部场景
+            $commodityList[$key]['availableCount'] = max(0, $commodityList[$key]['totalCount'] - ($stocks[$commodity->commodity_id]['sorting_count'] ?? 0));
         }
 
         $commodities = $commodities->toArray();
@@ -137,7 +140,7 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id','sorting_count'])
+        $query = CommodityWarehouse::select(['commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])
             ->whereHas('commodity', function ($q) use ($key) {
                 $q->where('user_id', Auth::user()->id)
                     ->where(function ($query) use ($key) {
@@ -157,6 +160,8 @@ class CommoditiesController extends ApiController
         }
 
         $totalCount = $this->getTotalCount($commodities);
+        //批量获取产品的分拣占用数量
+        $stocks = WarehousesStorage::getCountGroupByType(array_column($commodities->toArray(), 'commodity_id'), $warehouseId);
 
         $commodityList = [];
         foreach ($commodities as $key => $commodity) {
@@ -164,6 +169,8 @@ class CommoditiesController extends ApiController
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
             $commodityList[$key]['totalCount'] = $totalCount[$commodity->commodity_id][$commodity->warehouse_id];
+            //大宗比小包多返回了此字段：可用库存字段。所以统一在这里也兼容加上此字段。@todo @whj-notice 还需要确认是否符合全部场景
+            $commodityList[$key]['availableCount'] = max(0, $commodityList[$key]['totalCount'] - ($stocks[$commodity->commodity_id]['sorting_count'] ?? 0));
         }
 
         return response()->json($commodityList);
