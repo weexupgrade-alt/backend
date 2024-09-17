@@ -77,6 +77,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
@@ -459,7 +460,7 @@ class Kernel extends ConsoleKernel
         TwoUnifyAllInventoryLogsData::class,
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
-        BulkStorage3UpdateOldTableName::class,
+        WarehouseEntriesBoxItemRealCount::class,
         InitOrderBacklog::class,
         InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
@@ -496,6 +497,9 @@ class Kernel extends ConsoleKernel
         ManualRepairMerge::class,
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
+
+        //大宗小包功能模块合并
+        WarehouseEntriesBoxItemRealCount::class,
     ];
 
     /**
