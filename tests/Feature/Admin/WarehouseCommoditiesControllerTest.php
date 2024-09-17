@@ -71,10 +71,21 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+        ]);
+        $container2 = factory(WarehousesStorage::class)->create([
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_STACK,
+            'commodity_id' => $commodity->id,
         ]);
         $storageBox = factory(StorageBox::class)->create([
             'container_id' => $container->id,
             'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $storageBox2 = factory(StorageBox::class)->create([
+            'container_id' => $container2->id,
+            'storage_area' => Warehouse::AREA_STACK,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'user_id' => $commodity->user_id,
@@ -84,6 +95,15 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'mounted_count' => $this->faker->randomDigitNotNull(),
             'box_id' => $storageBox->id,
+        ]);
+        factory(WarehousesStorageCommodity::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => $container2->warehouse_id,
+            'commodity_id' => $commodity->id,
+            'storage_area' => Warehouse::AREA_STACK,
+            'container_id' => $container2->container_id,
+            'mounted_count' => $this->faker->randomDigitNotNull(),
+            'box_id' => $storageBox2->id,
         ]);
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $commodity->user_id,

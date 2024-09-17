@@ -677,7 +677,7 @@ class WarehousesStorage extends Storage implements Auditable
         if ($storageArea == Warehouse::AREA_RACK) {
             $container = null;
             // 如果是跨区域转移到流通区，那么先看该商品有无占据流通区储位
-            if (in_array($type,[WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER])) {
+            if (in_array($type, [WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER])) {
                 $container = self::where('warehouse_id', $warehouseId)
                     ->where('storage_area', Warehouse::AREA_RACK)
                     ->where('commodity_id', $commodityId)
@@ -861,6 +861,8 @@ class WarehousesStorage extends Storage implements Auditable
                 return !$item->is_transport;
             })->sum('mounted_count');
             $inStockCountDetail['non_transport_available'] = $inStockCountDetail['non_transport'] - $inStockCountDetail['sorting_count'];
+            //头程上架总数
+            $inStockCountDetail['warehouse_entry_total'] = $inStockCountDetail['bulk_warehouse_entry'] + $inStockCountDetail[InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY];
             $result[$commodityId] = $inStockCountDetail;
         }
         return $result;
@@ -899,7 +901,8 @@ class WarehousesStorage extends Storage implements Auditable
                         THEN CONCAT({$storageTable}.letter_container_id, '(', {$storageTable}.container_id, ')')
                         ELSE {$storageTable}.container_id
                     END AS join_container_id
-                EOF),
+                EOF
+                ),
                 "{$storageTable}.source",
                 "{$storageBoxesTable}.tracking_no as box_tracking_no"
             )
