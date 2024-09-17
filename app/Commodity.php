@@ -210,7 +210,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function warehouses()
     {
-        return $this->hasMany(CommodityWarehouse::class);
+        return $this->hasMany(CommodityWarehouse::class,"commodity_id");
     }
 
     public function returnBoxItem()
@@ -284,6 +284,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     /**
+     * @deprecated 注意：此函数为已过时函数，没有考虑到下架方案，现可以替换为 canDeduce 函数。暂时先保留，需要把所有依赖地方全部改为调用canDeduce 函数再删除掉此函数
      * 非转运储位可用数量：
      * 非转运储位数量 - 分拣中数量
      */
@@ -940,7 +941,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     protected static function booted()
     {
-        static::addGlobalScope(new DataTypeScope());
     }
 
     /**

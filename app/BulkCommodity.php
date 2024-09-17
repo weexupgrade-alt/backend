@@ -31,8 +31,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class BulkCommodity extends Commodity implements Auditable
 {
-    use \OwenIt\Auditing\Auditable;
-    use HasSnowflakePrimary;
 
     protected $table = 'v2_commodities';
 

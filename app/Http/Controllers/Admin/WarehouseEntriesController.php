@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
@@ -15,7 +16,6 @@ use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\StorageManager\TransportShelvesManager;
 use App\Services\WeChatService;
-use App\Traits\DataTypeSwitchModelTrait;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -31,7 +31,6 @@ use Illuminate\Support\Facades\Validator;
 class WarehouseEntriesController extends BaseController
 {
     use AdminWarehouseEntriesController;
-    use DataTypeSwitchModelTrait;
 
     protected function currentUser()
     {
@@ -235,7 +234,6 @@ class WarehouseEntriesController extends BaseController
             }
         }
         DB::transaction(function () use (&$data, $barCode, $warehouseId, $count, $sourceType, $sourceId, $stockTakeId, $isBatch) {
-            $dataType = $this->getResourceModelDataType();
             if (!empty($stockTakeId)) {
                 // 这里要分出来一个分支，如果是批量根据清点数据来进行储位推荐，那么这里要查出来多个清点单
                 if ($isBatch) {
@@ -264,7 +262,7 @@ class WarehouseEntriesController extends BaseController
                     ->values();
 
                     foreach ($shelvesPreData as $stockTakeItem) {
-                        $manager = new ShelvesManager($dataType, $stockTakeItem->commodity_id, $warehouseId, $stockTakeItem->count, $source, $stockTakeItem->commodity_id);
+                        $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $warehouseId, $stockTakeItem->count, $source, $stockTakeItem->commodity_id);
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         foreach ($shelvesStorageInfo as $key => $info) {
                             $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -295,7 +293,7 @@ class WarehouseEntriesController extends BaseController
                         }
 
                         foreach ($stockTakeItems as $stockTakeItem) {
-                            $manager = new ShelvesManager($dataType, $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                            $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
                             $shelvesStorageInfo = $manager->shelvesStorageInfo();
                             foreach ($shelvesStorageInfo as $key => $info) {
                                 $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -318,7 +316,7 @@ class WarehouseEntriesController extends BaseController
                             throw new LogicException('清点数据箱子数据为空');
                         }
 
-                        $manager = new TransportShelvesManager($dataType, 0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
+                        $manager = new TransportShelvesManager("", 0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         $data['data'] += $shelvesStorageInfo;
                         $data['stock_take_boxes'] = $stockTakeBoxs;
@@ -327,9 +325,9 @@ class WarehouseEntriesController extends BaseController
                 }
             } else {
                 // 走单个商品推荐
-                /** @var BulkCommodity $commodity */
-                $commodity = $this->modelCommodityQuery($dataType)->where('barCode', $barCode)->first();
-                $manager = new ShelvesManager($this->getResourceModelDataType(), $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
+                /** @var Commodity $commodity */
+                $commodity = Commodity::query()->where('barCode', $barCode)->first();
+                $manager = new ShelvesManager("", $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
                 $shelvesStorageInfo = $manager->shelvesStorageInfo();
                 $data['data'] += $shelvesStorageInfo;
                 $data['total'] += 1;

@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
@@ -16,7 +17,7 @@ use App\WarehouseEntriesStocktakeItem;
 class ReturnPlanEntryManager extends InventoryManager
 {
     // 库存变更业务: 大宗产品 退仓入库
-    public function __construct(BulkCommodity $commodity)
+    public function __construct(Commodity $commodity)
     {
         $this->inventoryable = $commodity;
         $this->inventoryChangeCount = $commodity->transferCount;
