@@ -1,0 +1,109 @@
+<?php
+
+namespace Tests\Unit\Jobs\Temu;
+
+use App\Commodity;
+use App\Jobs\Temu\OrderConfirmStatus;
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\TemuSkuMap;
+use App\OutboundOrder;
+use App\Services\Temu\Tools\TemuTools;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
+
+class OrderConfirmStatusTest extends FeatureTestCase
+{
+    use WithFaker;
+    use RefreshDatabase;
+
+    private $user;
+    private $commodity;
+    private $temuMap;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->mockUserPanel();
+        $this->seed(TestingSeeder::class);
+        $temuMap = factory(TemuSkuMap::class)->create();
+        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
+        $temuMap->save();
+        $this->temuMap = $temuMap;
+        $user = User::find($temuMap->user_id);
+        $user->email_verify = true;
+        $user->confirmed_clause = true;
+        $user->save();
+        $this->user = $user;
+        $sku = array_get($temuMap->skus, 0);
+        $this->commodity = Commodity::where('SKU', $sku)->first();
+    }
+
+    /**
+     * @group Temu
+     * 测试推送出库单确认队列
+     */
+    public function testTemuQueryBatchOrderListConfirmOutboundOrder()
+    {
+        Queue::fake();
+        $orderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $orderList->confirmOutboundOrder();
+        Queue::assertPushedOn('temu:order-confirm-status', OrderConfirmStatus::class);
+    }
+    /**
+     * @group Temu
+     * 测试小包出库单确认失败信息推送 - 成功
+     */
+    public function testOrderConfirmStatusErrorPushSuccess()
+    {
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+        // 关联 OutboundOrder 和 TemuQueryBatchOrderList
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+        $instance = new FakeOrderConfirmStatus(
+            $batchOrderList
+        );
+        // 小包出库单确认失败
+        $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) {
+            $this->assertEquals(config('temu.common_uri.order-status-change'), $uri);
+            $this->assertEquals('order_status_change_push', $pushType);
+            // 校验推送包含信息
+            $this->assertArrayHasKey('batchOrderNo', $request);
+            $this->assertArrayHasKey('cwProviderCode', $request);
+            $this->assertArrayHasKey('cwProviderName', $request);
+            $this->assertArrayHasKey('orderSnList', $request);
+            $this->assertArrayHasKey('failCode', $request);
+            $this->assertArrayHasKey('failReason', $request);
+            // 公共参数
+            $this->assertArrayHasKey('type', $request);
+            $this->assertArrayHasKey('client_id', $request);
+            $this->assertArrayHasKey('target_client_id', $request);
+            $this->assertArrayHasKey('timestamp', $request);
+            $this->assertArrayHasKey('data_type', $request);
+            $this->assertArrayHasKey('sign', $request);
+        });
+        $instance->handle();
+    }
+}
+// @codingStandardsIgnoreStart
+class FakeOrderConfirmStatus extends OrderConfirmStatus
+{
+    private $testFunc;
+    /**
+     * 重写sendRequest方法，校验传参
+     */
+    public function sendRequest(string $uri, array $request, array $logAppend, string $pushType):?array
+    {
+        if(is_callable($this->testFunc)){
+            return call_user_func($this->testFunc, $uri, $request, $logAppend, $pushType);
+        }
+    }
+    public function setTestFunc($func){
+        $this->testFunc = $func;
+    }
+}
+// @codingStandardsIgnoreEnd
