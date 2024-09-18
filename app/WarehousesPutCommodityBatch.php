@@ -24,7 +24,7 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 
     protected $table = 'v2_warehouse_putaway_commodity_batches';
 
-    private $chargeManager = null;
+    protected $chargeManager = null;
 
     public static function tryGenerate(WarehousesPutStorageBatch $storageBatch, $commodityId)
     {
