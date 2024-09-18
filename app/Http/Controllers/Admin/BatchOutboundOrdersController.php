@@ -240,9 +240,10 @@ class BatchOutboundOrdersController extends BaseController
     /**
      * @param CreateRequest $request
      * @return \Illuminate\Http\JsonResponse
-     * 小包待分拣订单
+     * 大宗小包 待分拣订单
+     * @whj-notice: 需要纳入大宗的待分拣订单 bulkWaitSort
      */
-    public function create(CreateRequest $request)
+    public function waitSort(CreateRequest $request)
     {
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
@@ -378,8 +379,6 @@ class BatchOutboundOrdersController extends BaseController
             request('page', 20),
             request('perPage', 20)
         );
-
-
         return $this->response($pagination);
     }
 

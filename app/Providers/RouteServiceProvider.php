@@ -41,6 +41,8 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->mapBulkRoute();
 
+        $this->mapOrderRoute();
+
         $this->mapReturnPlanRoute();
 
         $this->mapTruckRoute();

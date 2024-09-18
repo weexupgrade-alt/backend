@@ -11,7 +11,7 @@ use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
-class BulkOutboundOrderDeliveriesController extends Controller
+class OutboundOrderDeliveriesController extends Controller
 {
     public function batchEditTracking($id)
     {

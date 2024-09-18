@@ -37,6 +37,7 @@ class OutboundOrdersController extends BaseController
         return \Auth::guard('admin')->user();
     }
 
+    // @whj-notice: 需要把大宗的合并进来
     public function search(SearchRequest $request)
     {
         // 扫描进来的原始orderID或Tracking
@@ -328,6 +329,16 @@ class OutboundOrdersController extends BaseController
         } else {
             return $this->spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
         }
+
+        // @whj-notice: 大宗的批量删除
+        //只有某些状态的订单可以作废。
+        //如果没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
+        // $currentState = $request->input('search-equals-state');
+        // if (!$currentState || in_array($currentState, BulkOutboundOrder::adminCanNotDeleteStates())) { //注意是canNot的状态
+        //     throw new LogicException('请先选择合适的状态。');
+        // } else {
+        //     return $this->spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
+        // }
     }
 
     /**
@@ -447,6 +458,14 @@ class OutboundOrdersController extends BaseController
             }
         }
         return $this->response();
+
+        // @whj-notice: 以下是大宗的 删除， 需要合并到一起
+        // $order = BulkOutboundOrder::find($id);
+        // if ($order && $order->canAdminDelete()) {
+        //     $order->delete();
+        // }
+
+        // return $this->response();
     }
 
     /**
@@ -516,6 +535,144 @@ class OutboundOrdersController extends BaseController
             ];
             $outboundOrder->save();
         });
+
+        /**
+         * @whj-notice: 大宗是下面这样处理的
+         */
+        DB::transaction(function () use ($data) {
+            /** @var BulkOutboundOrderDeliveryBox $box */
+            $box = $data['box'];
+            $box->dimension_info = [
+                'length'            => $data['length'],
+                'width'             => $data['width'],
+                'height'            => $data['height'],
+                'unit'              => $data['unit'],
+                'dimensionImageSrc' => $data['dimensionImageSrc'],
+                'parcelImageSrc'    => $data['parcelImageSrc'],
+            ];
+            $box->save();
+        });
+
         return $this->response();
+
+    }
+
+    public function getLabel($id, Request $request)
+    {
+        $order = BulkOutboundOrder::find($id);
+        $order->getLabel();
+        $order->auto_label = 1;
+        $order->save();
+
+        return $this->response();
+    }
+
+    public function subBox($id)
+    {
+        $order = BulkOutboundOrder::find($id);
+
+        foreach ($order->deliveries as $index => $delivery) {
+            try {
+                $delivery->subBoxFulfilled();
+            } catch (LogicException $exception) {
+                $message = '发货信息' . ($index + 1) . '中的' . $exception->getMessage() . '请修改分箱信息';
+                return $this->response([], $message, 400);
+            }
+        }
+
+        $order->runEvent('sub_box');
+
+        return $this->response(['redirect' => url('admin.bulk-outbound-orders.index')], '分箱成功');
+    }
+
+    public function changeState($id, Request $request)
+    {
+        $order   = BulkOutboundOrder::find($id);
+        $message = null;
+
+        $eventName = $request->input('event');
+
+        if ($eventName == 'confirm-tracking') {
+            foreach ($order->deliveries as $deliveryIndex => $delivery) {
+                $channel = $delivery->shipping_channel_key;
+                foreach ($delivery->boxes()->get() as $boxIndex => $box) {
+                    // 没填Tracking
+                    if (is_null($box->tracking_no)) {
+                        if ($channel == 'truck' && $boxIndex != 0) {
+                        } else {
+                            $message = '发货信息' . ($deliveryIndex + 1) . '中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
+                            throw new LogicException($message);
+                        }
+                    }
+                }
+            }
+            $order->runEvent('confirm_tracking');
+            $message = '确认成功';
+        }
+
+        if ($eventName == 'confirm-ship') {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+            try {
+                if (
+                    in_array($order->type, BulkOutboundOrder::typesForScan())
+                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP
+                ) {
+                    if (!$order->scanTypeButIgnore()) {
+                        throw new LogicException("该订单必须通过扫描来发货。");
+                    }
+                }
+
+                $order->charge();
+            } catch (LogicException $e) {
+                throw new LogicException($e->getMessage());
+            } catch (UserStatementException | Exception $e) {
+                //余额不足 进入未扣费状态
+                if ($order->canRunEvent('deduce_failed')) {
+                    $order->runEvent('deduce_failed');
+                }
+
+                throw new UserStatementException($e->getMessage());
+            }
+
+            $message = '添加待扣费队列成功';
+        }
+
+        try {
+            $wxUser = WxUser::where('user_id', $order->user_id)->first();
+
+            if ($wxUser) {
+                $wechatService = new WeChatService();
+                //查找订单商品 出库数量 及库存数
+                $deliveries = $order->deliveries()->get();
+                $product = '';
+                $count = '';
+                $storage = '';
+                foreach ($deliveries as $delivery) {
+                    foreach ($delivery->items()->get() as $item) {
+                        $bulkCommodity = BulkCommodity::find($item->commodity_id);
+                        $product .= $bulkCommodity->declareChineseName . ",";
+                        $count .= $item->count . ",";
+                        $storage .= $bulkCommodity->warehouseMountedCount($order->warehouse_id) . ",";
+                    }
+                }
+
+                $params = [
+                    "first" => ["value" => '你的商品已出库成功。'],
+                    "keyword1" => ["value" => Carbon::now()->toDateTimeString()],
+                    "keyword2" => ["value" => $order->user->username],
+                    "keyword3" => ['value' => rtrim($product, ',')],
+                    "keyword4" => ["value" => rtrim($count, ',')],
+                    "keyword5" => ["value" => rtrim($storage, ',')],
+                    'remark' => ["value" => '']
+                ];
+
+                $templateId = config('weixin.template.outbound_order_notice');
+                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
+            }
+        } catch (\Exception $exception) {
+            Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
+        }
+
+        return $this->response([], $message);
     }
 }

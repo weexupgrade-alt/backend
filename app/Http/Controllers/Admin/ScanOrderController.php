@@ -56,6 +56,9 @@ class ScanOrderController extends BaseController
         return $this->response($orders);
     }
 
+    /**
+     * @whj-notice: 需要合并大宗的批量扣费
+     */
     public function batchCharge(Request $request)
     {
         $ids = $request->json('ids');
@@ -84,6 +87,10 @@ class ScanOrderController extends BaseController
         return $this->response($res);
     }
 
+
+    /**
+     * @whj-notice: 需要合并大宗的 update 进来
+     */
     public function update($id, Request $request)
     {
         /** @var OutboundOrder $order */
@@ -228,6 +235,10 @@ class ScanOrderController extends BaseController
         return $this->response($order);
     }
 
+
+    /**
+     * @whj-notice: 需要合并大宗的扣费
+     */
     public function charge($id)
     {
         $order = OutboundOrder::find($id);
@@ -244,6 +255,9 @@ class ScanOrderController extends BaseController
         return $this->response([], '添加待扣费队列成功');
     }
 
+    /**
+     * @whj-notice: 需要合并大宗的 revert
+     */
     public function revert($id, Request $request)
     {
         $order = OutboundOrder::find($id);

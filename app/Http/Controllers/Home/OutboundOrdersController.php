@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
+use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
 use App\DirectOrder;
 use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\PrintAction;
 use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
@@ -27,6 +31,7 @@ use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
+use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -65,7 +70,16 @@ class OutboundOrdersController extends BaseController
 
     public function edit($id, EditRequest $request)
     {
-        $order = $this->baseQuery->with(['items', 'shipTo'])->find($id);
+        /**
+         * @whj-notice: 注意看大宗能否跑通
+         */
+        $order = $this->baseQuery->with([
+            'items', 'shipTo',
+            'deliveries.items.commodity',
+            'deliveries.shipTo',
+            'deliveries.boxes',
+            ])
+        ->find($id);
 
         return $this->response($order);
     }
@@ -77,7 +91,51 @@ class OutboundOrdersController extends BaseController
         if (!$order) {
             throw new LogicException('找不到订单' . $id);
         }
+
         return $this->response($order->appendShowAttribute());
+
+        // @whj-notice: 以下为大宗的 show
+        // $order = $this->orderQuery()->withTrashed()->find($id);
+
+        // $order->load([
+        //     'deliveries.items.newBarcodes',
+        //     'deliveries.items.commodity.storageItems.box.container',
+        //     'deliveries.boxes.packingMaterial',
+        //     'deliveries.shipTo',
+        // ]);
+
+        // $order->deliveries->each(function ($delivery) use ($order) {
+        //     // 分页拿取箱子内的 items
+        //     $delivery->boxesItemsBatch();
+        //     $delivery->current_order = $order;
+
+        //     $delivery->boxes->each(function ($box) use ($order, $delivery) {
+        //         $box->current_order = $order;
+        //         $box->current_delivery = $delivery;
+        //         $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+        //     });
+        // });
+
+        // if (isset($order->price_table['items'])) {
+        //     $priceTable = $order->price_table;
+        //     foreach ($priceTable['items'] as $key => $item) {
+        //         unset($item['base']);
+        //         unset($item['operation']);
+        //         $priceTable['items'][$key] = $item;
+        //     }
+        //     $order->price_table = $priceTable;
+        // }
+
+        // $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
+        // // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
+        // $order = json_encode($order);
+        // $order = json_decode($order, true);
+        // // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
+        // foreach ($order['deliveries'] as $key => $delivery) {
+        //     unset($order['deliveries'][$key]['boxes']);
+        //     $order['deliveries'][$key]['boxes'] = [];
+        // }
+        // return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
     }
 
     public function batchRevert()
@@ -364,6 +422,10 @@ class OutboundOrdersController extends BaseController
         return $this->response($pagination);
     }
 
+
+    /**
+     * @whj-notice: 需要和大宗的批量确认一起合并， 或许由 gongziyan 处理，后续再看
+     */
     public function spreadBatchConfirm(Request $request)
     {
         $serviceClass = BTaskOutboundOrdersConfirm::class;
@@ -485,6 +547,9 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg]);
     }
 
+    /**
+     * @whj-notice: 需要和大宗的批量删除一起合并， 或许由 gongziyan 处理，后续再看
+     */
     public function spreadBatchDelete(Request $request)
     {
         //只有某些状态的订单可以作废。
@@ -537,6 +602,9 @@ class OutboundOrdersController extends BaseController
         return $this->response($originCommodidy);
     }
 
+    /**
+     * @deprecated 功能合并进 changeState
+     */
     public function confirm(Request $request, $id)
     {
         $order = $this->findById($id);
@@ -550,10 +618,9 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
             }
 
-            //改为异步后台执行
+            // 异步后台执行
             $serviceClass = BTaskOutboundOrdersConfirm::class;
             $this->subSpreadBatchConfirm($request, $serviceClass, [$id]);
-            // $order->runEvent('confirm');
 
             return $this->response();
         } catch (LogicException $e) {
@@ -561,6 +628,9 @@ class OutboundOrdersController extends BaseController
         }
     }
 
+    /**
+     * @deprecated 功能合并进 changeState
+     */
     public function cancelConfirm(Request $request, $id)
     {
         $order = $this->baseQuery->find($id);
@@ -660,6 +730,52 @@ class OutboundOrdersController extends BaseController
         });
 
         return $this->response();
+
+        // @whj-notice: 以下为大宗的更新
+        // $this->validate($request, [
+        //     'warehouseId' => 'integer|max:999999999999999999',
+        //     'refNo' => 'string|max:255',
+        // ]);
+
+        // $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        // $isTransport = $request->input('isTransport', false);
+        // $billThirdParty = $request->json('billThirdParty', []);
+        // $refNo = $request->input('refNo');
+
+        // $deliveries = $request->json('deliveries', []);
+        // $boxes = $request->json('boxes');
+
+        // $order = $this->orderQuery()->find($id);
+        // if (count($deliveries) > $order->deliveries->count()) {
+        //     throw new LogicException('禁止新增发货单');
+        // }
+
+        // if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
+        //     throw new LogicException('State draft required.');
+        // }
+
+        // DB::transaction(function () use ($order, $warehouseId, $deliveries, $boxes, $billThirdParty, $isTransport, $refNo) {
+        //     $order->setBillThirdPartyInOrder($billThirdParty);
+
+        //     $order->is_transport = $isTransport;
+        //     $order->warehouse_id = $warehouseId;
+        //     $order->ref_no = $refNo;
+        //     $order->transport_meta = $isTransport ? $deliveries : null;
+
+        //     $order->save();
+
+        //     $order->deliveries()->delete();
+
+        //     if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+        //         $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+        //     } elseif ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+        //         $order->createBillToThirdOrderFromData($deliveries);
+        //     } else {
+        //         $order->createOrderFromData($deliveries, $order->is_transport);
+        //     }
+        // });
+
+        // return $this->response();
     }
 
     public function duplicate(Request $request, $id)
@@ -804,10 +920,65 @@ class OutboundOrdersController extends BaseController
         });
 
         return $this->response();
+
+
+        // @whj-notice: 以下为大宗的创建
+        // $this->validate($request, [
+        //     'warehouseId' => 'integer|max:999999999999999999',
+        //     'refNo' => 'string|max:255',
+        // ]);
+
+        // $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        // $type = $request->input('type');
+        // $isTransport = $request->input('isTransport', false);
+        // $billThirdParty = $request->json('billThirdParty', []);
+        // $refNo = $request->input('refNo');
+        // $deliveries = $request->json('deliveries');
+        // if (!empty($deliveries) && count($deliveries) > 1) {
+        //     throw new LogicException('禁止创建多个发货单');
+        // }
+        // $boxes = $request->json('boxes');
+
+        // if (is_null($type) || !in_array($type, BulkOutboundOrder::supportOrderTypes())) {
+        //     throw new LogicException("Unknown order type.");
+        // }
+
+        // DB::transaction(function () use ($warehouseId, $deliveries, $boxes, $type, $billThirdParty, $isTransport, $refNo) {
+        //     $order = new BulkOutboundOrder();
+
+        //     $order->setBillThirdPartyInOrder($billThirdParty);
+
+        //     $order->is_transport = $isTransport;
+
+        //     if ($isTransport) {
+        //         $order->transport_meta = $deliveries;
+        //     }
+
+        //     $order->warehouse_id = $warehouseId;
+        //     $order->user_id = \auth()->id();
+        //     $order->type = $type;
+        //     $order->ref_no = $refNo;
+        //     $order->save();
+
+        //     if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+        //         $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+        //     } elseif ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+        //         $order->createBillToThirdOrderFromData($deliveries);
+        //     } else {
+        //         $order->createOrderFromData($deliveries, $isTransport);
+        //     }
+        // });
+
+        // return $this->response();
     }
 
+
+    /**
+     * todo: 需要和大宗的批量创建合并，由 gongziyan 处理
+     */
     public function batchStore(Request $request)
     {
+        dd(1);
         $orderType = $request->input('orderType');
 
         if ($orderType == OutboundOrder::TYPE_DIRECT_ORDER) {
@@ -852,6 +1023,251 @@ class OutboundOrdersController extends BaseController
             $order->delete();
         }
 
+        // @whj-notice: 以下为大宗的删除
+        // if ($order) {
+        //     if ($order->canDelete()) {
+        //         $order->delete();
+        //     } else {
+        //         throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
+        //     }
+        // }
+
+
         return $this->response();
+    }
+
+
+
+    /**
+     * 变更状态
+     */
+    public function changeState($id, Request $request)
+    {
+        /** @whj-notice: 需要确认这里能取到大宗和小包的订单 */
+        $order = $this->findOrder($id);
+        $message = null;
+
+        if (!$order) {
+            throw new LogicException('找不到订单' . $id);
+        }
+
+        $eventName = $request->input('event');
+
+        /**
+         * @whj-notice: todo 如果是小包订单，需要检查 shipping_channel_key 是否存在
+         */
+        // if (!$order->shipping_channel_key) {
+        //     throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
+        // }
+
+        try {
+            if ($eventName == 'confirm') {
+
+                /** @whj-notice:  小包为异步执行，大宗为同步执行，需要确认*/
+                if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+                    $serviceClass = BTaskOutboundOrdersConfirm::class;
+                    $this->subSpreadBatchConfirm($request, $serviceClass, [$id]);
+                    return $this->response();
+                }
+
+                $order->confirm();
+                $message = '确认成功';
+            }
+
+            // 退回草稿
+            if ($eventName == 'cancel_confirm') {
+
+                // @whj-notice: 需要确保小包订单的 USPS 渠道无法撤回
+                if ($order->getShippingChannel()->isUSPS()) {
+                    throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
+                }
+
+                $order->runEvent('cancel_confirm');
+                $message = '退回成功';
+            }
+
+            if ($eventName == 'confirm-sub-box') {
+                $order->runEvent('confirm_sub_box');
+                $message = '确认成功';
+            }
+
+            if ($eventName == 'confirm-packing-slip') {
+                $order->checkPackingSlip();
+                $order->runEvent('confirm_packing_slip');
+
+                return $this->response(['redirect' => url('bulk.outbound-orders.index')]);
+            }
+
+            if ($eventName == 'revert-sub-box') {
+                $order->runEvent('revert_sub_box');
+                $message = '已请求重新分箱';
+            }
+
+            // 自提增加client 端确认 tracking
+            if ($eventName == 'confirm-tracking') {
+                $count = 0;
+                foreach ($order->deliveries()->get() as $deliveryIndex => $delivery) {
+                    if ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(function ($value, $key) {
+                            return $value->tracking_no;
+                        });
+                        if ($bool) {
+                            $count++;
+                        }
+                    }
+                }
+
+                if (count($order->deliveries) == $count) {
+                    $order->runEvent('confirm_tracking');
+                    $message = '已确认tracking';
+                } else {
+                    throw new LogicException('请确认所有箱子tracking已上传');
+                }
+            }
+        } catch (UserStatementException | LogicException | Exception $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+
+        return $this->response([], $message);
+    }
+
+
+    public function remarkSave(Request $request, $id)
+    {
+        $order = BulkOutboundOrder::find($id);
+        $remark = $request->input('remark');
+
+        $order->remark = $remark;
+        $order->save();
+
+        return $this->response();
+    }
+
+    public function lackLabelOrders(Request $request)
+    {
+        $onlyCount = 1 == $request->input('onlyCount') ? true : false;
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $user = Auth::user();
+        $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
+
+        $query = BulkOutboundOrder::query()
+            ->where('user_id', $user->id)
+            ->where('warehouse_id', $warehouseId)
+            ->whereIn('type', $orderTypes)
+            ->whereHas('boxes', function ($boxQuery) {
+                $boxQuery->whereNull('label_image_url');
+            });
+        $query->setEagerLoads([]);
+        if ($onlyCount) {
+            return $this->response(['total' => $query->count()]);
+        }
+
+        /** @var Collection $orders */
+        $orders = $query->orderBy('created_at', 'desc')
+            ->paginate(request('perPage', 50));
+        if ($orders->isNotEmpty()) {
+            $hiddenAttribute = [
+                'transport_meta', //有些order在这里有大量数据
+                'price_table',
+                'state_table',
+                'addtion_price_table',
+                'actions',
+            ];
+            $orders->makeHidden($hiddenAttribute);
+        }
+        foreach ($orders as $order) {
+            $order->makeCachedTrackings();
+            $order->trackings = rtrim($order->cached_trackings, '; ');
+        }
+        return $this->response($orders);
+    }
+
+    /**
+     * 分页返回箱子数据
+     * @param $id
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     */
+    public function getBoxPageData($id, Request $request)
+    {
+        $order = $this->orderQuery()->withTrashed()->find($id);
+
+        if (is_null($order)) {
+            throw new LogicException('订单不存在');
+        }
+        $boxIds = $order->deliveries->pluck('id')->toArray();
+        /** @var mixed $boxes */
+        $boxes = BulkOutboundOrderDeliveryBox::query()
+            ->whereIn('delivery_id', $boxIds)
+            ->with([
+                'items.commodity',
+            ])
+            ->orderBy('id')
+            ->paginate($request->input('perPage', 50));
+
+        $boxesCollect = $boxes->getCollection();
+        $boxesCollect->each(function ($box) use ($order) {
+            $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+        });
+        $boxes->setCollection($boxesCollect);
+        return $this->response($boxes);
+    }
+
+
+    /**
+     * @whj-notice: 这里或许已经改为了异步导出
+     * @param mixed $id
+     * @return \Illuminate\Http\Response
+     */
+    public function exportSubBoxes($id)
+    {
+        $order = BulkOutboundOrder::find($id);
+
+        $data = [];
+        foreach ($order->boxes as $key => $box) {
+            foreach ($box->items as $k => $item) {
+                if ($k == 0) {
+                    $packingMaterial = $box->packingMaterial;
+                    $row['boxId'] = $key + 1;
+                    $row['weight'] = $box->weight;
+                    $row['tracking'] = $box->tracking_no;
+                    $row['length'] = !empty($packingMaterial) ? $packingMaterial->length : '';
+                    $row['width'] = !empty($packingMaterial) ? $packingMaterial->width : '';
+                    $row['height'] = !empty($packingMaterial) ? $packingMaterial->height : '';
+                } else {
+                    $row['boxId'] = '';
+                    $row['weight'] = '';
+                    $row['tracking'] = '';
+                }
+
+                $row['barCode'] = $item->commodity->barCode;
+                $row['SKU'] = $item->commodity->SKU;
+                $row['count'] = $item->count;
+
+                $data[] = $row;
+            }
+        }
+
+        return (new BulkOutboundOrderBoxWriter($data, $order->orderId . '分箱结果.csv'))->download();
+    }
+
+
+    public function getPackingSlip($id)
+    {
+        $delivery = BulkOutboundOrderDelivery::find($id);
+        $res_filepath = storage_path('/labels/');
+
+        $res_filepath = $res_filepath . \auth()->id() . "_" . $delivery->third_part_order_id . ".zip";
+
+        $file_basename = basename($res_filepath);
+
+        $file_filesize = filesize($res_filepath);
+        $file = fopen($res_filepath, "r");
+        Header("Content-type: application/octet-stream");
+        Header("Accept-Ranges: bytes");
+        Header("Accept-Length: " . $file_filesize);
+        Header("Content-Disposition: attachment; filename=" . $file_basename);
+        echo fread($file, $file_filesize);
     }
 }
