@@ -119,11 +119,11 @@ class InventoryLogsController extends BaseController
                     Auth::user(),
                     [
                         'taskHash'    => [
-                            'queryType'   => $queryType,
-                            'changeMethod'        => $changeMethod,
+                            'queryType'         => $queryType,
+                            'changeMethod'      => $changeMethod,
                             'queryDateRange'    => $queryDateRange,
-                            'exportExcel'          => $exportExcel,
-                            'warehouseId'    => $warehouseId,
+                            'exportExcel'       => $exportExcel,
+                            'warehouseId'       => $warehouseId,
                             'multiSkuOrBarCode' => $multiSkuOrBarCode,
                         ],
                         'concurrency' => InventoryLogExcelWriter::$concurrency

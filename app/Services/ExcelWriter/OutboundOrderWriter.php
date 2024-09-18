@@ -16,6 +16,9 @@ class OutboundOrderWriter extends DefaultWriter
         '运费' => 0.00,
         '签收费' => 0.00,
         '处理费' => 0.00,
+        '品类费' => 0.00,//大宗指定费用
+        '换标费' => 0.00,//大宗指定费用
+        '自提费' => 0.00,//大宗指定费用
         '超长附加费' => 0.00,
         '旺季附加费' => 0.00,
         '超大件附加费' => 0.00,
@@ -49,6 +52,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         return array_merge([
             '仓库',
+            '订单类型',
             '订单ID',
             '参考号',
             '运输方式',
@@ -194,6 +198,7 @@ class OutboundOrderWriter extends DefaultWriter
             list($sum, $priceList) = $this->getPriceList($item);
             $row = array_merge([
                 $item->warehouse->code,
+                $item->type,
                 $item->orderId,
                 $item->ref_no . "\t",
                 $item->shipping_channel_key,

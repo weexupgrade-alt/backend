@@ -7,11 +7,15 @@ use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
+use App\Services\ExcelReader\BulkWarehouseEntryReader;
+use App\Services\ExcelReader\WarehouseEntryReader;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\User;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -170,7 +174,7 @@ trait WarehouseEntriesController
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-            $exportName = "头程订单";
+            $exportName = ClientWarehouseEntryExcelWriter::$name;
             $entries = $resourcesQuery->limit(8000)->get();
             $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
@@ -318,21 +322,32 @@ trait WarehouseEntriesController
         return Auth::user()->commodities()->withoutDisabled()->get();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function batchStore(Request $request)
     {
-        $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
-        $entryName = 'App\Services\ExcelReader\\' . $name . 'Reader';
-        $warehouseEntryReader = new $entryName();
-
+        /** @psalm-suppress NoInterfaceProperties */
+        $asyncReader = WarehouseEntryExcelReader::class;
+        /** @var User|null $user */
+        $user = \Auth::user();
+        $reader = new WarehouseEntryReader($user->id, $asyncReader);
         try {
-            $sheetsReader = new MutipleSheetReader($warehouseEntryReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $warehouseEntryReader->getRowCount();
+            $response = $reader->getCollection($request->file('file'));
+            return $this->response($response);
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException($message);
         } catch (Exception $e) {
-            throw new LogicException($e->getMessage());
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Feishu::sendNotifyText(
+                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_WARN
+            );
+            Helper::writeLog('async_excel_reader_log', $message);
+            throw new LogicException($message);
         }
-
-        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     protected function validateRequest($request)

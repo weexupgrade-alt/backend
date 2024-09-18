@@ -217,7 +217,8 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $filename = $isUser ? (string)$userId . '-库存导出' : '仓库库存导出';
+            $filenameTag = WarehouseCommoditiesHomeExcelWriter::$name;
+            $filename = $isUser ? (string)$userId . $filenameTag : $filenameTag;
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
@@ -249,7 +250,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException|Exception $e) {
+                } catch (LogicException | Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -293,7 +294,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -409,8 +410,12 @@ trait WarehouseCommoditiesTrait
         if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
             $commodityQuery = $commodityQuery
                 ->leftJoin($storageBoxCommodityTable, function ($join) use (
-                    $orderBy, $warehouseId,
-                    $storageBoxCommodityTable, $commodityTable, $storageBoxesTable, $storageTable
+                    $orderBy,
+                    $warehouseId,
+                    $storageBoxCommodityTable,
+                    $commodityTable,
+                    $storageBoxesTable,
+                    $storageTable
                 ) {
                     $whereSource = "";
                     if ($orderBy != 'in_stock_count') {
@@ -572,9 +577,9 @@ trait WarehouseCommoditiesTrait
                     $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHomeExcelWriter::TYPE, $dataRedis);
                     return $this->response([
                         'res' => $res,
-                        'task_name' => $dataRedis['exportName'],
+                        'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException|Exception $e) {
+                } catch (LogicException | Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -618,9 +623,9 @@ trait WarehouseCommoditiesTrait
                     ->redisLPush(WarehouseCommoditiesExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
