@@ -35,7 +35,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use CurrentWarehouse;
     use HasSnowflakePrimary;
 
-    protected $table = 'v2_commodities';
+//    protected $table = 'v2_commodities';
+    protected $table = 'unique_commodities';
 
     protected $chargeManager = null;
     protected $inventoryManager = null;
@@ -849,99 +850,100 @@ class Commodity extends AppModel implements PrintAble, Auditable
         });
 
         // 控制一下是否启用同步更新
-        if (static::$shouldListenToUpdated === true) {
-            // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据
-            static::updated(function ($model) {
-                if (static::$shouldListenToUpdated === true) {
-                    // 定义要排除的字段
-                    $excludedFields = [
-                        'id',
-                        'SKU',
-                        'barCode',
-                        'data_type',
-                        'created_at',
-                        'updated_at',
-                        'deleted_at',
-                        'platformSKUs',
-                        'sorting_count',
-                        'deprecated_storage_count',
-                        'return_scan',
-                        'platformBarCodes',
-                        'unique_commodity_id',
-                        'merged_at',
-                        'merged_commodity_id',
-                        'imageUrl',
-                        'user_id',
-                        'need_measure',
-                    ];
+//        if (static::$shouldListenToUpdated === true) {
+//            // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据
+//            static::updated(function ($model) {
+//                if (static::$shouldListenToUpdated === true) {
+//                    // 定义要排除的字段
+//                    $excludedFields = [
+//                        'id',
+//                        'SKU',
+//                        'barCode',
+//                        'data_type',
+//                        'created_at',
+//                        'updated_at',
+//                        'deleted_at',
+//                        'platformSKUs',
+//                        'sorting_count',
+//                        'deprecated_storage_count',
+//                        'return_scan',
+//                        'platformBarCodes',
+//                        'unique_commodity_id',
+//                        'merged_at',
+//                        'merged_commodity_id',
+//                        'imageUrl',
+//                        'user_id',
+//                        'need_measure',
+//                    ];
+//
+//                    if (!is_null($model->unique_commodity_id) && get_class($model) == Commodity::class) {
+//                        // 获取原始数据和当前数据
+//                        $original = collect($model->getOriginal())->except($excludedFields);
+//                        $changes = collect($model->getChanges())->except($excludedFields);
+//
+//                        // 检查是否有变化的字段
+//                        if ($changes->isNotEmpty() && $original->diffAssoc($changes)->isNotEmpty()) {
+//                            // 同步更新对应大宗产品，以及唯一产品
+//                            /** @var UniqueCommodity|null $uniqueCommodity */
+//                            $uniqueCommodity = UniqueCommodity::query()->where([
+//                                'id' => $model->unique_commodity_id,
+//                                'user_id' => $model->user_id,
+//                            ])
+//                                ->first();
+//                            // 如果能拿取到唯一产品，那么就进行修改
+//                            if ($uniqueCommodity) {
+//                                // 这里要看下，如果值没有变动就不更新了
+//                                $changesToApply = $changes->filter(function ($value, $key) use ($uniqueCommodity) {
+//                                    return $uniqueCommodity->$key != $value;
+//                                });
+//                                if ($changesToApply->isNotEmpty()) {
+//                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改唯一产品表：%s, 变动字段：%s", [
+//                                        $model->id,
+//                                        $uniqueCommodity->id,
+//                                        json_encode($changesToApply->toArray())
+//                                    ]));
+//                                    $uniqueCommodity->forceFill($changesToApply->toArray());
+//                                    $uniqueCommodity->save();
+//                                }
+//                            }
+//
+//                            // 查看能否找到对应大宗产品
+//                            /** @var BulkCommodity|null $bulkCommodity */
+//                            $bulkCommodity = BulkCommodity::query()
+//                                ->where([
+//                                    'unique_commodity_id' => $model->unique_commodity_id,
+//                                    'user_id' => $model->user_id,
+//                                ])
+//                                ->first();
+//                            if ($bulkCommodity) {
+//                                // 这里要看下，如果值没有变动就不更新了
+//                                $changesToApply = $changes->filter(function ($value, $key) use ($bulkCommodity) {
+//                                    return $bulkCommodity->$key != $value;
+//                                });
+//                                if ($changesToApply->isNotEmpty()) {
+//                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改大宗产品表：%s, 变动字段：%s", [
+//                                        $model->id,
+//                                        $bulkCommodity->id,
+//                                        json_encode($changesToApply->toArray())
+//                                    ]));
+//                                    $bulkCommodity->forceFill($changesToApply->toArray());
+//                                    $bulkCommodity->save();
+//                                }
+//                            }
+//                        }
+//                    }
+//                }
+//            });
+//        }
 
-                    if (!is_null($model->unique_commodity_id) && get_class($model) == Commodity::class) {
-                        // 获取原始数据和当前数据
-                        $original = collect($model->getOriginal())->except($excludedFields);
-                        $changes = collect($model->getChanges())->except($excludedFields);
-
-                        // 检查是否有变化的字段
-                        if ($changes->isNotEmpty() && $original->diffAssoc($changes)->isNotEmpty()) {
-                            // 同步更新对应大宗产品，以及唯一产品
-                            /** @var UniqueCommodity|null $uniqueCommodity */
-                            $uniqueCommodity = UniqueCommodity::query()->where([
-                                'id' => $model->unique_commodity_id,
-                                'user_id' => $model->user_id,
-                            ])
-                                ->first();
-                            // 如果能拿取到唯一产品，那么就进行修改
-                            if ($uniqueCommodity) {
-                                // 这里要看下，如果值没有变动就不更新了
-                                $changesToApply = $changes->filter(function ($value, $key) use ($uniqueCommodity) {
-                                    return $uniqueCommodity->$key != $value;
-                                });
-                                if ($changesToApply->isNotEmpty()) {
-                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改唯一产品表：%s, 变动字段：%s", [
-                                        $model->id,
-                                        $uniqueCommodity->id,
-                                        json_encode($changesToApply->toArray())
-                                    ]));
-                                    $uniqueCommodity->forceFill($changesToApply->toArray());
-                                    $uniqueCommodity->save();
-                                }
-                            }
-
-                            // 查看能否找到对应大宗产品
-                            /** @var BulkCommodity|null $bulkCommodity */
-                            $bulkCommodity = BulkCommodity::query()
-                                ->where([
-                                    'unique_commodity_id' => $model->unique_commodity_id,
-                                    'user_id' => $model->user_id,
-                                ])
-                                ->first();
-                            if ($bulkCommodity) {
-                                // 这里要看下，如果值没有变动就不更新了
-                                $changesToApply = $changes->filter(function ($value, $key) use ($bulkCommodity) {
-                                    return $bulkCommodity->$key != $value;
-                                });
-                                if ($changesToApply->isNotEmpty()) {
-                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改大宗产品表：%s, 变动字段：%s", [
-                                        $model->id,
-                                        $bulkCommodity->id,
-                                        json_encode($changesToApply->toArray())
-                                    ]));
-                                    $bulkCommodity->forceFill($changesToApply->toArray());
-                                    $bulkCommodity->save();
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        self::observe(CreateDataTypeObserver::class);
+//        self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);
     }
 
-    protected static function booted()
-    {
-    }
+//    protected static function booted()
+//    {
+//        static::addGlobalScope(new DataTypeScope());
+//    }
 
     /**
      * 通过长宽高重量来获取当前货物类型
@@ -1270,10 +1272,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * commodityPlan
      * @return HasOne
      */
-    public function commodityPlan()
-    {
-        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
-    }
+//    public function commodityPlan()
+//    {
+//        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
+//    }
     /**
      * 从占据储位的storageCommodity实时累加出来的库存总数
      */
