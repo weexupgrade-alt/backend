@@ -755,6 +755,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                             // 查看能否找到对应大宗产品
                             /** @var BulkCommodity|null $bulkCommodity */
                             $bulkCommodity = BulkCommodity::query()
+                                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                                 ->where([
                                     'unique_commodity_id' => $model->unique_commodity_id,
                                     'user_id' => $model->user_id,

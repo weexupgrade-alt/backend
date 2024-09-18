@@ -497,6 +497,7 @@ class BulkCommodity extends Commodity implements Auditable
                             // 查看能否找到对应小包产品
                             /** @var Commodity|null $commodity */
                             $commodity = Commodity::query()
+                                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                                 ->where([
                                     'unique_commodity_id' => $model->unique_commodity_id,
                                     'user_id' => $model->user_id,
