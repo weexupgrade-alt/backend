@@ -15,6 +15,7 @@ use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
+use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Notify\Feishu;
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -141,7 +143,12 @@ use Illuminate\Support\Str;
 class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 {
     private static $deliveryOrderMap = [];
-    protected $table = 'bulk_outbound_orders';
+    protected $table = 'outbound_orders';
+
+    public function getOrderType()
+    {
+        return BulkOutboundOrder::class;
+    }
 
     public function __construct(array $attributes = [])
     {
@@ -427,6 +434,26 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
     protected $appends = [
         'custom_channel' //是否自提
     ];
+
+    public static function supportOrderTypes()
+    {
+        return [
+            static::TYPE_TRANSFER,
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VC,
+        ];
+    }
+
+    public static function types()
+    {
+        return [
+            ['type' => static::TYPE_TRANSFER, 'name' => '中转'],
+            ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => '客户自传'],
+            ['type' => static::TYPE_BILL_TO_THIRD, 'name' => '第三方打单'],
+            ['type' => static::TYPE_VC, 'name' => 'VC'],
+        ];
+    }
 
     public function setPrintedState()
     {
@@ -2646,6 +2673,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        static::addGlobalScope(new BulkOrderTypeScope());
         // 业务删除时，标明业务结束
         self::observe(CommodityMergeBuCreatedObserver::class);
 

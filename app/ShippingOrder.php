@@ -601,26 +601,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         ]);
     }
 
-    public static function supportOrderTypes()
-    {
-        return [
-            static::TYPE_TRANSFER,
-            static::TYPE_CUSTOMER_LABEL,
-            static::TYPE_BILL_TO_THIRD,
-            static::TYPE_VC,
-        ];
-    }
-
-    public static function types()
-    {
-        return [
-            ['type' => static::TYPE_TRANSFER, 'name' => '中转'],
-            ['type' => static::TYPE_CUSTOMER_LABEL, 'name' => '客户自传'],
-            ['type' => static::TYPE_BILL_TO_THIRD, 'name' => '第三方打单'],
-            ['type' => static::TYPE_VC, 'name' => 'VC'],
-        ];
-    }
-
     public function hasScanOrderAt()
     {
         return in_array($this->state, [
@@ -1324,11 +1304,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function getBillThirdParty()
     {
         return [];
-    }
-
-    public function getOrderType()
-    {
-        return OutboundOrder::class;
     }
 
     /**

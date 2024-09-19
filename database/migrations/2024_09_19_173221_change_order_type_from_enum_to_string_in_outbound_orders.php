@@ -19,6 +19,10 @@ class ChangeOrderTypeFromEnumToStringInOutboundOrders extends Migration
         Schema::table('outbound_orders', function (Blueprint $table) {
             $table->string('order_type')->nullable()->change();
         });
+        DB::statement("ALTER TABLE outbound_orders DROP CONSTRAINT outbound_orders_type_check;");
+        Schema::table('outbound_orders', function (Blueprint $table) {
+            $table->string('type')->nullable()->change();
+        });
     }
 
     /**
@@ -29,5 +33,6 @@ class ChangeOrderTypeFromEnumToStringInOutboundOrders extends Migration
     public function down()
     {
         DB::statement("ALTER TABLE public.outbound_orders ADD CONSTRAINT outbound_orders_order_type_check CHECK (((order_type)::text = ANY ((ARRAY['outbound_order'::character varying, 'direct_order'::character varying])::text[])));");
+        DB::statement("ALTER TABLE public.outbound_orders ADD CONSTRAINT outbound_orders_type_check CHECK (((type)::text = ANY ((ARRAY['business'::character varying, 'residential'::character varying])::text[])));");
     }
 }

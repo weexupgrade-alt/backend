@@ -68,6 +68,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 {
     protected $table = 'outbound_orders';
 
+    public function getOrderType()
+    {
+        return OutboundOrder::class;
+    }
+
     public static function tryResetOrderModel(Builder $query, $id)
     {
         $row = \DB::table('outbound_orders')->where('id', $id)->first();
@@ -253,6 +258,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public static function supportOrderTypes()
+    {
+        return [
+            static::TYPE_OUTBOUND_ORDER,
+            static::TYPE_DIRECT_ORDER,
+        ];
     }
 
     public function userStatements()
