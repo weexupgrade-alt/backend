@@ -55,8 +55,8 @@ class CheckChargeResults extends Command
         $checkTypes = [
             ScheduleServer::TYPE_COMMODITY_STORAGE,
             ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
-            //ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-            ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
+            ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
+            //ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
         ];
 
         $msg = "";

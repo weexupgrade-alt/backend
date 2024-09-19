@@ -89,6 +89,6 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 
     protected static function booted()
     {
-        static::addGlobalScope(new DataTypeScope());
+        //static::addGlobalScope(new DataTypeScope());
     }
 }
