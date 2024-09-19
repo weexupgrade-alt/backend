@@ -2466,11 +2466,6 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Call to an undefined method App\\\\ShippingOrder\\:\\:chargeItems\\(\\)\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Call to an undefined method object\\:\\:save\\(\\)\\.$#"
 			count: 1
 			path: app/ShippingOrder.php

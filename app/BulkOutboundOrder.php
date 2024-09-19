@@ -138,7 +138,7 @@ use Illuminate\Support\Str;
  * @method        static \Illuminate\Database\Query\Builder|BulkOutboundOrder withoutTrashed()
  * @mixin         \Eloquent
  */
-class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
+class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 {
     private static $deliveryOrderMap = [];
     protected $table = 'bulk_outbound_orders';
@@ -2034,6 +2034,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         $this->save();
     }
 
+    public function chargeItems()
+    {
+        return $this->getChargeManager()->chargeItemsSelected();
+    }
+
     // IChargeable implements
     public function getChargeManager()
     {
@@ -2741,5 +2746,25 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 return $item ? $carry . $item . "; " : $carry;
             }, '');
         }
+    }
+
+    public function shipFromAddress()
+    {
+    }
+
+    public function shipToAddress()
+    {
+    }
+
+    public function shipItems()
+    {
+    }
+
+    public function getCustomPostalCode()
+    {
+    }
+
+    public function getCustomCountryCode()
+    {
     }
 }
