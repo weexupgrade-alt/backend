@@ -885,7 +885,15 @@ class CommodityPlan extends AppModel implements Auditable
     public function getFromSKUAttribute($value)
     {
         if (!$value) {
-            return $this->fromCommodity->SKU;
+            $commodity = $this->fromCommodity;
+            if (empty($commodity)) {
+                $commodity = BulkCommodity::query()
+                    ->withoutGlobalScope(DataTypeScope::class)
+                    ->withTrashed()
+                    ->find($this->from_commodity_id);
+            }
+
+            return $commodity->SKU;
         }
         return $value;
     }
@@ -893,7 +901,15 @@ class CommodityPlan extends AppModel implements Auditable
     public function getFromBarCodeAttribute($value)
     {
         if (!$value) {
-            return $this->fromCommodity->barCode;
+            $commodity = $this->fromCommodity;
+            if (empty($commodity)) {
+                $commodity = BulkCommodity::query()
+                    ->withoutGlobalScope(DataTypeScope::class)
+                    ->withTrashed()
+                    ->find($this->from_commodity_id);
+            }
+
+            return $commodity->barCode;
         }
         return $value;
     }

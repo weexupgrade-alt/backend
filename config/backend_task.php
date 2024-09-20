@@ -3,6 +3,7 @@
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
@@ -299,6 +300,10 @@ return [
             'class' => InventoryLogExcelWriter::class,
             'name'  => InventoryLogExcelWriter::$name,
         ],
+        BulkOutboundOrderBoxExcelWriter::TYPE => [
+            'class'  => BulkOutboundOrderBoxExcelWriter::class,
+            'name'   => BulkOutboundOrderBoxExcelWriter::$name,
+        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -322,6 +327,7 @@ return [
         BulkOutboundOrdersHomeExcelWriter::TYPE,
         ClientUserStatementsExcelWriter::TYPE,
         InventoryLogExcelWriter::TYPE,
+        BulkOutboundOrderBoxExcelWriter::TYPE,
     ],
     // 回调标识
     'asyncTaskIdentifying' => 'AsyncTask',

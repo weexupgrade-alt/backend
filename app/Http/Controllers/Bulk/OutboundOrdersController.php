@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bulk;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
@@ -198,7 +200,7 @@ class OutboundOrdersController extends BaseController
                     ->redisLPush(BulkOutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -677,6 +679,9 @@ class OutboundOrdersController extends BaseController
         echo fread($file, $file_filesize);
     }
 
+    /**
+     * @throws LogicException
+     */
     public function exportSubBoxes($id)
     {
         $order = BulkOutboundOrder::find($id);
@@ -705,8 +710,43 @@ class OutboundOrdersController extends BaseController
                 $data[] = $row;
             }
         }
-
-        return (new BulkOutboundOrderBoxWriter($data, $order->orderId . '分箱结果.csv'))->download();
+        $startTime = date('Y-m-d H:i:s', time());
+        //创建任务
+        $dataRedis['exportName'] = $order->orderId . BulkOutboundOrderBoxExcelWriter::$name;
+        $dataRedis['list'] = (new BulkOutboundOrderBoxWriter($data, $order->orderId . $dataRedis['exportName'] . 'csv'))->toDataArray();
+        try {
+            /** @var AdminUser|null $user */
+            $user = \Auth::user();
+            $makeData = BulkOutboundOrderBoxExcelWriter::makeNew(
+                [SnowflakeService::getInstance()->snowflake->id()],
+                $user,
+                [
+                    'taskHash'    => [
+                        'orderId'   => $order->orderId,
+                        'id'                 => $id,
+                    ],
+                    'concurrency' => BulkOutboundOrderBoxExcelWriter::$concurrency,
+                ],
+                $startTime
+            );
+            $dataRedis['id'] = $makeData->getModelId();
+            // 抛入异步服务处理excel导出
+            $res = (new AsyncTaskService())
+                ->redisLPush(BulkOutboundOrderBoxExcelWriter::TYPE, $dataRedis);
+            return $this->response([
+                'res' => $res,
+                'taskName' => $dataRedis['exportName'],
+                'id' => $makeData->getModelId()]);
+        } catch (LogicException | Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Feishu::sendNotifyText(
+                BulkOutboundOrderBoxExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_WARN
+            );
+            Helper::writeLog('async_excel_writer_log', $message);
+            throw new LogicException($e->getMessage());
+        }
     }
 
     public function lackLabelOrders(Request $request)

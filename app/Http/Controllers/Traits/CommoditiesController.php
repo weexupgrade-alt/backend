@@ -148,7 +148,7 @@ trait CommoditiesController
                     ->redisLPush(CommoditiesExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();

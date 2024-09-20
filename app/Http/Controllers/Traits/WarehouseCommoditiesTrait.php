@@ -142,13 +142,13 @@ trait WarehouseCommoditiesTrait
 
         // 取出产品ID，后续批量查询用
         $commodityIds = $result->pluck('id')->toArray();
-        // 计算在途的产品数量
+        // 计算「运输中(userShippingState)」的产品数量
         $shippingCounts = DB::table('v2_warehouse_entries')
             ->join('v2_warehouse_entry_boxes', 'v2_warehouse_entries.id', '=', 'v2_warehouse_entry_boxes.entry_id')
             ->join('v2_warehouse_entry_box_items', 'v2_warehouse_entry_boxes.id', '=', 'v2_warehouse_entry_box_items.box_id')
             ->whereNull('v2_warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
             ->where('v2_warehouse_entries.warehouse_id', $warehouseId)
-            ->where('v2_warehouse_entries.state', WarehouseEntry::STATE_SHIPPING)
+            ->whereIn('v2_warehouse_entries.state', WarehouseEntry::userShippingState())
             ->where("v2_warehouse_entries.data_type", 'commodity')
             ->whereIn('v2_warehouse_entry_box_items.commodity_id', $commodityIds)
             ->select('v2_warehouse_entry_box_items.commodity_id', DB::raw('sum(v2_warehouse_entry_box_items.count) as shipping_count'))
@@ -236,7 +236,7 @@ trait WarehouseCommoditiesTrait
                     $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHomeExcelWriter::TYPE, $dataRedis);
                     return $this->response([
                         'res' => $res,
-                        'task_name' => $dataRedis['exportName'],
+                        'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
                 } catch (LogicException | Exception $e) {
                     $message = $e->getMessage();
@@ -280,7 +280,7 @@ trait WarehouseCommoditiesTrait
                     ->redisLPush(WarehouseCommoditiesExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();

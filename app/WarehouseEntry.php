@@ -398,7 +398,7 @@ class WarehouseEntry extends AppModel implements Auditable
         ];
     }
 
-    // 用户看到的 在途状态
+    // 用户看到的「运输中」状态
     public static function userShippingState()
     {
         return [

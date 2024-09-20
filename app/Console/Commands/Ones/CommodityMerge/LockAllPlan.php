@@ -29,8 +29,8 @@ class LockAllPlan extends Command
                 ->get();
 
             $exists = $plans->filter(function ($plan) {
-               return $plan->state == CommodityPlan::STATE_PROCESSED || $plan->state == CommodityPlan::STATE_DELETED;
-            });
+                return $plan->state == CommodityPlan::STATE_PROCESSED || $plan->state == CommodityPlan::STATE_DELETED;
+            })->first();
             // 跳过锁定
             if ($exists) {
                 return;
@@ -50,7 +50,15 @@ class LockAllPlan extends Command
             660432304413478912,
             670980584197197824,
             644804731415433216,
-            644804731469959168
+            644804731469959168,
+            516489851302973440,
+            595800115839635456,
+            618271198123528192,
+            662534647481241600,
+            645187039138025472,
+            609565876341051392,
+            423411118174769152,
+            623343612142424064
         ];
         foreach ($lockCommodityIds as $commodityId) {
             $key = vsprintf(BaseData::COMMODITY_MERGE_LOCK_FOR_COMMODITY_ID, [$commodityId]);
