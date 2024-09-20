@@ -676,102 +676,100 @@ class OutboundOrdersController extends BaseController
             throw new LogicException('订单不存在，请核对');
         }
 
-        if ($order->state != OutboundOrder::STATE_DRAFT) {
-            throw new LogicException('订单非草稿状态，请核对');
-        }
+        if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+            if ($order->state != OutboundOrder::STATE_DRAFT) {
+                throw new LogicException('订单非草稿状态，请核对');
+            }
+            $addressData = $request->json('consigneeAddress');
+            $items = $request->json('items');
+            $orderData = $request->only([
+                'ref_no',
+                'shop_name',
+                'package_type',
+                'shipping_channel_key',
+                'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
+                'remark',
+                'sku_info',
+                'is_package'
+            ]);
+            $packageType = $request->json('package_type');
+            if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
+                throw new LogicException('包材类型提交错误');
+            }
 
-        $addressData = $request->json('consigneeAddress');
-        $items = $request->json('items');
-        $orderData = $request->only([
-            'ref_no',
-            'shop_name',
-            'package_type',
-            'shipping_channel_key',
-            'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
-            'remark',
-            'sku_info',
-            'is_package'
-        ]);
-        $packageType = $request->json('package_type');
-        if ($packageType && !OutboundOrder::isValidPackageTypes($packageType)) {
-            throw new LogicException('包材类型提交错误');
-        }
+            DB::transaction(function () use ($orderData, $items, $addressData, $order) {
+                $shippingChannelKey = $orderData['shipping_channel_key'];
+                $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
+                // 校验仓库是否可用该渠道
+                WarehouseBindChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
 
-        DB::transaction(function () use ($orderData, $items, $addressData, $order) {
-            $shippingChannelKey = $orderData['shipping_channel_key'];
-            $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
-            // 校验仓库是否可用该渠道
-            WarehouseBindChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
+                $orderData = array_merge($orderData, [
+                    'shipping_channel_meta' => $shippingChannelMeta,
+                    'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
+                ]);
 
-            $orderData = array_merge($orderData, [
-                'shipping_channel_meta' => $shippingChannelMeta,
-                'is_package' => isset($orderData['package_type']) && $orderData['package_type'] != null ? true : false
+                $order->update($orderData);
+                $order->shipTo->update($addressData);
+
+                $order->items()->delete();
+
+                foreach ($items as $item) {
+                    $id = $item['key'];
+                    $count = $item['count'];
+
+                    $orderItem = new OrderItem();
+                    $orderItem->commodity_id = $id;
+                    $orderItem->count = $count;
+
+                    $order->items()->save($orderItem);
+                }
+            });
+        } else {
+            // 大宗订单的更新
+            $order = BulkOutboundOrder::find($id);
+            $this->validate($request, [
+                'warehouseId' => 'integer|max:999999999999999999',
+                'refNo' => 'string|max:255',
             ]);
 
-            $order->update($orderData);
-            $order->shipTo->update($addressData);
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            $isTransport = $request->input('isTransport', false);
+            $billThirdParty = $request->json('billThirdParty', []);
+            $refNo = $request->input('refNo');
 
-            $order->items()->delete();
+            $deliveries = $request->json('deliveries', []);
+            $boxes = $request->json('boxes');
 
-            foreach ($items as $item) {
-                $id = $item['key'];
-                $count = $item['count'];
-
-                $orderItem = new OrderItem();
-                $orderItem->commodity_id = $id;
-                $orderItem->count = $count;
-
-                $order->items()->save($orderItem);
+            if (count($deliveries) > $order->deliveries->count()) {
+                throw new LogicException('禁止新增发货单');
             }
-        });
 
+            if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
+                throw new LogicException('State draft required.');
+            }
+
+            DB::transaction(function () use ($order, $warehouseId, $deliveries, $boxes, $billThirdParty, $isTransport, $refNo) {
+                $order->setBillThirdPartyInOrder($billThirdParty);
+
+                $order->is_transport = $isTransport;
+                $order->warehouse_id = $warehouseId;
+                $order->ref_no = $refNo;
+                $order->transport_meta = $isTransport ? $deliveries : null;
+
+                $order->save();
+
+                $order->deliveries()->delete();
+
+                if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                    $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+                } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                    $order->createBillToThirdOrderFromData($deliveries);
+                } else {
+                    $order->createOrderFromData($deliveries, $order->is_transport);
+                }
+            });
+        }
         return $this->response();
-
-        // @whj-notice: 以下为大宗的更新
-        // $this->validate($request, [
-        //     'warehouseId' => 'integer|max:999999999999999999',
-        //     'refNo' => 'string|max:255',
-        // ]);
-
-        // $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
-        // $isTransport = $request->input('isTransport', false);
-        // $billThirdParty = $request->json('billThirdParty', []);
-        // $refNo = $request->input('refNo');
-
-        // $deliveries = $request->json('deliveries', []);
-        // $boxes = $request->json('boxes');
-
-        // $order = $this->orderQuery()->find($id);
-        // if (count($deliveries) > $order->deliveries->count()) {
-        //     throw new LogicException('禁止新增发货单');
-        // }
-
-        // if ($order->state != BulkOutboundOrder::STATE_DRAFT) {
-        //     throw new LogicException('State draft required.');
-        // }
-
-        // DB::transaction(function () use ($order, $warehouseId, $deliveries, $boxes, $billThirdParty, $isTransport, $refNo) {
-        //     $order->setBillThirdPartyInOrder($billThirdParty);
-
-        //     $order->is_transport = $isTransport;
-        //     $order->warehouse_id = $warehouseId;
-        //     $order->ref_no = $refNo;
-        //     $order->transport_meta = $isTransport ? $deliveries : null;
-
-        //     $order->save();
-
-        //     $order->deliveries()->delete();
-
-        //     if ($order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
-        //         $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
-        //     } elseif ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-        //         $order->createBillToThirdOrderFromData($deliveries);
-        //     } else {
-        //         $order->createOrderFromData($deliveries, $order->is_transport);
-        //     }
-        // });
-
-        // return $this->response();
     }
 
     public function duplicate(Request $request, $id)
