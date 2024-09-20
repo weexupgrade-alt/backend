@@ -373,23 +373,26 @@ class UniqueMerge extends Command
         // warehouses_commodities_areas
         // 发货区域的替换，这里要看一下，首先查询出来要修改的数据
         // 如果要修改的仓库里面已经有目标数据存在，那么删除现在准备修改的数据
-        $query = WarehouseCommoditiesArea::query()
-            ->where('commodity_id', $commodityId);
-        $sendStr = '开始处理表：warehouses_commodities_areas，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
-        Helper::writeLog('commodity-merge-end-command', $sendStr);
-        $query->get()->each(function ($item) use ($newCommodity) {
-            // 首先去查询当前仓库是否有目标数据已经存在
+
+        if ($commodityId != $newCommodity->id) {
             $query = WarehouseCommoditiesArea::query()
-                ->where('commodity_id', $newCommodity->id)
-                ->where('warehouse_id', $item->warehouse_id);
-            if ($query->exists()) {
-                $item->delete();
-            } else {
-                // 不存在则修改
-                $item->commodity_id = $newCommodity->id;
-                $item->save();
-            }
-        });
+                ->where('commodity_id', $commodityId);
+            $sendStr = '开始处理表：warehouses_commodities_areas，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-merge-end-command', $sendStr);
+            $query->get()->each(function ($item) use ($newCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = WarehouseCommoditiesArea::query()
+                    ->where('commodity_id', $newCommodity->id)
+                    ->where('warehouse_id', $item->warehouse_id);
+                if ($query->exists()) {
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newCommodity->id;
+                    $item->save();
+                }
+            });
+        }
 
         // warehouse_storage_putaway_hold_logs
         $query = WarehouseStoragePutawayHoldLog::query()
@@ -437,49 +440,53 @@ class UniqueMerge extends Command
             'commodity_id' => $newCommodity->id,
         ]);
 
-        // v2_warehouse_putaway_commodity_batches
-        $query = WarehousesPutCommodityBatch::query()
-            ->where('commodity_id', $commodityId);
-        $sendStr = '开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
-        Helper::writeLog('commodity-merge-end-command', $sendStr);
-        $query->get()->each(function ($item) use ($newCommodity) {
-            // 首先去查询当前仓库是否有目标数据已经存在
+        if ($commodityId != $newCommodity->id) {
+            // v2_warehouse_putaway_commodity_batches
             $query = WarehousesPutCommodityBatch::query()
-                ->where('commodity_id', $newCommodity->id)
-                ->where('parent_batch_id', $item->parent_batch_id);
-            if ($query->exists()) {
-                $item->delete();
-            } else {
-                // 不存在则修改
-                $item->commodity_id = $newCommodity->id;
-                $item->save();
-            }
-        });
+                ->where('commodity_id', $commodityId);
+            $sendStr = '开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-merge-end-command', $sendStr);
+            $query->get()->each(function ($item) use ($newCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = WarehousesPutCommodityBatch::query()
+                    ->where('commodity_id', $newCommodity->id)
+                    ->where('parent_batch_id', $item->parent_batch_id);
+                if ($query->exists()) {
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newCommodity->id;
+                    $item->save();
+                }
+            });
+        }
 
-        // v2_commodity_warehouses
-        $query = CommodityWarehouse::query()
-            ->where('commodity_id', $commodityId)
-            ->withTrashed();
-        $sendStr = '开始处理表：v2_commodity_warehouses，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
-        Helper::writeLog('commodity-merge-end-command', $sendStr);
-        $query->get()->each(function ($item) use ($newCommodity) {
-            // 首先去查询当前仓库是否有目标数据已经存在
+        if ($commodityId != $newCommodity->id) {
+            // v2_commodity_warehouses
             $query = CommodityWarehouse::query()
-                ->where('commodity_id', $newCommodity->id)
-                ->where('warehouse_id', $item->warehouse_id);
-            if ($query->exists()) {
-                $toModel = $query->first();
-                $toModel->total_mounted_count += $item->total_mounted_count;
-                $toModel->sorting_count += $item->sorting_count;
-                $toModel->deleted_at = null;
-                $toModel->save();
-                $item->delete();
-            } else {
-                // 不存在则修改
-                $item->commodity_id = $newCommodity->id;
-                $item->save();
-            }
-        });
+                ->where('commodity_id', $commodityId)
+                ->withTrashed();
+            $sendStr = '开始处理表：v2_commodity_warehouses，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-merge-end-command', $sendStr);
+            $query->get()->each(function ($item) use ($newCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = CommodityWarehouse::query()
+                    ->where('commodity_id', $newCommodity->id)
+                    ->where('warehouse_id', $item->warehouse_id);
+                if ($query->exists()) {
+                    $toModel = $query->first();
+                    $toModel->total_mounted_count += $item->total_mounted_count;
+                    $toModel->sorting_count += $item->sorting_count;
+                    $toModel->deleted_at = null;
+                    $toModel->save();
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newCommodity->id;
+                    $item->save();
+                }
+            });
+        }
 
         // v2_warehouses_storage_box_commodities
         $query = WarehousesStorageCommodity::query()
@@ -600,23 +607,26 @@ class UniqueMerge extends Command
         // warehouses_commodities_areas
         // 发货区域的替换，这里要看一下，首先查询出来要修改的数据
         // 如果要修改的仓库里面已经有目标数据存在，那么删除现在准备修改的数据
-        $query = WarehouseCommoditiesArea::query()
-            ->where('commodity_id', $bulkCommodityId);
-        $sendStr = '开始处理表：warehouses_commodities_areas，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-        Helper::writeLog('commodity-merge-end-command', $sendStr);
-        $query->get()->each(function ($item) use ($newBulkCommodity) {
-            // 首先去查询当前仓库是否有目标数据已经存在
+
+        if ($bulkCommodityId != $newBulkCommodity->id) {
             $query = WarehouseCommoditiesArea::query()
-                ->where('commodity_id', $newBulkCommodity->id)
-                ->where('warehouse_id', $item->warehouse_id);
-            if ($query->exists()) {
-                $item->delete();
-            } else {
-                // 不存在则修改
-                $item->commodity_id = $newBulkCommodity->id;
-                $item->save();
-            }
-        });
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '开始处理表：warehouses_commodities_areas，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-merge-end-command', $sendStr);
+            $query->get()->each(function ($item) use ($newBulkCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = WarehouseCommoditiesArea::query()
+                    ->where('commodity_id', $newBulkCommodity->id)
+                    ->where('warehouse_id', $item->warehouse_id);
+                if ($query->exists()) {
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
+                }
+            });
+        }
 
         // warehouse_storage_putaway_hold_logs
         $query = WarehouseStoragePutawayHoldLog::query()
@@ -673,49 +683,53 @@ class UniqueMerge extends Command
             'commodity_id' => $newBulkCommodity->id,
         ]);
 
-        // v2_warehouse_putaway_commodity_batches
-        $query = BulkWarehousesPutCommodityBatch::query()
-            ->where('commodity_id', $bulkCommodityId);
-        $sendStr = '开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-        Helper::writeLog('commodity-merge-end-command', $sendStr);
-        $query->get()->each(function ($item) use ($newBulkCommodity) {
-            // 首先去查询当前仓库是否有目标数据已经存在
+        if ($bulkCommodityId != $newBulkCommodity->id) {
+            // v2_warehouse_putaway_commodity_batches
             $query = BulkWarehousesPutCommodityBatch::query()
-                ->where('commodity_id', $newBulkCommodity->id)
-                ->where('parent_batch_id', $item->parent_batch_id);
-            if ($query->exists()) {
-                $item->delete();
-            } else {
-                // 不存在则修改
-                $item->commodity_id = $newBulkCommodity->id;
-                $item->save();
-            }
-        });
+                ->where('commodity_id', $bulkCommodityId);
+            $sendStr = '开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-merge-end-command', $sendStr);
+            $query->get()->each(function ($item) use ($newBulkCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = BulkWarehousesPutCommodityBatch::query()
+                    ->where('commodity_id', $newBulkCommodity->id)
+                    ->where('parent_batch_id', $item->parent_batch_id);
+                if ($query->exists()) {
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
+                }
+            });
+        }
 
-        // v2_commodity_warehouses
-        $query = BulkCommodityWarehouse::query()
-            ->where('commodity_id', $bulkCommodityId)
-            ->withTrashed();
-        $sendStr = '开始处理表：v2_commodity_warehouses，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
-        Helper::writeLog('commodity-merge-end-command', $sendStr);
-        $query->get()->each(function ($item) use ($newBulkCommodity) {
-            // 首先去查询当前仓库是否有目标数据已经存在
+        if ($bulkCommodityId != $newBulkCommodity->id) {
+            // v2_commodity_warehouses
             $query = BulkCommodityWarehouse::query()
-                ->where('commodity_id', $newBulkCommodity->id)
-                ->where('warehouse_id', $item->warehouse_id);
-            if ($query->exists()) {
-                $toModel = $query->first();
-                $toModel->total_mounted_count += $item->total_mounted_count;
-                $toModel->sorting_count += $item->sorting_count;
-                $toModel->deleted_at = null;
-                $toModel->save();
-                $item->delete();
-            } else {
-                // 不存在则修改
-                $item->commodity_id = $newBulkCommodity->id;
-                $item->save();
-            }
-        });
+                ->where('commodity_id', $bulkCommodityId)
+                ->withTrashed();
+            $sendStr = '开始处理表：v2_commodity_warehouses，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            Helper::writeLog('commodity-merge-end-command', $sendStr);
+            $query->get()->each(function ($item) use ($newBulkCommodity) {
+                // 首先去查询当前仓库是否有目标数据已经存在
+                $query = BulkCommodityWarehouse::query()
+                    ->where('commodity_id', $newBulkCommodity->id)
+                    ->where('warehouse_id', $item->warehouse_id);
+                if ($query->exists()) {
+                    $toModel = $query->first();
+                    $toModel->total_mounted_count += $item->total_mounted_count;
+                    $toModel->sorting_count += $item->sorting_count;
+                    $toModel->deleted_at = null;
+                    $toModel->save();
+                    $item->delete();
+                } else {
+                    // 不存在则修改
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
+                }
+            });
+        }
 
         // v2_warehouses_storage_box_commodities
         $query = BulkStorageBoxItem::query()
