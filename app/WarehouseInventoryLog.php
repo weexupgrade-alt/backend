@@ -253,7 +253,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new DataTypeScope());
+        //static::addGlobalScope(new DataTypeScope());
     }
 
     /**

@@ -13,6 +13,7 @@ use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\HasStateTable;
 use App\Traits\StateMachine;
 use Cache;
 use Carbon\Carbon;
@@ -38,7 +39,7 @@ class WarehouseEntry extends AppModel implements Auditable
     use SoftDeletes;
     use AssignWarehouse;
     use HasSnowflakePrimary;
-
+    use HasStateTable;
     use CurrencyStorage;
 
     public const TYPE_SHIPPER_OFFICIAL = 'official';
@@ -101,6 +102,8 @@ class WarehouseEntry extends AppModel implements Auditable
         'total_items_put_count', // 以上架商品数量
         'show_state'
     ];
+
+    public $arrivedTruckCount; // 卡车实到卡板数量
 
     protected $table = 'v2_warehouse_entries';
 
@@ -223,7 +226,13 @@ class WarehouseEntry extends AppModel implements Auditable
     public function stockTake()
     {
         return $this->hasMany(WarehouseEntriesStocktake::class, 'source_id', 'id')
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES);
+            ->whereIn('source', [
+                //小包原有类型
+                WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+                //大宗原有类型
+                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            ]);
     }
 
     public function user()
@@ -398,7 +407,7 @@ class WarehouseEntry extends AppModel implements Auditable
         ];
     }
 
-    // 用户看到的 在途状态
+    // 用户看到的「运输中」状态
     public static function userShippingState()
     {
         return [
@@ -567,10 +576,12 @@ class WarehouseEntry extends AppModel implements Auditable
                     ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
                     ->get();
                 $this->item_real_count += $boxItems->sum('count');
+                $this->item_mounted_count += $boxItems->sum('count');
                 $this->save();
             } else {
                 $item_real_count = collect($shelvesData)->pluck('count')->sum();
                 $this->item_real_count += $item_real_count;
+                $this->item_mounted_count += $item_real_count;
                 $this->save();
             }
 
@@ -612,7 +623,9 @@ class WarehouseEntry extends AppModel implements Auditable
                             'stocktake_item_id' => $data['stocktake_item_id'] ?? null,
                             'storageBatch' => $storageBatch,
                             'now' => $now,
-                            'is_full' => $data['is_full'] ?? null,
+                            // is_full 的判断比较特殊，传递的是 true or false
+                            // 这里如果传递进来的有这个字段，那么直接拿取数据来使用
+                            'is_full' => in_array('is_full', array_keys($data)) ? $data['is_full'] : null,
                             'is_transport' => $isTransport,
                             'is_truck' => $this->is_truck ?? null,
                         ]
@@ -626,22 +639,6 @@ class WarehouseEntry extends AppModel implements Auditable
 
                 $res[$commodity->id] = $manager->result;
             }
-
-            // 执行上架，增加库存
-//            foreach ($commodities as $commodityData) {
-//                $commodity = Commodity::query()
-//                    ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
-//                    ->find($commodityData['id']);
-//                $commodity->transferCount = $commodityData['count'];
-//
-//                // 库存变更
-//                $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
-//                $manager->setExternalData(array_merge($commodityData, ['warehouse_id' => $this->warehouse_id, 'warehouse_entry_id' => $this->id]));
-//                $manager->setMeta($this->entryId);
-//                $manager->doInventory();
-//
-//                $res[$commodity->id] = $manager->result;
-//            }
 
             $this->saveStateTable();
             // 入库单可重复上架，只有第一次上架需要执行finished
@@ -687,6 +684,7 @@ class WarehouseEntry extends AppModel implements Auditable
     protected function chargeItemsMap()
     {
         return [
+            //static::CHARGE_COUNTING => new Services\Charge\Manager\BulkWarehouseEntry\CountingManager($this),
             static::CHARGE_UNLOADING_OFFICIAL_FULL => new Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager($this),
             static::CHARGE_UNLOADING_OFFICIAL_PARTLY => new Services\Charge\Manager\WarehouseEntry\Official\UnloadingPartlyManager($this),
             static::CHARGE_UNLOADING_THIRDPARTY_FULL => new Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager($this),
@@ -747,6 +745,261 @@ class WarehouseEntry extends AppModel implements Auditable
         }
     }
 
+
+    // 将头程中的货物，根据实到的箱数arrivedTruckCount，平均分配
+    public function averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport)
+    {
+        $tempResult = $this->mapBoxesByPrimaryId($boxItems, true);
+        $warehouseBoxes = [];
+
+        //如果是转运，则储位箱数要与头程一致，不在拆分
+        if ($isTransport) {
+            foreach ($tempResult['boxMap'] as $box) {
+                $warehouseBoxes[] = $this->buildBulkWarehouseBox($box, true, $isTransport);
+            }
+
+            return $warehouseBoxes;
+        }
+
+
+        $itemCollect = $tempResult['boxMap'];
+        $planTotalItemsCount = $tempResult['totalCount'];
+
+        // 货物按照卡板平均分配
+        if ($planTotalItemsCount < $arrivedTruckCount) {
+            // 卡车批次货物总数不能比卡板数小，否则不够分
+            throw new LogicException("Items total count must greater than arrived count.");
+        }
+
+        $arrivedItemsCountPerBox = ceil($planTotalItemsCount / $arrivedTruckCount);
+        $tempBoxItemMap = [];
+        $boxLoopKey = 0;
+
+        foreach ($itemCollect as $boxPrimaryId => $box) {
+            foreach ($box['items'] as $commodityId => $commodityCount) {
+                $itemsLeftCount = $commodityCount;
+
+                while ($itemsLeftCount > 0) {
+                    if (!isset($tempBoxItemMap[$boxLoopKey])) {
+                        $tempBoxItemMap[$boxLoopKey]['items'] = [$commodityId => 0];
+                        $tempBoxItemMap[$boxLoopKey]['entryBoxIds'] = [];
+                    }
+                    if (!isset($tempBoxItemMap[$boxLoopKey]['items'][$commodityId])) {
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] = 0;
+                    }
+                    // 构造出来被装填的箱子剩余可用空间
+                    $boxSpaceLeft = $arrivedItemsCountPerBox - collect($tempBoxItemMap[$boxLoopKey]['items'])->sum();
+
+                    if (!in_array($boxPrimaryId, $tempBoxItemMap[$boxLoopKey]['entryBoxIds'])) {
+                        $tempBoxItemMap[$boxLoopKey]['entryBoxIds'][] = $boxPrimaryId;
+                    }
+
+                    if ($itemsLeftCount >= $boxSpaceLeft) {
+                        // 还未分配的可用货物数 大于等于 箱子剩余可用空间，则将该箱子装满，箱子ID自增
+                        $itemsLeftCount -= $boxSpaceLeft;
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] += $boxSpaceLeft;
+                        ++$boxLoopKey;
+                    } else {
+                        // 还未分配的可用货物数 小于 箱子剩余可用空间，则将剩余货物全部放入该箱
+                        $tempBoxItemMap[$boxLoopKey]['items'][$commodityId] += $itemsLeftCount;
+                        $itemsLeftCount = 0;
+                    }
+                }
+            }
+        }
+
+        Helper::writeLog('debug', json_encode($tempBoxItemMap));
+
+        foreach ($tempBoxItemMap as $boxItems) {
+            $warehouseBoxes[] = $this->buildBulkWarehouseBox($boxItems, true, $isTransport);
+        }
+        return $warehouseBoxes;
+    }
+
+    // 将转运的头程中的分箱转化为放置进储位的分箱
+    public function transportItemsToBoxes($boxItems, $isTransport)
+    {
+        $tempBoxes = $this->mapBoxesByPrimaryId($boxItems);
+        $warehouseBoxes = [];
+
+        foreach ($tempBoxes as $box) {
+            $warehouseBoxes[] = $this->buildBulkWarehouseBox($box, false, $isTransport);
+        }
+
+        return $warehouseBoxes;
+    }
+
+    // 大宗头程入库前分箱
+    public function transformToStorageBoxes($boxItems, $isTruck, $arrivedTruckCount, $isTransport)
+    {
+        // 卡车批次，无论是否转运，都按照头程的货物总数平均分配到批次内，一个批次 = 一个箱子 = 一个储位
+        if ($isTruck) {
+            return $this->averageItemsToBoxes($boxItems, $arrivedTruckCount, $isTransport);
+        }
+
+        // 普通头程，无论是否转运，都以头程中的箱子为储位中的箱子
+        return $this->transportItemsToBoxes($boxItems, $isTransport);
+    }
+
+    // 使用产品和数量构造储位箱子对象
+    private function buildBulkWarehouseBox($box, $isTruck, $isTransport): BulkWarehouseBox
+    {
+        $barcodes = [];
+        foreach ($box['items'] as $commodityId => $count) {
+            $barcodes[] = [
+                'barcode' => Commodity::find($commodityId)->barCode,
+                'count' => $count
+            ];
+        }
+
+        if (!$barcodes) {
+            throw new LogicException(__("exceptions.barcode-required"));
+        }
+
+        $buildBox = BulkWarehouseBox::putAwayBuild(
+            $barcodes,
+            $this->warehouse_id,
+            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            null,
+            $isTruck,
+            $isTransport
+        );
+
+        $buildBox->setMeta('entryId', $this->entryId);
+        // TODO 保存储位下箱子货物原本来自哪个头程的哪个箱子
+        $buildBox->setMeta('entryBoxIds', $box['entryBoxIds']);
+
+        if (!$isTruck) {
+            // TODO 上架后弹出label和打印拣货单时使用
+            // 非BulkWarehouseEntryBox主键，客户自定义的箱子唯一标识名
+            $buildBox->setMeta('boxId', $box['boxId']);
+            $buildBox->setMeta('box', BulkWarehouseEntryBox::find($box['entryBoxIds'][0]));
+            $buildBox->setMeta('key', $this->boxes->search(function ($item, $key) use ($box) {
+                return $item->boxId == $box['boxId'];
+            }));
+        }
+
+        return $buildBox;
+    }
+
+    /**
+     * 构建非转运箱子： 1个储位 = 1个箱子 = 1个产品
+     */
+    public function buildNonTransportBox($boxitem, $isTruck)
+    {
+        $buildBox = BulkWarehouseBox::putAwayBuild(
+            [
+                [
+                    'barcode' => Commodity::find($boxitem['commodity_id'])->barCode,
+                    'count' => $boxitem['count']
+                ]
+            ],
+            $this->warehouse_id,
+            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            null,
+            $isTruck,
+            false
+        );
+
+        $buildBox->setMeta('entryId', $this->entryId);
+        return $buildBox;
+    }
+
+    private function mapBoxesByPrimaryId($boxItems, $withTotalCount = false)
+    {
+        $totalCount = 0;
+        $boxMap = [];
+
+        $boxIds = [];
+        $itemMap = [];
+        foreach ($boxItems as $boxItem) {
+            $boxIds[] = $boxItem['id'];
+            $itemMap[$boxItem['id']] = $boxItem;
+        }
+
+        WarehouseEntryBoxItem::whereIn('id', $boxIds)->chunk(500, function ($items) use ($itemMap, &$boxMap, &$totalCount) {
+            foreach ($items as $item) {
+                $boxItem = $itemMap[$item->id];
+                if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
+                    throw new LogicException("Box item validate error.");
+                }
+
+                //WarehouseEntryBox 只能上架一次
+                if ($item->box && $item->box->state == WarehouseEntryBox::STATE_CHECKED) {
+                    throw new LogicException("Box state validate error.");
+                }
+
+                if (!isset($boxMap[$boxItem['box_id']])) {
+                    $boxMap[$boxItem['box_id']] = [];
+                }
+
+                if (!isset($boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']])) {
+                    $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] = 0;
+                }
+
+                $boxMap[$boxItem['box_id']]['items'][$boxItem['commodity_id']] += $boxItem['count'];
+                $boxMap[$boxItem['box_id']]['boxId'] = $item->box->boxId;
+                $boxMap[$boxItem['box_id']]['entryBoxIds'] = [$boxItem['box_id']];
+
+                $totalCount += $boxItem['count'];
+            }
+        });
+
+        if ($withTotalCount) {
+            return [
+                'boxMap' => $boxMap,
+                'totalCount' => $totalCount,
+            ];
+        }
+
+        return $boxMap;
+    }
+
+    // 居中左间距
+    public function writeText($image, $fontColor, $fontSize, $bgWidth, $y, $text)
+    {
+        $textWidth = 53 * mb_strlen($text);
+        $x = ceil(($bgWidth - $textWidth) / 2);
+
+        imagettftext($image, $fontSize, 0, $x, $y, $fontColor, storage_path('/fonts/SourceSansPro-Regular.ttf'), $text);
+    }
+
+    public function sortImageUrl($key, $box, $containerId)
+    {
+        $width = 1800;
+        $height = 1200;
+        $fontSize = 80;
+
+        $image = imagecreate($width, $height);
+        imagecolorallocate($image, 255, 255, 255);
+        $textColor = imagecolorallocate($image, 0, 0, 0);
+
+        // todo: 修改为 1储位1箱子1产品之后，需要确定打印内容如何变化
+        // $this->writeText($image, $textColor, $fontSize, $width, 300, $this->entryId . '.' . $box->boxId);
+        $this->writeText($image, $textColor, $fontSize, $width, 600, ($key + 1) . '/' . count($this->boxes));
+        $this->writeText($image, $textColor, $fontSize, $width, 900, $containerId);
+
+        $fileKey = 'sort-image-of-' . time();
+
+        $filePath = public_path($fileKey . '.png');
+
+        imagepng($image, $filePath);
+        imagedestroy($image);
+
+        $year = date('Y');
+        $month = date('m');
+        $fileKey = "sort-images/{$year}/{$month}/sort-image-of-" . rand(1000, 9999) . '-' . $this->entryId;
+        Helper::uploadOss($filePath, $fileKey);
+        $originUrl = Helper::ossUrl($fileKey);
+
+        //清理临时文件
+        Helper::writeLog('rm_sort_image', $filePath);
+        @unlink($filePath);
+
+        return $originUrl;
+    }
+
+
     public static function boot()
     {
         parent::boot();
@@ -776,7 +1029,8 @@ class WarehouseEntry extends AppModel implements Auditable
         });
 
         //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
-        if (get_called_class() == __CLASS__) {
+        //注意ReturnPlanEntry也继承此类。而ReturnPlanEntry是不需要注册DataTypeObserver的
+        if (in_array(get_called_class(), [WarehouseEntry::class, BulkWarehouseEntry::class])) {
             self::observe(CreateDataTypeObserver::class);
         }
         self::observe(UserDisableObserver::class);
@@ -784,9 +1038,5 @@ class WarehouseEntry extends AppModel implements Auditable
 
     protected static function booted()
     {
-        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
-        if (get_called_class() == __CLASS__) {
-            static::addGlobalScope(new DataTypeScope());
-        }
     }
 }

@@ -22,16 +22,6 @@ class BulkCommoditiesController extends BaseController
 {
     use AdminCommoditiesController;
 
-    protected function getResourceModelName()
-    {
-        return BulkCommodity::class;
-    }
-
-    protected function routeNameSpace()
-    {
-        return 'admin.bulk-commodities';
-    }
-
     /**
      * @deprecated 大小包合并大宗出入库控制方法已被废弃
      * @param Request $request

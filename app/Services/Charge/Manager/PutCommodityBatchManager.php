@@ -109,7 +109,7 @@ class PutCommodityBatchManager extends ChargeManager
                     ->whereNull('s.release_at');
             })->where('mounted_count', '>', 0)
             ->where('s.is_transport', '=', false)
-            ->where($boxItemTable . '.source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->where($boxItemTable . '.source', '!=', WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->whereNull('released_at');
         $query = WarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
         return $query->count();
@@ -253,7 +253,7 @@ class PutCommodityBatchManager extends ChargeManager
 
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->bulkCommodity, $priceTable, $discount);
+            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->commodity, $priceTable, $discount);
             $totalChargeMoney += $chargeMoney;
             $logMetaList[] = $logMeta;
 
@@ -369,13 +369,13 @@ class PutCommodityBatchManager extends ChargeManager
         }
 
         $boxItems = $this->getChargeableBoxItems();
-        $priceTable = BulkStorageBoxItem::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
+        $priceTable = WarehousesStorageCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
 
         $totalChargeMoney = 0;
         $totalCommodityCount = 0;
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            $itemChargeRes = $this->boxItemExtraCharge($_boxItem, $this->bulkCommodity, $priceTable);
+            $itemChargeRes = $this->boxItemExtraCharge($_boxItem, $this->commodity, $priceTable);
             if (!is_null($itemChargeRes)) {
                 list($chargeMoney) = $itemChargeRes;
                 $totalChargeMoney += $chargeMoney;
@@ -390,7 +390,7 @@ class PutCommodityBatchManager extends ChargeManager
 
     /**
      * @param WarehousesStorageCommodity $boxItem
-     * @param Commodity $bulkCommodity
+     * @param Commodity $commodity
      * @param $priceTable
      * @return array|null
      * @throws \Exception

@@ -115,7 +115,7 @@ class WarehouseEntryManager extends InventoryManager
             // 修改头程箱子详情里面的商品上架数量
             $entry->boxes()->whereIn('id', $boxIds)->each(function ($box) {
                 $box->items->each(function ($item) {
-                    $item->real_count += $item->count;
+                    //$item->real_count += $item->count;
                     $item->check($item->count);
                 });
             });

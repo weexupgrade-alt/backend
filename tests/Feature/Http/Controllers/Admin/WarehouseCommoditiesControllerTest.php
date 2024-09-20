@@ -2,19 +2,18 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\Audit;
 use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 /**
@@ -105,6 +104,10 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => $area,
         ]);
+        $storageBox = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -113,7 +116,8 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'storage_area' => $area,
             'warehouse_id' => 1,
-            'released_at' => null
+            'released_at' => null,
+            'box_id' => $storageBox->id,
         ]);
         return $container;
     }
@@ -129,11 +133,6 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(CommodityWarehouse::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'sorting_count' => 0
-        ]);
         $containerRack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_RACK);
         $containerStack = $this->factoryContainerAndBatchByStorageArea($commodity, Warehouse::AREA_STACK);
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
@@ -144,7 +143,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
 
         // 测试筛选 区域 + 储位， 拿到的在库总数，依然是所有的库存
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-commodities', [
-            'barCode' => $commodity->barCode,
+            'multiSkuOrBarCode' => $commodity->barCode,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => $containerRack->container_id,
         ]);
@@ -198,6 +197,10 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $this->assertEquals($data['container_stack'][0]['id'], $containerStack->id); //密集区储位为数组
     }
 
+    /**
+     * @return void
+     * @group testUpdateContainer
+     */
     public function testUpdateContainer()
     {
         $commodity = factory(Commodity::class)->create([
@@ -217,25 +220,5 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $response->assertOk();
         $container->refresh();
         $this->assertEquals(12345, $container->maxcount);
-
-        // 测试大宗储位 maxcount 修改
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-        $bulkContainer = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'release_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-            'commodity_id' => $bulkCommodity->id,
-            'user_id' => $this->user->id,
-        ]);
-        $response = $this->adminSignIn()->post(route('admin.warehouse-commodities.update-container', [
-            'id' => $bulkContainer->id
-        ]), [
-            'maxcount' => 54321,
-        ]);
-        $response->assertOk();
-        $bulkContainer->refresh();
-        $this->assertEquals(54321, $bulkContainer->maxcount);
     }
 }

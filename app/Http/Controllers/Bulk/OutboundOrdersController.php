@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Bulk;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
@@ -52,8 +54,8 @@ class OutboundOrdersController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo'); //指定订单号/跟踪号
-        $relatesMultiFieldsEquals = $request->input('search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2'); //指定参考号搜索
+        $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');    //指定订单号/跟踪号
+        $relatesMultiFieldsEquals = $request->input('search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2');//指定参考号搜索
         $state = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
 
         // 导出Excel时设置的参数
@@ -72,7 +74,8 @@ class OutboundOrdersController extends BaseController
             $removeTime = true;
         }
 
-        $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)->where('is_mws', false);
+        $query = $this->chainQueryFromSearch($this->orderQuery(), $search, $searchOpLimits)
+            ->where('is_mws', false);
 
         if ($ids && $exportExcel) {
             $removeTime = true;
@@ -94,25 +97,27 @@ class OutboundOrdersController extends BaseController
             $queryOrderIdsOrTrackingNos = explode(',', $multiOrderIdOrTrackingNo);
 
             $query->where(function ($_query) use ($queryOrderIdsOrTrackingNos) {
-                $_query
-                    ->whereHas('boxes', function ($__query) use ($queryOrderIdsOrTrackingNos) {
-                        $__query->whereIn('tracking_no', $queryOrderIdsOrTrackingNos);
-                    })
+                $_query->whereHas('boxes', function ($__query) use ($queryOrderIdsOrTrackingNos) {
+                    $__query->whereIn('tracking_no', $queryOrderIdsOrTrackingNos);
+                })
                     ->orWhereIn('orderId', $queryOrderIdsOrTrackingNos);
             });
             $removeTime = true;
         }
 
         if ($multiSkuOrBarCode) {
-            $query->whereHas('items.commodity', function ($q) use ($multiSkuOrBarCode) {
-                $querySkus = explode(',', $multiSkuOrBarCode);
-                if (count($querySkus) > 1) {
-                    $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
-                } else {
-                    $qSku = array_pop($querySkus);
-                    $q->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%');
+            $query->whereHas(
+                'items.commodity',
+                function ($q) use ($multiSkuOrBarCode) {
+                    $querySkus = explode(',', $multiSkuOrBarCode);
+                    if (count($querySkus) > 1) {
+                        $q->whereIn('SKU', $querySkus)->orWhereIn('barCode', $querySkus);
+                    } else {
+                        $qSku = array_pop($querySkus);
+                        $q->where('SKU', 'like', '%' . $qSku . '%')->orWhere('barCode', 'like', '%' . $qSku . '%');
+                    }
                 }
-            });
+            );
         }
 
         //订单号/跟踪号”、“参考号”有值时会去掉时间搜索
@@ -176,39 +181,43 @@ class OutboundOrdersController extends BaseController
                     [SnowflakeService::getInstance()->snowflake->id()],
                     \auth()->user(),
                     [
-                        'taskHash' => [
-                            'queryMultiOrderId' => $request->input('queryMultiOrderId'),
-                            'queryUserId' => $request->input('queryUserId'),
-                            'queryState' => $request->input('queryState'),
-                            'queryChannel' => $request->input('queryChannel'),
-                            'queryShopName' => $request->input('queryShopName'),
-                            'queryIsMultiOrder' => $request->input('queryIsMultiOrder'),
-                            'queryDateRange' => $request->input('queryDateRange'),
-                            'queryRefNo' => $request->input('queryRefNo'),
+                        'taskHash'    => [
+                            'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
+                            'queryUserId'         => $request->input('queryUserId'),
+                            'queryState'          => $request->input('queryState'),
+                            'queryChannel'        => $request->input('queryChannel'),
+                            'queryShopName'       => $request->input('queryShopName'),
+                            'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'      => $request->input('queryDateRange'),
+                            'queryRefNo'          => $request->input('queryRefNo'),
                             'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
-                            'SKU' => $request->input('SKU'),
+                            'SKU'                 => $request->input('SKU'),
                         ],
                         'concurrency' => BulkOutboundOrdersHomeExcelWriter::$concurrency,
                     ],
-                    $startTime,
+                    $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 // 抛入异步服务处理excel导出
-                $res = (new AsyncTaskService())->redisLPush(BulkOutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
+                $res = (new AsyncTaskService())
+                    ->redisLPush(BulkOutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId(),
-                ]);
+                    'taskName' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(BulkOutboundOrdersHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000), Feishu::LEVEL_WARN);
+                Feishu::sendNotifyText(
+                    BulkOutboundOrdersHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
                 Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException($e->getMessage());
             }
         } else {
-            $orders = $query->orderBy('created_at', 'desc')->paginate(request('perPage', 20));
+            $orders = $query->orderBy('created_at', 'desc')
+                ->paginate(request('perPage', 20));
             if ($orders->isNotEmpty()) {
                 $hiddenAttribute = [
                     'transport_meta', //有些order在这里有大量数据
@@ -227,7 +236,7 @@ class OutboundOrdersController extends BaseController
                 $references = [];
                 $has_custom_channel = false;
                 foreach ($order->deliveries as $info) {
-                    $references[] = ['reference_1' => $info->reference_1, 'reference_2' => $info->reference_2];
+                    $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
                     if ($info->custom_channel == 1) {
                         $has_custom_channel = true;
                     }
@@ -279,8 +288,7 @@ class OutboundOrdersController extends BaseController
         //只有某些状态的订单可以作废。
         //如果用户没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
         $currentState = $request->input('search-equals-state');
-        if (!$currentState || in_array($currentState, BulkOutboundOrder::canNotDeleteStates())) {
-            //注意是canNot的状态
+        if (!$currentState || in_array($currentState, BulkOutboundOrder::canNotDeleteStates())) { //注意是canNot的状态
             throw new LogicException('请先选择合适的状态。');
         } else {
             return $this->spreadBatchCommonDeal($request, BTaskBulkOutboundOrdersDelete::class);
@@ -296,8 +304,7 @@ class OutboundOrdersController extends BaseController
     {
         $search = $request->all();
 
-        if (count($specificIds) > 0) {
-            //如果是指定了一批ID，那么就直接按它们来生成任务
+        if (count($specificIds) > 0) { //如果是指定了一批ID，那么就直接按它们来生成任务
             $service = $serviceClass::makeNew($specificIds, Auth::user(), ['search' => $search]);
             $service->dispatch();
             $totalTargetNum = $service->getTotalTargetNum();
@@ -317,8 +324,7 @@ class OutboundOrdersController extends BaseController
 
         $serviceClass::validTargetsQuery($query);
 
-        if ($preCheck) {
-            //只是获取可执行的单位的总数
+        if ($preCheck) { //只是获取可执行的单位的总数
             $totalTargetNum = $query->count();
             if ($totalTargetNum > $serviceClass::$maxTargetsNum) {
                 throw new LogicException('当前可执行的该类订单数目为' . $totalTargetNum . '，数目过大，请缩小筛选范围。');

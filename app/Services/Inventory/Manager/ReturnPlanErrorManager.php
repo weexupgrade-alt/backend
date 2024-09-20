@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\InventoryLog;
 use App\ModelLog;
 use App\ReturnPlanEntryBox;
@@ -17,7 +18,7 @@ use Carbon\Carbon;
 class ReturnPlanErrorManager extends InventoryManager
 {
     // 库存变更业务: 大宗产品 异常货物上架
-    public function __construct(BulkCommodity $bulkCommodity)
+    public function __construct(Commodity $bulkCommodity)
     {
         $this->inventoryable = $bulkCommodity;
         //$this->inventoryChangeCount = $bulkCommodity->transferCount;

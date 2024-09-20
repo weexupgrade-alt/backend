@@ -496,7 +496,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                     ->redisLPush(BulkWarehouseCommoditiesExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -514,6 +514,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
     }
 
     /**
+     * @deprecated 大宗小包合并，大宗批次查询被废弃
      * 大宗商品库存批次信息
      * @return \Illuminate\Http\JsonResponse
      * @author wuhuaji
