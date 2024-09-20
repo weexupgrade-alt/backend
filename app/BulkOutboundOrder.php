@@ -859,7 +859,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 
             // 发货信息中包含的货物
             foreach ($items as $item) {
-                $commodity = BulkCommodity::query()
+                $commodity = Commodity::query()
                     ->withoutDisabled()
                     ->where('id', $item['id'])
                     ->where('user_id', \auth()->id())
@@ -993,7 +993,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 
             // 发货信息中包含的货物
             foreach ($items as $item) {
-                $commodity = BulkCommodity::query()
+                $commodity = Commodity::query()
                     ->withoutDisabled()
                     ->where('id', $item['id'])
                     ->where('user_id', \auth()->id())
@@ -1568,7 +1568,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
                     break;
                 } else {
                     if ($box->box_number > 0 && $sub_box_type == 1) {
-                        $boxItem = BulkCommodity::find($box->commodity_id);
+                        $boxItem = Commodity::find($box->commodity_id);
                         $commodites = BulkOutboundOrderDeliveryTempItem::where('delivery_id', $deliveryId)
                             ->where('count', '>', 0)
                             ->orderBy('volume', 'asc')
@@ -2352,7 +2352,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         $ret = [];
         for ($i = 0; $i < count($this->cached_commodities); $i++) {
             list($cId, $cCount) = $this->cached_commodities[$i];
-            $bulk = BulkCommodity::miniSingleton($cId);
+            $bulk = Commodity::miniSingleton($cId);
             $sku = $bulk ? $bulk->SKU : "";
             if ($withCount) {
                 $sku .= '*' . $cCount;
@@ -2376,7 +2376,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         $ret = [];
         for ($i = 0; $i < count($this->cached_commodities); $i++) {
             list($cId, $cCount) = $this->cached_commodities[$i];
-            $barCode = BulkCommodity::miniSingleton($cId)->barCode;
+            $barCode = Commodity::miniSingleton($cId)->barCode;
             if ($withCount) {
                 $barCode .= '*' . $cCount;
             }
@@ -2432,7 +2432,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
                     $s[$item->commodity_id] = [
                         "commodity" => $item->commodity,
                         "sum" => $item->count,
-                        "storages" => BulkWarehouseStorage::getOrderedContainers(
+                        "storages" => WarehousesStorage::getOrderedContainers(
                             $item->commodity_id,
                             $this->warehouse_id,
                             $this->is_transport,
@@ -2517,7 +2517,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
             foreach ($delivery->items as $item) {
                 WarehouseHandleItem::createWarehouseHandleItem(
                     $item->commodity_id,
-                    BulkCommodity::class,
+                    Commodity::class,
                     $this->warehouse_id,
                     "bulk-outbound-orders"
                 );

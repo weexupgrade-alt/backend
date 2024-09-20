@@ -67,11 +67,6 @@ parameters:
 			path: app/BulkCommodityDiscard.php
 
 		-
-			message: "#^Binary operation \"\\-\" between 1 and string results in an error\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^If condition is always true\\.$#"
 			count: 2
 			path: app/BulkOutboundOrder.php
