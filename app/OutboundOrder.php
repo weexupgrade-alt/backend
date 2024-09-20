@@ -43,6 +43,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
@@ -1475,6 +1476,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        static::addGlobalScope(new OutboundOrderTypeScope());
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
         // 业务删除时，标明业务结束

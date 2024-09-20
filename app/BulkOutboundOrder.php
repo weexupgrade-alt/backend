@@ -2618,7 +2618,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        // static::addGlobalScope(new BulkOrderTypeScope());
+        static::addGlobalScope(new BulkOrderTypeScope());
         // 业务删除时，标明业务结束
         self::observe(CommodityMergeBuCreatedObserver::class);
 

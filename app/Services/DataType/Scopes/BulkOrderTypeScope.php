@@ -3,7 +3,6 @@
 namespace App\Services\DataType\Scopes;
 
 use App\BulkOutboundOrder;
-use App\Services\DataType\DataTypeSelector;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
