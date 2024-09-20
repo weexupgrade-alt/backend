@@ -340,19 +340,6 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    /**
-     * @deprecated 应该前端没有调用了
-     */
-    public function create(Request $request)
-    {
-        $type = $request->input('type');
-
-        if (is_null($type) || !in_array($type, BulkOutboundOrder::supportOrderTypes())) {
-            return $this->response(['types' => BulkOutboundOrder::types()]);
-        }
-
-        return $this->response();
-    }
 
     /**
      * @deprecated 将会和小包的批量创建合并 Home/OutboundOrdersController@batchStore

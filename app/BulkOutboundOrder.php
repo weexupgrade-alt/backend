@@ -2626,6 +2626,11 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
             function (BulkOutboundOrder $model) {
                 $model->holdEntryBox(true);
 
+                // 不能创建 vc 订单
+                if ($model->order_type == BulkOutboundOrder::TYPE_VC) {
+                    throw new LogicException("VC order type is not supported.");
+                }
+
                 $model->orderId = self::calcOrderId($model->user_id);
 
                 if ($model->erp_name) {

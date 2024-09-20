@@ -1,8 +1,9 @@
 <?php
 
 /** 用户端订单相关路由 */
-Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home'], function () {
-    /** 原大宗订单bulk.php 的接口 */
+Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home', 'prefix' => 'home'], function () {
+
+    Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 
     // 订单批量创建：小包、大宗创建 都走这里
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
@@ -63,8 +64,6 @@ Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'nam
     // 下面两个接口已经合并到了 change-state 接口
     //  Route::patch('outbound-orders/{id}/confirm', 'OutboundOrdersController@confirm')->name('home.outbound-orders.confirm');
     //  Route::patch('outbound-orders/{id}/cancel-confirm', 'OutboundOrdersController@cancelConfirm')->name('home.outbound-orders.cancel-confirm');
-
-    Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 });
 
 
@@ -176,3 +175,4 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // Route::resource('bulk-packing-materials', 'BulkPackingMaterialsController', ['as' => 'admin']);
 
 });
+

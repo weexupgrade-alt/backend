@@ -73,7 +73,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
     public const TYPE_DIRECT_ORDER = 'direct_order';
-    public const TYPE_OUTBOUND_ORDER = 'outbound_order';
     public const TYPE_RETURN_ORDER = 'return_order';
 
     public const PACKAGE_TYPE_CUSTOM = 'custom'; //添加包材（仓库自选）
@@ -97,6 +96,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const TYPE_CUSTOMER_LABEL = 'customer_label';   // 三方面单（上传）
     public const TYPE_BILL_TO_THIRD = 'bill_to_third';     // 三方面单（直连）
     public const TYPE_VC = 'vc';                           // VC
+    public const TYPE_OUTBOUND_ORDER = 'outbound_order'; // 小包订单
+
 
     protected static $typeSourceMap = [
         self::TYPE_TRANSFER => [
@@ -1559,5 +1560,23 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         self::creating(function ($model) {
             $model->orderId = self::calcOrderId($model->user_id);
         });
+    }
+
+    // 根据 orderType 判断是大宗还是小包订单
+    public static function getModelByType($orderType): string
+    {
+        if ($orderType == self::TYPE_OUTBOUND_ORDER) {
+            return OutboundOrder::class;
+        }elseif(in_array($orderType, [
+            self::TYPE_OUTBOUND_ORDER,
+            self::TYPE_CUSTOMER_LABEL,
+            self::TYPE_BILL_TO_THIRD,
+            self::TYPE_VC,
+            self::TYPE_TRANSFER,
+        ])) {
+            return BulkOutboundOrder::class;
+        }else{
+            throw new LogicException('Invalid order type');
+        }
     }
 }

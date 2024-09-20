@@ -13,17 +13,18 @@ class OutboundOrderRequest extends FormRequest
      */
     public function rules()
     {
+        // @whj-notice: 之后需要处理接口校验
         return [
-            'shipping_channel_key' => 'required',
-            'consigneeAddress.postal_code' => 'required|alpha_dash',
-            'consigneeAddress.country' => 'required|string',
-            'consigneeAddress.city' => 'required|string',
-            'consigneeAddress.state' => 'required|string',
-            'consigneeAddress.street1' => 'required|string',
-            'consigneeAddress.street2' => 'nullable|string',
-            'consigneeAddress.contact_name' => 'required|string',
-            'items.*.count' => 'required|numeric',
-            'items.*.key' => 'required',
+            // 'shipping_channel_key' => 'required',
+            // 'consigneeAddress.postal_code' => 'required|alpha_dash',
+            // 'consigneeAddress.country' => 'required|string',
+            // 'consigneeAddress.city' => 'required|string',
+            // 'consigneeAddress.state' => 'required|string',
+            // 'consigneeAddress.street1' => 'required|string',
+            // 'consigneeAddress.street2' => 'nullable|string',
+            // 'consigneeAddress.contact_name' => 'required|string',
+            // 'items.*.count' => 'required|numeric',
+            // 'items.*.key' => 'required',
         ];
     }
     public function messages()
