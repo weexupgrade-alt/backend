@@ -134,14 +134,13 @@ class CheckWarehouseStorageOccupyRelease extends Command
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('storage_area', Warehouse::AREA_STACK)
                                 ->where('commodity_id', $row->commodity_id)
-                                ->first()
-                                ->toArray();
+                                ->first();
                             $helpMsg .= "密集区数据：" . ($data ? json_encode($data) : '无') . ' | ';
                             $data = WarehouseCommoditiesArea::query()
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('commodity_id', $row->commodity_id)
                                 ->where('storage_area', Warehouse::AREA_RACK)
-                                ->first()->toArray();
+                                ->first();
                             $helpMsg .= "流通区发货数据：" . ($data ? json_encode($data) : '无') . ' | ';
                             Helper::writeLog('warehouse_3_0_error_info', $helpMsg);
                         }

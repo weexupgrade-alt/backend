@@ -190,7 +190,6 @@ class UniqueMerge extends Command
                     ]);
             });
             echo PHP_EOL;
-            throw new LogicException('处理完毕');
             $this->info('处理完毕');
         });
     }

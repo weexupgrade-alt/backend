@@ -179,10 +179,10 @@ class InventoryCheck4 extends Command
 
             $commodityIds = [$commodityId];
             /** @var BulkCommodity $commodity */
-            $commodity = BulkCommodity::withTrashed()->find($commodityId);
-            if ($commodity->unique_commodity_id) {
-                $commodityIds = $this->commodityForUnique->get($commodity->unique_commodity_id)->pluck('id');
-            }
+//            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+//            if ($commodity->unique_commodity_id) {
+//                $commodityIds = $this->commodityForUnique->get($commodity->unique_commodity_id)->pluck('id');
+//            }
             $logs = BulkWarehouseInventoryLog::where([
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 'order_id' => $order->id,
