@@ -25,6 +25,7 @@ class CreateTemuQueryPushErrorLog extends Migration
             $table->jsonb('response')->nullable()->comment('响应参数');
             $table->string('push_id')->nullable()->comment('推送id');
             $table->string('level')->nullable()->comment('日志级别');
+            $table->string('state')->default('untreated')->comment('处理状态');
             $table->timestamps();
             $table->softDeletes();
         });

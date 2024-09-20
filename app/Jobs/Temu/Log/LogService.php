@@ -81,7 +81,8 @@ trait LogService
             'request' => $message['request'],
             'response' => $message['response'],
             'push_id' => $message['push_id'],
-            'level' => $level
+            'level' => $level,
+            'state' => TemuQueryPushErrorLog::STATE_UNTREATED
         ]);
     }
 }

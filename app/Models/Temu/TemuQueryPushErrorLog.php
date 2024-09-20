@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property array $response
  * @property string $push_id
  * @property string $level
+ * @property string $state
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Carbon $deleted_at
@@ -33,6 +34,9 @@ class TemuQueryPushErrorLog extends Model implements Auditable
     use softDeletes;
     use AuditableTrait;
 
+    public const STATE_PROCESSED = 'processed';
+    public const STATE_UNTREATED = 'untreated';
+
     protected $fillable = [
         'user_id',
         'push_type',
@@ -42,7 +46,8 @@ class TemuQueryPushErrorLog extends Model implements Auditable
         'request',
         'response',
         'push_id',
-        'level'
+        'level',
+        'state'
     ];
 
     protected $casts = [
