@@ -21,6 +21,7 @@ use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
@@ -87,56 +88,60 @@ class OutboundOrdersController extends BaseController
 
     public function show($id, ShowRequest $request)
     {
-        $order = $this->baseQuery->withTrashed()->with(['items.commodity','shipTo'])->find($id);
+
+        $order = $this->baseQuery->withTrashed()->find($id);
 
         if (!$order) {
             throw new LogicException('找不到订单' . $id);
         }
 
-        return $this->response($order->appendShowAttribute());
 
-        // @whj-notice: 以下为大宗的 show
-        // $order = $this->orderQuery()->withTrashed()->find($id);
+        if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+            // 小包需要的数据
+            $order->load(['items.commodity','shipTo']);
+            return $this->response($order->appendShowAttribute());
+        } else{
+            // 换成 BulkOutboundOrder
+            $order = BulkOutboundOrder::find($id);
+            $order->load([
+                'deliveries.items.newBarcodes',
+                'deliveries.items.commodity.storageItems.box.container',
+                'deliveries.boxes.packingMaterial',
+                'deliveries.shipTo',
+            ]);
+            $order->deliveries->each(function ($delivery) use ($order) {
+            // 分页拿取箱子内的 items
+            $delivery->boxesItemsBatch();
+            $delivery->current_order = $order;
 
-        // $order->load([
-        //     'deliveries.items.newBarcodes',
-        //     'deliveries.items.commodity.storageItems.box.container',
-        //     'deliveries.boxes.packingMaterial',
-        //     'deliveries.shipTo',
-        // ]);
+            $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                $box->current_order = $order;
+                $box->current_delivery = $delivery;
+                $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+            });
+        });
 
-        // $order->deliveries->each(function ($delivery) use ($order) {
-        //     // 分页拿取箱子内的 items
-        //     $delivery->boxesItemsBatch();
-        //     $delivery->current_order = $order;
+        if (isset($order->price_table['items'])) {
+            $priceTable = $order->price_table;
+            foreach ($priceTable['items'] as $key => $item) {
+                unset($item['base']);
+                unset($item['operation']);
+                $priceTable['items'][$key] = $item;
+            }
+            $order->price_table = $priceTable;
+        }
 
-        //     $delivery->boxes->each(function ($box) use ($order, $delivery) {
-        //         $box->current_order = $order;
-        //         $box->current_delivery = $delivery;
-        //         $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
-        //     });
-        // });
-
-        // if (isset($order->price_table['items'])) {
-        //     $priceTable = $order->price_table;
-        //     foreach ($priceTable['items'] as $key => $item) {
-        //         unset($item['base']);
-        //         unset($item['operation']);
-        //         $priceTable['items'][$key] = $item;
-        //     }
-        //     $order->price_table = $priceTable;
-        // }
-
-        // $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
-        // // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
-        // $order = json_encode($order);
-        // $order = json_decode($order, true);
-        // // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
-        // foreach ($order['deliveries'] as $key => $delivery) {
-        //     unset($order['deliveries'][$key]['boxes']);
-        //     $order['deliveries'][$key]['boxes'] = [];
-        // }
-        // return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
+        $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
+        // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
+        $order = json_encode($order);
+        $order = json_decode($order, true);
+        // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
+        foreach ($order['deliveries'] as $key => $delivery) {
+            unset($order['deliveries'][$key]['boxes']);
+            $order['deliveries'][$key]['boxes'] = [];
+        }
+        return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
+        }
     }
 
     public function batchRevert()

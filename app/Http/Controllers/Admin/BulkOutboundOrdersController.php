@@ -286,12 +286,6 @@ class BulkOutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    // whj-notice: edit-tracking 估计要废弃掉，待确认
-    // public function editTracking($id, EditTrackingRequest $request)
-    // {
-    //     $order = BulkOutboundOrder::find($id);
-    //     return $this->response($order);
-    // }
 
     public function createAddtionPrice($id, CreateAddtionPriceRequest $request)
     {

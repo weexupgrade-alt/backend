@@ -1568,7 +1568,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         if ($orderType == self::TYPE_OUTBOUND_ORDER) {
             return OutboundOrder::class;
         }elseif(in_array($orderType, [
-            self::TYPE_OUTBOUND_ORDER,
             self::TYPE_CUSTOMER_LABEL,
             self::TYPE_BILL_TO_THIRD,
             self::TYPE_VC,
