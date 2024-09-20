@@ -7,7 +7,6 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
-use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
@@ -797,13 +796,7 @@ class OutboundOrdersController extends BaseController
                     'is_package' => $originOrder->is_package,
                 ];
 
-                if ($originOrder->order_type == OutboundOrder::TYPE_DIRECT_ORDER) {
-                    $order = new DirectOrder($orderData);
-                    $order->shipping_channel_meta = $originOrder->shipping_channel_meta;
-                } else {
-                    $order = new OutboundOrder($orderData);
-                }
-
+                $order = new OutboundOrder($orderData);
                 $order->save();
 
                 //地址
@@ -994,12 +987,6 @@ class OutboundOrdersController extends BaseController
         if ($withTashed) {
             $query = $query->withTrashed();
         }
-
-        /*$row = \DB::table('outbound_orders')->where('id', $id)->first();
-
-        if ($row && $row->order_type == 'direct_order') {
-            $query->setModel((new DirectOrder()));
-        }*/
         OutboundOrder::tryResetOrderModel($query, $id);
 
         return $query->find($id);
@@ -1008,20 +995,18 @@ class OutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = $this->baseQuery->canDeleted()->find($id);
-        if ($order) {
-            $order->delete();
+        if ($order && $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+            if ($order) {
+                $order->delete();
+            }
+        } else {
+            $order = BulkOutboundOrder::find($id);
+            if ($order->canDelete()) {
+                $order->delete();
+            } else {
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
+            }
         }
-
-        // @whj-notice: 以下为大宗的删除
-        // if ($order) {
-        //     if ($order->canDelete()) {
-        //         $order->delete();
-        //     } else {
-        //         throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
-        //     }
-        // }
-
-
         return $this->response();
     }
 

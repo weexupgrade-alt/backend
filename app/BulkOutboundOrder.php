@@ -98,6 +98,8 @@ use Illuminate\Support\Str;
  */
 class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 {
+    use OrderTrait;
+
     private static $deliveryOrderMap = [];
     protected $table = 'outbound_orders';
 
@@ -427,10 +429,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         }
     }
 
-    public static function getOrderIdPrefix()
-    {
-        return 'B';
-    }
 
     public static function deliveryOrderMap($deliveryId)
     {
@@ -2020,15 +2018,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         return $this->chargeManager;
     }
 
-    protected function chargeItemsMap()
-    {
-        return [
-            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
-        ];
-    }
 
     // 大宗运费折扣
     public function getShippingChargeDiscount()
@@ -2130,16 +2119,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
                 throw new LogicException($msg);
             }
         }
-    }
-
-    public static function calcOrderId($user_id)
-    {
-        $today = date('ymd');
-        $namespace = 'bulk_order' . $user_id . $today;
-
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
-
-        return static::getOrderIdPrefix() . $user_id . $today . $id;
     }
 
     public function getLabel($scene = '')
