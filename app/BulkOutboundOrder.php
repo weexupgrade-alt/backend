@@ -6,26 +6,23 @@ use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
-use App\Models\OrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\Charge\ChargeItem;
 use App\Services\Charge\IChargeable;
-use App\Services\Charge\Manager\ChargeManager;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Notify\Feishu;
-use App\Services\Sales\WayfairService;
 use App\Services\SnowflakeService;
 use App\Services\Lock\SimpleRoughLock;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
+use App\Traits\OrderTrait;
 use App\Traits\StateMachine;
 use App\Services\UserPanel\UserPanelService;
 use Illuminate\Support\Facades\Redis;
@@ -98,47 +95,6 @@ use Illuminate\Support\Str;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read \App\User|null $user
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder newModelQuery()
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder newQuery()
- * @method        static \Illuminate\Database\Query\Builder|BulkOutboundOrder onlyTrashed()
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder query()
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereAddtionPriceTable($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereAutoLabel($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereBillThirdPartyAccount($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereBillThirdPartyPostalCode($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereChargedError($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereChargedFailedAt($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereChargedMeta($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereCreatedAt($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereDeletedAt($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereErpName($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereErpOrderId($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereId($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereIsMws($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereIsTransport($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereMeta($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereOrderId($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder wherePriceTable($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereRefNo($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereRemark($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSalesName($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSalesOrderId($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSalesOrderMeta($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereScanOrderAt($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereShipmentId($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereShippingChannelKey($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereSource($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereState($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereStateTable($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereTransportMeta($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereType($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereTypeBackup($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereUpdatedAt($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereUserId($value)
- * @method        static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrder whereWarehouseId($value)
- * @method        static \Illuminate\Database\Query\Builder|BulkOutboundOrder withTrashed()
- * @method        static \Illuminate\Database\Query\Builder|BulkOutboundOrder withoutTrashed()
- * @mixin         \Eloquent
  */
 class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 {
@@ -522,7 +478,8 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 
     public function canDelete()
     {
-        return !in_array($this->state, static::canNotDeleteStates()) || $this->canDeleteNoPrint();
+        return !in_array($this->state, static::canNotDeleteStates()) ||
+            $this->canDeleteNoPrint();
     }
 
     /**
@@ -711,18 +668,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
                 $this->runEvent('waiting_for_sub_box');
             }
         }
-    }
-
-    public function calUsed($packages, $volume)
-    {
-        foreach ($packages as $package) {
-            $volume = $package['volume'] - $volume;
-            //计算利用率
-            $used = (1 - number_format($volume / $package['volume'], 2)) * 100;
-            return $used;
-        }
-
-        return 0;
     }
 
     public function getShippingChannelKey()

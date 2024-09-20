@@ -12,6 +12,9 @@ use App\Warehouse;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @deprecated 大宗小包合并废弃大宗大宗零星上架的Manager，全部使用ScatteredShelvesManager
+ */
 class BulkScatteredPutAwayManager extends InventoryManager
 {
     // 库存变更业务: 大宗零星上架「指定储位、不定指定储位」、大宗零星下架「指定储位」

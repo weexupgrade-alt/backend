@@ -6,6 +6,7 @@ use App\BulkStorageHistory;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\StorageHistory;
 
 class ScheduleBulkTransportStorageHistory extends ScheduleServer
 {
@@ -16,7 +17,7 @@ class ScheduleBulkTransportStorageHistory extends ScheduleServer
 
     public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
 
-    public static $chargeableClass = BulkStorageHistory::class;
+    public static $chargeableClass = StorageHistory::class;
 
     /**
      * @param $scheduleSymbol

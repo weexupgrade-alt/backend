@@ -77,6 +77,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
@@ -101,6 +102,7 @@ use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergeEnd\UniqueMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\ConfirmDraftDeletePlans;
 use App\Console\Commands\Ones\CommodityMergePreprocess\DeleteBusinessWhichUserIsDisabledAndExecPlans;
@@ -459,7 +461,7 @@ class Kernel extends ConsoleKernel
         TwoUnifyAllInventoryLogsData::class,
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
-        BulkStorage3UpdateOldTableName::class,
+        WarehouseEntriesBoxItemRealCount::class,
         InitOrderBacklog::class,
         InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
@@ -496,6 +498,11 @@ class Kernel extends ConsoleKernel
         ManualRepairMerge::class,
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
+
+        //大宗小包功能模块合并
+        WarehouseEntriesBoxItemRealCount::class,
+
+        UniqueMerge::class,  // 产品最终合并脚本
     ];
 
     /**
@@ -524,7 +531,7 @@ class Kernel extends ConsoleKernel
         // 小包储位费
         $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
         // 大宗按批次扣储位费
-        $schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
+        //$schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
         // 大宗按日扣储位费
         $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
         // 大宗按15天扣储位费

@@ -2,23 +2,31 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\BulkStorageBoxItem;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
+use App\InventoryLog;
 use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHomeExcelWriter;
+use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -27,18 +35,25 @@ trait WarehouseCommoditiesTrait
 {
     use ResponseJSON;
 
+    /**
+     * @deprecated  大宗小包合并此方法废弃，重新实现
+     * @param $request
+     * @param $params
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
     public function getIndexList($request, $params = [])
     {
         $startTime = date('Y-m-d H:i:s', time());
-        $barCode     = $request->input('barCode');
-        $isEnabled   = $request->input('enabled');
+        $barCode = $request->input('barCode');
+        $isEnabled = $request->input('enabled');
         $exportExcel = $request->input('exportExcel', false);
         $chineseName = $request->input('chineseName');
         $englishName = $request->input('englishName');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $perPage     = $request->input('perPage', 20);
-        $orderBy     = $request->input('orderBy');
-        $orderDir    = $request->input('orderDir');
+        $perPage = $request->input('perPage', 20);
+        $orderBy = $request->input('orderBy');
+        $orderDir = $request->input('orderDir');
 
         // CLIENT 端指定
         $userId = isset($params['userId']) ? $params['userId'] : null;
@@ -79,7 +94,7 @@ trait WarehouseCommoditiesTrait
             $query->whereIn('id', $queryCommodityIds);
         } elseif ($containerId || $storageArea) {
             // 指定储位信息，没有查到储位，也就没有产品数据，返回空
-            return $this->response(['data' => ['data' => [],'total' => 0]]);
+            return $this->response(['data' => ['data' => [], 'total' => 0]]);
         }
 
         if ($userId) {
@@ -97,7 +112,7 @@ trait WarehouseCommoditiesTrait
                 // 单个产品 SKU 或条码 使用模糊查询
                 $query->where(function ($query) use ($barCode) {
                     $query->where('barCode', 'like', '%' . $barCode . '%')
-                            ->orWhere('SKU', 'like', '%' . $barCode . '%');
+                        ->orWhere('SKU', 'like', '%' . $barCode . '%');
                 });
             }
         }
@@ -191,15 +206,15 @@ trait WarehouseCommoditiesTrait
 
         foreach ($result as $item) {
             // 冗余字段赋值
-            $item->commodity_id        = $item->id;
-            $item->warehouse_id        = $warehouseId;
+            $item->commodity_id = $item->id;
+            $item->warehouse_id = $warehouseId;
             // 计算 need_count, sorting_cout, shipping_count
-            $item->need_count          = key_exists($item->id, $needCounts) ? $needCounts[$item->id] : 0;
-            $item->sorting_count       = key_exists($item->id, $sortingCounts) ? $sortingCounts[$item->id] : 0;
-            $item->shipping_count      = key_exists($item->id, $shippingCounts) ? $shippingCounts[$item->id] : 0;
+            $item->need_count = key_exists($item->id, $needCounts) ? $needCounts[$item->id] : 0;
+            $item->sorting_count = key_exists($item->id, $sortingCounts) ? $sortingCounts[$item->id] : 0;
+            $item->shipping_count = key_exists($item->id, $shippingCounts) ? $shippingCounts[$item->id] : 0;
             // 储位信息
-            $item->has_container_rack  = key_exists($item->id, $rackContainers);
-            $item->container_rack      = $item->has_container_rack ? $rackContainers[$item->id] : null;
+            $item->has_container_rack = key_exists($item->id, $rackContainers);
+            $item->container_rack = $item->has_container_rack ? $rackContainers[$item->id] : null;
             $item->has_container_stack = key_exists($item->id, $stackContainers);
         }
 
@@ -215,16 +230,16 @@ trait WarehouseCommoditiesTrait
                         [SnowflakeService::getInstance()->snowflake->id()],
                         Auth::user(),
                         [
-                            'taskHash'    => [
-                                'barCode'     => $barCode,
-                                'enabled'     => $isEnabled,
+                            'taskHash' => [
+                                'barCode' => $barCode,
+                                'enabled' => $isEnabled,
                                 'exportExcel' => $exportExcel,
                                 'chineseName' => $chineseName,
                                 'englishName' => $englishName,
                                 'warehouseId' => $warehouseId,
-                                'perPage'     => $perPage,
-                                'orderBy'     => $orderBy,
-                                'orderDir'    => $orderDir,
+                                'perPage' => $perPage,
+                                'orderBy' => $orderBy,
+                                'orderDir' => $orderDir,
                             ],
                             'concurrency' => WarehouseCommoditiesHomeExcelWriter::$concurrency
                         ],
@@ -238,7 +253,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException | Exception $e) {
+                } catch (LogicException|Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -258,16 +273,16 @@ trait WarehouseCommoditiesTrait
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash'    => [
-                            'barCode'     => $barCode,
-                            'enabled'     => $isEnabled,
+                        'taskHash' => [
+                            'barCode' => $barCode,
+                            'enabled' => $isEnabled,
                             'exportExcel' => $exportExcel,
                             'chineseName' => $chineseName,
                             'englishName' => $englishName,
                             'warehouseId' => $warehouseId,
-                            'perPage'     => $perPage,
-                            'orderBy'     => $orderBy,
-                            'orderDir'    => $orderDir,
+                            'perPage' => $perPage,
+                            'orderBy' => $orderBy,
+                            'orderDir' => $orderDir,
                         ],
                         'concurrency' => WarehouseCommoditiesExcelWriter::$concurrency
                     ],
@@ -282,7 +297,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -295,5 +310,332 @@ trait WarehouseCommoditiesTrait
         }
 
         return $this->response($result);
+    }
+
+    /**
+     * 大宗小包合并，新库存列表接口
+     * @param $request
+     * @param $params
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \App\Exceptions\LogicException
+     */
+    public function getNewIndexList($request, $params = [])
+    {
+        $startTime = date('Y-m-d H:i:s', time());
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $categoryId = $request->input('categoryId');
+        $name = $request->input('name');
+        $isEnabled = $request->input('isEnabled');
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+        $exportExcel = $request->input('exportExcel', false);
+
+        $orderBy = $request->input('orderBy', 'id');
+        $orderDir = $request->input('orderDir', 'asc');
+
+        // CLIENT 端指定
+        $userId = isset($params['userId']) ? $params['userId'] : null;
+        $isUser = isset($params['isUser']) ? $params['isUser'] : false;
+        // HOST 端请求参数
+        $containerId = isset($params['containerId']) ? $params['containerId'] : null;
+        $storageArea = isset($params['storageArea']) ? $params['storageArea'] : null;
+
+        $commodityTable = (new Commodity())->getTable();
+        $commodityWarehousesTable = (new CommodityWarehouse())->getTable();
+        $storageTable = (new WarehousesStorage())->getTable();
+        $storageBoxesTable = (new StorageBox())->getTable();
+        $storageBoxCommodityTable = (new WarehousesStorageCommodity())->getTable();
+        $commodityQuery = Commodity::query()
+            ->leftJoin($commodityWarehousesTable, function ($join) use ($warehouseId, $commodityWarehousesTable, $commodityTable) {
+                $join->on($commodityWarehousesTable . '.commodity_id', '=', $commodityTable . '.id')
+                    ->where($commodityWarehousesTable . '.warehouse_id', $warehouseId)
+                    ->whereNull($commodityTable . '.deleted_at');
+            })->select([
+                "{$commodityTable}.id",
+                "{$commodityTable}.SKU",
+                "{$commodityTable}.declareChineseName",
+                "{$commodityTable}.declareEnglishName",
+                "{$commodityTable}.barCode",
+                "{$commodityTable}.user_id",
+                "{$commodityWarehousesTable}.sorting_count"
+            ]);
+
+        // 查询储位时，因为需要返回库存总数，不能直接JOIN查询，所以需要先查询出commodity_id，再做库存总数查询
+        $queryCommodityIds = [];
+        if ($containerId && $storageArea) {
+            $tmpIds = WarehousesStorageCommodity::query()/** @phpstan-ignore-line */
+            ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
+                $query->where('warehouse_id', $warehouseId)
+                    ->where(function (Builder $query) use ($containerId) {
+                        $query->where('container_id', $containerId)
+                            ->orWhere('letter_container_id', $containerId);
+                    });
+            })
+                ->where('storage_area', $storageArea) // 目前大宗的数据该字段为 null 字段同步以后可用
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->unique()
+                ->toArray();
+            $queryCommodityIds = $tmpIds;
+        } elseif ($containerId) {
+            $tmpIds = WarehousesStorageCommodity::query()/** @phpstan-ignore-line */
+            ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
+                $query->where('warehouse_id', $warehouseId)
+                    ->where(function (Builder $query) use ($containerId) {
+                        $query->where('container_id', $containerId)
+                            ->orWhere('letter_container_id', $containerId);
+                    });
+            })
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->toArray();
+            $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
+        } elseif ($storageArea) {
+            $tmpIds = WarehousesStorageCommodity::query()/** @phpstan-ignore-line */
+            ->whereHas('box.container', function (Builder $query) use ($warehouseId) {
+                $query->where('warehouse_id', $warehouseId);
+            })
+                ->where('storage_area', $storageArea) // 目前大宗的数据该字段为 null 字段同步以后可用
+                ->whereNull('released_at')
+                ->pluck('commodity_id')
+                ->toArray();
+            $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
+        }
+
+        if (!empty($queryCommodityIds)) {
+            $commodityQuery->whereIn("{$commodityTable}.id", $queryCommodityIds);
+        } elseif ($containerId || $storageArea) {
+            // 指定储位信息，没有查到储位，也就没有产品数据，返回空
+            return $this->response(['data' => ['data' => [], 'total' => 0]]);
+        }
+
+
+        // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
+        if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
+            $commodityQuery = $commodityQuery
+                ->leftJoin($storageBoxCommodityTable, function ($join) use (
+                    $orderBy, $warehouseId,
+                    $storageBoxCommodityTable, $commodityTable, $storageBoxesTable, $storageTable
+                ) {
+                    $whereSource = "";
+                    if ($orderBy != 'in_stock_count') {
+                        if ($orderBy == 'bulk_warehouse_entry') {
+                            //需要兼容原有小包的warehouse_entry
+                            $warehouseEntry = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY;
+                            $whereSource = "and {$storageBoxCommodityTable}.source in ('bulk_warehouse_entry','{$warehouseEntry}')";
+                        } else {
+                            $whereSource = "and {$storageBoxCommodityTable}.source = '$orderBy'";
+                        }
+                    }
+                    $whereRaw = "{$storageBoxCommodityTable}.box_id in (
+                    select id from {$storageBoxesTable} where container_id in (
+                        select id from {$storageTable} where warehouse_id = $warehouseId
+                    )
+                )
+                $whereSource";
+
+                    $join->on("{$storageBoxCommodityTable}.commodity_id", '=', "{$commodityTable}.id")
+                        ->where("{$storageBoxCommodityTable}.deleted_at", null)
+                        ->where("{$storageBoxCommodityTable}.mounted_count", ">", 0)
+                        ->whereRaw($whereRaw);
+                });
+            $orderRaw = "sum({$storageBoxCommodityTable}.mounted_count) $orderDir";
+            $orderRaw .= $orderDir == "desc" ? " nulls last" : " nulls first"; # 正确处理 null 值的顺序
+            $commodityQuery = $commodityQuery->groupBy(["{$commodityTable}.id", "{$commodityWarehousesTable}.sorting_count"])
+                ->orderByRaw($orderRaw)->orderBy('id');
+        }
+
+
+        $commodityQuery
+            ->when($isEnabled, function ($query, $isEnabled) {
+                return $query->where('state', $isEnabled === 'true' ? 'enabled' : 'disabled');
+            })
+            ->when($userId, function ($query, $userId) {
+                return $query->where('v2_commodities.user_id', $userId);
+            })
+            ->when($multiSkuOrBarCode, function ($query, $multiSkuOrBarCode) {
+                $queryMultiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
+                if (count($queryMultiSkuOrBarCode) > 1) {
+                    return $query->bySKU($queryMultiSkuOrBarCode);
+                }
+                return $query->bySKU(array_pop($queryMultiSkuOrBarCode));
+            })
+            ->when($categoryId, function ($query, $categoryId) {
+                return $query->where('category_id', $categoryId);
+            })
+            ->when($name, function ($query, $name) {
+                return $query->where(function ($query) use ($name) {
+                    $query->where('declareChineseName', $name)
+                        ->orWhere('declareEnglishName', $name);
+                });
+            });
+
+        if ($exportExcel) {
+            $resources = $commodityQuery->get();
+        } else {
+            $resources = $commodityQuery->paginate(request('perPage', 20));
+        }
+
+        $commodityIds = $resources->pluck('id')->toArray();
+        $countGroupByType = WarehousesStorage::getCountGroupByType($commodityIds, $warehouseId);
+
+        // 计算在途的产品数量
+        $entryTable = (new WarehouseEntry())->getTable();
+        $entryBoxesTable = (new WarehouseEntryBox())->getTable();
+        $entryBoxItemsTable = (new WarehouseEntryBoxItem())->getTable();
+        $shippingCounts = DB::table($entryTable)
+            ->join($entryBoxesTable, "{$entryTable}.id", '=', "{$entryBoxesTable}.entry_id")
+            ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")
+            ->whereNull("{$entryTable}.deleted_at") // 联表查询需要排除已删除的数据
+            ->where("{$entryTable}.warehouse_id", $warehouseId)
+            ->where("{$entryTable}.state", WarehouseEntry::STATE_SHIPPING)
+            ->whereIn("{$entryBoxItemsTable}.commodity_id", $commodityIds)
+            ->select("{$entryBoxItemsTable}.commodity_id", DB::raw("sum({$entryBoxItemsTable}.count) as shipping_count"))
+            ->groupBy("{$entryBoxItemsTable}.commodity_id")
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item->shipping_count];
+            })->toArray();
+
+        // 计算 need_count 取所有当前未完成订单里 对该货物的需求总数
+        //@todo  @whj-notice  缺货=小包出库单的缺货总和+现有大宗非转运出库单的缺货总和
+        $needCounts = DB::table('outbound_orders')
+            ->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
+            ->whereNull('outbound_orders.deleted_at') // 联表查询需要排除已删除的数据
+            ->where('order_items.orderable_type', OutboundOrder::class)
+            ->where('outbound_orders.warehouse_id', $warehouseId)
+            ->whereIn('outbound_orders.state', [OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
+            ->whereIn('order_items.commodity_id', $commodityIds)
+            ->select('order_items.commodity_id', DB::raw('sum(order_items.count) as need_count'))
+            ->groupBy('order_items.commodity_id')
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item->need_count];
+            })->toArray();
+        // 获取产品的流通区、密集区储位信息
+        $rackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+            ->where('storage_area', Warehouse::AREA_RACK)
+            ->whereIn('commodity_id', $commodityIds)
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item];
+            })->toArray();
+        $stackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+            ->where('storage_area', Warehouse::AREA_STACK)
+            ->whereIn('commodity_id', $commodityIds)
+            ->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item];
+            })->toArray();
+
+        /** @var Commodity $info */
+        foreach ($resources as $info) {
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count_detail = $countGroupByType[$info->id];
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->in_stock_count = $countGroupByType[$info->id]['total'];
+            // 储位信息
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->has_container_rack = key_exists($info->id, $rackContainers);
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->container_rack = $info->has_container_rack ? $rackContainers[$info->id] : null;
+            /** @psalm-suppress UndefinedMagicPropertyAssignment */
+            $info->has_container_stack = key_exists($info->id, $stackContainers);
+
+            $info->need_count = key_exists($info->id, $needCounts) ? $needCounts[$info->id] : 0;
+            $info->shipping_count = key_exists($info->id, $shippingCounts) ? $shippingCounts[$info->id] : 0;
+        }
+
+        if ($exportExcel) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $filename = $isUser ? (string)$userId . '-库存导出' : '仓库库存导出';
+            $data = ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
+            if ($isUser) {
+                try {
+                    $dataRedis['list'] = (new WarehouseCommodityHomeWriter($data, $filename))->toDataArray();
+                    $makeData = WarehouseCommoditiesHomeExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        Auth::user(),
+                        [
+                            'taskHash' => [
+                                'multiSkuOrBarCode' => $multiSkuOrBarCode,
+                                'categoryId' => $categoryId,
+                                'name' => $name,
+                                'isEnabled' => $isEnabled,
+                                'warehouseId' => $warehouseId,
+                                'userId' => $userId,
+                                'storageArea' => $storageArea,
+                                'containerId' => $containerId,
+                                'perPage' => $containerId,
+                                'orderBy' => $orderBy,
+                                'orderDir' => $orderDir,
+                            ],
+                            'concurrency' => WarehouseCommoditiesHomeExcelWriter::$concurrency
+                        ],
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['exportName'] = $filename;
+                    // 抛入异步服务处理excel导出
+                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHomeExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res' => $res,
+                        'task_name' => $dataRedis['exportName'],
+                        'id' => $makeData->getModelId()]);
+                } catch (LogicException|Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        WarehouseCommoditiesHomeExcelWriter::$name .
+                        "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                        Feishu::LEVEL_WARN
+                    );
+                    Helper::writeLog('async_excel_writer_log', $message);
+                    throw new \App\Exceptions\LogicException($e->getMessage());
+                }
+            }
+            $user = Auth::guard('admin')->user();
+            try {
+                $filename = WarehouseCommoditiesExcelWriter::$name;
+                $dataRedis['list'] = (new WarehouseCommodityWriter($data, $filename))->toDataArray();
+                $makeData = WarehouseCommoditiesExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'multiSkuOrBarCode' => $multiSkuOrBarCode,
+                            'categoryId' => $categoryId,
+                            'name' => $name,
+                            'isEnabled' => $isEnabled,
+                            'warehouseId' => $warehouseId,
+                            'userId' => $userId,
+                            'storageArea' => $storageArea,
+                            'containerId' => $containerId,
+                            'perPage' => $containerId,
+                            'orderBy' => $orderBy,
+                            'orderDir' => $orderDir,
+                        ],
+                        'concurrency' => WarehouseCommoditiesExcelWriter::$concurrency
+                    ],
+                    $startTime
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $filename;
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(WarehouseCommoditiesExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'task_name' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException|Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    WarehouseCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
+            }
+        }
+
+        return $this->response($resources);
     }
 }

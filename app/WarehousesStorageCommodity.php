@@ -8,6 +8,7 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
@@ -52,10 +53,14 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         'storage_area',
         'box_id',
         'storage_batch_id',
+
+        //原大宗字段
+        'tracking_id',
+        'commodity_type',
     ];
 
     public const FREE_DAYS = 31;
-    private $chargeManager = null;
+    protected $chargeManager = null;
 
     public static function getFilters()
     {
@@ -97,47 +102,49 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
+    public function batch()
+    {
+        return $this->belongsTo(WarehousesPutStorageBatch::class, 'storage_batch_id');
+    }
+
+    public function currentContainer()
+    {
+        if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
+            return null;
+        }
+        return $this->box->container->currentHistory();
+    }
+
+    public function getContainerIdAttribute()
+    {
+        if (!$this->box) { /** @phpstan-ignore-line */
+            return null;
+        }
+
+        return $this->box->container->container_id;
+    }
+
+    public function getUserIdAttribute()
+    {
+        return $this->commodity->user_id;
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
     /*
-     * 根据当前库龄，及货物类型，到价格表中查找当天单价
-     */
-    public function getCurrentPrice($getDayRange = false)
+    * 根据当前库龄，及货物类型，到价格表中查找当天单价
+   */
+    public function getCurrentPrice(array $priceTable, $getDayRange = false)
     {
-        //获取货物类型
         $commodityType = $this->commodity->getCommodityType();
-
-        $service = app('user_panel');
-        $panelConfig = $service->getVendorConfig(
-            $this->user_id,
-            $this->warehouse_id,
-            UserPanelService::NAME_VENDOR_SYS_STORAGE,
-            UserPanelService::TYPE_COMMODITY,
-            'price_table'
-        ) ?: [];
-
-        //价格表配置文件
-        $filePath = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity.csv',
-            Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
-        ], $this->currency);
-        $priceTableFilePath = $filePath;
-        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
-        // 存在自定义价格表则覆盖
-        if (!empty($panelConfig)) {
-            $panelConfig = collect($panelConfig)->filter()->all();
-            $priceTable = array_merge(
-                ["price_table" => Helper::readCsv($priceTableFilePath)],
-                ["price_table" => $panelConfig]
-            );
-        }
 
         $originPrice = 0;
         foreach ($priceTable["price_table"] as $record) {
             $dayRange = $record['days'];
+
             $mather = new RangeMatcher($dayRange);
 
             if ($mather->matching($this->putOnDays())) {
@@ -150,7 +157,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
                     $originPrice = $record[$lowerCommodityType] ?? $record[$commodityType];
                     return $originPrice;
                 } catch (\ErrorException $e) {
-                    throw new LogicException('Cant find price of commodity type ' . $commodityType);
+                    throw new \Exception('Cant find price of bulk commodity type ' . $commodityType);
                 }
             }
         }
@@ -161,6 +168,42 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         return $originPrice;
     }
 
+    /**
+     * @param $userId
+     * @param $warehouseId
+     * @return array
+     * 获取用户仓租价格表
+     */
+    public static function getPriceTable($userId, $warehouseId): array
+    {
+        $service = app('user_panel');
+        $panelConfig = $service->getVendorConfig(
+            $userId,
+            $warehouseId,
+            UserPanelService::NAME_VENDOR_SYS_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            'price_table'
+        ) ?: [];
+
+        // 价格表配置文件
+        $filePath = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity.csv',
+            Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
+        ], null, $warehouseId);
+        $priceTableFilePath = $filePath;
+        $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
+        // 存在自定义价格表则覆盖
+        if (!empty($panelConfig)) {
+            $panelConfig = collect($panelConfig)->filter()->all();
+            $priceTable = array_merge(
+                $priceTable,
+                ["price_table" => $panelConfig]
+            );
+        }
+        return $priceTable;
+    }
+
+
     public function chargeDetails()
     {
         return $this->morphMany(ChargeDetail::class, 'chargeable');
@@ -170,7 +213,11 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = new CommodityStorageManager($this);
+            if ($this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+                $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+            } else {
+                $this->chargeManager = new CommodityStorageManager($this);
+            }
         }
         return $this->chargeManager;
     }
@@ -187,8 +234,8 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
 
     public function getStorageChargeDiscount($commodityType, $putOnDays)
     {
-        $discountRange = $this->user->getDiscount(
-            $this->container->warehouse_id,
+        $discountRange = $this->commodity->user->getDiscount(
+            $this->box->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMODITY,
             UserPanelService::MODE_BY_CARGO,
@@ -204,6 +251,22 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         }
         return null;
     }
+
+
+    public function getStorageChargeDiscountByPath($discountRange, $commodityType, $putOnDays)
+    {
+        if ($discountRange && isset($discountRange[$commodityType])) {
+            foreach ($discountRange[$commodityType] as $dayRange => $value) {
+                $mather = new RangeMatcher($dayRange);
+                if ($mather->matching($putOnDays)) {
+                    return $value;
+                }
+            }
+        }
+        return null;
+    }
+
+
 
     // 给定储位id, 先找到最早上架的批次所在的储位，找到该储位的所有批次，再找次早上架的所有批次，获得其所有批次，按照这个顺序
     public static function getByContainerIdsOrderByContainerAndPutOnAt($containerIds, $warehouseId)
@@ -237,11 +300,13 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
     {
         $query = WarehousesStorageCommodity::query()
             ->where('mounted_count', '>', 0)
-            ->whereHas('box.container.histories', function ($query) {
-                // 这里有一个 BulkWarehouseStorage的调用，等到三阶段的时候，会将 来源从 InventoryLog 移出来
-                // 到时候在修改下这里的大宗调用
-                $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, WarehousesStorage::TYPE_BOX, WarehousesStorage::TYPE_TRUCK];
-                return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
+            ->whereHas('batch', function ($query) {
+                // 但是这里从批次来源来拿取数据的话，会拿取到转运的数据，所以在下面继续判断非转运
+                return $query->where('source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+            })
+            ->whereHas('box.container', function ($query) {
+                // 由于拿的是所有的批次，会涉及到转运批次，所以此处去除转运部分的
+                return $query->where('is_transport', false);
             });
 
         if ($select) {
@@ -280,6 +345,6 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new DataTypeScope());
+        //static::addGlobalScope(new DataTypeScope());
     }
 }

@@ -13,6 +13,9 @@ use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 
+/**
+ * @deprecated  大宗小包合并，已不存在大小转换业务。此Manager废弃掉
+ */
 class BulkCommodityManager extends InventoryManager
 {
     private $commodity;
@@ -39,8 +42,8 @@ class BulkCommodityManager extends InventoryManager
         );
 
         // 扣减大宗产品库存
-        $this->bulkWarehouseManager = new BulkWarehouseManager();
-        $res1 = $this->bulkWarehouseManager->outbundByBacklog(
+        $this->bulkWarehouseManager = new WarehouseManager();
+        $res1 = $this->bulkWarehouseManager->outbound(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,

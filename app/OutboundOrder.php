@@ -25,6 +25,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\OrderMaterial;
+use App\Traits\OrderTrait;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
@@ -359,7 +360,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function canDelete()
     {
-        return in_array($this->state, static::canDeleteStates()) && is_null($this->deleted_at);
+        return in_array($this->state, static::canDeleteStates())
+            && is_null($this->deleted_at);
     }
 
     protected function getBackendTaskMark($reload = false)
@@ -847,17 +849,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->chargeManager;
     }
 
-    // IChargeable implements
-    // getOrderId在 ShippingOrder 中继承
-    protected function chargeItemsMap()
-    {
-        return [
-            static::TYPE_DIRECT_ORDER => new Services\Charge\Manager\DirectOrderManager($this),
-            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager($this),
-            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
-        ];
-    }
-
     //重新称重
     public function calCommodityWeight()
     {
@@ -1295,11 +1286,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->shipToAddress()->country;
     }
 
-    public static function getOrderIdPrefix()
-    {
-        return 'O';
-    }
-
     public function printBarCode()
     {
         return $this->orderId;
@@ -1486,12 +1472,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
             }
-        });
-
-        self::created(function (OutboundOrder $model) {
-        });
-
-        self::updated(function (OutboundOrder $model) {
         });
 
         self::deleting(function (OutboundOrder $model) {

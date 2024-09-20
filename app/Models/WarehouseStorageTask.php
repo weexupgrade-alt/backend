@@ -352,8 +352,8 @@ class WarehouseStorageTask extends Model implements Auditable
             );
         } elseif ($this->source_type == self::SOURCE_BULK_SCATTERED_PUT_AWAY) {
             // 大宗零星下架
-            $manager = new BulkWarehouseManager();
-            $manager->outbundByBacklog(
+            $manager = new WarehouseManager();
+            $manager->outbound(
                 $this->commodity_id,
                 $this->warehouse_id,
                 $this->count,

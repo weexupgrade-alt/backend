@@ -10,7 +10,10 @@ use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
+use App\StorageBox;
+use App\StorageHistory;
 use App\Warehouse;
+use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -32,7 +35,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     public static function getAllChargeables()
     {
-        $query = BulkStorageHistory::query()
+        $query = StorageHistory::query()
             ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
                 $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
@@ -46,7 +49,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         return $query->get();
     }
 
-    public function __construct(BulkStorageHistory $currentStorage)
+    public function __construct(StorageHistory $currentStorage)
     {
         // 大宗储位，转运，按每箱固定N美金收费
         $this->chargeable = $currentStorage;
@@ -62,7 +65,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         ];
 
         $this->containerId = $currentStorage->container_id;
-        $this->boxIds = BulkStorageBox::where('container_id', $this->containerId)->pluck('id');
+        $this->boxIds = StorageBox::where('container_id', $this->containerId)->pluck('id');
 
         if (!$this->chargeable->isTransport()) {
             throw new ChargeException("Bulk storage charge of box must be from transport container.");
@@ -135,13 +138,13 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(StorageHistory::FREE_DAYS);
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加 costTerm 天，到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
 
-        $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
+        $totalMountedCount = WarehousesStorageCommodity::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
             return $item->mounted_count >= 0;
         })->sum("mounted_count");
 
@@ -151,7 +154,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
         // 查询当前在占据的储位下依然存放的箱子tracking；因为是转运储位，其tracking应必然包含头程号；
         $warehouseEntryId = null;
-        $currentBoxesCollect = BulkStorageBox::query()->where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
+        $currentBoxesCollect = StorageBox::query()->where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
         if ($currentBoxesCollect->count() == 1) {
             $first = $currentBoxesCollect->first();
             if (starts_with($first, 'bulk_warehouse_entry-BA')) {

@@ -321,11 +321,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
     // IChargeable implements
     // getOrderId在 ShippingOrder 中继承
 
-    public function deduceMessage()
-    {
-        return '退件订单' . $this->orderId . '扣费';
-    }
-
     public function getCustomPostalCode()
     {
         return $this->shipFromAddress()->postal_code;
