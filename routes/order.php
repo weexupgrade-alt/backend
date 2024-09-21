@@ -24,9 +24,6 @@ Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'nam
     // 分页拿取大宗订单箱子数据
     Route::get('outbound-orders/{id}/get-box-page-data', 'OutboundOrdersController@getBoxPageData')->name('outbound-orders.get-box-page-data');
 
-    // whj-todo: 确认这里还用到了哪些方法； 还未处理
-    Route::resource('outbound-orders', 'OutboundOrdersController');
-
     // 导出分箱
     Route::get('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('outbound-orders.export-sub-boxes');
     Route::get('outbound-orders/{id}/get-packing-slip', 'OutboundOrdersController@getPackingSlip')->name('outbound-orders.get-packing-slip');

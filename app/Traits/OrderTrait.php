@@ -164,4 +164,12 @@ trait OrderTrait
         $this->cached_commodities = $dataCache->getCache($field);
     }
 
+
+    /**
+     * 是否小包订单
+     */
+    public function isSmallOrder()
+    {
+        return $this->type == static::TYPE_OUTBOUND_ORDER;
+    }
 }

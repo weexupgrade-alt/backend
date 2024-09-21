@@ -1052,8 +1052,8 @@ class OutboundOrdersController extends BaseController
      */
     public function changeState($id, Request $request)
     {
-        /** @whj-notice: 需要确认这里能取到大宗和小包的订单 */
-        $order = $this->findOrder($id);
+        /** @var OutboundOrder $order*/
+        $order = $this->baseQuery->withTrashed()->find($id);
         $message = null;
 
         if (!$order) {
@@ -1062,40 +1062,39 @@ class OutboundOrdersController extends BaseController
 
         $eventName = $request->input('event');
 
-        /**
-         * @whj-notice: todo 如果是小包订单，需要检查 shipping_channel_key 是否存在
-         */
-        // if (!$order->shipping_channel_key) {
-        //     throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
-        // }
+        if ($order->isSmallOrder()) {
+             if (!$order->shipping_channel_key) {
+                 throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
+             }
+        }
 
         try {
             if ($eventName == 'confirm') {
-
-                /** @whj-notice:  小包为异步执行，大宗为同步执行，需要确认 */
-                if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+                // 小包为异步确认
+                if ($order->isSmallOrder()) {
                     $serviceClass = BTaskOutboundOrdersConfirm::class;
                     $this->subSpreadBatchConfirm($request, $serviceClass, [$id]);
                     return $this->response();
+                } else {
+                    $order = BulkOutboundOrder::find($id);
+                    $order->confirm();
+                    $message = '确认成功';
                 }
-
-                $order->confirm();
-                $message = '确认成功';
             }
 
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
-
-                // @whj-notice: 需要确保小包订单的 USPS 渠道无法撤回
-                if ($order->getShippingChannel()->isUSPS()) {
+                if ($order->isSmallOrder() && $order->getShippingChannel()->isUSPS()) {
                     throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
                 }
-
                 $order->runEvent('cancel_confirm');
                 $message = '退回成功';
             }
 
+            // 以下都适用于大宗订单，所以用大宗模型 BulkOutboundOrder
+            $order = BulkOutboundOrder::find($id);
             if ($eventName == 'confirm-sub-box') {
+
                 $order->runEvent('confirm_sub_box');
                 $message = '确认成功';
             }
@@ -1144,6 +1143,9 @@ class OutboundOrdersController extends BaseController
     public function remarkSave(Request $request, $id)
     {
         $order = BulkOutboundOrder::find($id);
+        if (!$order) {
+            throw new LogicException('找不到订单, 或者该订单类型不能添加备注, id:' . $id);
+        }
         $remark = $request->input('remark');
 
         $order->remark = $remark;
