@@ -1202,9 +1202,8 @@ class OutboundOrdersController extends BaseController
      */
     public function getBoxPageData($id, Request $request)
     {
-        $order = $this->orderQuery()->withTrashed()->find($id);
-
-        if (is_null($order)) {
+        $order = BulkOutboundOrder::withTrashed()->find($id);
+        if (!$order) {
             throw new LogicException('订单不存在');
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
