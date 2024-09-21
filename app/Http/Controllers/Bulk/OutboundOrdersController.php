@@ -144,7 +144,7 @@ class OutboundOrdersController extends BaseController
     }
 
     /**
-     * @whj-notice: 这里需要与 小包的 index 合并
+     * @deprecated 已经合并到小包的列表页
      */
     public function index(Request $request)
     {
@@ -340,19 +340,6 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    /**
-     * @deprecated 应该前端没有调用了
-     */
-    public function create(Request $request)
-    {
-        $type = $request->input('type');
-
-        if (is_null($type) || !in_array($type, BulkOutboundOrder::supportOrderTypes())) {
-            return $this->response(['types' => BulkOutboundOrder::types()]);
-        }
-
-        return $this->response();
-    }
 
     /**
      * @deprecated 将会和小包的批量创建合并 Home/OutboundOrdersController@batchStore

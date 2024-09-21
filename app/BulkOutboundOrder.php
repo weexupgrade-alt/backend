@@ -99,6 +99,8 @@ use Illuminate\Support\Str;
  */
 class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 {
+    use OrderTrait;
+
     private static $deliveryOrderMap = [];
     protected $table = 'outbound_orders';
 
@@ -428,10 +430,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         }
     }
 
-    public static function getOrderIdPrefix()
-    {
-        return 'B';
-    }
 
     public static function deliveryOrderMap($deliveryId)
     {
@@ -456,25 +454,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         if ($orderId = static::deliveryOrderMap($deliveryId)) {
             DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_COMMODITIES);
         }
-    }
-
-    public function deliveries()
-    {
-        return $this->hasMany(BulkOutboundOrderDelivery::class, 'order_id')->orderBy('id');
-    }
-
-    public function boxes()
-    {
-        return $this->hasManyThrough(BulkOutboundOrderDeliveryBox::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id')->orderBy('id', 'asc');
-    }
-
-    /**
-     * items
-     * @return MorphMany|HasManyThrough
-     */
-    public function items()
-    {
-        return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
     }
 
     public function canDelete()
@@ -2021,15 +2000,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         return $this->chargeManager;
     }
 
-    protected function chargeItemsMap()
-    {
-        return [
-            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
-        ];
-    }
 
     // 大宗运费折扣
     public function getShippingChargeDiscount()
@@ -2133,16 +2103,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         }
     }
 
-    public static function calcOrderId($user_id)
-    {
-        $today = date('ymd');
-        $namespace = 'bulk_order' . $user_id . $today;
-
-        $id = str_pad(Incrementer::nextVal($namespace), 4, '0', STR_PAD_LEFT);
-
-        return static::getOrderIdPrefix() . $user_id . $today . $id;
-    }
-
     public function getLabel($scene = '')
     {
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
@@ -2219,23 +2179,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         return false;
     }
 
-    public function trackings($insertBr = false, $brCount = 2, array $forceInputArr = null)
-    {
-        $s = [];
-
-        if (!is_null($forceInputArr)) {
-            $boxes = $forceInputArr;
-        } else {
-            $boxes = $this->deliveryBoxes();
-        }
-
-        foreach ($boxes as $key => $box) {
-            $tracking = is_object($box) ? $box->tracking_no : $box;
-            $s = Helper::appendStr($s, $key, $tracking, $insertBr, $brCount);
-        }
-
-        return implode('', $s);
-    }
 
     public function skus($insertBr = false, $brCount = 2, $withCount = false, $force = false, $forceInput = '')
     {
@@ -2262,44 +2205,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         return implode('', $s);
     }
 
-    public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
-    {
-        $field = static::CACHE_FIELD_TRACKINGS;
-        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
-        if (false !== $flag || $forceRefresh) {
-            $trackings = '';
-            foreach ($this->deliveries as $delivery) {
-                foreach ($delivery->boxes as $box) {
-                    if (strlen($box->tracking_no) > 0) {
-                        $trackings .= $box->tracking_no . '; '; //这个格式是为了让CSV导出可以直接使用
-                    }
-                }
-            }
-            $dataCache->updateCache($field, $trackings, false);
-        }
-
-        $this->cached_trackings = $dataCache->getCache($field);
-        if ($returnArray) {
-            return explode('; ', rtrim($this->cached_trackings, ';'));
-        }
-    }
-
-    public function makeCachedCommodities($forceRefresh = false)
-    {
-        $field = static::CACHE_FIELD_COMMODITIES;
-        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
-        if (false !== $flag || $forceRefresh) {
-            $data = [];
-            foreach ($this->deliveries as $delivery) {
-                foreach ($delivery->items as $item) {
-                    $data[] = [$item->commodity_id, $item->count];
-                }
-            }
-            $dataCache->updateCache($field, $data, false);
-        }
-
-        $this->cached_commodities = $dataCache->getCache($field);
-    }
 
     /**
      * 标记关联的机器人拣货任务为已完成
@@ -2363,28 +2268,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         return implode('', $ret);
     }
 
-    /**
-     * 从缓存中生成barCode的组合。（因为暂不排除barCode被改的可能，这里没做到极致的缓存，后面有需要再做。）
-     * 主要仿制上面函数 getCachedSkus 的写法
-     *
-     * @param bool $insertBr
-     * @param int $brCount
-     * @param bool $withCount
-     */
-    public function getCachedBarCodes($insertBr = false, $brCount = 2, $withCount = false)
-    {
-        $this->makeCachedCommodities();
-        $ret = [];
-        for ($i = 0; $i < count($this->cached_commodities); $i++) {
-            list($cId, $cCount) = $this->cached_commodities[$i];
-            $barCode = Commodity::miniSingleton($cId)->barCode;
-            if ($withCount) {
-                $barCode .= '*' . $cCount;
-            }
-            $ret = Helper::appendStr($ret, $i, $barCode, $insertBr, $brCount);
-        }
-        return implode('', $ret);
-    }
 
     public function getDeliveryAttributesBy($name)
     {
@@ -2628,6 +2511,11 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         self::creating(
             function (BulkOutboundOrder $model) {
                 $model->holdEntryBox(true);
+
+                // 不能创建 vc 订单
+                if ($model->order_type == BulkOutboundOrder::TYPE_VC) {
+                    throw new LogicException("VC order type is not supported.");
+                }
 
                 $model->orderId = self::calcOrderId($model->user_id);
 

@@ -69,6 +69,8 @@ use Psr\Container\ContainerExceptionInterface;
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
+    use OrderTrait;
+
     protected $table = 'outbound_orders';
 
     public function getOrderType()
@@ -851,16 +853,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->chargeManager;
     }
 
-    // IChargeable implements
-    // getOrderId在 ShippingOrder 中继承
-    protected function chargeItemsMap()
-    {
-        return [
-            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager($this),
-            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
-        ];
-    }
-
     //重新称重
     public function calCommodityWeight()
     {
@@ -1319,11 +1311,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             'admin.outbound-orders.full-access',
             $currentWarehouse
         );
-    }
-
-    public static function getOrderIdPrefix()
-    {
-        return 'O';
     }
 
     public function performWarehouseHandleItems()

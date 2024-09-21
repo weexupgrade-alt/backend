@@ -1,11 +1,7 @@
 <?php
 
 /** 用户端订单相关路由 */
-
-use Illuminate\Support\Facades\Route;
-
-Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home'], function () {
-    /** 原大宗订单bulk.php 的接口 */
+Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home', 'prefix' => 'home'], function () {
 
     // 订单批量创建：小包、大宗创建 都走这里
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
@@ -35,19 +31,17 @@ Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'nam
     Route::get('outbound-orders/{id}/get-packing-slip', 'OutboundOrdersController@getPackingSlip')->name('outbound-orders.get-packing-slip');
 
     Route::patch('outbound-order-deliveries/{id}/updateSlip', 'OutboundOrderDeliveriesController@updateSlip')->name('outbound-order-deliveries.update-slip');
-
-    // 未使用，废弃掉
-    // Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('outbound-order-delivery.address-edit');
+    Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('outbound-order-delivery.address-edit');
     Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('outbound-order-delivery.address-save');
     Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('outbound-order-deliveries.batch-edit-tracking');
     Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('outbound-order-deliveries.batch-upload-tracking');
     Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController');
 
+
+
     Route::patch('outbound-order-delivery-boxes/batch-labels', 'OutboundOrderDeliveryBoxesController@batchLabels')->name('outbound-order-delivery-boxes.batch-labels');
     Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController');
-    /** 原大宗订单bulk.php 的接口结束 */
-
-    /** 原小包订单的接口 */
+    Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 
     // 手动修改订单信息
     Route::get('shipping-orders/{id}/edit', 'ShippingOrdersController@editOrderManually')->name('home.shipping-orders.edit-order-manually');
@@ -58,18 +52,10 @@ Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'nam
     Route::get('outbound-orders/print', 'OutboundOrdersController@print')->name('home.outbound-orders.print');
     Route::patch('outbound-orders/batch-revert', 'OutboundOrdersController@batchRevert')->name('home.outbound-orders.batch-revert');
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
-    Route::patch('outbound-orders/batch-confirm', 'OutboundOrdersController@batchConfirm')->name('home.outbound-orders.batch-confirm');
-    Route::delete('outbound-orders/batch-delete', 'OutboundOrdersController@batchDelete')->name('home.outbound-orders.batch-delete');
     Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
     Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
 
     Route::patch('outbound-orders/{id}/duplicate', 'OutboundOrdersController@duplicate')->name('home.outbound-orders.duplicate');
-
-    // 下面两个接口已经合并到了 change-state 接口
-    //  Route::patch('outbound-orders/{id}/confirm', 'OutboundOrdersController@confirm')->name('home.outbound-orders.confirm');
-    //  Route::patch('outbound-orders/{id}/cancel-confirm', 'OutboundOrdersController@cancelConfirm')->name('home.outbound-orders.cancel-confirm');
-
-    Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 });
 
 
