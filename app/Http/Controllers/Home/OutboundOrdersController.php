@@ -165,38 +165,6 @@ class OutboundOrdersController extends BaseController
         return $this->response(['meta' => $res]);
     }
 
-    public function batchConfirm()
-    {
-        $id = request()->input('id');
-        $order = $this->findById($id);
-
-        $res = [
-            'success' => 0,
-            'fail' => 0,
-        ];
-
-        try {
-            $order->runEvent('confirm');
-            $res['success']++;
-        } catch (LogicException $e) {
-            $res['fail']++;
-        }
-
-        return $this->response(['meta' => $res]);
-    }
-
-    public function batchDelete()
-    {
-        $ids = request()->input('ids');
-        $orders = $this->baseQuery->withTrashed()->canDeleted()->whereIn('id', $ids)->get();
-
-        foreach ($orders as $order) {
-            $order->delete();
-        }
-
-        return $this->response();
-    }
-
     protected function dealCommonQueries(Request $request, bool $isQueryWarehouse, $createdAtOrder = 'desc') //NOSONAR
     {
         $queryMultiOrderId = $request->input('queryMultiOrderId');
@@ -810,10 +778,15 @@ class OutboundOrdersController extends BaseController
 
     public function duplicate(Request $request, $id)
     {
+        /** @var OutboundOrder $originOrder*/
         $originOrder = $this->findById($id, true);
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
+        }
+
+        if (!$originOrder->isSmallOrder()){
+            throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
         }
 
         try {
