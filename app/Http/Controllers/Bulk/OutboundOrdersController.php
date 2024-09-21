@@ -144,7 +144,7 @@ class OutboundOrdersController extends BaseController
     }
 
     /**
-     * @whj-notice: 这里需要与 小包的 index 合并
+     * @deprecated 已经合并到小包的列表页
      */
     public function index(Request $request)
     {
