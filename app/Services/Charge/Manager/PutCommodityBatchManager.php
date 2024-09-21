@@ -414,6 +414,6 @@ class PutCommodityBatchManager extends ChargeManager
 
         Helper::writeLog("storage-charge", "ID:{$boxItem->id}, 商品:{$commodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 折前{$charge}, 折扣{$discount}, 旺季附加费: {$finalCharge}");
 
-        return [$charge];
+        return [$finalCharge];
     }
 }

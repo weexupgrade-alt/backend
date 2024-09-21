@@ -111,6 +111,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $this->assertEquals($item['commodity_volume'], round($commodity->volume('m', 4), 4));
             $warehousesStorageCommodity->commodity = $commodity;
             $putCommodityBatch->commodity = $commodity;
+            $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscountByPath')->andReturn($item['discount']);
 
             $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(
                 collect(array_fill(0, 1, $warehousesStorageCommodity))
@@ -118,7 +119,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $putCommodityBatch->currency = $item['currency'];
             $putCommodityBatch->warehouse_id = $item['currency'] == 'USD' ? 1 : $this->cad_warehouse->id;
             $putCommodityBatch->commodity = $commodity;
-            //$putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$warehousesStorageCommodity]));
+
             $manager = new PutCommodityBatchManager($putCommodityBatch);
             $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
@@ -210,12 +211,18 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $this->assertEquals($item['commodity_volume'], round($commodity->volume('m', 4), 4));
             $warehousesStorageCommodity->commodity = $commodity;
             $putCommodityBatch->commodity = $commodity;
+            $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(
+                collect(array_fill(0, 1, $warehousesStorageCommodity))
+            );
+            $putCommodityBatch->currency = $item['currency'];
+            $putCommodityBatch->warehouse_id = $item['currency'] == 'USD' ? 1 : $this->cad_warehouse->id;
+            $putCommodityBatch->commodity = $commodity;
             $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$warehousesStorageCommodity]));
             $storage->shouldReceive('getMutatedAttributes')->andReturn([]);
             $commodity->shouldReceive('getMutatedAttributes')->andReturn([]);
             $warehousesStorageCommodity->shouldReceive('getMutatedAttributes')->andReturn([]);
             $manager = new PutCommodityBatchManager($putCommodityBatch);
-            $manager->setMeta(['warehouse_id' => 1]);
+            $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
             $this->setPrivateValue($manager, 'busyTime', [
                 Carbon::yesterday(),
