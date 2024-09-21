@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -38,6 +39,9 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
+        $storageBox1 = factory(StorageBox::class)->create([
+            'container_id' => $storage1->id,
+        ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -47,11 +51,15 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
             'warehouse_id' => $storage1->warehouse_id,
             'storage_area' => $storage1->storage_area,
             'released_at' => null,
+            'box_id' => $storageBox1->id,
         ]);
         $storage2 = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
+        ]);
+        $storageBox2 = factory(StorageBox::class)->create([
+            'container_id' => $storage2->id,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -62,6 +70,7 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
             'warehouse_id' => $storage2->warehouse_id,
             'storage_area' => $storage2->storage_area,
             'released_at' => null,
+            'box_id' => $storageBox2->id,
         ]);
 
         $response = $this->adminSignIn()->json('GET', 'admin/scattered-put-away', [

@@ -11,6 +11,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ShippingChannel;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -19,7 +20,6 @@ use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Http\UploadedFile;
 use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
@@ -558,6 +558,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $order->warehouse->id,
         ]);
+        $storageBox = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -567,6 +570,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $storageBox->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -743,6 +747,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
         $this->assertTrue($res);
     }
+
     /**
      * 小包出库使用仓库未绑定的渠道
      * @group OutboundOrders
@@ -772,7 +777,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'items' => [],
             ]
         )->assertStatus(422)
-        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
+            ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
 
         // 更新
         $order = factory(OutboundOrder::class)->create();
@@ -802,6 +807,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'items' => [],
             ]
         )->assertStatus(422)
-        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
+            ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
     }
 }

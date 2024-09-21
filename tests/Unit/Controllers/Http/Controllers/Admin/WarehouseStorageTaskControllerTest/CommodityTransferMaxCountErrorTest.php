@@ -4,6 +4,7 @@ namespace Http\Controllers\Admin\WarehouseStorageTaskControllerTest;
 
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -69,6 +70,9 @@ class CommodityTransferMaxCountErrorTest extends TestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 10,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $formStorage->id,
+        ]);
         // 目标储位已有10个库存了
         factory(WarehousesStorageCommodity::class)->create([
             'container_id' => $formStorage->container_id,
@@ -78,6 +82,7 @@ class CommodityTransferMaxCountErrorTest extends TestCase
             'storage_area' => Warehouse::AREA_RACK,
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'box_id' => $box->id,
         ]);
 
         // 目标储位
@@ -86,6 +91,9 @@ class CommodityTransferMaxCountErrorTest extends TestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 10,
+        ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $targetStorage->id,
         ]);
         // 目标储位已有5个库存了
         factory(WarehousesStorageCommodity::class)->create([
@@ -96,6 +104,7 @@ class CommodityTransferMaxCountErrorTest extends TestCase
             'storage_area' => Warehouse::AREA_RACK,
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'box_id' => $box->id,
         ]);
 
         $this->assertEquals(5, $targetStorage->getTotalMountedCountAttribute());

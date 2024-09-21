@@ -524,6 +524,27 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      * @param $mode
      * @param $path
      * @return mixed
+     * 一个快捷函数，用于获取小包储位折扣
+     */
+    public function getStorageDiscount($warehouseId)
+    {
+        $service = app('user_panel');
+        return $service->getDiscount(
+            $this->id,
+            $warehouseId,
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::MODE_BY_CARGO
+        );
+    }
+
+    /**
+     * @param $warehouseId
+     * @param $name
+     * @param $productType
+     * @param $mode
+     * @param $path
+     * @return mixed
      * 一个快捷函数，用于获取大宗非转运储位折扣
      */
     public function getBulkStorageDiscount($warehouseId)

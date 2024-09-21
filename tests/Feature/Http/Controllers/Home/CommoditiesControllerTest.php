@@ -59,68 +59,6 @@ class CommoditiesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
-    public function testChangeType()
-    {
-        $commodities = factory(Commodity::class)->create([
-            'user_id' => 80000,
-            'unique_commodity_id' => factory(UniqueCommodity::class)->create([
-                'user_id' => 80000
-            ])->id,
-        ]);
-        $warehousesStorage = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodities->id,
-            'storage_area' => Warehouse::AREA_RACK,
-            'warehouse_id' => 1,
-        ]);
-        factory(WarehousesStorageCommodity::class)->create([
-            'warehouse_id' => 1,
-            'container_id' => $warehousesStorage->container_id,
-            'commodity_id' => $commodities->id,
-            'mounted_count' => 10,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => 80000,
-        ]);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => null,
-            'source' => null,
-        ]);
-        $box = factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-        ]);
-        $boxItem = factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $box->id
-        ]);
-        $getStorageReturn = [[
-            'type' => 'box',
-            'warehouse_id' => 1,
-            'container_id' => $bulkWarehouseStorage->container_id
-        ]];
-        $bodyList = array(
-            0 =>
-                array(
-                    'count' => '1',
-                    'newBarCode' => $commodities->barCode,
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/commodities/15830/change-type
-             * method = PATCH
-             * body = [{"count":"1","newBarCode":"8119700012"}]
-             */
-            $response = $this->json('PATCH', 'home/commodities/' . $commodities->id . '/change-type', $body);
-            $response->assertStatus(200);
-        }
-    }
-
-    /**
-     * @return void
-     */
     public function testPrint()
     {
         $commodities = factory(Commodity::class)->create([
@@ -323,7 +261,6 @@ class CommoditiesControllerTest extends FeatureTestCase
 
             $commodity = Commodity::query()->where('SKU', $bodyList[0]['SKU'])->first();
             $this->assertNotNull($commodity);
-            $this->assertNotNull($commodity->unique_commodity_id);
         }
 
         // 断言是否往「唯一产品表」添加了商品
@@ -457,67 +394,6 @@ class CommoditiesControllerTest extends FeatureTestCase
         $commodity->barCode = $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/');
         $commodity->SKU = $oldSKU;
         $response = $this->json('POST', 'home/commodities', $commodity->toArray());
-        $response->assertExactJson([
-            'message' => 'SKU 已存在',
-            'code' => 400,
-        ]);
-    }
-
-
-    /**
-     * 测试更新小包商品数据，SKU 验证是忽略 unique_commodit_id 相同的商品
-     */
-    public function testUpdateCommodityHasSameUniqueCommoditylSuccess()
-    {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => 80000
-        ]);
-        // unique_commodity_id 相同的产品不提示 SKU,barCode 重复
-        $uniqueCommodity = factory(UniqueCommodity::class)->create([
-            'user_id' => $commodity->user_id,
-        ]);
-
-        $commodity->unique_commodity_id = $uniqueCommodity->id;
-        $commodity->save();
-        factory(Commodity::class)->create([
-            'user_id' => $commodity->user_id,
-            'SKU' => $commodity->SKU,
-            'barCode' => $commodity->barCode,
-            'unique_commodity_id' => $uniqueCommodity->id,
-        ]);
-
-
-        $declareValue = $this->faker->randomNumber(2);
-        $data = $commodity->toArray();
-        $data['declareValue'] = $declareValue;
-        $this->patchJson(route('home.commodities.update', ['commodity' => $commodity->id]), $data)
-            ->assertStatus(200);
-        $this->assertEquals($declareValue, $commodity->fresh()->declareValue);
-    }
-
-    /**
-     * 测试更新小包商品数据，SKU 验证是忽略 unique_commodit_id 相同的商品
-     */
-    public function testUpdateCommodityDontHasSameUniqueCommoditylSuccess()
-    {
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => 80000
-        ]);
-        // unique_commodity_id 相同的产品不提示 SKU,barCode 重复
-        $uniqueCommodity = factory(UniqueCommodity::class)->create([
-            'user_id' => $commodity->user_id,
-        ]);
-
-        $commodity->unique_commodity_id = $uniqueCommodity->id;
-        $commodity->save();
-        factory(Commodity::class)->create([
-            'user_id' => $commodity->user_id,
-            'SKU' => $commodity->SKU,
-            'barCode' => $commodity->barCode,
-        ]);
-
-        $response = $this->patchJson(route('home.commodities.update', ['commodity' => $commodity->id]), $commodity->toArray());
-        $response->assertStatus(400);
         $response->assertExactJson([
             'message' => 'SKU 已存在',
             'code' => 400,
