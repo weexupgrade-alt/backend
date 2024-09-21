@@ -18,7 +18,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
-class BulkCommoditiesController extends BaseController
+class BulkCommoditiesController extends CommoditiesController
 {
     use AdminCommoditiesController;
 

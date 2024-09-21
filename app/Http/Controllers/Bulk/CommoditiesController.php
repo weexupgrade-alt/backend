@@ -38,10 +38,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
-class CommoditiesController extends \App\Http\Controllers\Admin\CommoditiesController
+class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesController
 {
     use \App\Http\Controllers\Traits\CommoditiesController;
-
 
     // 大转小
     // @update 20240915 关闭大小转换入口
