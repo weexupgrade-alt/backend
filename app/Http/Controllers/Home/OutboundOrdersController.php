@@ -143,6 +143,9 @@ class OutboundOrdersController extends BaseController
         }
     }
 
+    /**
+     * @whj-notice
+     */
     public function batchRevert()
     {
         $ids = request()->input('ids');
@@ -628,25 +631,6 @@ class OutboundOrdersController extends BaseController
         }
     }
 
-    /**
-     * @deprecated 功能合并进 changeState
-     */
-    public function cancelConfirm(Request $request, $id)
-    {
-        $order = $this->baseQuery->find($id);
-
-        try {
-            if ($order->getShippingChannel()->isUSPS()) {
-                throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
-            }
-            $order->runEvent('cancel_confirm');
-
-            return $this->response();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
-    }
-
     private function getShippingChannelMeta($shippingChannelKey, $orderData)
     {
         $shippingChannelMeta = null;
@@ -1059,8 +1043,12 @@ class OutboundOrdersController extends BaseController
             if ($eventName == 'cancel_confirm') {
                 if ($order->isSmallOrder() && $order->getShippingChannel()->isUSPS()) {
                     throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
+                } elseif ($order->isSmallOrder()){
+                    $order->runEvent('cancel_confirm');
+                } else {
+                    $order = BulkOutboundOrder::find($id);
+                    $order->runEvent('cancel_confirm');
                 }
-                $order->runEvent('cancel_confirm');
                 $message = '退回成功';
             }
 
