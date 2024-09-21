@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\OrderAddress;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -61,7 +62,7 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [{"tracking_no":"B828372303300021","label_image_url":null,"base_shipping_charge":null,"weight":153.8,"packing_material_id":null}]
              */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/upload-tracking', $body);
+            $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/upload-tracking', $body);
             $response->assertStatus(200);
         }
     }
@@ -214,7 +215,7 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              * method = DELETE
              * body = [[]]
              */
-            $response = $this->adminSignIn()->json('DELETE', 'admin/bulk-delivery-boxes/' . $bulkOutboundOrderDelivery->id . '/delete-all', $body);
+            $response = $this->adminSignIn()->json('DELETE', 'admin/delivery-boxes/' . $bulkOutboundOrderDelivery->id . '/delete-all', $body);
             $response->assertStatus(200);
         }
     }
@@ -285,5 +286,27 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             ],
             'delivery_id' => $bulkOutboundOrderDelivery->id,
         ])->assertStatus(422);
+    }
+
+    public function testBoxGetLabel()
+    {
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'type' => BulkOutboundOrder::TYPE_VC,
+            'state' => BulkOutboundOrder::STATE_FINISHED,
+            'user_id' => 80000,
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutboundOrderDelivery->id,
+            'orderable_type' => BulkOutboundOrderDelivery::class,
+        ]);
+
+        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+        $response = $this->adminSignIn()->json('POST', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/get-label');
+        $response->assertStatus(200);
     }
 }

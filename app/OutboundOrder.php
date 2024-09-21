@@ -64,6 +64,7 @@ use Psr\Container\ContainerExceptionInterface;
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
  * @protected int $item_count
+ * @property      string|null $scan_order_at
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable

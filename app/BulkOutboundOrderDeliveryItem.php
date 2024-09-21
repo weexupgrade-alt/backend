@@ -12,6 +12,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property BulkOutboundOrderDelivery $delivery
  * @property Commodity $commodity
+ * @property mixed $total_mounted_count
+ * @property mixed $storage_infos
  */
 class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {

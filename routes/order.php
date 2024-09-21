@@ -1,6 +1,9 @@
 <?php
 
 /** 用户端订单相关路由 */
+
+use Illuminate\Support\Facades\Route;
+
 Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home'], function () {
     /** 原大宗订单bulk.php 的接口 */
 
@@ -24,6 +27,7 @@ Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'nam
     Route::get('outbound-orders/{id}/get-box-page-data', 'OutboundOrdersController@getBoxPageData')->name('outbound-orders.get-box-page-data');
 
     // whj-todo: 确认这里还用到了哪些方法； 还未处理
+    // show
     Route::resource('outbound-orders', 'OutboundOrdersController');
 
     // 导出分箱
@@ -32,7 +36,8 @@ Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'nam
 
     Route::patch('outbound-order-deliveries/{id}/updateSlip', 'OutboundOrderDeliveriesController@updateSlip')->name('outbound-order-deliveries.update-slip');
 
-    Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('outbound-order-delivery.address-edit');
+    // 未使用，废弃掉
+    // Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('outbound-order-delivery.address-edit');
     Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('outbound-order-delivery.address-save');
     Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('outbound-order-deliveries.batch-edit-tracking');
     Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('outbound-order-deliveries.batch-upload-tracking');
@@ -127,7 +132,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('outbound-orders/{id}/get-label', 'OutboundOrdersController@getLabel')->name('admin.outbound-orders.get-label');
     Route::post('outbound-orders/{id}/sub-box', 'OutboundOrdersController@subBox')->name('admin.outbound-orders.subBox');
     // whj-notice: edit-tracking 估计要废弃掉，待确认
-    Route::get('bulk-outbound-orders/{id}/edit-tracking', 'BulkOutboundOrdersController@editTracking')->name('admin.bulk-outbound-orders.edit-tracking');
+    // Route::get('bulk-outbound-orders/{id}/edit-tracking', 'BulkOutboundOrdersController@editTracking')->name('admin.bulk-outbound-orders.edit-tracking');
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('admin.outbound-orders.change-state');
 
 
@@ -137,7 +142,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 合并到了小包的的批量删除
     // Route::delete('bulk-outbound-orders/spread-batch-delete', 'BulkOutboundOrdersController@spreadBatchDelete')->name('admin.bulk-outbound-orders.spread-batch-delete');
 
-    Route::get('outbound-orders/{id}/get-labels', 'BulkOutboundOrdersController@getLabels')->name('admin.bulk-outbound-orders.get-labels');
+    Route::get('outbound-orders/{id}/get-labels', 'OutboundOrdersController@getLabels')->name('admin.outbound-orders.get-labels');
     Route::get('outbound-orders/{id}/print-pick-list', 'BulkOutboundOrdersController@printPickList')->name('admin.bulk-outbound-orders.print-pick-list');
     Route::get('outbound-orders/{id}/print-subbox-list', 'BulkOutboundOrdersController@printSubBoxList')->name('admin.bulk-outbound-orders.print-subbox-list');
     // 分页拿取大宗订单箱子数据
@@ -152,27 +157,28 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('outbound-orders/last-printed-at', 'BulkOutboundOrdersController@getLastPrintedAt')->name('admin.bulk-outbound-orders.last-printed-at');
 
     // whj-notice resource 资源路由 需要合并
-    Route::resource('outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
+    Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
 
 
     // 和小包进行合并
     // Route::post('bulk-outbound-orders/{id}/parcel-img-archive', 'BulkOutboundOrdersController@parcelImgArchive')->name('admin.bulk-outbound-orders.parcel-img-archive');
 
     // 以下 已经录入apifox
-    Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('admin.bulk-outbound-order-deliveries.address-edit');
+    // Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('admin.bulk-outbound-order-deliveries.address-edit');
     Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('admin.bulk-outbound-order-deliveries.address-save');
-    Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('admin.bulk-outbound-order-deliveries.batch-edit-tracking');
-    Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('admin.bulk-outbound-order-deliveries.batch-upload-tracking');
+    // 未使用，废弃掉
+    // Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('admin.bulk-outbound-order-deliveries.batch-edit-tracking');
+    Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('admin.outbound-order-deliveries.batch-upload-tracking');
 
-    Route::get('outbound-order-delivery-boxes/{id}/edit-tracking', 'OutboundOrderDeliveryBoxesController@editTracking')->name('admin.bulk-outbound-order-delivery-boxes.edit-tracking');
-    Route::patch('outbound-order-delivery-boxes/{id}/upload-tracking', 'OutboundOrderDeliveryBoxesController@uploadTracking')->name('admin.bulk-outbound-order-delivery-boxes.upload-tracking');
-    Route::post('outbound-order-delivery-boxes/{id}/get-label', 'OutboundOrderDeliveryBoxesController@getLabel')->name('admin.bulk-outbound-order-delivery-boxes.get-label');
+    // 未使用，废弃掉
+    // Route::get('outbound-order-delivery-boxes/{id}/edit-tracking', 'OutboundOrderDeliveryBoxesController@editTracking')->name('admin.bulk-outbound-order-delivery-boxes.edit-tracking');
+    Route::patch('outbound-order-delivery-boxes/{id}/upload-tracking', 'OutboundOrderDeliveryBoxesController@uploadTracking')->name('admin.outbound-order-delivery-boxes.upload-tracking');
+    Route::post('outbound-order-delivery-boxes/{id}/get-label', 'OutboundOrderDeliveryBoxesController@getLabel')->name('admin.outbound-order-delivery-boxes.get-label');
 
     Route::resource('delivery-boxes', 'OutboundOrderDeliveryBoxesController', ['as' => 'admin']);
-    Route::delete('bulk-delivery-boxes/{id}/delete-all', 'OutboundOrderDeliveryBoxesController@deleteAllBox')->name('admin.bulk-outbound-order-delivery-boxes.delete-all');
+    Route::delete('delivery-boxes/{id}/delete-all', 'OutboundOrderDeliveryBoxesController@deleteAllBox')->name('admin.outbound-order-delivery-boxes.delete-all');
 
 
     // 未使用，废弃掉
     // Route::resource('bulk-packing-materials', 'BulkPackingMaterialsController', ['as' => 'admin']);
-
 });

@@ -90,6 +90,7 @@ use Illuminate\Support\Str;
  * @property-read mixed $actions
  * @property-read mixed $order_price_table
  * @property-read mixed $show_state
+ * @property-read mixed $scan_type_but_ignore
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
  * @property-read int|null $items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
@@ -415,7 +416,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
     {
         if (
             in_array(
-                $this->type,
+                $this->order_type,
                 [
                     static::TYPE_BILL_TO_THIRD,
                     static::TYPE_CUSTOMER_LABEL
@@ -492,7 +493,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
     public function canDeleteNoPrint()
     {
         return in_array(
-            $this->type,
+            $this->order_type,
             [
                 static::TYPE_BILL_TO_THIRD,
                 static::TYPE_CUSTOMER_LABEL
@@ -533,7 +534,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 
     public function getCustomChannelAttribute()
     {
-        if ($this->type == self::TYPE_VC) {
+        if ($this->order_type == self::TYPE_VC) {
             return false;
         }
 
@@ -713,7 +714,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
     {
         foreach ($this->deliveries as $delivery) {
             if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                if ($this->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
                         throw new LogicException('bill third party account required.');
                     }
@@ -1134,7 +1135,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 
     public function createOrderFromData($data, $isTransport = false)
     {
-        if (in_array($this->type, static::typesForScan())) {
+        if (in_array($this->order_type, static::typesForScan())) {
             if (count($data) > 1 || count($data['boxes']) > 1) {
                 throw new LogicException('该订单类型只能创建一个箱子。');
             }
@@ -1438,7 +1439,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
                     }
                 }
             );
-            if (in_array($this->type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($this->order_type, BulkOutboundOrder::typesForScan())) {
                 if ($this->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
                 }
@@ -2015,7 +2016,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            $this->chargeManager = $this->chargeItemsMap()[$this->type];
+            $this->chargeManager = $this->chargeItemsMap()[$this->order_type];
         }
         return $this->chargeManager;
     }
@@ -2112,7 +2113,7 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 
     public function checkForcePackingSlip()
     {
-        if (static::TYPE_VC === $this->type) {
+        if (static::TYPE_VC === $this->order_type) {
             $errors = [];
             foreach ($this->deliveries as $index => $delivery) {
                 if (strlen($delivery->packing_slip_url) < 1) {
@@ -2586,12 +2587,14 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
     /**
      * 历史订单：如果一个订单有多个box，其中有tracking不相同的box。
      * 对于这种订单就不能够扫描发货，保留在订单列表中发货和确认发货的按钮，告诉host按以前的操作来发货。
+     * @param mixed $boxes
+     * @return bool
      */
     public function scanTypeButIgnore($boxes = null)
     {
         $ret = false;
         if (
-            in_array($this->type, static::typesForScan())
+            in_array($this->order_type, static::typesForScan())
             && $this->state === static::STATE_WAITING_FOR_SHIP
         ) {
             $trackings = [];

@@ -74,7 +74,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         self::creating(function (BulkOutboundOrderDeliveryBox $model) {
             $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
-            if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if ($order->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
                 }
@@ -112,7 +112,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         self::updating(function (BulkOutboundOrderDeliveryBox $model) {
             $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
-            if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
                     $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
                         ->where('id', '!=', $model->id)

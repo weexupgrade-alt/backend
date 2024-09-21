@@ -13,12 +13,13 @@ use Illuminate\Support\Facades\Validator;
 
 class OutboundOrderDeliveriesController extends Controller
 {
-    public function batchEditTracking($id)
-    {
-        $delivery = BulkOutboundOrderDelivery::find($id);
+    // 废弃
+    // public function batchEditTracking($id)
+    // {
+    //     $delivery = BulkOutboundOrderDelivery::find($id);
 
-        return $this->response($delivery);
-    }
+    //     return $this->response($delivery);
+    // }
 
     public function batchUploadTracking($id, Request $request)
     {
@@ -62,14 +63,15 @@ class OutboundOrderDeliveriesController extends Controller
         return $this->response();
     }
 
-    public function addressEdit($id)
-    {
-        $delivery = BulkOutboundOrderDelivery::find($id);
+    // 废弃
+    // public function addressEdit($id)
+    // {
+    //     $delivery = BulkOutboundOrderDelivery::find($id);
 
-        return $this->response([
-            'delivery' => $delivery
-        ]);
-    }
+    //     return $this->response([
+    //         'delivery' => $delivery
+    //     ]);
+    // }
 
     public function addressSave(Request $request, $id)
     {
