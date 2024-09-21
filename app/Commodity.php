@@ -10,7 +10,6 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
@@ -211,7 +210,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function warehouses()
     {
-        return $this->hasMany(CommodityWarehouse::class,"commodity_id");
+        return $this->hasMany(CommodityWarehouse::class, "commodity_id");
     }
 
     public function returnBoxItem()
@@ -1079,11 +1078,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     /**
-     * 判断一个商品能否下架对应库存数
-     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量（例如：零星下架、大小转换）
-     * @return bool
+     * 返回 [可用库存,实际库存,锁定库存]
+     * @param $warehouseId
+     * @return array
      */
-    public function canDeduceCount($count, $warehouseId, $throw = true)
+    public function getAvailableCount($warehouseId): array
     {
         $total = $this->totalCountByWarehouse($warehouseId);
 
@@ -1111,7 +1110,18 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->sum('count');
         }
 
-        $availableCount = $total - $lockCount;
+        $availableCount = max($total - $lockCount, 0);
+        return [$availableCount, $total, $lockCount];
+    }
+
+    /**
+     * 判断一个商品能否下架对应库存数
+     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量（例如：零星下架、大小转换）
+     * @return bool
+     */
+    public function canDeduceCount($count, $warehouseId, $throw = true)
+    {
+        list($availableCount, $total, $lockCount) = $this->getAvailableCount($warehouseId);
         if ($count > $availableCount) {
             $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
@@ -1149,14 +1159,14 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $itemTableName = (new WarehouseEntryBoxItem())->getTable();
         $boxTableName = (new WarehouseEntryBox())->getTable();
         $entryTableName = (new WarehouseEntry())->getTable();
-        $entryBoxItemCount =  DB::table($itemTableName)
-                ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
-                ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
-                ->where($itemTableName . '.commodity_id', $this->id)
-                ->where($entryTableName . '.warehouse_id', $warehouseId)
-                ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
-                ->where($entryTableName . '.is_transport', false)
-                ->count();
+        $entryBoxItemCount = DB::table($itemTableName)
+            ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
+            ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
+            ->where($itemTableName . '.commodity_id', $this->id)
+            ->where($entryTableName . '.warehouse_id', $warehouseId)
+            ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+            ->where($entryTableName . '.is_transport', false)
+            ->count();
         if ($entryBoxItemCount > 0) {
             return false;
         }
