@@ -157,13 +157,12 @@ class WarehouseEntriesStocktake extends Model implements Auditable
             case self::SOURCE_TYPE_RETURN_ORDER:
                 return ReturnOrderStockTakeManager::class;
             case self::SOURCE_TYPE_WAREHOUSE_ENTRIES:
+            case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
                 return WarehouseEntriesStockTakeManager::class;
             case self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT:
                 return BulkWarehouseEntriesTransportStockTakeManager::class;
             case self::SOURCE_TYPE_RETURN_PLAN:
                 return ReturnPlanStockTakeManager::class;
-            case self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT:
-                return BulkWarehouseEntriesNonTransportStockTakeManager::class;
         }
     }
     /**

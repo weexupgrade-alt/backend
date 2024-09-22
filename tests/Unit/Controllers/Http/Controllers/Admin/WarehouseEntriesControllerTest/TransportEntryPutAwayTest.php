@@ -1,23 +1,23 @@
 <?php
 
-namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
 use App\BulkStorageBoxMap;
-use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\InventoryLog;
 use App\Models\WarehouseEntriesStockTakeBox;
+use App\StorageBox;
+use App\StorageHistory;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
+use App\WarehouseInventoryLog;
+use App\WarehousesPutCommodityBatch;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\Assert;
@@ -80,13 +80,13 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
         $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
-        $this->commodity1 = factory(BulkCommodity::class)->create();
+        $this->commodity1 = factory(Commodity::class)->create();
     }
 
-    private function getEntryData($boxNum = 3, $oneBoxItemCount = 2, $isTruck = false, $isOfficialShipper = false, $entryType = BulkWarehouseEntry::TYPE_EXPRESS, $hasLiveUnloadingCharge = false, $containerStandard = '', $arrivedTruckCount = 0)
+    private function getEntryData($boxNum = 3, $oneBoxItemCount = 2, $isTruck = false, $isOfficialShipper = false, $entryType = WarehouseEntry::TYPE_EXPRESS, $hasLiveUnloadingCharge = false, $containerStandard = '', $arrivedTruckCount = 0)
     {
         // 整理测试数据
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => $isTruck,
@@ -96,14 +96,14 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'container_standard' => $containerStandard,
             'arrived_truck_count' => $arrivedTruckCount
         ]);
-        $entry->state = $entryType == BulkWarehouseEntry::TYPE_EXPRESS ? BulkWarehouseEntry::STATE_SHIPPING : BulkWarehouseEntry::STATE_RESERVED;
+        $entry->state = $entryType == WarehouseEntry::TYPE_EXPRESS ? WarehouseEntry::STATE_SHIPPING : WarehouseEntry::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(BulkWarehouseEntryBox::class, $boxNum)->create([
+        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, $boxNum)->create([
             'entry_id' => $entry->id,
-            'state' => BulkWarehouseEntryBox::STATE_WAIT,
+            'state' => WarehouseEntryBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(BulkWarehouseEntryBoxItem::class)->create([
+            factory(WarehouseEntryBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,
@@ -146,7 +146,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
      */
     public function testFirstPutAwayValidate()
     {
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $url = route('admin.warehouse-entries.do-put-away');
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(3, 2);
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0], $warehouseEntryBoxs[1]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
@@ -346,8 +346,8 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        //$this->assertStringContainsString("转运不可以上到流通区", $content['message']);
-        $this->assertStringContainsString("大宗上架不可以上架到流通区", $content['message']);
+        $this->assertStringContainsString("转运不可以上到流通区", $content['message']);
+        //$this->assertStringContainsString("大宗上架不可以上架到流通区", $content['message']);
 
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBox2Item1 = $stockTakeBoxItems[0];
@@ -383,7 +383,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
      */
     public function testPutFirstIsTransportFalseStorage()
     {
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $url = route('admin.warehouse-entries.do-put-away');
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(4, 2);
         $entryBoxs = [$warehouseEntryBoxs[0]];
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
@@ -449,7 +449,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
      */
     public function testFirstPutAwayStack1()
     {
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $url = route('admin.warehouse-entries.do-put-away');
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(4, 2);
         $entryBoxs = [$warehouseEntryBoxs[0], $warehouseEntryBoxs[1]];
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
@@ -482,14 +482,14 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($storage->is_full, false);
         //头程完成状态
         $entry->refresh();
-        $this->assertEquals($entry->state, BulkWarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
         //验证item_real_count
         $this->assertEquals($entry->item_real_count, 4);
         //验证box状态和item数据
         foreach ($entryBoxs as $box) {
             $box->refresh();
             $this->assertNotNull($box->items);
-            $this->assertEquals($box->state, BulkWarehouseEntryBox::STATE_CHECKED);
+            $this->assertEquals($box->state, WarehouseEntryBox::STATE_CHECKED);
             foreach ($box->items as $item) {
                 $item->refresh();
                 $this->assertNotNull($item->put_on_at);
@@ -577,7 +577,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
      */
     public function testPutAwaySuccessInventory()
     {
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $url = route('admin.warehouse-entries.do-put-away');
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(4, 2);
         $entryBoxs = [$warehouseEntryBoxs[0], $warehouseEntryBoxs[1]];
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
@@ -609,16 +609,16 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($storage->commodity_id, 0);
         $this->assertEquals($storage->total_mounted_count, 4);
         //出入库日志
-        $log = BulkWarehouseInventoryLog::query()->where([
+        $log = WarehouseInventoryLog::query()->where([
             'warehouse_id' => 1,
             'commodity_id' => $this->commodity1->id,
             'container' => $storage->container_id,
         ])->orderBy('created_at', 'desc')->first();
-        $this->assertEquals($log->change_method, 'bulk-warehouse-entry');
+        $this->assertEquals($log->change_method, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
         $this->assertEquals($log->add_quantity, 2);
         $this->assertEquals($log->container, $storage->container_id);
         $this->assertEquals($log->storage_area, $storage->storage_area);
-        $this->assertEquals($log->data_type, 'bulk_commodity');
+        $this->assertEquals($log->data_type, 'commodity');
     }
 
     /**
@@ -627,7 +627,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
      */
     public function testPutAwaySuccessOtherTableData()
     {
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $url = route('admin.warehouse-entries.do-put-away');
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(4, 2);
         $entryBoxs = $warehouseEntryBoxs;
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
@@ -675,14 +675,14 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($storage2->is_full, true);
 
         $entry->refresh();
-        $this->assertEquals($entry->state, BulkWarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
         //验证item_real_count
         $this->assertEquals($entry->item_real_count, 8);
         //验证box状态和item数据
         foreach ($entryBoxs as $box) {
             $box->refresh();
             $this->assertNotNull($box->items);
-            $this->assertEquals($box->state, BulkWarehouseEntryBox::STATE_CHECKED);
+            $this->assertEquals($box->state, WarehouseEntryBox::STATE_CHECKED);
             foreach ($box->items as $item) {
                 $item->refresh();
                 $this->assertNotNull($item->put_on_at);
@@ -691,27 +691,27 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
 
         //验证上架箱子数和头程箱子数一致
-        $storageBoxs = BulkStorageBox::query()->whereIn('container_id', [
+        $storageBoxs = StorageBox::query()->whereIn('container_id', [
             $storage1->id, $storage2->id
         ])->get();
         $this->assertEquals($storageBoxs->count(), 4);
 
         //箱子物品表
-        $boxItems = BulkStorageBoxItem::query()->where('warehouse_id', 1)
+        $boxItems = WarehousesStorageCommodity::query()->where('warehouse_id', 1)
             ->whereIn('container_id', [$storage1->container_id, $storage1->container_id])
             ->where('commodity_id', $this->commodity1->id)
             ->whereNull('released_at')->get();
         $this->assertEquals($boxItems->count(), 2);
 
         //验证储位上架历史
-        $historyCount = BulkStorageHistory::query()->whereIn('container_id', [
+        $historyCount = StorageHistory::query()->whereIn('container_id', [
             $storage1->id, $storage2->id
         ])->count();
         $this->assertEquals($historyCount, 2);
 
         //验证储位上架批次
-        $batchCount = BulkWarehousesPutStorageBatch::query()->whereIn('id', $boxItems->pluck('storage_batch_id'))->count();
-        $batchCommodityCount = BulkWarehousesPutCommodityBatch::query()->whereIn('parent_batch_id', $boxItems->pluck('storage_batch_id'))->count();
+        $batchCount = WarehousesPutStorageBatch::query()->whereIn('id', $boxItems->pluck('storage_batch_id'))->count();
+        $batchCommodityCount = WarehousesPutCommodityBatch::query()->whereIn('parent_batch_id', $boxItems->pluck('storage_batch_id'))->count();
         $this->assertEquals($batchCount, 1);
         $this->assertEquals($batchCommodityCount, 1);
 
@@ -736,7 +736,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
      */
     public function testPutAwaySuccessTableType()
     {
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $url = route('admin.warehouse-entries.do-put-away');
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(3, 2, true);
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
@@ -763,12 +763,12 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        $historys = BulkStorageHistory::query()->whereIn('container_id', [
+        $historys = StorageHistory::query()->whereIn('container_id', [
             $storage1->id
         ])->get();
         foreach ($historys as $his) {
-            $this->assertEquals($his->type, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK);
-            $this->assertEquals($his->source, BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY);
+            $this->assertEquals($his->type, WarehousesStorage::TYPE_TRANSPORT_TRUCK);
+            $this->assertEquals($his->source, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
         }
 
         //清点箱子2再上架一次
@@ -808,12 +808,12 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        $historys = BulkStorageHistory::query()->whereIn('container_id', [
+        $historys = StorageHistory::query()->whereIn('container_id', [
             $storage2->id
         ])->get();
         foreach ($historys as $his) {
-            $this->assertEquals($his->type, BulkWarehouseStorage::TYPE_TRANSPORT_BOX);
-            $this->assertEquals($his->source, BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY);
+            $this->assertEquals($his->type, WarehousesStorage::TYPE_TRANSPORT_BOX);
+            $this->assertEquals($his->source, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
         }
     }
 
@@ -823,27 +823,27 @@ class TransportEntryPutAwayTest extends FeatureTestCase
      */
     public function testPutAwaySuccessCharge()
     {
-        $url = route('admin.bulk-warehouse-entries.do-put-away');
+        $url = route('admin.warehouse-entries.do-put-away');
         // 整理测试数据
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => true,
-            'entry_type' => BulkWarehouseEntry::TYPE_PARTLY,
+            'entry_type' => WarehouseEntry::TYPE_PARTLY,
             'is_official_shipper' => false,
             'has_live_unloading_charge' => true,
             'container_standard' => '',
             'arrived_truck_count' => 2,
         ]);
         $entry->currency = 'CAD';
-        $entry->state = BulkWarehouseEntry::STATE_RESERVED;
+        $entry->state = WarehouseEntry::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(BulkWarehouseEntryBox::class, 3)->create([
+        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
             'entry_id' => $entry->id,
-            'state' => BulkWarehouseEntryBox::STATE_WAIT,
+            'state' => WarehouseEntryBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(BulkWarehouseEntryBoxItem::class)->create([
+            factory(WarehouseEntryBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,
@@ -890,24 +890,24 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
 
         // 整理测试数据
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => false,
-            'entry_type' => BulkWarehouseEntry::TYPE_FULL,
+            'entry_type' => WarehouseEntry::TYPE_FULL,
             'is_official_shipper' => false,
             'has_live_unloading_charge' => true,
             'container_standard' => '20GP',
             'arrived_truck_count' => 0,
         ]);
-        $entry->state = BulkWarehouseEntry::STATE_RESERVED;
+        $entry->state = WarehouseEntry::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(BulkWarehouseEntryBox::class, 3)->create([
+        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
             'entry_id' => $entry->id,
-            'state' => BulkWarehouseEntryBox::STATE_WAIT,
+            'state' => WarehouseEntryBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(BulkWarehouseEntryBoxItem::class)->create([
+            factory(WarehouseEntryBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,

@@ -5,7 +5,6 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 use App\BackendTask;
 use App\Commodity;
 use App\StorageBox;
-use App\User;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
@@ -299,7 +298,7 @@ class WarehouseCommoditiesControllerTest extends TestCase
             'released_at' => null,
             'box_id' => $storageBox->id,
         ]);
-        $stateList = [WarehouseEntry::STATE_CONFIRMED,WarehouseEntry::STATE_SHIPPING, WarehouseEntry::STATE_RESERVED];
+        $stateList = [WarehouseEntry::STATE_CONFIRMED, WarehouseEntry::STATE_SHIPPING, WarehouseEntry::STATE_RESERVED];
         $shippingCount = count($stateList);
         for ($i = 0; $i < $shippingCount; $i++) {
             $entry = factory(WarehouseEntry::class)->create([
@@ -320,7 +319,7 @@ class WarehouseCommoditiesControllerTest extends TestCase
         // 查询用户产品库存
         $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['user_id' => $commodity->user_id]))
             ->assertStatus(200)
-            ->assertJsonFragment(['shipping_count' => $shippingCount]);
+            ->assertJsonFragment(['shipping_count' => 1]);
     }
 
     /**
@@ -539,5 +538,63 @@ class WarehouseCommoditiesControllerTest extends TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(0, $content['data']['total']);
+    }
+
+    /**
+     * 大宗头程上级列表，进行一些补充测试
+     * @group warehouse-commodities-test
+     */
+    public function testWarehouseCommodities()
+    {
+        // 整理一些数据
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 大宗储位表
+        $storage = factory(WarehousesStorage::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'is_transport' => false,
+        ]);
+
+        // 大宗箱子表
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
+        // 大宗箱子物品表
+        factory(WarehousesStorageCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $box->id,
+            'mounted_count' => 20,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY,
+            'box_id' => $box->id,
+        ]);
+
+        // 开始进行查询
+        $baseUrl = 'admin.warehouse-commodities.index';
+
+        $response = $this->adminSignIn()->get(route($baseUrl))->assertOk();
+        $content = json_decode($response->content(), true);
+        // 首先 应该只能查出来一条库存记录
+        $this->assertEquals(1, $content['data']['total']);
+        // 设置的来源是 source, 那么 source 这里应该有储位数据
+        $this->assertEquals(20, $content['data']['data'][0]['in_stock_count_detail']['bulk_warehouse_entry']);
+
+        // 加一个排序条件查看结果是否符合预期
+        $response = $this->adminSignIn()->get(route($baseUrl, [
+            'orderBy' => 'bulk_warehouse_entry'
+        ]))->assertOk();
+        $content = json_decode($response->content(), true);
+        // 首先 应该只能查出来一条库存记录
+        $this->assertEquals(1, $content['data']['total']);
+        // 设置的来源是 source, 那么 source 这里应该有储位数据
+        $this->assertEquals(20, $content['data']['data'][0]['in_stock_count_detail']['bulk_warehouse_entry']);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\BulkCommodity;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -38,9 +39,9 @@ class ReturnPlanStockTakeManager extends StockTakeManager
             $this->box = $entryBox;
         } else {
             // 用户未自建计划，则需要先创建计划, 和箱子
-            /** @var BulkCommodity $commodity */
-            $commodity = BulkCommodity::find($this->commodities[0]['id']);
-            $warehouseId = BulkCommodity::currentWarehouse();
+            /** @var Commodity $commodity */
+            $commodity = Commodity::find($this->commodities[0]['id']);
+            $warehouseId = Commodity::currentWarehouse();
             $entryAttributes = [
                 'user_id' => $commodity->user_id,
                 'boxes_count' => 1,

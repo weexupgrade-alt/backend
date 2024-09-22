@@ -1,10 +1,11 @@
 <?php
 
-namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\BulkWarehouseEntry;
 use App\User;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -15,7 +16,7 @@ use Tests\Traits\SignIn;
  * 大宗头程 清点和上架 通用测试
  * 也就是：不区分 转运 和 非转运的 测试用例，在这里来测试
  */
-class BulkEntryStockTakeAndPutAwayTest extends FeatureTestCase
+class EntryStockTakeAndPutAwayTest extends FeatureTestCase
 {
     use WithFaker;
     // 重置数据
@@ -44,7 +45,7 @@ class BulkEntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testCanChangeTransportBeforeStockTake()
     {
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+        $warehouseEntry = factory(WarehouseEntry::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -53,8 +54,8 @@ class BulkEntryStockTakeAndPutAwayTest extends FeatureTestCase
         ]);
 
         // 未清点时，可以修改转运属性
-        $this->adminSignIn()->patch(route('admin.bulk-warehouse-entries.update', [
-            'bulk_warehouse_entry' => $warehouseEntry->id,
+        $this->adminSignIn()->patch(route('admin.warehouse-entries.update', [
+            'warehouse_entry' => $warehouseEntry->id,
         ]), [
             'data' => [
                 'is_transport' => true,
@@ -68,8 +69,8 @@ class BulkEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'source_id' => $warehouseEntry->id,
             'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
         ]);
-        $response = $this->adminSignIn()->patch(route('admin.bulk-warehouse-entries.update', [
-            'bulk_warehouse_entry' => $warehouseEntry->id,
+        $response = $this->adminSignIn()->patch(route('admin.warehouse-entries.update', [
+            'warehouse_entry' => $warehouseEntry->id,
         ]), [
             'data' => [
                 'is_transport' => false,

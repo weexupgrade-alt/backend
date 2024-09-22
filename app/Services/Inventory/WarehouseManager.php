@@ -148,6 +148,7 @@ class WarehouseManager
                     $log->setContainerType($containerType);
                     $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
                     $log->setContainerId($container->id);
+                    $log->setMeta([]);
                     $log->saveLog();
 
                     $storageCommodity->remark = $remark;
@@ -270,6 +271,7 @@ class WarehouseManager
             $log->setContainerType($containerType);
             $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
             $log->setContainerId($container->id);
+            $log->setMeta([]);
             $log->saveLog();
 
             $storageCommodity->remark = $remark;
