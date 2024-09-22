@@ -483,7 +483,7 @@ trait WarehouseCommoditiesTrait
             ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")
             ->whereNull("{$entryTable}.deleted_at") // 联表查询需要排除已删除的数据
             ->where("{$entryTable}.warehouse_id", $warehouseId)
-            ->where("{$entryTable}.state", WarehouseEntry::STATE_SHIPPING)
+            ->whereIn("{$entryTable}.state", WarehouseEntry::userShippingState())
             ->whereIn("{$entryBoxItemsTable}.commodity_id", $commodityIds)
             ->select("{$entryBoxItemsTable}.commodity_id", DB::raw("sum({$entryBoxItemsTable}.count) as shipping_count"))
             ->groupBy("{$entryBoxItemsTable}.commodity_id")

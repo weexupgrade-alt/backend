@@ -319,7 +319,7 @@ class WarehouseCommoditiesControllerTest extends TestCase
         // 查询用户产品库存
         $this->adminSignIn()->get(route('admin.warehouse-commodities.index', ['user_id' => $commodity->user_id]))
             ->assertStatus(200)
-            ->assertJsonFragment(['shipping_count' => 1]);
+            ->assertJsonFragment(['shipping_count' => $shippingCount]);
     }
 
     /**
