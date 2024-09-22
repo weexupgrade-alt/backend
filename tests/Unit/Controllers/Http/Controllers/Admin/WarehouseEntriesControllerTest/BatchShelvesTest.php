@@ -7,6 +7,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutStorageBatch;
+use App\Commodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -34,7 +35,7 @@ class BatchShelvesTest extends UnitTestCase
         $userId = 80000;
         $warehouseId = 1;
         // 一个产品
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -352,7 +353,10 @@ class BatchShelvesTest extends UnitTestCase
         $batchUrl = 'admin.return-plan-entries.put-away-batch-shelves';
         // 根据推荐回来的储位，开始整理上架数据
         $shelvesData = $content['data']['data'];
-        foreach ($shelvesData as &$datum) {
+        foreach ($shelvesData as $k=>&$datum) {
+            if ($datum['storage_area'] != Warehouse::AREA_STACK){
+                unset($shelvesData[$k]);
+            }
             $datum['count'] = $datum['stock_count'];
             $datum['maxcount'] = $datum['stock_count'];
         }

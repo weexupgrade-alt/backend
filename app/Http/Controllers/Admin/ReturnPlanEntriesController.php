@@ -14,6 +14,7 @@ use App\BulkStorageBox;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
@@ -31,6 +32,8 @@ use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehousesPutCommodityBatch;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Exception;
@@ -207,7 +210,7 @@ class ReturnPlanEntriesController extends BaseController
         /**
          * 大宗的货物独有逻辑，大宗的货物不能上架流通区
          */
-        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+        //StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
 
         // 验证上架数据和清点数据是否一致
         // 首先拿取所有的清点数据
@@ -368,10 +371,10 @@ class ReturnPlanEntriesController extends BaseController
                             );
 
                             // 大宗小包合并tag，在这里创建批次记录
-                            $storageBatch = new BulkWarehousesPutStorageBatch();
+                            $storageBatch = new WarehousesPutStorageBatch();
                             $storageBatch->user_id = $userId;
                             $storageBatch->warehouse_id = $warehouseId;
-                            $storageBatch->source = BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+                            $storageBatch->source = WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
                             $storageBatch->source_id = $entry->id;
                             $storageBatch->put_at = $now;
                             $storageBatch->save();
@@ -387,7 +390,7 @@ class ReturnPlanEntriesController extends BaseController
                                     $containerId = $shelves['container_id'];
 
                                     /** @var BulkCommodity|null $commodity */
-                                    $commodity = BulkCommodity::query()
+                                    $commodity = Commodity::query()
                                         ->find($commodityId);
                                     if (empty($commodity)) {
                                         throw new LogicException($commodityId . '，商品不存在');

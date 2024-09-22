@@ -2,18 +2,14 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkStorageBoxItem;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\InventoryLog;
 use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHomeExcelWriter;
-use App\Services\ExcelWriter\BulkWarehouseCommodityWriter;
 use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use App\Services\Notify\Feishu;
@@ -36,11 +32,11 @@ trait WarehouseCommoditiesTrait
     use ResponseJSON;
 
     /**
-     * @deprecated  大宗小包合并此方法废弃，重新实现
      * @param $request
      * @param $params
      * @return \Illuminate\Http\JsonResponse
      * @throws \App\Exceptions\LogicException
+     * @deprecated  大宗小包合并此方法废弃，重新实现
      */
     public function getIndexList($request, $params = [])
     {
@@ -449,8 +445,8 @@ trait WarehouseCommoditiesTrait
             ->when($isEnabled, function ($query, $isEnabled) {
                 return $query->where('state', $isEnabled === 'true' ? 'enabled' : 'disabled');
             })
-            ->when($userId, function ($query, $userId) {
-                return $query->where('v2_commodities.user_id', $userId);
+            ->when($userId, function ($query, $userId) use ($commodityTable) {
+                return $query->where("{$commodityTable}.user_id", $userId);
             })
             ->when($multiSkuOrBarCode, function ($query, $multiSkuOrBarCode) {
                 $queryMultiSkuOrBarCode = explode(',', $multiSkuOrBarCode);

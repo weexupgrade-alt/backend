@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use App\Warehouse;
-use App\WarehousesStorageCommodity;
-use Auth;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\User;
-use Illuminate\Support\Facades\Redis;
+use App\WarehousesStorageCommodity;
+use Auth;
 
 class CommoditiesController extends ApiController
 {
@@ -41,7 +39,7 @@ class CommoditiesController extends ApiController
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
                 $query->where('declareChineseName', $name)
-                      ->orWhere('declareEnglishName', $name);
+                    ->orWhere('declareEnglishName', $name);
             });
         }
 
@@ -91,7 +89,7 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id'])
+        $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
             ->whereHas('commodity', function ($q) {
                 $q->where('user_id', Auth::user()->id);
             })
@@ -107,14 +105,16 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => 'data not found.'], 404);
         }
 
-        $totalCount = $this->getTotalCount($commodities);
 
         $commodityList = [];
         foreach ($commodities->items() as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = $totalCount[$commodity->commodity_id][$commodity->warehouse_id];
+            list($availableCount, $totalCount,) = $commodity->commodity->getAvailableCount($commodity->warehouse_id);
+            $commodityList[$key]['totalCount'] = $totalCount;
+            //大宗比小包多返回了此字段：可用库存字段。所以统一在这里也兼容加上此字段。@todo @whj-notice 还需要确认是否符合全部场景
+            $commodityList[$key]['availableCount'] = $availableCount;
         }
 
         $commodities = $commodities->toArray();
@@ -137,7 +137,7 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = CommodityWarehouse::select(['commodity_id', 'warehouse_id','sorting_count'])
+        $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
             ->whereHas('commodity', function ($q) use ($key) {
                 $q->where('user_id', Auth::user()->id)
                     ->where(function ($query) use ($key) {
@@ -156,14 +156,16 @@ class CommoditiesController extends ApiController
             return response()->json(['message' => 'data not found.'], 404);
         }
 
-        $totalCount = $this->getTotalCount($commodities);
 
         $commodityList = [];
         foreach ($commodities as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = $totalCount[$commodity->commodity_id][$commodity->warehouse_id];
+            list($availableCount, $totalCount,) = $commodity->commodity->getAvailableCount($commodity->warehouse_id);
+            $commodityList[$key]['totalCount'] = $totalCount;
+            //大宗比小包多返回了此字段：可用库存字段。所以统一在这里也兼容加上此字段。@todo @whj-notice 还需要确认是否符合全部场景
+            $commodityList[$key]['availableCount'] = $availableCount;
         }
 
         return response()->json($commodityList);

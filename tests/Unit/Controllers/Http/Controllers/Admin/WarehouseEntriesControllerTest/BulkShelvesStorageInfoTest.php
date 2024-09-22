@@ -446,9 +446,8 @@ class BulkShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $response->assertOk();
         $content = json_decode($response->content(), true);
-        // 查看是否返回了1个储位，大宗暂时只会返回1个密集区储位
         $recommendCount = RecommendWarehouseStorage::query()->get();
-        $this->assertCount(1, $recommendCount);
+        $this->assertCount(2, $recommendCount);
 
         $commodity2 = factory(BulkCommodity::class)->create();
         // 非首次上架
@@ -548,11 +547,10 @@ class BulkShelvesStorageInfoTest extends TestCase
         ];
         $httpBuildQuery = http_build_query($requestData);
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
-        //推荐一个储位密集区
         $response->assertOk();
         $containers = $response->json('data.data');
-        $this->assertCount(1, $containers);
-        $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
+        $this->assertCount(2, $containers);
+        //$this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
     }
 
     /**

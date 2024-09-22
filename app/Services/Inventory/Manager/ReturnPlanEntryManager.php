@@ -10,9 +10,11 @@ use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
+use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehousesStorage;
 
 class ReturnPlanEntryManager extends InventoryManager
 {
@@ -25,7 +27,7 @@ class ReturnPlanEntryManager extends InventoryManager
 
     public function saveInventories()
     {
-        $this->warehouseManager = new BulkWarehouseManager();
+        $this->warehouseManager = new WarehouseManager();
         $sourceId = isset($this->externalData['commodity_id']) ? $this->externalData['commodity_id'] : null;
         $storageBatch = $this->externalData['storageBatch'];
         $now = $this->externalData['now'];
@@ -34,7 +36,7 @@ class ReturnPlanEntryManager extends InventoryManager
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+            WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
             $this->getMeta(),
             null,
             $sourceId,

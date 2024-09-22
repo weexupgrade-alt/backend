@@ -66,6 +66,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
         ]);
         $storageBox = factory(StorageBox::class)->create([
             'container_id' => $container->id,
@@ -80,7 +81,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'mounted_count' => 11,
             'box_id' => $storageBox->id,
         ]);
-        $commodity->addWarehouseMountedCount(10, 1);
+        $commodity->addWarehouseMountedCount(11, 1);
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -117,6 +118,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
         ]);
         $storageBox = factory(StorageBox::class)->create([
             'container_id' => $container->id,

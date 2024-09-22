@@ -249,7 +249,7 @@ class PutCommodityBatchManager extends ChargeManager
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
         $priceTable = WarehousesStorageCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
-        $discount = $this->commodity->user->getBulkStorageDiscount($this->meta['warehouse_id']);
+        $discount = $this->commodity->user->getStorageDiscount($this->meta['warehouse_id']);
 
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
@@ -262,7 +262,7 @@ class PutCommodityBatchManager extends ChargeManager
                     $batchStartPaidAt = $logMeta['start_paid_at'];
                 }
             }
-            }
+        }
 
         //任何批次如果不为0，则至少收1美分
         if ($totalChargeMoney > 0) {
@@ -414,6 +414,6 @@ class PutCommodityBatchManager extends ChargeManager
 
         Helper::writeLog("storage-charge", "ID:{$boxItem->id}, 商品:{$commodity->barCode}, 体积：{$totalVolume}, 数量:{$count}, 折前{$charge}, 折扣{$discount}, 旺季附加费: {$finalCharge}");
 
-        return [$charge];
+        return [$finalCharge];
     }
 }
