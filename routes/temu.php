@@ -8,15 +8,15 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
 
     // 商品域
     // 2.1 商品查询 bg.certified.warehouse.sku.infos.list（新）
-    Route::get('sku-info-list', ['as' => 'temu.sku-info-list', 'uses' => 'CommoditiesController@skuInfoList']);
+    Route::post('sku-info-list', ['as' => 'temu.sku-info-list', 'uses' => 'CommoditiesController@skuInfoList']);
     // 2.2 商品查询 bg.certified.warehouse.sku.infos.get（旧）
-    Route::get('commodity-list', ['as' => 'temu.commodities.commodity-list', 'uses' => 'CommoditiesController@commodityList']);
+    Route::post('commodity-list', ['as' => 'temu.commodities.commodity-list', 'uses' => 'CommoditiesController@commodityList']);
 
     // 库存域
     // 3.1 库存查询接口 bg.certified.warehouse.inventory.batch.get
-    Route::get('inventory-list', ['as' => 'temu.inventories.inventory-list', 'uses' => 'InventoryController@inventoryList']);
+    Route::post('inventory-list', ['as' => 'temu.inventories.inventory-list', 'uses' => 'InventoryController@inventoryList']);
     // 3.2 库存流水查询接口 bg.certified.warehouse.inventory.change.list.get
-    Route::get('inventory-change-list', ['as' => 'temu.inventory.change-list', 'uses' => 'InventoryController@inventoryChangeList']);
+    Route::post('inventory-change-list', ['as' => 'temu.inventory.change-list', 'uses' => 'InventoryController@inventoryChangeList']);
 
     // 订单域
     // 4.1 下单接口
@@ -28,21 +28,21 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
 
     // 物流产品域
     // 5.1 批量查询某个仓库支持的物流产品 bg.certified.warehouse.logistics.product.list.batch.get
-    Route::get('logistics-product-list-batch-get', ['as' => 'temu.logistics.product.list.batch.get', 'uses' => 'ShippingChannelsController@warehouseShippingChannelList']);
+    Route::post('logistics-product-list-batch-get', ['as' => 'temu.logistics.product.list.batch.get', 'uses' => 'ShippingChannelsController@warehouseShippingChannelList']);
 
     // 运费域
     // 6.1 运费预估查询
-    Route::get('warehouse-delivery-fee-calc', ['as' => 'temu.delivery-fee-calc', 'uses' => 'DeliveryFeeController@deliveryFeeCalc']);
+    Route::post('warehouse-delivery-fee-calc', ['as' => 'temu.delivery-fee-calc', 'uses' => 'DeliveryFeeController@deliveryFeeCalc']);
     // 6.3 出库单费用查询接口
-    Route::get('outbound-order-fee-get', ['as' => 'temu.outbound-order-fee', 'uses' => 'OutboundOrderFeeController@getOutboundOrderFee']);
+    Route::post('outbound-order-fee-get', ['as' => 'temu.outbound-order-fee', 'uses' => 'OutboundOrderFeeController@getOutboundOrderFee']);
 
     // 轨迹域
     // 7.1 半托管合作对接仓轨迹查询接口
-    Route::get('order-tracking-get', ['as' => 'temu.order-tracking', 'uses' => 'OrderTrackingController@orderTracking']);
+    Route::post('order-tracking-get', ['as' => 'temu.order-tracking', 'uses' => 'OrderTrackingController@orderTracking']);
 
     //  仓库域
     //  8.1 仓库信息查询接口 bg.certified.warehouse.basic.get
-    Route::get('warehouse-list', ['as' => 'temu.warehouses.warehouse-list', 'uses' => 'WarehousesController@warehouseList']);
+    Route::post('warehouse-list', ['as' => 'temu.warehouses.warehouse-list', 'uses' => 'WarehousesController@warehouseList']);
 
     // 退单域
     // 9.1 退货单推送合作仓接口
@@ -61,14 +61,14 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
     Route::post('warehouse-entries', ['as' => 'temu.warehouse-entries.store', 'uses' => 'WarehouseEntriesController@store']);
 
     // 带中间件测试
-    Route::get('test', ['as' => 'temu.warehouses.test', 'uses' => 'WarehousesController@test']);
+    Route::post('test', ['as' => 'temu.warehouses.test', 'uses' => 'WarehousesController@test']);
 });
 
 
 // 无中间件测试工具类
 Route::group(['namespace' => 'Api\Temu'], function () {
     // 生成请求参数签名
-    Route::get('make-sign', ['as' => 'temu.warehouses.make.sign', 'uses' => 'TemuHelperController@makeSign']);
+    Route::post('make-sign', ['as' => 'temu.warehouses.make.sign', 'uses' => 'TemuHelperController@makeSign']);
     // 无中间件测试
-    Route::get('test-clean', ['as' => 'temu.warehouses.test', 'uses' => 'TemuHelperController@test']);
+    Route::post('test-clean', ['as' => 'temu.warehouses.test', 'uses' => 'TemuHelperController@test']);
 });
