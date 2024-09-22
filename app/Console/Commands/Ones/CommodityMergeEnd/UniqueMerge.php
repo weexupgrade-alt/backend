@@ -157,8 +157,8 @@ class UniqueMerge extends Command
                 $this->warn('开始处理唯一产品：' . $unique->id . '；计划类型：' . $planType);
 
                 // 处理完成后， 唯一产品表保存 v2产品对应的sku 和 barcode
-                $nowBarCode = explode(',', $unique->barCode);
-                $nowSku = explode(',', $unique->SKU);
+                $nowBarCode = explode(',', $unique->platformBarCodes);
+                $nowSku = explode(',', $unique->platformSKUs);
 
                 $commodityForUnique[$unique->id]->each(function ($commodity) use ($unique, &$nowBarCode, &$nowSku, $plan, $planType) {
                     if ($planType) {
