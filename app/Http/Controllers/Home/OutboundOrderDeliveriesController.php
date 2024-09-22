@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Bulk;
+namespace App\Http\Controllers\Home;
 
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;

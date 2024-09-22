@@ -353,6 +353,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     {
         $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
             'type' => 'transfer',
+            'order_type' => 'transfer',
         ]);
 
         for ($i = 0; $i < 2; $i++) {
@@ -378,7 +379,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             'parcelImageSrc' => config('filesystems.disks.oss.domains') . '/bulk/parcel-images/001.jpg',
         ];
         $response = $this->adminSignIn()->postJson(
-            route('admin.bulk-outbound-orders.parcel-img-archive', ['id' => $bulkOutboundOrder->id]),
+            route('admin.outbound-orders.parcel-img-archive', ['id' => $bulkOutboundOrder->id]),
             $queryData
         );
         $response->assertStatus(200);
@@ -398,6 +399,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     {
         $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
             'type' => 'transfer',
+            'order_type' => 'transfer',
         ]);
 
         for ($i = 0; $i < 2; $i++) {
@@ -460,13 +462,18 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             ],
         ];
 
-        foreach ($queryDatas as $queryData) {
+        foreach ($queryDatas as $key => $queryData) {
             $response = $this->adminSignIn()->postJson(
-                route('admin.bulk-outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
+                route('admin.outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
                 $queryData
             );
             Log::info(\json_decode($response->getContent(), true));
-            $response->assertStatus(400);
+
+            if (0 == $key) {
+                $response->assertStatus(422);
+            } else {
+                $response->assertStatus(400);
+            }
         }
     }
 }

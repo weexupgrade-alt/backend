@@ -20,6 +20,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
@@ -27,6 +28,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property mixed $declareChineseName
+ * @property mixed $weight
+ * @property mixed $height
+ * @property mixed $length
+ * @property mixed $width
+ * @property mixed $SKU
+ * @property mixed $platformBarCodes
+ * @property mixed $platformSKUs
+ * @package App
+ */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -218,6 +230,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->hasMany(ReturnPlanEntryBoxItem::class, 'commodity_id');
     }
 
+    /**
+     * $storageItems
+     * @return HasMany
+     */
     public function storageItems()
     {
         return $this->hasMany(WarehousesStorageCommodity::class, 'commodity_id');

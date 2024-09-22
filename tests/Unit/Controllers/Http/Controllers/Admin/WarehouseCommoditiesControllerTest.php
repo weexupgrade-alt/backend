@@ -274,7 +274,7 @@ class WarehouseCommoditiesControllerTest extends TestCase
     }
 
     /**
-     * 测试库存查询获取在途产品数量
+     * 测试库存查询获取运输中产品数量
      * @group WarehouseCommodities
      * @return void
      */
@@ -299,13 +299,15 @@ class WarehouseCommoditiesControllerTest extends TestCase
             'released_at' => null,
             'box_id' => $storageBox->id,
         ]);
-        $shippingCount = 3;
+        $stateList = [WarehouseEntry::STATE_CONFIRMED,WarehouseEntry::STATE_SHIPPING, WarehouseEntry::STATE_RESERVED];
+        $shippingCount = count($stateList);
         for ($i = 0; $i < $shippingCount; $i++) {
             $entry = factory(WarehouseEntry::class)->create([
                 'user_id' => $commodity->user_id,
                 'warehouse_id' => 1,
             ]);
-            $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+            $state = $stateList[$i];
+            $entry->changeState($state);
             factory(WarehouseEntryBoxItem::class)->create([
                 'commodity_id' => $commodity->id,
                 'count' => 1,

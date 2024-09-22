@@ -58,6 +58,7 @@ class IndexRequest extends FormRequest
             ],
             'isOutOfStock' => [
                 'numeric',
+                'nullable'
             ],
             'queryDateRange' => [
                 'nullable',

@@ -20,6 +20,10 @@ class WarehouseInventoryLogger extends Logger
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
     protected string $storageArea;
+    protected array $meta;
+    protected $orderId;
+    protected $orderNo;
+    protected $orderType;
     protected WarehousesStorageCommodity $storageCommodity;
 
     protected $remark = '';
@@ -206,6 +210,71 @@ class WarehouseInventoryLogger extends Logger
             'after_maxcount' => $this->getAfterMaxCount(),
             'data_type' => 'commodity',
             'event' => $this->getEvent(),
+            'meta' => $this->getMeta(),
+            'order_id' => $this->getOrderId(),
+            'order_no' => $this->getOrderNo(),
+            'order_type' => $this->getOrderType(),
         ];
+    }
+
+    private function getMeta()
+    {
+        return $this->meta;
+    }
+
+    /**
+     * @param array $meta
+     */
+    public function setMeta(array $meta): void
+    {
+        $this->meta = $meta;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderId()
+    {
+        return $this->orderId;
+    }
+
+    /**
+     * @param mixed $orderId
+     */
+    public function setOrderId($orderId): void
+    {
+        $this->orderId = $orderId;
+    }
+
+        /**
+     * @return mixed
+     */
+    public function getOrderType()
+    {
+        return $this->orderType;
+    }
+
+    /**
+     * @param mixed $orderType
+     */
+    public function setOrderType($orderType): void
+    {
+        $this->orderType = $orderType;
+    }
+
+        /**
+     * @return mixed
+     */
+    public function getOrderNo()
+    {
+        return $this->orderNo;
+    }
+
+    /**
+     * @param mixed $orderNo
+     */
+    public function setOrderNo($orderNo): void
+    {
+        $this->orderNo = $orderNo;
     }
 }
