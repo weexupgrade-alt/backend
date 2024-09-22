@@ -781,6 +781,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group testExportSubBoxes
      */
     public function testExportSubBoxes()
     {
@@ -799,7 +800,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * method = GET
              * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwNTc1NTc5LCJleHAiOjE2ODA2NjE5NzksIm5iZiI6MTY4MDU3NTU3OSwianRpIjoiamo3WDA4R3M1eTNSemE0SCIsInN1YiI6IjgyMTI0IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.O8f2wTMV2r9xn2IR8vFGMN4MIJ1pv8OqehD2-VwdeUU","language":"zh_CN"}]
              */
-            $response = $this->signIn($this->user)->json('GET', 'bulk-service/outbound-orders/' . $bulkOutboundOrder->id . '/export-sub-boxes', $body);
+            $response = $this->signIn($this->user)->json('POST', 'bulk-service/outbound-orders/' . $bulkOutboundOrder->id . '/export-sub-boxes', $body);
             $response->assertStatus(200);
             $responseContent = $response->getContent();
             $responseArray = json_decode($responseContent, true);
