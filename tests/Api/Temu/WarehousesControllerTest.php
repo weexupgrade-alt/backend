@@ -38,7 +38,7 @@ class WarehousesControllerTest extends FeatureTestCase
             "cwAccessToken" => $this->temuMap->cw_access_token,
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.warehouses.warehouse-list'), $queryData)
+        $this->postJson(route('temu.warehouses.warehouse-list'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true]);
     }

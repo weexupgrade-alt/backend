@@ -48,7 +48,7 @@ class InventoryControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.inventories.inventory-list'), $queryData)
+        $this->postJson(route('temu.inventories.inventory-list'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['cwSkuCode' => $sku]);
@@ -73,7 +73,7 @@ class InventoryControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.inventory.change-list'), $queryData)
+        $this->postJson(route('temu.inventory.change-list'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true]);
     }

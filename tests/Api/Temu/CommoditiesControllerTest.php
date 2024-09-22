@@ -47,7 +47,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.sku-info-list'), $queryData)
+        $this->postJson(route('temu.sku-info-list'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['cwSkuCode' => (string)array_get($this->temuMap->skus, 0)]);
@@ -79,7 +79,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $res = $this->json('GET', route('temu.sku-info-list'), $queryData)
+        $res = $this->postJson(route('temu.sku-info-list'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['cwSkuCode' => $skuString])
@@ -107,7 +107,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.commodities.commodity-list'), $queryData)
+        $this->postJson(route('temu.commodities.commodity-list'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['cwSkuCode' => $sku]);

@@ -56,7 +56,7 @@ class ShippingChannelsControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.logistics.product.list.batch.get'), $queryData)
+        $this->postJson(route('temu.logistics.product.list.batch.get'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['cwWarehouseCode' => $warehouse->code])

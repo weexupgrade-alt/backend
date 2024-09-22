@@ -61,7 +61,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.outbound-order-fee'), $queryData)
+        $this->postJson(route('temu.outbound-order-fee'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => false])
             ->assertJsonFragment(['errorCode' => "10012"]);
@@ -117,7 +117,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $res = $this->json('GET', route('temu.outbound-order-fee'), $queryData)
+        $res = $this->postJson(route('temu.outbound-order-fee'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->assertJsonFragment(['feeCode' => "SHIPPING"])
@@ -190,7 +190,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $res = $this->json('GET', route('temu.outbound-order-fee'), $queryData)
+        $res = $this->postJson(route('temu.outbound-order-fee'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true])
             ->json();

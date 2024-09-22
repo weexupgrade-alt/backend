@@ -53,7 +53,7 @@ class OrderTrackingControllerTest extends FeatureTestCase
             'scene_id' => $this->faker->word(),
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
-        $this->json('GET', route('temu.order-tracking'), $queryData)
+        $this->postJson(route('temu.order-tracking'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => false]);
     }
