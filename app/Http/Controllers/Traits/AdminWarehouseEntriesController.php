@@ -135,7 +135,6 @@ trait AdminWarehouseEntriesController
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request);
 
-
         if ($state) {
             switch ($state) {
                 case WarehouseEntry::SHOW_STATE_DELETED: // 已删除
@@ -206,12 +205,7 @@ trait AdminWarehouseEntriesController
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         foreach ($resources as $info) {
-            $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
-
             $wrehouseEntry = new WarehouseEntry();
-            if ($name == "BulkWarehouseEntry") {
-                $wrehouseEntry = new BulkWarehouseEntry();
-            }
             // 获取上架情况
             $info['put_on_at'] = '';
 

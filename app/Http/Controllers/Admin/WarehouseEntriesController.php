@@ -48,8 +48,6 @@ class WarehouseEntriesController extends BaseController
         }
     }
 
-
-
     /**
      * 获取上架单储位推荐信息
      * @param ShelvesStorageInfoRequest $request
