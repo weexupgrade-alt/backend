@@ -448,6 +448,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $commodity = factory(BulkCommodity::class)->create();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
         ]);
         $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -466,7 +467,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        factory(BulkCommodityWarehouse::class)->create([
+        factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
         ]);
@@ -482,7 +483,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
              * method = GET
              * body = [{"ids":"482720981262143488,482719727723089920,482719075286519808"}]
              */
-            $response = $this->adminSignIn()->json('GET', 'admin/bulk-outbound-orders/check-inventories', $body);
+            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/check-inventories', $body);
             $response->assertStatus(200);
         }
     }

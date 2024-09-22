@@ -6,6 +6,7 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
@@ -943,6 +944,79 @@ class OutboundOrdersController extends BaseController
     public function getLabels($id)
     {
         return $this->getLabelsByKafka($id);
+    }
+
+
+    public function checkInventories(Request $request)
+    {
+        $ids = $request->input('ids');
+        $ids = explode(',', $ids);
+
+        $availableOrderIds = [];
+        $tempStoragesCount = [];
+
+        $orders = BulkOutboundOrder::setEagerLoads([])
+            ->select(DB::raw("id, type, order_type, created_at, warehouse_id,
+            (select string_agg(commodity_id || ':' || count, ',') from bulk_outbound_order_delivery_items
+            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_items.delivery_id
+            where bulk_outbound_order_deliveries.order_id = outbound_orders.id
+            and outbound_orders.is_mws = false
+            and outbound_orders.deleted_at IS NULL) as commodity_id_with_counts"))
+            ->whereIn('id', $ids)
+            ->whereIn('order_type', BulkOutboundOrder::batchPrintStates())
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        \Log::info(json_encode($orders));
+
+        foreach ($orders as $order) {
+            $orderInventoryChecks = [];
+            $commodityCounts = explode(',', $order->commodity_id_with_counts);
+
+            // 构造订单所有产品的库存
+            // $commodityCount => commodity_id:count
+            foreach ($commodityCounts as $commodityCount) {
+                $commodityCountList = explode(':', $commodityCount);
+                $warehouseId = $order->warehouse_id;
+
+                $commodityId = $commodityCountList[0];
+                $count = $commodityCountList[1];
+
+                $commodity = CommodityWarehouse::query()
+                    ->where('commodity_id', $commodityId)
+                    ->where('warehouse_id', $warehouseId)
+                    ->first();
+
+                // 首次计算的产品先获取当前库存
+                if (!isset($tempStoragesCount[$commodityId])) {
+                    $tempStoragesCount[$commodityId] = $commodity->total_mounted_count;
+                }
+
+                if (!isset($orderInventoryChecks[$commodityId])) {
+                    $orderInventoryChecks[$commodityId] = 0;
+                }
+                $orderInventoryChecks[$commodityId] += $count;
+            }
+
+            // 订单有一个产品的剩余库存不够，清空该订单所有产品待扣减的库存数
+            foreach ($orderInventoryChecks as $commodityId => $count) {
+                if ($tempStoragesCount[$commodityId] < $count) {
+                    $orderInventoryChecks = [];
+                    break;
+                }
+            }
+
+            // 订单所有产品的库存都充足，待扣减库存数不为空
+            if (!empty($orderInventoryChecks)) {
+                $availableOrderIds[] = $order->id;
+
+                foreach ($orderInventoryChecks as $commodityId => $count) {
+                    $tempStoragesCount[$commodityId] -= $count;
+                }
+            }
+        }
+
+        return $this->response($availableOrderIds);
     }
 
 

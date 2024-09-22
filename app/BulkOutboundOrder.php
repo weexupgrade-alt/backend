@@ -67,6 +67,7 @@ use Illuminate\Support\Str;
  * @property      string|null $sales_order_id
  * @property      string|null $sales_order_meta
  * @property      mixed|null $charged_meta
+ * @property      mixed|null $commodity_id_with_counts.
  * @property      string|null $charged_error
  * @property      string|null $charged_failed_at
  * @property      string|null $erp_name

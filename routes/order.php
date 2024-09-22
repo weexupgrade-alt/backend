@@ -76,6 +76,11 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('outbound-orders/change-shipping-channel', 'OutboundOrdersController@changeShippingChannel')->name('admin.outbound-orders.change-shipping-channel');
 
     Route::patch('outbound-orders/{id}/change-shipping-channel', 'OutboundOrdersController@changeOrderShippingChannel')->name('admin.outbound-orders.change-order-shipping-channel');
+
+    Route::get('outbound-orders/check-inventories', 'OutboundOrdersController@checkInventories')->name('admin.outbound-orders.check-inventories');
+    Route::get('outbound-orders/print-labels', 'BulkOutboundOrdersController@printLabels')->name('admin.bulk-outbound-orders.print-labels');
+    Route::get('outbound-orders/last-printed-at', 'BulkOutboundOrdersController@getLastPrintedAt')->name('admin.bulk-outbound-orders.last-printed-at');
+
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'admin']);
     Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
 
@@ -140,10 +145,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('outbound-orders/{id}/create-addtion-price', 'BulkOutboundOrdersController@createAddtionPrice')->name('admin.bulk-outbound-orders.create-addtion-price');
     Route::patch('outbound-orders/{id}/store-addtion-price', 'BulkOutboundOrdersController@storeAddtionPrice')->name('admin.bulk-outbound-orders.store-addtion-price');
     Route::patch('outbound-orders/{id}/destroy-addtion-price', 'BulkOutboundOrdersController@destroyAddtionPrice')->name('admin.bulk-outbound-orders.destroy-addtion-price');
-
-    Route::get('outbound-orders/check-inventories', 'BulkOutboundOrdersController@checkInventories')->name('admin.bulk-outbound-orders.check-inventories');
-    Route::get('outbound-orders/print-labels', 'BulkOutboundOrdersController@printLabels')->name('admin.bulk-outbound-orders.print-labels');
-    Route::get('outbound-orders/last-printed-at', 'BulkOutboundOrdersController@getLastPrintedAt')->name('admin.bulk-outbound-orders.last-printed-at');
 
     // whj-notice resource 资源路由 需要合并
     Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
