@@ -67,11 +67,6 @@ parameters:
 			path: app/BulkCommodityDiscard.php
 
 		-
-			message: "#^Binary operation \"\\-\" between 1 and string results in an error\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^If condition is always true\\.$#"
 			count: 2
 			path: app/BulkOutboundOrder.php
@@ -756,16 +751,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
 
 		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/BulkScanOrderController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 18$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkScanOrderController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkWarehouseEntriesController.php
@@ -872,11 +857,6 @@ parameters:
 
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Support\\\\Collection\\:\\:makeHidden\\(\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ScanOrderController.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ScanOrderController.php
 
@@ -2463,11 +2443,6 @@ parameters:
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$user\\.$#"
 			count: 6
-			path: app/ShippingOrder.php
-
-		-
-			message: "#^Call to an undefined method App\\\\ShippingOrder\\:\\:chargeItems\\(\\)\\.$#"
-			count: 1
 			path: app/ShippingOrder.php
 
 		-

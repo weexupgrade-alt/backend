@@ -29,6 +29,7 @@ use App\OrderItem;
 use App\RecommendWarehouseStorage;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\SnowflakeService;
+use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntryBoxItem;
@@ -53,31 +54,31 @@ class UniqueMerge extends Command
             // 由于此阶段 数据库表在频繁变动当中，所以用直接查询sql的形式来进行查询与修改
             // 首先拿取所有唯一产品
 //            $uniques = Cache::rememberForever('unique_local_test', function () {
-                $uniques = collect();
-                DB::table('unique_commodities')
-                    ->orderBy('id')
-                    ->chunkById(5000, function ($chunk) use (&$uniques) {
-                        $uniques = $uniques->merge($chunk);
-                    });
+            $uniques = collect();
+            DB::table('unique_commodities')
+                ->orderBy('id')
+                ->chunkById(5000, function ($chunk) use (&$uniques) {
+                    $uniques = $uniques->merge($chunk);
+                });
 //                return $uniques;
 //            });
 
             $this->info('唯一产品表查询完毕');
 
 //            $plans = Cache::rememberForever('plan_local_test', function () {
-                $plans = DB::table('commodity_plans')
-                    ->get();
+            $plans = DB::table('commodity_plans')
+                ->get();
 //                return $plans;
 //            });
             $this->info('计划表查询完毕');
 
 //            $commodities = Cache::rememberForever('commodities_local_test', function () {
-                $commodities = collect();
-                DB::table('v2_commodities')
-                    ->orderBy('id')
-                    ->chunkById(5000, function ($chunk) use (&$commodities) {
-                        $commodities = $commodities->merge($chunk);
-                    });
+            $commodities = collect();
+            DB::table('v2_commodities')
+                ->orderBy('id')
+                ->chunkById(5000, function ($chunk) use (&$commodities) {
+                    $commodities = $commodities->merge($chunk);
+                });
 //                return $commodities;
 //            });
             $this->info('v2产品表查询完毕');
@@ -106,11 +107,15 @@ class UniqueMerge extends Command
                     // 再去看下合并计划表
                     if (empty($planForFromCommodityId[$firstCommodity->id])) {
                         // 正常创建出来的，不处理
-                        return;
-                    }
-                    $planGroup = $planForFromCommodityId[$firstCommodity->id];
-                    if (!in_array($planGroup->first()->plan_type, [CommodityPlan::PLAN_TYPE_MERGE, CommodityPlan::PLAN_TYPE_MODIFY, CommodityPlan::PLAN_TYPE_PRESERVE])) {
-                        return;
+                        // 这里要看下， 如果是正常创建的话，但是有两个以上的产品的话，那就说明执行过大小转换了，还是要处理
+                        if ($commodityForUnique[$unique->id]->count() == 1) {
+                            return;
+                        }
+                    } else {
+                        $planGroup = $planForFromCommodityId[$firstCommodity->id];
+                        if (!in_array($planGroup->first()->plan_type, [CommodityPlan::PLAN_TYPE_MERGE, CommodityPlan::PLAN_TYPE_MODIFY, CommodityPlan::PLAN_TYPE_PRESERVE])) {
+                            return;
+                        }
                     }
                 } else {
                     $planGroup = $planForToCommodityId[$unique->id];
@@ -152,8 +157,8 @@ class UniqueMerge extends Command
                 $this->warn('开始处理唯一产品：' . $unique->id . '；计划类型：' . $planType);
 
                 // 处理完成后， 唯一产品表保存 v2产品对应的sku 和 barcode
-                $nowBarCode = explode(',', $unique->barCode);
-                $nowSku = explode(',', $unique->SKU);
+                $nowBarCode = explode(',', $unique->platformBarCodes);
+                $nowSku = explode(',', $unique->platformSKUs);
 
                 $commodityForUnique[$unique->id]->each(function ($commodity) use ($unique, &$nowBarCode, &$nowSku, $plan, $planType) {
                     if ($planType) {
@@ -382,9 +387,25 @@ class UniqueMerge extends Command
                 // 首先去查询当前仓库是否有目标数据已经存在
                 $query = WarehouseCommoditiesArea::query()
                     ->where('commodity_id', $newCommodity->id)
-                    ->where('warehouse_id', $item->warehouse_id);
-                if ($query->exists()) {
-                    $item->delete();
+                    ->where('warehouse_id', $item->warehouse_id)
+                    ->first();
+                if ($query) {
+                    // 如果发货区域存在，那么需要看下是流通区还是密集区
+                    if ($query->storage_area == Warehouse::AREA_RACK) {
+                        // 如果是流通区，那么直接删除自身
+                        $item->delete();
+                    } else {
+                        // 如果现有数据是密集区，那么看下自身是否是流通区
+                        if ($item->storage_area == Warehouse::AREA_RACK) {
+                            // 替换现有数据
+                            $query->delete();
+                            $item->commodity_id = $newCommodity->id;
+                            $item->save();
+                        } else {
+                            // 自身也是密集区 那就没有替换的必要了，删除自身
+                            $item->delete();
+                        }
+                    }
                 } else {
                     // 不存在则修改
                     $item->commodity_id = $newCommodity->id;
@@ -451,6 +472,8 @@ class UniqueMerge extends Command
                     ->where('commodity_id', $newCommodity->id)
                     ->where('parent_batch_id', $item->parent_batch_id);
                 if ($query->exists()) {
+                    $item->commodity_id = $newCommodity->id;
+                    $item->save();
                     $item->delete();
                 } else {
                     // 不存在则修改
@@ -616,9 +639,25 @@ class UniqueMerge extends Command
                 // 首先去查询当前仓库是否有目标数据已经存在
                 $query = WarehouseCommoditiesArea::query()
                     ->where('commodity_id', $newBulkCommodity->id)
-                    ->where('warehouse_id', $item->warehouse_id);
-                if ($query->exists()) {
-                    $item->delete();
+                    ->where('warehouse_id', $item->warehouse_id)
+                    ->first();
+                if ($query) {
+                    // 如果发货区域存在，那么需要看下是流通区还是密集区
+                    if ($query->storage_area == Warehouse::AREA_RACK) {
+                        // 如果是流通区，那么直接删除自身
+                        $item->delete();
+                    } else {
+                        // 如果现有数据是密集区，那么看下自身是否是流通区
+                        if ($item->storage_area == Warehouse::AREA_RACK) {
+                            // 替换现有数据
+                            $query->delete();
+                            $item->commodity_id = $newBulkCommodity->id;
+                            $item->save();
+                        } else {
+                            // 自身也是密集区 那就没有替换的必要了，删除自身
+                            $item->delete();
+                        }
+                    }
                 } else {
                     // 不存在则修改
                     $item->commodity_id = $newBulkCommodity->id;
@@ -694,6 +733,8 @@ class UniqueMerge extends Command
                     ->where('commodity_id', $newBulkCommodity->id)
                     ->where('parent_batch_id', $item->parent_batch_id);
                 if ($query->exists()) {
+                    $item->commodity_id = $newBulkCommodity->id;
+                    $item->save();
                     $item->delete();
                 } else {
                     // 不存在则修改

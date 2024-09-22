@@ -21,20 +21,6 @@ class ParcelImgArchiveRequest extends Request
     public function rules(): array
     {
         return [
-            'id' => [
-                'required',
-                'integer',
-                'bail',
-                function ($attribute, $value, $fail) {
-                    if (
-                        !$outboundOrder = OutboundOrder::query()->find($value)
-                    ) {
-                        return $fail($this->attributes()[$attribute] . '不存在');
-                    }
-
-                    $this->offsetSet('outboundOrder', $outboundOrder);
-                }
-            ],
             'trackingNo' => [
                 'required',
                 'string',

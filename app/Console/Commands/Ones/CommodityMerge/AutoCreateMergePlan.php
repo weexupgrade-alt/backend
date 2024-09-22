@@ -112,7 +112,7 @@ class AutoCreateMergePlan extends Command
                     // 到这里就是一个SKU对应的多个产品，到此开始正式创建合并计划
                     // 看下多个SKU里面是否有小包产品
                     $toCommodity = $items->filter(function ($item) {
-                       return $item->data_type == 'commodity';
+                        return $item->data_type == 'commodity';
                     })->first();
                     if (!$toCommodity) {
                         // 如果小包产品不存在，那么以创建时间最早的大宗产品作为目标产品
@@ -132,7 +132,6 @@ class AutoCreateMergePlan extends Command
             file_put_contents(storage_path('auto_create_merge_plan_ids.log'), json_encode($plans));
             file_put_contents(storage_path('auto_create_merge_plan_one_sku.log'), json_encode($oneSku));
             file_put_contents(storage_path('auto_create_merge_plan_skip_user_ids.log'), json_encode($skipUserList));
-
         });
     }
 
@@ -149,7 +148,7 @@ class AutoCreateMergePlan extends Command
         // 统计来源商品和目标商品尺寸、重量
         $weights = []; // 重量
         $lengths = []; // 长
-        $widths  = []; // 宽
+        $widths = []; // 宽
         $heights = []; // 高
 
         $plan = null;
@@ -170,12 +169,12 @@ class AutoCreateMergePlan extends Command
             }
 
             $plan = CommodityPlan::create([
-                'plan_type'         => CommodityPlan::PLAN_TYPE_MERGE,
-                'user_id'           => $userId,
+                'plan_type' => CommodityPlan::PLAN_TYPE_MERGE,
+                'user_id' => $userId,
                 'from_commodity_id' => $fromCommodity->id,
-                'to_commodity_id'   => $uniqueCommodity->id,
-                'from_SKU'   => $fromCommodity->SKU,
-                'from_barCode'   => $fromCommodity->barCode,
+                'to_commodity_id' => $uniqueCommodity->id,
+                'from_SKU' => $fromCommodity->SKU,
+                'from_barCode' => $fromCommodity->barCode,
                 'state' => CommodityPlan::STATE_PROCESSING,
             ]);
             $platformSKUs[] = $fromCommodity->SKU;
@@ -184,7 +183,7 @@ class AutoCreateMergePlan extends Command
             // 统计来源商品尺寸
             $weights[] = $fromCommodity->weight;
             $lengths[] = $fromCommodity->length;
-            $widths[]  = $fromCommodity->width;
+            $widths[] = $fromCommodity->width;
             $heights[] = $fromCommodity->height;
         }
         $uniqueCommodity->platformSKUs = implode(',', $platformSKUs);
@@ -193,7 +192,7 @@ class AutoCreateMergePlan extends Command
         // 目标商品尺寸
         $weights[] = $uniqueCommodity->weight;
         $lengths[] = $uniqueCommodity->length;
-        $widths[]  = $uniqueCommodity->width;
+        $widths[] = $uniqueCommodity->width;
         $heights[] = $uniqueCommodity->height;
 
         // 转换为保留两位小数

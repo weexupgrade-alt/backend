@@ -41,6 +41,8 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->mapBulkRoute();
 
+        $this->mapOrderRoute();
+
         $this->mapReturnPlanRoute();
 
         $this->mapTruckRoute();
@@ -57,6 +59,13 @@ class RouteServiceProvider extends ServiceProvider
         Route::middleware('web')
             ->namespace($this->namespace)
             ->group(base_path('routes/bulk.php'));
+    }
+
+    protected function mapOrderRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/order.php'));
     }
 
     protected function mapReturnPlanRoute()

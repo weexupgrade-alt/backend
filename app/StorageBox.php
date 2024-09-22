@@ -6,6 +6,7 @@ use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -49,6 +50,10 @@ class StorageBox extends Model implements Auditable
         return $this->hasMany(WarehousesStorageCommodity::class, 'box_id');
     }
 
+    /**
+     * $container
+     * @return BelongsTo
+     */
     public function container()
     {
         return $this->belongsTo(WarehousesStorage::class, 'container_id');

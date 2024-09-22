@@ -43,8 +43,14 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Traits\HasPriceTable;
+use App\Traits\HasStateTable;
+use App\Traits\ImagesToPdf;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Route;
 use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
 
@@ -58,204 +64,18 @@ use Psr\Container\ContainerExceptionInterface;
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
  * @protected int $item_count
+ * @property      string|null $scan_order_at
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
-    use SoftDeletes;
-    use StateMachine;
-    use AssignWarehouse;
-    use HasSnowflakePrimary;
-    use \OwenIt\Auditing\Auditable;
-    use CurrencyStorage;
-    use OrderMaterial;
     use OrderTrait;
-
-    private $chargeManager = null;
-    public $chargeOrderType = null;
-    public $transferCount = 0;
-    private $backendTaskMark = null;
-    private $backendTaskMarkLoaded = null;
-
-    const STATE_DRAFT = 'draft';
-    const STATE_UNCHARGED = 'uncharged';
-    const STATE_CHARGING = 'charging';
-    const STATE_FINISHED = 'finished';
-
-    public const TYPE_DIRECT_ORDER = 'direct_order';
-    public const TYPE_OUTBOUND_ORDER = 'outbound_order';
-    public const TYPE_RETURN_ORDER = 'return_order';
-
-    public const PACKAGE_TYPE_CUSTOM = 'custom'; //添加包材（仓库自选）
-    public const PACKAGE_TYPE_PLASTIC = 'plastic'; //添加塑料袋（仓库自选）
-    public const PACKAGE_TYPE_BUBBLE = 'bubble'; //添加气泡袋（仓库自选）
-    public const PACKAGE_TYPE_BOX = 'box'; //添加纸箱（仓库自选）
-    public const PACKAGE_TYPE_NULL = null; // 不添加包材
-
-    public const SORT_AREA_RACK     = 'rack';
-    public const SORT_AREA_STACK    = 'stack';
-    public const SORT_AREA_MIX      = 'mix';
-
-    /**
-     * 表单验证字段中文对照表
-     * @var string[]
-     */
-    public static $validationAttributes = [
-        'id'                => '小包出库单',
-        'trackingNo'        => 'trackingNo',
-        'length'            => '长',
-        'width'             => '宽',
-        'height'            => '高',
-        'unit'              => '尺寸单位',
-        'dimensionImageSrc' => '尺寸照片',
-        'parcelImageSrc'    => '包裹照片',
-    ];
 
     protected $table = 'outbound_orders';
 
-    protected $fillable = [
-        'shipping_channel_key',
-        'shipping_channel_meta',
-        'tracking_no',
-        'ref_no',
-        'package_type',
-        'weight',
-        'remark',
-        'shop_name',
-        'scan_order_at',
-        'sku_info',
-        'is_package',
-        'is_imported',
-        'erp_order_id',
-        'erp_name',
-        'warehouse_id',
-        'user_id',
-        'delivery_info',
-        'delivered_time',
-        'arrived_shipping_time',
-        'shopify_order_id',
-        'order_type',
-        'state',
-        'remark',
-        'sort_area',
-        'dimension_info',
-    ];
-
-    protected $casts = [
-        'label_response' => 'json',
-        'meta' => 'json',
-        'additional_charges' => 'json',
-        'price_table' => 'json',
-        'charged_meta' => 'json',
-        'shipping_channel_meta' => 'json',
-        'dimension_info' => 'json',
-    ];
-
-    protected $appends = [
-        'fule_rate',
-        'service_charge_rate',
-        'price_table',
-        'width',
-        'length',
-        'height',
-        'prices_table',
-        'has_volume_weight',
-        'actions',
-        'show_state',
-    ];
-
-    public static function getFilters()
+    public function getOrderType()
     {
-        return [
-            self::warehouseFilter(),
-            [
-                'type' => 'text',
-                'name' => 'queryUserId',
-                'label' => 'user_id',
-                'validations' => [
-                    'isNumeric' => true
-                ]
-            ],
-            [
-                'type' => 'tag',
-                'name' => 'queryMultiOrderId',
-                'label' => 'filter.barCode',
-            ],
-            [
-                'type' => 'tag',
-                'name' => 'SKU',
-                'label' => 'filter.SKU',
-                'validations' => [
-                    'isAlphanumericDash' => true
-                ]
-            ],
-            [
-                'type' => 'text',
-                'name' => 'queryRefNo',
-                'label' => 'ref_no',
-            ],
-            self::shippingChannelFilter(),
-            self::filterDate(),
-            [
-              'type' => 'select',
-              'name' => 'queryState',
-              'label' => 'order_status',
-              'options' => 'models.outbound-order.state',
-            ],
-            [
-                'type' => 'select',
-                'name' => 'queryTrackingStatus',
-                'label' => 'tracking_status',
-                'options' =>  [
-                    [
-                        'label' => '已取件',
-                        'value' => '已取件',
-                    ],
-                    [
-                        'label' => '转运中',
-                        'value' => '转运中',
-                    ],
-                    [
-                        'label' => '已接收',
-                        'value' => '已接收',
-                    ],
-                    [
-                        'label' => '在途',
-                        'value' => '在途',
-                    ],
-                    [
-                        'label' => '外出投递',
-                        'value' => '外出投递',
-                    ],
-                    [
-                        'label' => '送达',
-                        'value' => '送达',
-                    ],
-                ],
-            ],
-            [
-              'type' => 'select',
-              'name' => 'queryIsMultiOrder',
-              'label' => 'filter.is-multi-order',
-              'options' => 'enums.bool',
-            ],
-            [
-              'type' => 'select',
-              'name' => 'isOutOfStock',
-              'label' => 'filter.out_of_stock',
-              'options' => 'enums.boolean',
-            ],
-        ];
-    }
-    public const CONFIRM_IN_HTTP = 'http';
-    public const CONFIRM_IN_BTASK = 'btask';
-
-    // 这个变量记录在哪里确认的订单，以便决定何种方式执行 accounting_inventory 事件
-    private $confirmIn = self::CONFIRM_IN_HTTP;
-
-    public function setConfirmIn($value)
-    {
-        $this->confirmIn = $value;
+        return OutboundOrder::class;
     }
 
     public static function tryResetOrderModel(Builder $query, $id)
@@ -266,23 +86,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $query->setModel((new DirectOrder()));
         }
     }
-
-    public static function canDeleteStates()
-    {
-        return [
-            static::STATE_DRAFT,
-            static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-        ];
-    }
-
-    public static function adminCanDeleteStates()
-    {
-        $r = static::canDeleteStates();
-        $r[] = static::STATE_SORTED;
-        return $r;
-    }
-
 
     public function __construct(array $attributes = [])
     {
@@ -295,6 +98,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::STATE_WAITING_FOR_SORT, //等待分拣
             static::STATE_SORTING, // 分拣中
             static::STATE_SORTED, // 分拣完成
+            static::STATE_WAITING_FOR_SUB_BOX,
+            static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            static::STATE_WAITING_FOR_PACKING_SLIP,
+            static::STATE_WAITING_FOR_TRACKING,
+            static::STATE_WAITING_FOR_SHIP,
             static::STATE_UNCHARGED, //未扣费
             static::STATE_CHARGING, // 扣费中
             static::STATE_FINISHED, //订单完成
@@ -457,19 +265,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public static function supportOrderTypes()
+    {
+        return [
+            static::TYPE_OUTBOUND_ORDER,
+            static::TYPE_DIRECT_ORDER,
+        ];
+    }
+
     public function userStatements()
     {
         return $this->hasMany(UserStatement::class, 'orderable');
     }
 
-    public function shipTo()
-    {
-        return $this->morphOne(OrderAddress::class, 'orderable');
-    }
-
     /**
      * items
-     * @return MorphMany
+     * @return MorphMany|HasManyThrough
      */
     public function items()
     {
@@ -489,8 +300,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->morphOne(UserManagerProfit::class, 'orderable');
     }
-
-
 
     public function changedErrorOrder($error)
     {
@@ -553,199 +362,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return sprintf('%.2f', $this->price_table['sum'] * $exchange);
     }
 
-    public function scopeConfirmed($query)
-    {
-        return $query->whereIn('state', [
-            static::STATE_ACCOUNTING_INVENTORY,
-            static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-        ]);
-    }
-
-    public function scopeCanDeleted($query)
-    {
-        return $query->whereIn('state', static::canDeleteStates());
-    }
-
-    public function scopeAdminCanDeleted($query)
-    {
-        return $query->whereIn('state', static::adminCanDeleteStates());
-    }
-
-    public function scopeDecideTrashed($query)
-    {
-        if (AdminUser::isSuperAdmin()) {
-            return $query->withTrashed();
-        } else {
-            return $query;
-        }
-    }
-
-    // 用户看到的 已确认状态
-    public function isUserConfirmedState()
-    {
-        return in_array($this->state, [
-            static::STATE_ACCOUNTING_INVENTORY,
-            static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
-        ]);
-    }
-
-    public function isShowUserState()
-    {
-        return in_array($this->state, [
-            static::STATE_DRAFT,
-            static::STATE_CONFIRMING,
-            static::STATE_SORTED,
-            static::STATE_UNCHARGED,
-            static::STATE_FINISHED,
-        ]);
-    }
-
     public function canDelete()
     {
         return in_array($this->state, static::canDeleteStates())
             && is_null($this->deleted_at);
-    }
-
-    public function adminCanDelete()
-    {
-        return in_array($this->state, static::adminCanDeleteStates()) && is_null($this->deleted_at);
-    }
-
-    public function hasScanOrderAt()
-    {
-        return in_array($this->state, [
-            static::STATE_UNCHARGED,
-            static::STATE_CHARGING,
-            static::STATE_FINISHED,
-        ]);
-    }
-
-    public function hasSorted()
-    {
-        return in_array($this->state, [
-            static::STATE_SORTED,
-            static::STATE_UNCHARGED,
-            static::STATE_CHARGING,
-            static::STATE_FINISHED,
-        ]);
-    }
-
-    public function humanState()
-    {
-        switch ($this->state) {
-            case static::STATE_SORTED:
-                return trans('outbound-orders.sorted');
-            case static::STATE_DRAFT:
-                return trans('outbound-orders.draft');
-            case static::STATE_CONFIRMING:
-                return trans('outbound-orders.confirming');
-            case static::STATE_ACCOUNTING_INVENTORY:
-                return trans('outbound-orders.accounting-inventory');
-            case static::STATE_WAITING_FOR_SORT:
-                return trans('outbound-orders.waiting-for-sort');
-            case static::STATE_SORTING:
-                return trans('outbound-orders.sorting');
-            case static::STATE_UNCHARGED:
-                return trans('outbound-orders.sorted') . ' ' . trans('outbound-orders.uncharged');
-            case static::STATE_CHARGING:
-                return trans('outbound-orders.charging');
-            case static::STATE_FINISHED:
-                return trans('outbound-orders.completed');
-        }
-    }
-
-    public static function humanStateAir($air)
-    {
-        switch ($air) {
-            case static::STATE_SORTED:
-                return trans('outbound-orders.sorted');
-            case static::STATE_DRAFT:
-                return trans('outbound-orders.draft');
-            case static::STATE_CONFIRMING:
-                return trans('outbound-orders.confirming');
-            case static::STATE_ACCOUNTING_INVENTORY:
-                return trans('outbound-orders.accounting-inventory');
-            case static::STATE_WAITING_FOR_SORT:
-                return trans('outbound-orders.waiting-for-sort');
-            case static::STATE_SORTING:
-                return trans('outbound-orders.sorting');
-            case static::STATE_UNCHARGED:
-                return trans('outbound-orders.sorted') . ' ' . trans('outbound-orders.uncharged');
-            case static::STATE_CHARGING:
-                return trans('outbound-orders.charging');
-            case static::STATE_FINISHED:
-                return trans('outbound-orders.completed');
-        }
-    }
-
-    public function getActionsAttribute()
-    {
-        // view 查看
-        // edit 修改
-        // confirm 确认
-        // cancel-confirm 撤为草稿
-        // delete 删除
-        // edit-tracking 补充物流信息
-        // print 打印
-        // edit-price 补充价格信息
-
-        if (starts_with(\Route::currentRouteName(), 'admin')) {
-            return $this->getAdminActions();
-        } else {
-            return $this->getUserActions();
-        }
-    }
-
-    public function getShowStateAttribute()
-    {
-        $backendTaskMark = $this->getBackendTaskMark();
-
-        if ($this->deleted_at) {
-            return 'deleted';
-        } elseif ($backendTaskMark['action'] === 'delete') {
-            return 'deleting';
-        }
-
-        if (starts_with(\Route::currentRouteName(), 'admin')) {
-            if ($backendTaskMark['action'] === 'confirm') {
-                return 'confirming';
-            }
-            return $this->state;
-        }
-
-        if ($this->isUserConfirmedState()) {
-            return 'confirmed';
-        } elseif ($backendTaskMark['action'] === 'confirm') {
-            return 'confirming';
-        }
-
-        if ($this->isShowUserState()) {
-            return $this->state;
-        }
-
-        return null;
-    }
-
-    //分拣ID
-    public function getSortIndexAttribute()
-    {
-        //重构出库单的分拣ID计算方法，修复 Label 合并后的顺序错乱问题 https://github.com/zipto/backend-app/issues/2983
-        return  $this->items->first()->backlogs()->min('container.container_id');
-    }
-
-    public function getHasVolumeWeightAttribute()
-    {
-        $channel = $this->getShippingChannel();
-
-        if (!$channel) {
-            return false;
-        }
-
-        $attributes = $channel->toArray();
-
-        return !empty($attributes['vol_weight_parameter']) ? true : false;
     }
 
     protected function getBackendTaskMark($reload = false)
@@ -1134,54 +754,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->save();
     }
 
-    /**
-     * 扣费
-     * IChargeable implements.
-     *
-     * @throws LogicException
-     * @throws UserStatementException
-     */
-    public function charge()
-    {
-        $this->refresh();
-
-        $priceTable = $this->priceTable;
-
-        if (!isset($priceTable['sum'])) {
-            throw new LogicException('订单无法计算价格');
-        }
-
-        if (!isset($priceTable['items']) || count($priceTable['items']) <= 0) {
-            throw new LogicException('费用信息不能为空');
-        }
-
-        if ($this->state == static::STATE_CHARGING) {
-            throw new LogicException('订单扣费中，无法重复扣费');
-        }
-        if ($this->state == static::STATE_FINISHED) {
-            throw new LogicException('订单已完成，无法重复扣费');
-        }
-
-        if (!$this->canRunEvent('run_charge')) {
-            throw new LogicException('订单不是已分拣或未扣费状态, 无法扣费..');
-        }
-
-        // 扣费中状态
-        $this->runEvent('run_charge');
-        // 分发到待扣费队列
-        Jobs\ChargeJob::dispatch($this)->onQueue('charge');
-    }
-
-    // IChargeable implements
-    public function revertCharge($errorMessage)
-    {
-        $this->charged_error = $errorMessage;
-        $this->charged_failed_at = Carbon::now();
-        $this->save();
-
-        $this->runEvent('revert_charge');
-    }
-
     // IChargeable implements
     public function runCharge()
     {
@@ -1236,13 +808,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $manager->doInventory();
         });
         $this->stock_sufficiency = null;
-        $this->save();
-    }
-
-    //保存价格表
-    public function savePriceTable()
-    {
-        $this->price_table = $this->getPriceTable();
         $this->save();
     }
 
@@ -1312,16 +877,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    public function isBillThirdParty()
-    {
-        // FBA或Other 且订单来自2号或3号仓库
-        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $this->isUPSGrdChannelOrder()) {
-            return true;
-        }
-
-        return false;
-    }
-
     // 确认出库单撤回草稿，清空DHL与CN22特殊字段
     public function clearDhlCn22()
     {
@@ -1348,7 +903,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         $this->save();
     }
-
 
     public function getLabelImageUrlAttribute()
     {
@@ -1910,6 +1464,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
+        static::addGlobalScope(new OutboundOrderTypeScope());
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
         // 业务删除时，标明业务结束

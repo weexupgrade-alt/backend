@@ -25,6 +25,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
+/**
+ * @deprecated 将会全部走 WarehouseManager
+ */
 class BulkWarehouseManager
 {
     // 转运相关库存上架
