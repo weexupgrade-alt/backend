@@ -16,7 +16,7 @@ class BulkOrdersController extends TemuController
     /**
      * @desc 4.5 履约订单带平台面单接口
      * bg.certified.warehouse.order.createWithLabel
-     * @param  Request  $request
+     * @param OrderCreateWithLabelRequest $request
      * @return array
      */
     public function orderCreateWithLabel(OrderCreateWithLabelRequest $request)

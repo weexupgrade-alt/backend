@@ -18,7 +18,7 @@ class DeliveryFeeController extends TemuController
     /**
      * @desc 6.1 运费预估查询
      * bg.certified.warehouse.delivery.fee.calc
-     * @param Request $request
+     * @param FeeCalcRequest $request
      * @return array
      */
     public function deliveryFeeCalc(FeeCalcRequest $request)

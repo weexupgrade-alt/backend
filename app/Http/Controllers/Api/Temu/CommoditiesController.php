@@ -8,7 +8,7 @@ use App\Http\Requests\Temu\CommoditiesController\SkuInfoListRequest;
 use App\Models\TemuSkuMap;
 use App\Services\Notify\TemuNotify;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
+use Exception;
 use Illuminate\Support\Facades\DB;
 
 class CommoditiesController extends TemuController
@@ -24,7 +24,7 @@ class CommoditiesController extends TemuController
 
     /**
      * 2.1 商品查询（新）
-     * @param Request $request
+     * @param SkuInfoListRequest $request
      * @return array
      */
     public function skuInfoList(SkuInfoListRequest $request)
@@ -32,43 +32,28 @@ class CommoditiesController extends TemuController
         try {
             $pageSize = $request->json('pageSize', 200);
             $pageNum = $request->json('pageNum', 1);
-            $updateTimeFrom = $request->json('updateTimeFrom', null);
-            $updateTimeTo = $request->json('updateTimeTo', null);
-            $cwSkuCodeList = $request->json('cwSkuCodeList', null);
+            $updateTimeFrom = $request->json('updateTimeFrom') ? intval($request->json('updateTimeFrom') / 1000) : null;
+            $updateTimeTo = $request->json('updateTimeTo') ? intval($request->json('updateTimeTo') / 1000) : null;
+            $cwSkuCodeList = $request->json('cwSkuCodeList');
             $userId = auth()->id();
 
-            // 毫秒时间戳转秒
-            $updateTimeFrom = $updateTimeFrom ? intval($updateTimeFrom / 1000) : null;
-            $updateTimeTo = $updateTimeTo ? intval($updateTimeTo / 1000) : null;
-
+            // 查询商品信息
             $commodities = Commodity::where('user_id', $userId)
-//                ->withoutGlobalScope(DataTypeScope::class)
-                ->when(
-                    $updateTimeFrom,
-                    fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom))
-                )
-                ->when(
-                    $updateTimeTo,
-                    fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo))
-                )
-                ->when(
-                    $cwSkuCodeList,
-                    fn ($query) => $query->whereIn('SKU', $cwSkuCodeList)
-                )
+                ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
                 ->orderBy('id', 'desc')
                 ->forPage($pageNum, $pageSize)
                 ->get()
                 ->groupBy('SKU')
-                ->map(fn ($item) => [
+                ->map(fn($item) => [
                     'cwSkuCode' => $item->first()->SKU,
                     'cnName' => $item->first()->declareChineseName,
                     'name' => $item->first()->declareEnglishName,
-//                'specification ' => '',
-//                'cwExtCodeList' => count($item) > 1 ? $item->pluck('barCode')->toArray() : [$item->first()->barCode],   // 非必传
                     'length' => $item->first()->length,
-                    'width ' => $item->first()->width,
-                    'height ' => $item->first()->height,
-                    'weight ' => $item->first()->weight,
+                    'width' => $item->first()->width,
+                    'height' => $item->first()->height,
+                    'weight' => $item->first()->weight,
                     'specialGoods' => $item->first()->hasBattery ? [self::HAS_BATTERY] : []
                 ])
                 ->values()
@@ -92,7 +77,7 @@ class CommoditiesController extends TemuController
                     'skuInfoList' => $commodities
                 ]
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
             TemuNotify::responseError(self::COMMODITY_QUERY_FAILED_NEW['msg'] . ':' . $e->getMessage());
             return [
@@ -100,7 +85,7 @@ class CommoditiesController extends TemuController
                 'errorCode' => self::COMMODITY_QUERY_FAILED_NEW['code'],
                 'errorMsg' => self::COMMODITY_QUERY_FAILED_NEW['msg'],
                 'result' => [],
-                'serverTime' => time(),
+                'serverTime' => time()
             ];
         }
     }
@@ -109,7 +94,7 @@ class CommoditiesController extends TemuController
     /**
      * 2.2 商品查询（旧）
      * 只查小包的商品信息
-     * @param Request $request
+     * @param CommodityListRequest $request
      * @return array
      */
     public function commodityList(CommodityListRequest $request)
@@ -120,17 +105,16 @@ class CommoditiesController extends TemuController
             // sku列表
             $cwSkuCodeList = $request->json('cwSkuCodeList');
             $userId = auth()->id();
+
+            // 查询商品信息
             $commodities = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
-//            ->withoutGlobalScope(DataTypeScope::class)
                 ->get()
                 ->groupBy('SKU')
-                ->map(fn ($item) => [
+                ->map(fn($item) => [
                     'cnName' => $item->first()->declareChineseName,
                     'cwSkuCode' => $item->first()->SKU,
                     'name' => $item->first()->declareEnglishName,
-//                'specification ' => '',
-//                'cwExtCodeList' => count($item) > 1 ? $item->pluck('barCode')->toArray() : [$item->first()->barCode],   // 非必传
                     'length' => $item->first()->length,
                     'width ' => $item->first()->width,
                     'height ' => $item->first()->height,
@@ -157,7 +141,7 @@ class CommoditiesController extends TemuController
                 ],
                 'serverTime' => time()
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             TemuNotify::responseError(self::COMMODITY_QUERY_FAILED['msg'] . ':' . $e->getMessage());
             DB::rollBack();
             return [
@@ -165,7 +149,7 @@ class CommoditiesController extends TemuController
                 'errorCode' => self::COMMODITY_QUERY_FAILED['code'],
                 'errorMsg' => self::COMMODITY_QUERY_FAILED['msg'],
                 'result' => [],
-                'serverTime' => time(),
+                'serverTime' => time()
             ];
         }
     }

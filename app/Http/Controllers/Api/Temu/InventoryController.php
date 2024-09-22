@@ -19,7 +19,7 @@ class InventoryController extends TemuController
     /**
      * 3.1 库存查询接口
      * 包含在途库存 按照仓库分组
-     * @param Request $request
+     * @param InventoryListRequest $request
      * @return array
      */
     public function inventoryList(InventoryListRequest $request): array
@@ -112,8 +112,7 @@ class InventoryController extends TemuController
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->select(['id', 'SKU', 'data_type'])
                 ->get()
-                /** @phpstan-ignore-line */
-                ->pluck('id')
+                ->pluck('id')/** @phpstan-ignore-line */
                 ->toArray();
 
             // 查询字段

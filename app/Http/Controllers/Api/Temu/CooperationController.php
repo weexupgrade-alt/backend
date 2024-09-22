@@ -7,14 +7,13 @@ use App\Http\Requests\Temu\CooperationController\CooperationCreateRequest;
 use App\Models\Temu\TemuCooperationTrace;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
-use Illuminate\Http\Request;
 
 class CooperationController extends TemuController
 {
     /**
      * @desc 10.1 合作意向推送接口
      * bg.certified.warehouse.cooperation.create
-     * @param Request $request
+     * @param CooperationCreateRequest $request
      * @return array
      */
     public function cooperationCreate(CooperationCreateRequest $request)

@@ -24,7 +24,7 @@ class OrderCancelController extends TemuController
     /**
      * @desc 4.2 合作仓订单取消操作接口
      * 包含小包单和大宗单
-     * @param  Request  $request
+     * @param OrderCancelRequest $request
      * @return array
      */
     public function orderCancel(OrderCancelRequest $request)

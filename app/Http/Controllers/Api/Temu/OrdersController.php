@@ -7,7 +7,6 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBatchOrderService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -30,7 +29,7 @@ class OrdersController extends TemuController
     /**
      * @desc   4.1 下单接口 不带面单
      * bg.certified.warehouse.order.create
-     * @param  Request  $request
+     * @param OrderCreateRequest $request
      * @return array
      */
     public function orderCreate(OrderCreateRequest $request)

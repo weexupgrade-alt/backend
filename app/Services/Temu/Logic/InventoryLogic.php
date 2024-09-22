@@ -62,42 +62,32 @@ class InventoryLogic
      */
     public static function getInventoryInfo(Collection $inStock, array $wareHousesMap, Collection $onOrder): array
     {
-        // 数据流式操作不可以有查库操作，提高代码可读性
         return $inStock
-            ->flatMap(function (Commodity $item) use ($wareHousesMap, $onOrder) {
-                return $item->warehouses /** @phpstan-ignore-line */
-                ->map(function (CommodityWarehouse $subItem) use ($item, $wareHousesMap, $onOrder) {
-                    // 一个用户可能存在多个在途单 -> 同一个库 同一个商品 做累加 计算在途商品
-                    $onOrderQty = $onOrder->where('warehouse_id', $subItem->warehouse_id)->pluck('items')->collapse()->where('commodity_id', $subItem->commodity_id)->sum('count');
-                    return [
-                        'cwSkuCode' => $item->SKU,
-                        'cwWarehouseCode' => $wareHousesMap[$subItem->warehouse_id]['code'],  // 仓库名和仓库code 保持一致
-                        'cwWarehouseName' => $wareHousesMap[$subItem->warehouse_id]['code'],
-                        'cwWarehouseRegionCode' => $wareHousesMap[$subItem->warehouse_id]['country'],
-                        'inStockQty' => $subItem->total_mounted_count,
-                        'onOrderQty' => $onOrderQty,
-                        'usableQty' => $subItem->total_mounted_count - $subItem->sorting_count,  // 可用库存等于 总数 - 锁定
-                    ];
-                });
-            })
-            ->groupBy('cwSkuCode')                                                        //   先按照 sku 做分组  一个sku可能对应大宗和小包两个不同的商品
-            ->map(function (Collection $item) {
-                return $item
-                    ->groupBy('cwWarehouseCode')                                          //   再按照 仓库做分组
-                    ->map(function (Collection $item) {
-                        return $item->reduce(function ($carry, $item) {
-                            //   累加 同一个仓库 && 同一个sku(可能包含大宗小包) 的商品
-                            if (!$carry) {
-                                return $item;
-                            }
-                            $carry['inStockQty'] += $item['inStockQty'];
-                            $carry['onOrderQty'] += $item['onOrderQty'];
-                            $carry['usableQty'] += $item['usableQty'];
-                            return $carry;
-                        });
-                    })
-                    ->values();
-            })
+            ->flatMap(fn(Commodity $item) => $item->warehouses->map(fn(CommodityWarehouse $subItem) => [/** @phpstan-ignore-line */
+                'cwSkuCode' => $item->SKU,
+                'cwWarehouseCode' => $wareHousesMap[$subItem->warehouse_id]['code'],
+                'cwWarehouseName' => $wareHousesMap[$subItem->warehouse_id]['code'],
+                'cwWarehouseRegionCode' => $wareHousesMap[$subItem->warehouse_id]['country'],
+                'inStockQty' => $subItem->total_mounted_count,
+                'onOrderQty' => $onOrder->where('warehouse_id', $subItem->warehouse_id)     // 一个用户可能存在多个在途单 -> 同一个库 同一个商品 做累加 计算在途商品
+                    ->pluck('items')->collapse()
+                    ->where('commodity_id', $subItem->commodity_id)
+                    ->sum('count'),
+                'usableQty' => $subItem->total_mounted_count - $subItem->sorting_count,         // 可用库存等于 总数 - 锁定
+            ]))
+            ->groupBy('cwSkuCode')                                                      // 先按照 sku 做分组  一个sku可能对应大宗和小包两个不同的商品
+            ->map(fn(Collection $item) => $item->groupBy('cwWarehouseCode')             // 再按照 仓库做分组
+                ->map(fn(Collection $item) => $item->reduce(function ($carry, $item) {
+                    if (!$carry) {
+                        return $item;
+                    }
+                    $carry['inStockQty'] += $item['inStockQty'];
+                    $carry['onOrderQty'] += $item['onOrderQty'];
+                    $carry['usableQty'] += $item['usableQty'];
+                    return $carry;
+                }))
+                ->values()
+            )
             ->toArray();
     }
 
