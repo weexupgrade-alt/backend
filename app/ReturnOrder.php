@@ -32,7 +32,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     use CurrencyStorage;
 
-    private $chargeManager = null;
+    public $chargeManager = null;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_CONFIRMED = 'confirmed';
@@ -441,5 +441,9 @@ class ReturnOrder extends ShippingOrder implements Auditable
         });
 
         self::observe(UserDisableObserver::class);
+    }
+
+    protected function getBackendTaskMark()
+    {
     }
 }

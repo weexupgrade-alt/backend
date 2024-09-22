@@ -29,13 +29,39 @@ class CommodityMergeProgress extends Command
         // 计算剩余需要合并的数量
         $commodity = Commodity::query()
             ->withoutGlobalScope(DataTypeScope::class)
-            ->whereRaw('(user_id, "SKU") IN (
-                SELECT user_id, "SKU"
-                FROM v2_commodities
-                WHERE deleted_at IS NULL
-                GROUP BY user_id, "SKU"
-                HAVING COUNT(*) > 1
-            )')
+            ->whereRaw('
+                (
+                    (user_id, "SKU") IN (
+                        SELECT user_id, "SKU"
+                        FROM v2_commodities
+                        WHERE deleted_at IS NULL
+                        GROUP BY user_id, "SKU"
+                        HAVING COUNT(*) > 1
+                    )
+                    OR (user_id, "barCode") IN (
+                        SELECT user_id, "barCode"
+                        FROM v2_commodities
+                        WHERE deleted_at IS NULL
+                        GROUP BY user_id, "barCode"
+                        HAVING COUNT(*) > 1
+                    )
+                    OR  "SKU" IN (
+                        SELECT "SKU"
+                        FROM "v2_commodities" vc1
+                        WHERE vc1.deleted_at IS NULL
+                        GROUP BY "SKU"
+                        HAVING COUNT(DISTINCT vc1.user_id) > 1
+                    )
+                    OR  "barCode" IN (
+                        SELECT "barCode"
+                        FROM "v2_commodities" vc2
+                        WHERE vc2.deleted_at IS NULL
+                        GROUP BY "barCode"
+                        HAVING COUNT(DISTINCT vc2.user_id) > 1
+                    )
+                )
+            ')
+            ->whereNull('unique_commodity_id')
             ->whereDoesntHave('commodityPlan')
             ->get()
             ->unique(function ($item) {

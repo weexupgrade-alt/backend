@@ -2,25 +2,37 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BackendTask;
+use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
 use App\Helper;
+use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest as BulkOutboundOrdersParcelImgArchiveRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SearchRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
+use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
+use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\ExcelWriter\OutboundOrderWriter;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\Services\WeChatService;
+use App\WxUser;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +49,7 @@ class OutboundOrdersController extends BaseController
         return \Auth::guard('admin')->user();
     }
 
+    // @whj-notice: 需要把大宗的合并进来
     public function search(SearchRequest $request)
     {
         // 扫描进来的原始orderID或Tracking
@@ -54,49 +67,126 @@ class OutboundOrdersController extends BaseController
             ->first();
 
         if (!$order) {
-            return $this->response([], '未找到订单记录', 404);
+            // 查不到小包订单，查大宗订单
+            $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
+                ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                ->where(function ($query) use ($query1, $query2) {
+                    $query->orWhere('tracking_no', $query1)
+                        ->orWhere('tracking_no', $query2);
+                })
+                ->whereHas('delivery.order')
+                ->get();
+
+            if (!$deliveryBoxes) { /** @phpstan-ignore-line */
+                return $this->response([], '未找到订单记录', 422);
+            }
         }
 
-        if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
-            $humanState = $order->humanState();
-            return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
-        }
-
-        // PAC_SS 渠道,未填写价格不允许执行扣费
-        if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-            throw new LogicException("订单：" . $order->orderId . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
-        }
-
-        if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
-            return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
-        }
-
-        $data = $order->toArray();
-
+        // 小包订单
         $newItems = [];
-
-        foreach ($data['items'] as $item) {
-            // 追溯合并前的 SKU
-            $item['commodity']['old_barCode'] = null;
-            $item['commodity']['old_SKU'] = null;
-            if (!empty($plan = $item['commodity']['commodity_plan'])) {
-                $item['commodity']['old_barCode'] = $plan['from_barCode'];
-                $item['commodity']['old_SKU'] = $plan['from_SKU'];
-                unset($plan, $item['commodity']['commodity_plan']);
+        if ($order) {
+            if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
+                $humanState = $order->humanState();
+                return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
             }
 
-            $exists = false;
+            // PAC_SS 渠道,未填写价格不允许执行扣费
+            if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
+                throw new LogicException("订单：" . $order->orderId . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
+            }
 
-            foreach ($newItems as $key => $newItem) {
-                // 存在一样的商品 需要合并
-                if ($newItem['commodity_id'] == $item['commodity_id']) {
-                    $newItems[$key]['count'] += $item['count'];
-                    $exists = true;
-                    break;
+            if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
+                return $this->response([], __("exceptions.unactivated-return-order-service"), 422);
+            }
+
+            $data = $order->toArray();
+
+            foreach ($data['items'] as $item) {
+                // 追溯合并前的 SKU
+                $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
+                $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
+
+                $exists = false;
+
+                foreach ($newItems as $key => $newItem) {
+                    // 存在一样的商品 需要合并
+                    if ($newItem['commodity_id'] == $item['commodity_id']) {
+                        $newItems[$key]['count'] += $item['count'];
+                        $exists = true;
+                        break;
+                    }
+                }
+                if (!$exists) {
+                    $newItems[] = $item;
                 }
             }
-            if (!$exists) {
-                $newItems[] = $item;
+        } elseif ($deliveryBoxes) { /** @phpstan-ignore-line */
+            // 大宗订单
+            $orderLists = [];
+            foreach ($deliveryBoxes as $_dBox) {
+                $_orderId = BulkOutboundOrder::deliveryOrderMap($_dBox->delivery_id);
+                if (!isset($orderLists[$_orderId])) {
+                    $_orderQuery = BulkOutboundOrder::query()->where('id', $_orderId);
+                    $_orderQuery->setEagerLoads([]);
+                    $_order = $_orderQuery->first();
+                    if ($_order && in_array($_order->type, BulkOutboundOrder::typesForScan())) {
+                        $orderLists[$_orderId] = $_order;
+                    }
+                }
+            }
+            if (count($orderLists) > 1) {
+                $msg = '根据tracking查找到了多条订单：';
+                foreach ($orderLists as $_order) {
+                    $msg .= $_order->orderId . ', ';
+                }
+                $msg = rtrim($msg, ', ');
+                return $this->response([], $msg, 422);
+            }
+            if (count($orderLists) < 1) {
+                return $this->response([], '未找到可扫描类型的订单记录', 422);
+            }
+            $order = current($orderLists);
+
+            if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
+                return $this->response([], '订单类型不正确，该订单类型为：' . $order->type, 422);
+            }
+            if (!$order->isState(BulkOutboundOrder::STATE_WAITING_FOR_SHIP)) {
+                $humanState = $order->state;
+                return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
+            }
+
+            //$order = BulkOutboundOrder::find($order->id); //读取一堆附加数据
+            $data = $order->toArray();
+
+            $boxes = $order->boxes;
+            if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
+                return $this->response([], '订单：' . $order->orderId . ' 里的箱子包含有两种以上的tracking，请到大宗订单列表中操作发货。', 422);
+            }
+            foreach ($boxes as $_box) {
+                foreach ($_box->items as $item) {
+                    $exists = false;
+                    foreach ($newItems as $key => $newItem) {
+                        // 存在一样的商品 需要合并
+                        if ($newItem['commodity_id'] == $item->commodity_id) {
+                            $newItems[$key]['count'] += $item->count;
+                            $exists = true;
+                            break;
+                        }
+                    }
+                    if (!$exists) {
+                        $_new = [
+                            'commodity_id' => $item->commodity_id,
+                            'count' => $item->count,
+                            'commodity' => Commodity::query()->find($item->commodity_id)
+                        ];
+
+                        // 追溯合并前的 SKU
+                        $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
+                        $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
+
+                        $newItems[] = $_new;
+                    }
+                }
             }
         }
 
@@ -113,9 +203,89 @@ class OutboundOrdersController extends BaseController
 
     public function show($id, ShowRequest $request)
     {
-        $order = OutboundOrder::withTrashed()->with(['items.commodity','shipTo'])->find($id);
-        $order->getSortDetail();
-        return $this->response($order->appendShowAttribute());
+        $order = OutboundOrder::query()
+            ->withTrashed()
+            ->withoutGlobalScope(OutboundOrderTypeScope::class)
+            ->find($id);
+
+        if (!$order) {
+            throw new LogicException("Order not found.");
+        }
+
+        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
+            $order = BulkOutboundOrder::query()
+                ->withTrashed()
+                ->find($id);
+
+            $order->load(
+                [
+                    'deliveries.items.newBarcodes',
+                    'deliveries.items.commodity.storageItems.box.container',
+                    'deliveries.boxes.packingMaterial',
+                    'deliveries.shipTo',
+                ]
+            );
+
+            $warehouseId = $order->warehouse_id;
+
+            $order->deliveries->each(function ($delivery) use ($order, $warehouseId) {
+                // 分页拿取箱子内的 items
+                $delivery->boxesItemsBatch();
+                $delivery->current_order = $order;
+
+                $delivery->items->each(function ($item) use ($warehouseId) {
+                    // STC
+                    $item->total_mounted_count = $item->commodity->warehouseMountedCount($warehouseId);
+
+                    $storageItems = "";
+                    foreach ($item->commodity->storageItems as $storageItem) {
+                        // 如果箱子物品的 mounted_count 为 0时，代表箱子已经被释放
+                        if ($storageItem->mounted_count == 0) {
+                            continue;
+                        }
+                        $box = $storageItem->box;
+                        $container = $box->container;
+
+                        if ($storageItem->count <= 0 || $container->warehouse_id != $warehouseId) {
+                            continue;
+                        }
+                        $storageItems .= $box->tracking_no . ':' .
+                            $container->join_container_id . ':' . $storageItem->count . '; ';
+                    }
+                    $item->storage_infos = $storageItems;
+                });
+
+                $delivery->boxes->each(function ($box) use ($order, $delivery) {
+                    $box->current_order = $order;
+                    $box->current_delivery = $delivery;
+                });
+            });
+            /**
+             * @psalm-suppress UndefinedMagicPropertyAssignment
+             */
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
+
+            $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
+            // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
+            $order = json_encode($order);
+            $order = json_decode($order, true);
+            // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
+            foreach ($order['deliveries'] as $key => $delivery) {
+                unset($order['deliveries'][$key]['boxes']);
+                $order['deliveries'][$key]['boxes'] = [];
+            }
+
+            return $this->response(['data' => $order, 'meta' => compact('packingMaterials')]);
+        } else {
+            $order = OutboundOrder::query()
+                ->withTrashed()
+                ->with(['items.commodity','shipTo'])
+                ->find($id);
+
+
+            $order->getSortDetail();
+            return $this->response($order->appendShowAttribute());
+        }
     }
 
     protected function dealCommonQueries(Request $request, bool $isQueryWarehouse)
@@ -290,7 +460,7 @@ class OutboundOrdersController extends BaseController
                     ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -328,6 +498,16 @@ class OutboundOrdersController extends BaseController
         } else {
             return $this->spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
         }
+
+        // @whj-notice: 大宗的批量删除
+        //只有某些状态的订单可以作废。
+        //如果没有选定任何一种可作废的状态，直接返回0。（前端也应该判断是否出现按钮）
+        // $currentState = $request->input('search-equals-state');
+        // if (!$currentState || in_array($currentState, BulkOutboundOrder::adminCanNotDeleteStates())) { //注意是canNot的状态
+        //     throw new LogicException('请先选择合适的状态。');
+        // } else {
+        //     return $this->spreadBatchCommonDeal($request, BTaskAdminBulkOutboundOrdersDelete::class);
+        // }
     }
 
     /**
@@ -447,6 +627,14 @@ class OutboundOrdersController extends BaseController
             }
         }
         return $this->response();
+
+        // @whj-notice: 以下是大宗的 删除， 需要合并到一起
+        // $order = BulkOutboundOrder::find($id);
+        // if ($order && $order->canAdminDelete()) {
+        //     $order->delete();
+        // }
+
+        // return $this->response();
     }
 
     /**
@@ -495,27 +683,288 @@ class OutboundOrdersController extends BaseController
 
     /**
      * 包裹照、尺寸照片、尺寸数据存档
-     * @param ParcelImgArchiveRequest $request
+     * @param Request $request
      * @return JsonResponse
      * @throws BindingResolutionException
      */
-    public function parcelImgArchive(ParcelImgArchiveRequest $request)
+    public function parcelImgArchive($id, Request $request)
     {
-        $data = $request->all();
+        $order = $this->getOneOrder($id);
 
-        DB::transaction(function () use ($data) {
-            /** @var OutboundOrder $outboundOrder */
-            $outboundOrder = $data['outboundOrder'];
-            $outboundOrder->dimension_info = [
-                'length'            => $data['length'],
-                'width'             => $data['width'],
-                'height'            => $data['height'],
-                'unit'              => $data['unit'],
-                'dimensionImageSrc' => $data['dimensionImageSrc'],
-                'parcelImageSrc'    => $data['parcelImageSrc'],
-            ];
-            $outboundOrder->save();
-        });
+        if (BulkOutboundOrder::class == get_class($order)) {
+            $request->offsetSet('bulkOutboundOrderId', $order->id);
+
+            $request = app(BulkOutboundOrdersParcelImgArchiveRequest::class);
+            $request->merge($request->all());
+            $data = $request->all();
+
+            /**
+             * @whj-notice: 大宗是下面这样处理的
+             */
+            DB::transaction(function () use ($data) {
+                /** @var BulkOutboundOrderDeliveryBox $box */
+                $box = $data['box'];
+                $box->dimension_info = [
+                    'length'            => $data['length'],
+                    'width'             => $data['width'],
+                    'height'            => $data['height'],
+                    'unit'              => $data['unit'],
+                    'dimensionImageSrc' => $data['dimensionImageSrc'],
+                    'parcelImageSrc'    => $data['parcelImageSrc'],
+                ];
+                $box->save();
+            });
+        } else {
+            $request->offsetSet('outboundOrder', $order);
+
+            $request = app(ParcelImgArchiveRequest::class);
+            $request->merge($request->all());
+            $data = $request->all();
+
+            DB::transaction(function () use ($data) {
+                /** @var OutboundOrder $outboundOrder */
+                $outboundOrder = $data['outboundOrder'];
+                $outboundOrder->dimension_info = [
+                    'length'            => $data['length'],
+                    'width'             => $data['width'],
+                    'height'            => $data['height'],
+                    'unit'              => $data['unit'],
+                    'dimensionImageSrc' => $data['dimensionImageSrc'],
+                    'parcelImageSrc'    => $data['parcelImageSrc'],
+                ];
+                $outboundOrder->save();
+            });
+        }
+
         return $this->response();
+    }
+
+    public function getLabel($id, Request $request)
+    {
+        $order = $this->getOneOrder($id);
+
+        // 非大宗出库单
+        if (BulkOutboundOrder::class != get_class($order)) {
+            throw new LogicException("订单类型：{$order->order_type} 不支持该操作");
+        }
+        $order->getLabel();
+        $order->auto_label = 1;
+        $order->save();
+
+        return $this->response();
+    }
+
+    public function subBox($id)
+    {
+        $order = $this->getOneOrder($id);
+
+        // 非大宗出库单
+        if (BulkOutboundOrder::class != get_class($order)) {
+            throw new LogicException("订单类型：{$order->order_type} 不支持分箱");
+        }
+
+        foreach ($order->deliveries as $index => $delivery) {
+            try {
+                $delivery->subBoxFulfilled();
+            } catch (LogicException $exception) {
+                $message = '发货信息' . ($index + 1) . '中的' . $exception->getMessage() . '请修改分箱信息';
+                return $this->response([], $message, 400);
+            }
+        }
+
+        $order->runEvent('sub_box');
+
+        return $this->response(['redirect' => url('admin.bulk-outbound-orders.index')], '分箱成功');
+    }
+
+    public function changeState($id, Request $request)
+    {
+        $order = $this->getOneOrder($id);
+        $message = null;
+
+        $eventName = $request->input('event');
+
+        if ($eventName == 'confirm-tracking') {
+            foreach ($order->deliveries as $deliveryIndex => $delivery) {
+                $channel = $delivery->shipping_channel_key;
+                foreach ($delivery->boxes()->get() as $boxIndex => $box) {
+                    // 没填Tracking
+                    if (is_null($box->tracking_no)) {
+                        if ($channel == 'truck' && $boxIndex != 0) {
+                        } else {
+                            $message = '发货信息' . ($deliveryIndex + 1) . '中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
+                            throw new LogicException($message);
+                        }
+                    }
+                }
+            }
+            $order->runEvent('confirm_tracking');
+            $message = '确认成功';
+        }
+
+        if ($eventName == 'confirm-ship') {
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
+            try {
+                if (
+                    in_array($order->type, BulkOutboundOrder::typesForScan())
+                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP
+                ) {
+                    if (!$order->scanTypeButIgnore()) {
+                        throw new LogicException("该订单必须通过扫描来发货。");
+                    }
+                }
+
+                $order->charge();
+            } catch (LogicException $e) {
+                throw new LogicException($e->getMessage());
+            } catch (UserStatementException | Exception $e) {
+                //余额不足 进入未扣费状态
+                if ($order->canRunEvent('deduce_failed')) {
+                    $order->runEvent('deduce_failed');
+                }
+
+                throw new UserStatementException($e->getMessage());
+            }
+
+            $message = '添加待扣费队列成功';
+        }
+
+        try {
+            $wxUser = WxUser::where('user_id', $order->user_id)->first();
+
+            if ($wxUser) {
+                $wechatService = new WeChatService();
+                //查找订单商品 出库数量 及库存数
+                $deliveries = $order->deliveries()->get();
+                $product = '';
+                $count = '';
+                $storage = '';
+                foreach ($deliveries as $delivery) {
+                    foreach ($delivery->items()->get() as $item) {
+                        $commodity = Commodity::find($item->commodity_id);
+                        $product .= $commodity->declareChineseName . ",";
+                        $count .= $item->count . ",";
+                        $storage .= $commodity->warehouseMountedCount($order->warehouse_id) . ",";
+                    }
+                }
+
+                $params = [
+                    "first" => ["value" => '你的商品已出库成功。'],
+                    "keyword1" => ["value" => Carbon::now()->toDateTimeString()],
+                    "keyword2" => ["value" => $order->user->username],
+                    "keyword3" => ['value' => rtrim($product, ',')],
+                    "keyword4" => ["value" => rtrim($count, ',')],
+                    "keyword5" => ["value" => rtrim($storage, ',')],
+                    'remark' => ["value" => '']
+                ];
+
+                $templateId = config('weixin.template.outbound_order_notice');
+                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
+            }
+        } catch (\Exception $exception) {
+            Helper::WriteLog('send_error', "Bulk:" . $exception->getMessage());
+        }
+
+        return $this->response([], $message);
+    }
+
+
+    private function getLabelsByKafka($id)
+    {
+        Helper::writeLog('kafka_bulk_get_labels', $id . ' | task start');
+
+        $order = $this->getOneOrder($id);
+
+        // 非大宗出库单
+        if (BulkOutboundOrder::class != get_class($order)) {
+            throw new LogicException("订单类型：{$order->order_type} 不支持该操作");
+        }
+
+        if (!$order) { /** @phpstan-ignore-line */
+            Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no ids found');
+            return $this->response([], 'no order found', 400);
+        }
+
+        $imageUrls = [];
+
+        foreach ($order->deliveries as $delivery) {
+            foreach ($delivery->boxes as $box) {
+                if ($box->isAutoUpsLabel()) {
+                    $imageUrls[] = $box->getLabelImageUrl();
+                }
+            }
+        }
+
+        if (empty($imageUrls)) {
+            Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no orders found');
+            return $this->response([], 'no labels found', 400);
+        }
+        Helper::writeLog('kafka_bulk_get_labels', 'image urls: ' . json_encode($imageUrls));
+
+        //把批次ID拼接字符串并进行sha256加密
+        //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
+        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderGetLabels::TYPE . $id);
+        Helper::writeLog('kafka_bulk_get_labels', $id . ' | task hash ' . $taskHash);
+
+        //检查是否存在同批次的后台任务
+        $baskendTaskQuery = BackendTask::query();
+        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+        $task = $baskendTaskQuery->first();
+
+        //由host选择强制重试
+        if ($task && $task->status == BackendTask::STATUS_ENDED && request()->input('retry') == $task->id) {
+            Helper::writeLog('kafka_bulk_get_labels', $id . ' | task force retried by host , task id : ' . $task->id);
+            $task->delete();
+            $task = null;
+        }
+
+        if ($task) {
+            Helper::writeLog('kafka_bulk_get_labels', $id . ' | task data : ' . $task);
+            $html = view('admin.bulk.outbound-orders.get-labels', ['task' => $task]);
+            return response($html);
+        }
+
+        //创建右上角任务
+        BTaskAdminBulkOutboundOrderGetLabels::makeNew([$id], \Auth::guard('admin')->user(), ['taskHash' => $taskHash])->trySaveTaskStarted();
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = BTaskAdminBulkOutboundOrderGetLabels::TYPE;
+        $message['apiType'] = 'pdf-merge';
+        $message['ids'] = $id;
+        $message['fileUrls'] = $imageUrls;
+
+        AdminBulkOutboundOrderGetLabels::dispatch($message);
+        Helper::writeLog('kafka_bulk_sget_labels', $id . ' | task disptached with message : ' . json_encode($message));
+        $html = view('admin.bulk.outbound-orders.get-labels', ['task' => null]);
+        return response($html);
+    }
+
+    public function getLabels($id)
+    {
+        return $this->getLabelsByKafka($id);
+    }
+
+
+    /**
+     * 按实际订单类型返回一个订单
+    */
+    private function getOneOrder($id)
+    {
+        $order = OutboundOrder::query()
+            ->withoutGlobalScope(OutboundOrderTypeScope::class)
+            ->find($id);
+
+        if (!$order) {
+            throw new LogicException("Order not found.");
+        }
+
+        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
+            $order = BulkOutboundOrder::query()->find($id);
+        } else {
+            $order = OutboundOrder::query()->find($id);
+        }
+
+        return $order;
     }
 }

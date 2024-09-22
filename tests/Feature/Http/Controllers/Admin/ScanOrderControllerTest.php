@@ -77,18 +77,25 @@ class ScanOrderControllerTest extends FeatureTestCase
      */
     public function testBatchCharge()
     {
+        $ids = [];
+        for ($i = 0; $i < 5; $i++) {
+            $order = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+            ]);
+            // 发货地址
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $order->id
+            ]);
+            $order->state = OutboundOrder::STATE_UNCHARGED;
+            $order->save();
+            $ids[] = $order->id;
+        }
+
         $bodyList = array(
             0 =>
                 array(
-                    'ids' =>
-                        array(
-                            0 => '482381770629713920',
-                            1 => '482382766923714560',
-                            2 => '482381769526611968',
-                            3 => '482381541578772480',
-                            4 => '482381514957524992',
-                            5 => '482502427086557184',
-                        ),
+                    'ids' => $ids,
                     'is_from_scan' => 1,
                 ),
         );

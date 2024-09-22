@@ -328,7 +328,7 @@ class WarehouseManager
 
         $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
 
-        \DB::transaction(function () use ($needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
+        \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
 
             // @whj-notice 需要检测这里能否读到大宗的库存
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
@@ -364,19 +364,19 @@ class WarehouseManager
                 $batch->box->tryRelease();
                 $batch->container->tryRelease();
 
-                // @whj-notice 大宗小包 写入出入库日志统一后，重构下面的逻辑
-//                $log = WarehouseOutboundLogBuilder::getInstance();
-//                $log->setStorageArea($batch->container->storage_area);
-//                $log->setWarehousesStorageCommodity($batch);
-//                $log->setChangeMethod($changeMethod);
-//                $log->setBeforeQuantity($beforeQuantity);
-//                $log->setDeduceQuantity($backLog->count);
-//                $log->setRemark($remark);
-//                $log->setBeforeMaxCount($batch->container->maxcount);
-//                $log->setAfterMaxCount($batch->container->maxcount);
-//                $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
-//                $log->setContainerId($batch->container->id);
-//                $log->saveLog();
+               $log = WarehouseOutboundLogBuilder::getInstance();
+               $log->setStorageArea($batch->container->storage_area);
+               $log->setWarehousesStorageCommodity($batch);
+               $log->setContainerId($batch->container->id);
+               $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
+               $log->setChangeMethod($changeMethod);
+               $log->setBeforeQuantity($beforeQuantity);
+               $log->setDeduceQuantity($backLog->count);
+               $log->setRemark($remark);
+               $log->setBeforeMaxCount($batch->container->maxcount);
+               $log->setAfterMaxCount($batch->container->maxcount);
+               $log->setMeta($meta);
+               $log->saveLog();
 
                 // 更新 total_mounted_count
                 $batch->commodity->deduceWarehouseMountedCount($backLog->count, $warehouseId);
@@ -400,11 +400,10 @@ class WarehouseManager
             }
 
             // 记录出入库日志
-            // @whj-notice 需要根据出入库日志重构情况 来写入
-            $log = BulkWarehouseOutboundLogBuilder::getInstance();
+            $log = WarehouseOutboundLogBuilder::getInstance();
             $log->setStorageArea($item->storage_area ?? 'stack');
             $log->setWarehousesStorageCommodity($item);
-            $log->setContainerId($container->id); //储位的id 字段
+            $log->setContainerId($container->id);
             $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
             $log->setChangeMethod(InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE);
             $log->setBeforeQuantity($beforeQuantity);
@@ -413,8 +412,7 @@ class WarehouseManager
             $maxCount = $container->maxcount ?: 0 ;
             $log->setBeforeMaxCount($maxCount);
             $log->setAfterMaxCount($maxCount);
-            $log->setCommodity($item->commodity);
-            $log->newSaveLog();
+            $log->saveLog();
 
             $item->commodity->deduceWarehouseMountedCount($item->mounted_count, $item->warehouse_id);
             $item->mounted_count = 0;
@@ -512,7 +510,7 @@ class WarehouseManager
                     $container->tryRelease();
 
                     // 记录出入库日志
-                    $log = BulkWarehouseOutboundLogBuilder::getInstance();
+                    $log = WarehouseOutboundLogBuilder::getInstance();
                     $log->setStorageArea($item->storage_area ?? 'stack');
                     $log->setWarehousesStorageCommodity($item);
                     $log->setContainerId($container->id); //储位的id 字段
@@ -523,11 +521,10 @@ class WarehouseManager
                     $log->setRemark($remark);
                     $log->setBeforeMaxCount($maxCount);
                     $log->setAfterMaxCount($maxCount);
-                    $log->setCommodity($commodity);
                     $log->setOrderId($order->id);
                     $log->setOrderNo($order->orderId);
                     $log->setOrderType($order->type);
-                    $log->newSaveLog();
+                    $log->saveLog();
 
                     break;
                 } else {
@@ -543,7 +540,7 @@ class WarehouseManager
                     $container->tryRelease();
 
                     // 记录出入库日志
-                    $log = BulkWarehouseOutboundLogBuilder::getInstance();
+                    $log = WarehouseOutboundLogBuilder::getInstance();
                     $log->setStorageArea($item->storage_area);
                     $log->setWarehousesStorageCommodity($item);
                     $log->setContainerId($container->id);
@@ -554,11 +551,10 @@ class WarehouseManager
                     $log->setRemark($remark);
                     $log->setBeforeMaxCount($maxCount);
                     $log->setAfterMaxCount($maxCount);
-                    $log->setCommodity($commodity);
                     $log->setOrderId($order->id);
                     $log->setOrderNo($order->orderId);
                     $log->setOrderType($order->type);
-                    $log->newSaveLog();
+                    $log->saveLog();
 
                     $beforeCount -= $realDeduceCount;
                     continue;

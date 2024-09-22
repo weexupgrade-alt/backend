@@ -136,7 +136,7 @@ class InventoryLogsController extends BaseController
                     ->redisLPush(InventoryLogExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => InventoryLogExcelWriter::$name,
+                    'taskName' => InventoryLogExcelWriter::$name,
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();

@@ -13,7 +13,7 @@ use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\Request;
 
-class BulkOutboundOrderDeliveryBoxesController extends Controller
+class OutboundOrderDeliveryBoxesController extends Controller
 {
     public function getLabel($id)
     {

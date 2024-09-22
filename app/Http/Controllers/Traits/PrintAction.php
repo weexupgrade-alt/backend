@@ -7,6 +7,11 @@ use Illuminate\Http\Request;
 
 trait PrintAction
 {
+    /**
+     * @deprecated
+     * 只有虚拟仓订单 才会调用这里
+     * 可以视为作废
+     */
     public function print(PrintRequest $request)
     {
         $ids = $request->input('ids');

@@ -11,7 +11,9 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property BulkOutboundOrderDelivery $delivery
- * @property BulkCommodity $commodity
+ * @property Commodity $commodity
+ * @property mixed $total_mounted_count
+ * @property mixed $storage_infos
  */
 class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {
@@ -56,7 +58,7 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class)->withTrashed();
+        return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
     public function delivery()
@@ -66,7 +68,7 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
     public function storageItems()
     {
-        return $this->hasMany(BulkStorageBoxItem::class, 'commodity_id', 'commodity_id');
+        return $this->hasMany(WarehousesStorageCommodity::class, 'commodity_id', 'commodity_id');
     }
 
     public function getKeyAttribute()
