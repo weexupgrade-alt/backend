@@ -92,7 +92,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $res = $response->json();
         $this->assertEquals(11, $res[0]['totalCount']);
-        $this->assertEquals(11, $res[0]['availableCount']);
+        $this->assertFalse(isset($res[0]['availableCount']));
 
         //验证大宗的接口有保留
         $response = $this->withHeaders([
@@ -147,7 +147,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $this->assertEquals(1, $total);
         $res = $response->json();
         $this->assertEquals(10, $res['data'][0]['totalCount']);
-        $this->assertEquals(10, $res['data'][0]['availableCount']);
+        $this->assertFalse(isset($res[0]['availableCount']));
 
 
         $response = $this->withHeaders([
