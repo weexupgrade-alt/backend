@@ -11,7 +11,6 @@ use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkWaitSortRequest;
-use App\Http\Requests\Admin\BatchOutboundOrders\CreateRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
@@ -36,6 +35,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\RemoveOrderFromRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
 use App\Traits\ImagesToPdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Database\Eloquent\Builder;
@@ -51,6 +51,7 @@ use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -238,12 +239,12 @@ class BatchOutboundOrdersController extends BaseController
 
 
     /**
-     * @param CreateRequest $request
+     * @param WaitSortRequest $request
      * @return \Illuminate\Http\JsonResponse
      * 大宗小包 待分拣订单
      * @whj-notice: 需要纳入大宗的待分拣订单 bulkWaitSort
      */
-    public function waitSort(CreateRequest $request)
+    public function waitSort(WaitSortRequest $request)
     {
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
@@ -254,8 +255,20 @@ class BatchOutboundOrdersController extends BaseController
         $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
         $sortArea = $request->input('sortArea');
         $excludePickFailed = $request->input('excludePickFailed', false); // 排除拣货失败的出库单
-        $query = OutboundOrder::where('warehouse_id', $warehouseId)
-            ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT);
+        $orderType = $request->input('orderType'); // 订单类型，必填
+
+        if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
+            // 大宗订单
+            $query = BulkOutboundOrder::query();
+        } else {
+            // 小包订单
+            $query = OutboundOrder::query();
+        }
+
+        $query = $query->withoutGlobalScope(OutboundOrderTypeScope::class)
+            ->where('warehouse_id', $warehouseId)
+            ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
+            ->where('order_type', $orderType);
 
         if ($excludePickFailed === 'true') {
             $query = $query->whereNull('robot_pick_failed_at');
@@ -296,24 +309,36 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
-        $pagination = $this->paginate(
-            $query,
-            request('page', 20),
-            request('perPage', 20),
-            [
-                'fule_rate',
-                'service_charge_rate',
-                'price_table',
-                'prices_table',
-                'has_volume_weight',
-                'label_image_url'
-            ]
-        );
-        $orders = $pagination->getCollection();
-        foreach ($orders as $order) {
-            $order->getSortDetail();
+
+
+        // 大宗订单
+        if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
+            $pagination = $this->paginate(
+                $query,
+                request('page', 20),
+                request('perPage', 20)
+            );
+        } else {
+            // 小包订单
+            $pagination = $this->paginate(
+                $query,
+                request('page', 20),
+                request('perPage', 20),
+                [
+                    'fule_rate',
+                    'service_charge_rate',
+                    'price_table',
+                    'prices_table',
+                    'has_volume_weight',
+                    'label_image_url'
+                ]
+            );
+            $orders = $pagination->getCollection();
+            foreach ($orders as $order) {
+                $order->getSortDetail();
+            }
         }
-        $pagination->setCollection($orders);
+
         return $this->response($pagination);
     }
 
@@ -352,39 +377,40 @@ class BatchOutboundOrdersController extends BaseController
      * @param BulkWaitSortRequest $request
      * @return \Illuminate\Http\JsonResponse
      * 大宗待分拣订单
+     * 废弃
      */
-    public function bulkWaitSort(BulkWaitSortRequest $request)
-    {
-        $queryOrderId = $request->input('queryOrderId');
-        $queryUserId = $request->input('queryUserId');
-        $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
-        $type = $request->input('type'); //类型，必填
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $query = BulkOutboundOrder::where('warehouse_id', $warehouseId)
-            ->where('state', BulkOutboundOrder::STATE_WAITING_FOR_SORT)
-            ->where('type', $type);
-        if ($queryOrderId) {
-            $query = $query->where('orderId', 'like', "%$queryOrderId%");
-        }
-        if ($queryUserId) {
-            $query = $query->where('user_id', $queryUserId);
-        }
-        if ($barCode) {
-            $query = $query->whereHas('items', function ($query) use ($barCode) {
-                $query->whereHas('commodity', function ($query) use ($barCode) {
-                    $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
-                });
-            });
-        }
-        $query = $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
+    // public function bulkWaitSort(BulkWaitSortRequest $request)
+    // {
+    //     $queryOrderId = $request->input('queryOrderId');
+    //     $queryUserId = $request->input('queryUserId');
+    //     $barCode = $request->input('barCode'); // barCode 或者 SKU 筛选
+    //     $type = $request->input('type'); //类型，必填
+    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+    //     $query = BulkOutboundOrder::where('warehouse_id', $warehouseId)
+    //         ->where('state', BulkOutboundOrder::STATE_WAITING_FOR_SORT)
+    //         ->where('type', $type);
+    //     if ($queryOrderId) {
+    //         $query = $query->where('orderId', 'like', "%$queryOrderId%");
+    //     }
+    //     if ($queryUserId) {
+    //         $query = $query->where('user_id', $queryUserId);
+    //     }
+    //     if ($barCode) {
+    //         $query = $query->whereHas('items', function ($query) use ($barCode) {
+    //             $query->whereHas('commodity', function ($query) use ($barCode) {
+    //                 $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
+    //             });
+    //         });
+    //     }
+    //     $query = $query->orderBy('stock_sufficiency', 'desc')->orderBy('id', 'desc');
 
-        $pagination = $this->paginate(
-            $query,
-            request('page', 20),
-            request('perPage', 20)
-        );
-        return $this->response($pagination);
-    }
+    //     $pagination = $this->paginate(
+    //         $query,
+    //         request('page', 20),
+    //         request('perPage', 20)
+    //     );
+    //     return $this->response($pagination);
+    // }
 
 
     /**

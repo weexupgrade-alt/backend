@@ -1,6 +1,9 @@
 <?php
 
 /** 用户端订单相关路由 */
+
+use Illuminate\Support\Facades\Route;
+
 Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home', 'prefix' => 'home'], function () {
 
     // 订单批量创建：小包、大宗创建 都走这里

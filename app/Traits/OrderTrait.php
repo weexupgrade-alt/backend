@@ -53,17 +53,17 @@ trait OrderTrait
         $this->morphMany(OrderLogistics::class, 'order');
     }
 
-    private function chargeItemsMap()
-    {
-        return [
-            static::TYPE_TRANSFER => new BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new BulkVCOrderManager($this),
-            static::TYPE_OUTBOUND_ORDER => new OutboundOrderManager($this),
-            static::TYPE_RETURN_ORDER => new ReturnOrderClaimManager($this),
-        ];
-    }
+    // private function chargeItemsMap()
+    // {
+    //     return [
+    //         static::TYPE_TRANSFER => new BulkOrderTransferManager($this),
+    //         static::TYPE_CUSTOMER_LABEL => new BulkOrderCustomerLabelManager($this),
+    //         static::TYPE_BILL_TO_THIRD => new BulkOrderBillToThirdManager($this),
+    //         static::TYPE_VC => new BulkVCOrderManager($this),
+    //         static::TYPE_OUTBOUND_ORDER => new OutboundOrderManager($this),
+    //         static::TYPE_RETURN_ORDER => new ReturnOrderClaimManager($this),
+    //     ];
+    // }
 
     public function deliveries()
     {
