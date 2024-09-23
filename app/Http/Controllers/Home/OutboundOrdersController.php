@@ -260,7 +260,10 @@ class OutboundOrdersController extends BaseController
             $queryOrderIds = explode(',', $queryMultiOrderId);
             if (count($queryOrderIds) > 1) {
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
-                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds);
+                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds)
+                        ->whereHas('boxes', function ($__query) use ($queryOrderIds) {
+                            $__query->whereIn('tracking_no', $queryOrderIds);
+                        });
                 });
             } else {
                 $qOrderId = array_pop($queryOrderIds);
@@ -762,14 +765,14 @@ class OutboundOrdersController extends BaseController
 
     public function duplicate(Request $request, $id)
     {
-        /** @var OutboundOrder $originOrder*/
+        /** @var OutboundOrder $originOrder */
         $originOrder = $this->findById($id, true);
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
         }
 
-        if (!$originOrder->isSmallOrder()){
+        if (!$originOrder->isSmallOrder()) {
             throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
         }
 
@@ -1009,7 +1012,7 @@ class OutboundOrdersController extends BaseController
      */
     public function changeState($id, Request $request)
     {
-        /** @var OutboundOrder $order*/
+        /** @var OutboundOrder $order */
         $order = $this->baseQuery->withTrashed()->find($id);
         $message = null;
 
@@ -1020,9 +1023,9 @@ class OutboundOrdersController extends BaseController
         $eventName = $request->input('event');
 
         if ($order->isSmallOrder()) {
-             if (!$order->shipping_channel_key) {
-                 throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
-             }
+            if (!$order->shipping_channel_key) {
+                throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
+            }
         }
 
         try {
@@ -1043,7 +1046,7 @@ class OutboundOrdersController extends BaseController
             if ($eventName == 'cancel_confirm') {
                 if ($order->isSmallOrder() && $order->getShippingChannel()->isUSPS()) {
                     throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
-                } elseif ($order->isSmallOrder()){
+                } elseif ($order->isSmallOrder()) {
                     $order->runEvent('cancel_confirm');
                 } else {
                     $order = BulkOutboundOrder::find($id);
