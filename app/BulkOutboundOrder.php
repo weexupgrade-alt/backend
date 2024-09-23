@@ -1795,35 +1795,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         }
     }
 
-    public function calculateTotalVolume()
-    {
-        $volume = 0;
-
-        foreach ($this->deliveryBoxes() as $box) {
-            $volume += $box->calculateTotalVolume();
-        }
-
-        return $volume;
-    }
-
-    public function findPackage($packages, $volume, $items)
-    {
-        foreach ($packages as $package) {
-            if (count($items) == 1) {
-                //计算利用率
-                $used = sprintf("%.2f", ($volume / $package['volume']) * 100);
-                if ($used >= 80) {
-                    return $package[1];
-                }
-            }
-
-            return $package[0];
-        }
-
-        return null;
-    }
-
-
     public function markBarcodesToPDFByKafka()
     {
 
@@ -2453,6 +2424,13 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         }
     }
 
+    /**
+     * @param $userId
+     * @param $commodityIds
+     * @param $warehouseId
+     * @return array
+     * @deprecated
+     */
     public static function waitShipCount($userId, $commodityIds, $warehouseId = null)
     {
         $data = (new self())->setTable('bo')->from('bulk_outbound_orders as bo')

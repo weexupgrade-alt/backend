@@ -29,6 +29,7 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
@@ -56,8 +57,8 @@ class OutboundOrdersController extends BaseController
     {
         parent::__construct();
         $this->middleware(function ($request, $next) {
-            $this->baseQuery = OutboundOrder::query()->where('user_id', $this->user->id);
-
+            $this->baseQuery = OutboundOrder::query()->withoutGlobalScope(OutboundOrderTypeScope::class)
+                ->where('user_id', $this->user->id);
             return $next($request);
         });
 
@@ -101,7 +102,7 @@ class OutboundOrdersController extends BaseController
             return $this->response($order->appendShowAttribute());
         } else {
             // 换成 BulkOutboundOrder
-            $order = BulkOutboundOrder::find($id);
+            $order = BulkOutboundOrder::withTrashed()->find($id);
             $order->load([
                 'deliveries.items.newBarcodes',
                 'deliveries.items.commodity.storageItems.box.container',
