@@ -15,6 +15,7 @@ class AddOrderTypeToBulkOutboundOrders extends Migration
      */
     public function up()
     {
+        \App\Helper::closePostgresTimeout();
         Schema::table('bulk_outbound_orders', function (Blueprint $table) {
             $table->string('order_type')->nullable()->index();
         });
