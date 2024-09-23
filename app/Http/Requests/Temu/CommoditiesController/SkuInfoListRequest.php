@@ -21,7 +21,7 @@ class SkuInfoListRequest extends FormRequest
                 'cwAppKey' => 'nullable|string',
                 'cwSkuCodeList' => 'nullable|array',
                 'pageSize' => 'nullable|numeric',
-                'pageNum' => 'nullable|numeric',
+                'pageNo' => 'nullable|numeric',
                 'updateTimeFrom' => 'nullable|numeric',
                 'updateTimeTo' => 'nullable|numeric',
             ]

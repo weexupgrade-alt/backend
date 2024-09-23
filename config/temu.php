@@ -13,7 +13,8 @@ return [
         ],
         'client_id' => 'demo-825e59fdb66afae048ec37db4d6',                                  // 对应 temu 的 app_key
         'target_client_id' => 'b6817d656d6cd7777cacc44fa4990625',                           // 对应 temu 的 app_key
-        'app_secret' => 'e3548ba6ed9b6a37848cf1c1975e21add85aa924'                          // 加签密钥
+        'app_secret' => 'e3548ba6ed9b6a37848cf1c1975e21add85aa924',                         // 加签密钥
+        'cache_expire' => 600                                                               // 缓存时间(针对于商品信息)
     ],
     'prod' => [
         'us' => [
@@ -25,7 +26,8 @@ return [
         ],
         'client_id' => '87d5b23b02c5bc5c29d8b25403eddbe3',
         'target_client_id' => 'bd4ccf66c61b69806e0ebe1e544d7e58',
-        'app_secret' => '0ab782db77040efb80a78804905e68d6dfebe712'
+        'app_secret' => '0ab782db77040efb80a78804905e68d6dfebe712',
+        'cache_expire' => 600
     ],
     'auth_key' => 'inGcWPz3cYl4EAOiCeDUy',
     'cw_provider_code' => 'ZIPTO',
@@ -50,4 +52,10 @@ return [
         'ZIPTO_EXP_PLUS',
         'DHL_EC_EXP_PLUS',
     ],
+    'supported_warehouses' => [
+        'TX1',
+        'NC1',
+        'IL1',
+        'CA1'
+    ]
 ];

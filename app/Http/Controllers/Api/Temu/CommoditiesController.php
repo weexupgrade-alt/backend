@@ -7,8 +7,10 @@ use App\Http\Requests\Temu\CommoditiesController\CommodityListRequest;
 use App\Http\Requests\Temu\CommoditiesController\SkuInfoListRequest;
 use App\Models\TemuSkuMap;
 use App\Services\Notify\TemuNotify;
+use App\Services\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class CommoditiesController extends TemuController
@@ -32,49 +34,49 @@ class CommoditiesController extends TemuController
     {
         try {
             $pageSize = $request->json('pageSize', 200);
-            $pageNum = $request->json('pageNum', 1);
+            $pageNum = $request->json('pageNo', 1);
             $updateTimeFrom = $request->json('updateTimeFrom') ? intval($request->json('updateTimeFrom') / 1000) : null;
             $updateTimeTo = $request->json('updateTimeTo') ? intval($request->json('updateTimeTo') / 1000) : null;
-            $cwSkuCodeList = $request->json('cwSkuCodeList');
+            $cwSkuCodeList = $request->json('cwSkuCodeList') ?? [];
             $userId = auth()->id();
 
+            $cacheKeyTotalCount = "total_count_{$userId}_{$updateTimeFrom}_{$updateTimeTo}_" . implode('_', $cwSkuCodeList);
+            $cacheKeyCommodities = "commodities_{$userId}_{$updateTimeFrom}_{$updateTimeTo}_{$pageNum}_{$pageSize}_" . implode('_', $cwSkuCodeList);
+
             // 查询商品总数
-            $totalCount = Commodity::where('user_id', $userId)
-                ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
-                ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
-                ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
-                ->count();
+            $totalCount = Cache::remember($cacheKeyTotalCount, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList) {
+                return Commodity::where('user_id', $userId)
+                    ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                    ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                    ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
+                    ->count();
+            });
 
             // 查询商品信息
-            $commodities = Commodity::where('user_id', $userId)
-                ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
-                ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
-                ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
-                ->orderBy('id', 'desc')
-                ->forPage($pageNum, $pageSize)
-                ->get()
-                ->groupBy('SKU')
-                ->map(fn($item) => [
-                    'cwSkuCode' => $item->first()->SKU,
-                    'cnName' => $item->first()->declareChineseName,
-                    'name' => $item->first()->declareEnglishName,
-                    'length' => $item->first()->length,
-                    'width' => $item->first()->width,
-                    'height' => $item->first()->height,
-                    'weight' => $item->first()->weight,
-                    'specialGoods' => $item->first()->hasBattery ? [self::HAS_BATTERY] : []
-                ])
-                ->values()
-                ->toArray();
+            $commodities = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList, $pageNum, $pageSize) {
+                return Commodity::where('user_id', $userId)
+                    ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                    ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                    ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
+                    ->orderBy('id', 'desc')
+                    ->forPage($pageNum, $pageSize)
+                    ->get()
+                    ->groupBy('SKU')
+                    ->map(fn($item) => [
+                        'cwSkuCode' => $item->first()->SKU,
+                        'cnName' => $item->first()->declareChineseName,
+                        'name' => $item->first()->declareEnglishName,
+                        'length' => $item->first()->length,
+                        'width' => $item->first()->width,
+                        'height' => $item->first()->height,
+                        'weight' => $item->first()->weight,
+                        'specialGoods' => $item->first()->hasBattery ? [self::HAS_BATTERY] : []
+                    ])
+                    ->values()
+                    ->toArray();
+            });
 
-            DB::beginTransaction();
-            // 更新用户sku列表
-            $oldSkus = TemuSkuMap::query()->where('user_id', $userId)->first()->skus ?? [];
-            $uniqueSkuCodeList = array_unique(array_merge($oldSkus, array_column($commodities, 'cwSkuCode')));
-            TemuSkuMap::query()->where('user_id', $userId)->update(
-                ['skus' => $uniqueSkuCodeList]
-            );
-            DB::commit();
+            $this->updateSkuMaps($userId, $commodities);
 
             return [
                 'success' => true,
@@ -110,37 +112,33 @@ class CommoditiesController extends TemuController
     {
 
         try {
-            DB::beginTransaction();
             // sku列表
-            $cwSkuCodeList = $request->json('cwSkuCodeList');
+            $cwSkuCodeList = $request->json('cwSkuCodeList') ?? [];
             $userId = auth()->id();
 
+            $cacheKeyCommodities = "commodities_{$userId}_" . implode('_', $cwSkuCodeList);
             // 查询商品信息
-            $commodities = Commodity::whereIn('SKU', $cwSkuCodeList)
-                ->where('user_id', $userId)
-                ->get()
-                ->groupBy('SKU')
-                ->map(fn($item) => [
-                    'cnName' => $item->first()->declareChineseName,
-                    'cwSkuCode' => $item->first()->SKU,
-                    'name' => $item->first()->declareEnglishName,
-                    'length' => $item->first()->length,
-                    'width ' => $item->first()->width,
-                    'height ' => $item->first()->height,
-                    'weight ' => $item->first()->weight,
-                    'specialGoods' => $item->first()->hasBattery ? [self::HAS_BATTERY] : []
-                ])
-                ->values()
-                ->toArray();
+            $commodities = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($cwSkuCodeList, $userId) {
+                return Commodity::whereIn('SKU', $cwSkuCodeList)
+                    ->where('user_id', $userId)
+                    ->get()
+                    ->groupBy('SKU')
+                    ->map(fn($item) => [
+                        'cnName' => $item->first()->declareChineseName,
+                        'cwSkuCode' => $item->first()->SKU,
+                        'name' => $item->first()->declareEnglishName,
+                        'length' => $item->first()->length,
+                        'width' => $item->first()->width,
+                        'height' => $item->first()->height,
+                        'weight' => $item->first()->weight,
+                        'specialGoods' => $item->first()->hasBattery ? [self::HAS_BATTERY] : []
+                    ])
+                    ->values()
+                    ->toArray();
+            });
 
-            // 更新用户sku列表
-            $oldSkus = TemuSkuMap::query()->where('user_id', $userId)->first()->skus ?? [];
-            $uniqueSkuCodeList = array_unique(array_merge($oldSkus, array_column($commodities, 'cwSkuCode')));
-            TemuSkuMap::query()->where('user_id', $userId)->update(
-                ['skus' => $uniqueSkuCodeList]
-            );
+            $this->updateSkuMaps($userId, $commodities);
 
-            DB::commit();
             return [
                 'success' => true,
                 'errorCode' => 0,
@@ -161,5 +159,29 @@ class CommoditiesController extends TemuController
                 'serverTime' => time()
             ];
         }
+    }
+
+    /**
+     * @desc 更新 temu_sku_maps 映射表
+     * @param int $userId
+     * @param mixed $commodities
+     * @return void
+     */
+    private function updateSkuMaps(int $userId, array $commodities): void
+    {
+        DB::beginTransaction();
+        // 缓存旧的 SKU 列表
+        $cacheKeyOldSkus = "old_skus_{$userId}";
+        $oldSkus = Cache::remember($cacheKeyOldSkus, TemuTools::getConfigCacheTime(), function () use ($userId) {
+            return TemuSkuMap::query()->where('user_id', $userId)->first()->skus ?? [];
+        });
+        $uniqueSkuCodeList = array_unique(array_merge($oldSkus, array_column($commodities, 'cwSkuCode')));
+
+        // 比对是否需要更新
+        if (array_diff($uniqueSkuCodeList, $oldSkus)) {
+            TemuSkuMap::query()->where('user_id', $userId)->update(['skus' => $uniqueSkuCodeList]);
+            Cache::put($cacheKeyOldSkus, $uniqueSkuCodeList, TemuTools::getConfigCacheTime());
+        }
+        DB::commit();
     }
 }

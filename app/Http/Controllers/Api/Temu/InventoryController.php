@@ -7,6 +7,7 @@ use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Logic\InventoryLogic;
+use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
@@ -35,7 +36,7 @@ class InventoryController extends TemuController
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->where('user_id', $userId)
                 ->with([
-                    'warehouses' => fn (Relation $query) => $query->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])->withoutGlobalScope(DataTypeScope::class) /** @phpstan-ignore-line */
+                    'warehouses' => fn (Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])->withoutGlobalScope(DataTypeScope::class) /** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
@@ -46,6 +47,7 @@ class InventoryController extends TemuController
             // 在途商品 全部按照小包处理&&一个在途单只能对应一个仓库&&shipping 状态
             $onOrder = WarehouseEntry::where(['user_id' => $userId])
                 ->whereIn('state', WarehouseEntry::userShippingState())
+                ->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->with([
                     'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->withoutGlobalScope(DataTypeScope::class)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */
@@ -118,6 +120,14 @@ class InventoryController extends TemuController
             // 查询字段
             $fields = ['id', 'commodity_id', 'meta', 'warehouse_id', 'user_id', 'change_method', 'created_at', 'remark', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity'];
 
+            $totalCount = WarehouseInventoryLog::query()
+                ->where(['warehouse_id' => $warehouseId, 'user_id' => $userId])
+                ->whereIn('commodity_id', $commodityId)
+                ->whereIn('change_method', array_keys(InventoryLogic::OPT_TYPE))
+                ->whereBetween('created_at', [Carbon::createFromTimestamp($startTime), Carbon::createFromTimestamp($endTime)])
+                ->withoutGlobalScope(DataTypeScope::class)
+                ->count();
+
             $logsData = WarehouseInventoryLog::query()
                 ->where(['warehouse_id' => $warehouseId, 'user_id' => $userId])          // 按照仓库和用户过滤
                 ->whereIn('commodity_id', $commodityId)
@@ -156,7 +166,7 @@ class InventoryController extends TemuController
                 'errorCode' => 0,
                 'errorMsg' => '',
                 'result' => [
-                    'totalCount' => $logsData->count(),
+                    'totalCount' => $totalCount,
                     'inventoryChangeList' => $inventoryChangeList
                 ],
                 'serverTime' => time()

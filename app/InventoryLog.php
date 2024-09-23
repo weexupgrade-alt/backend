@@ -6,6 +6,7 @@ use App\Jobs\Temu\WarehouseInventoryChangePush;
 use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
 
 /**
@@ -192,7 +193,7 @@ class InventoryLog extends AppModel
         self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
         self::created(function ($model) {
-            if (TemuSkuMap::where('user_id', $model->user_id)->exists()) {
+            if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {
                 // 分发库存变动队列
                 WarehouseInventoryChangePush::dispatch($model)->onQueue('temu:warehouse-inventory-change');
             }

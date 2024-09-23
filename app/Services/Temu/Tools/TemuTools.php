@@ -169,6 +169,36 @@ class TemuTools
         return $warehouse;
     }
 
+    /**
+     * @desc 获取在temu配置的仓库ID
+     * @return array
+     */
+    public static function getConfigWarehouseIds(): array
+    {
+        static $warehouseIdsCache = null;
+        if (!$warehouseIdsCache) {
+            $warehouseIdsCache = Warehouse::whereIn('code', config('temu.supported_warehouses'))
+                ->where('active', true)
+                ->pluck('id')
+                ->toArray();
+        }
+        return $warehouseIdsCache;
+    }
+
+    /**
+     * @desc 获取缓存时间
+     * 只针对于商品信息接口
+     * @return int
+     */
+    public static function getConfigCacheTime(): int
+    {
+        static $cacheTime = null;
+        if (!$cacheTime) {
+            $cacheTime = config('temu.env') !== 'production' ? config('temu.test.cache_expire') : config('temu.prod.cache_expire');
+        }
+        return $cacheTime;
+    }
+
 
     /**
      * @desc 签名
