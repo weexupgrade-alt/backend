@@ -243,6 +243,26 @@ return [
                 'backoff' => 3,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
+            'supervisor-12' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'temu:warehouse-stock-apply-received',
+                    'temu:sku-info-change',
+                    'temu:warehouse-inventory-change',
+                    'temu:warehouse-stock-apply-change-status',
+                    'temu:order-shipping-info-push',
+                    'temu:order-confirm-status',
+                    'temu:order-status-change',
+                    'temu:bulk-order-status-change',
+                    'temu:cooperation-change-push',
+                    'temu:delivery-fee-calc'
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
 
         'develop' => [
@@ -349,6 +369,26 @@ return [
                 'backoff' => 3,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
+            'supervisor-12' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'temu:warehouse-stock-apply-received',
+                    'temu:sku-info-change',
+                    'temu:warehouse-inventory-change',
+                    'temu:warehouse-stock-apply-change-status',
+                    'temu:order-shipping-info-push',
+                    'temu:order-confirm-status',
+                    'temu:order-status-change',
+                    'temu:bulk-order-status-change',
+                    'temu:cooperation-change-push',
+                    'temu:delivery-fee-calc'
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
 
         'local' => [
@@ -453,6 +493,26 @@ return [
                 'processes' => 8, // 同时8个查询
                 'tries' => 1,
                 'backoff' => 3,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-12' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'temu:warehouse-stock-apply-received',
+                    'temu:sku-info-change',
+                    'temu:warehouse-inventory-change',
+                    'temu:warehouse-stock-apply-change-status',
+                    'temu:order-shipping-info-push',
+                    'temu:order-status-change',
+                    'temu:order-confirm-status',
+                    'temu:bulk-order-status-change',
+                    'temu:cooperation-change-push',
+                    'temu:delivery-fee-calc'
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
         ],

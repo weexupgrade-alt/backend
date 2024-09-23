@@ -33,7 +33,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $custom_channel 是否自提 0=不是  1=是
  * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
  * @property-read int|null $boxes_count
  * @property-read mixed $unfit_custom_channel_barcodes
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items

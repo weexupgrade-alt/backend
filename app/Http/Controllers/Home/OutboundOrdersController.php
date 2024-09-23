@@ -12,6 +12,7 @@ use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -568,6 +569,11 @@ class OutboundOrdersController extends BaseController
         try {
             if ($order->getShippingChannel()->isUSPS()) {
                 throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
+            }
+            // 检查是不是temu订单
+            $temuOrder = TemuQueryBatchOrderList::where('outbound_order_id', $id)->exists();
+            if ($temuOrder) {
+                throw new LogicException('订单已经提交给TEMU，无法撤为草稿，请核对');
             }
             $order->runEvent('cancel_confirm');
 
