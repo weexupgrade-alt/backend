@@ -53,6 +53,11 @@ class TemuTokenMiddleware
                 return response()->json(['errors' => 'Unauthorized Temu User'], 401);
             }
 
+            // 检查 cwAccessToken 和 cwCustomCode 是否匹配
+            if ($request->input('cwCustomCode') && $temuUser->cw_custom_code !== $request->input('cwCustomCode')) {
+                return response()->json(['errors' => 'Wrong CustomCode'], 401);
+            }
+
             // 解析jwt数据&设置用户信息
             $user = User::where('id', $userId)->first();
             if (!$user) {

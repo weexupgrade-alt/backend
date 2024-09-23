@@ -28,9 +28,9 @@ class TemuSignMiddleware
             return response()->json(['errors' => 'Sign Error'], 401);
         }
 
-        $response = $next($request);
+        return $next($request);
 
-        return $this->addSign($response);
+//        return $this->addSign($response);
     }
 
 
@@ -45,20 +45,20 @@ class TemuSignMiddleware
     }
 
 
-    /**
-     * @desc 添加签名
-     * @param JsonResponse|Response $response
-     * @return JsonResponse|Response
-     */
-    private function addSign(JsonResponse|Response $response): JsonResponse|Response
-    {
-        if ($response instanceof JsonResponse) {
-            // 原始数组
-            $content = $response->getOriginalContent();
-            $content['sign'] = TemuTools::makeSign($content);
-            $response->setContent(json_encode($content));
-            return $response;
-        }
-        return $response;
-    }
+//    /**
+//     * @desc 添加签名
+//     * @param JsonResponse|Response $response
+//     * @return JsonResponse|Response
+//     */
+//    private function addSign(JsonResponse|Response $response): JsonResponse|Response
+//    {
+//        if ($response instanceof JsonResponse) {
+//            // 原始数组
+//            $content = $response->getOriginalContent();
+//            $content['sign'] = TemuTools::makeSign($content);
+//            $response->setContent(json_encode($content));
+//            return $response;
+//        }
+//        return $response;
+//    }
 }
