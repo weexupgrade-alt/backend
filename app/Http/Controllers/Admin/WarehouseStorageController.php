@@ -86,8 +86,16 @@ class WarehouseStorageController extends BaseController
             }
         }
 
+        //source = entries 的，是需要包含 entries ， bulk_entries_transport 和bulk_entries_non_transport 这三种都能查出来
+        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+            $whereInSource = WarehouseEntriesStocktake::getEntrySourceList();
+        }else{
+            $whereInSource = [
+                $sourceType
+            ];
+        }
         $query = WarehouseEntriesStocktake::query()
-            ->whereIn('source', WarehouseEntriesStocktake::getEntrySourceList())
+            ->whereIn('source', $whereInSource)
             ->when($sourceId, function ($query) use ($sourceId) {
                 $sourceIds = explode(',', $sourceId);
                 $query->whereIn('source_id', $sourceIds);
