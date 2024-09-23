@@ -2,11 +2,12 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
+use App\OutboundOrder;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class CreateRequest extends FormRequest
+class WaitSortRequest extends FormRequest
 {
     public function rules(): array
     {
@@ -32,6 +33,21 @@ class CreateRequest extends FormRequest
             'sortArea' => [
                 'nullable',
                 'string',
+            ],
+            'orderType' => [
+                'required',
+                'string',
+                function ($attribute, $value, $fail) {
+                    if (
+                        !in_array($value, [
+                        OutboundOrder::TYPE_BILL_TO_THIRD,
+                        OutboundOrder::TYPE_CUSTOMER_LABEL,
+                        OutboundOrder::TYPE_OUTBOUND_ORDER,
+                        ])
+                    ) {
+                        return $fail('类型错误,请传入 outbound_order,customer_label 或 bill_to_third');
+                    }
+                }
             ],
         ];
         return array_merge(

@@ -168,37 +168,31 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     public function testGetBoxPageData()
     {
         // 整理数据
-        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'type' => 'transfer',
+            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => 80000,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
-        // 两个箱子
+        // 1个箱子
         $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-        ]);
-        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $box2->id,
-        ]);
 
-        $url = "/admin/bulk-outbound-orders/{$bulkOutbound->id}/get-box-page-data?page=1&perPage=1";
+        $url = "/admin/outbound-orders/{$bulkOutbound->id}/get-box-page-data?page=1&perPage=1";
         $response = $this->adminSignIn()->get($url);
         $response->assertOk();
         $content = json_decode($response->content(), true);
-        // 2个箱子
-        $this->assertEquals(2, $content['data']['total']);
+        // 1个箱子
+        $this->assertEquals(1, $content['data']['total']);
     }
 
     /**

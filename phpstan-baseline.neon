@@ -699,57 +699,6 @@ parameters:
 			message: "#^Relation 'commodity' is not found in App\\\\BulkCommodityDiscard model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkCommodityDiscardController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$commodity_id_with_counts\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$references\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$scan_type_but_ignore\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$skus\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$trackings\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$storage_infos\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$total_mounted_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 85$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^json_encode can not call the toArray method of the model class$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
 		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
@@ -812,7 +761,7 @@ parameters:
 
 		-
 			message: "#^Left side of && is always true\\.$#"
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-
