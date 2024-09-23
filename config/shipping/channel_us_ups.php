@@ -115,8 +115,13 @@ return [
         ],
         // 旺季附加费的配置
         'busy_season_price' => [
-            'large' => 47.2,  //超大旺季附加费
-            'long_weight' => 4.1, //超长超重旺季附加费
+            'old' => [
+                'large' => 47.2,  //超大旺季附加费
+                'long_weight' => 4.1, //超长超重旺季附加费
+                'until_date' => '2024-09-29 00:00:00',
+            ],
+            'large' => 100,  //超大旺季附加费
+            'long_weight' => 9.15, //超长超重旺季附加费
         ],
         // 旺季住宅地址收费时间段
         'residential_extra_time' => [

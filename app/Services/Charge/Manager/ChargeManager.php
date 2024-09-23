@@ -805,6 +805,14 @@ class ChargeManager
         }
 
         $channelPrice = $channel->getBusySeasonPrice();
+
+        if (isset($channelPrice['old']) && isset($channelPrice['old'][$type]) && isset($channelPrice['old']['until_date'])) {
+            $untilDate = Carbon::parse($channelPrice['old']['until_date']);
+            if (Carbon::now()->isBefore($untilDate)) {
+                return $channelPrice['old'][$type];
+            }
+        }
+
         if (!isset($channelPrice[$type])) {
             return 0;
         }
