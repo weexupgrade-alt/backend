@@ -17,6 +17,7 @@ class TemuTokenMiddleware
     private const NOT_AUTHORIZED = [
         'temu.warehouses.warehouse-list',      // 仓库列表
         'temu.cooperation.create',             // 合作意向推送接口
+        'warehouse-token-verify'              // 授权信息检测接口
     ];
 
 
