@@ -87,7 +87,7 @@ class WarehouseStorageController extends BaseController
         }
 
         $query = WarehouseEntriesStocktake::query()
-            ->where('source', $sourceType)
+            ->whereIn('source', WarehouseEntriesStocktake::getEntrySourceList())
             ->when($sourceId, function ($query) use ($sourceId) {
                 $sourceIds = explode(',', $sourceId);
                 $query->whereIn('source_id', $sourceIds);
@@ -125,7 +125,7 @@ class WarehouseStorageController extends BaseController
             $with[] = 'items.returnBox';
         }
 
-        $results  = $query->orderBy('status', 'desc')
+        $results = $query->orderBy('status', 'desc')
             ->with($with)->get();
 
         if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {

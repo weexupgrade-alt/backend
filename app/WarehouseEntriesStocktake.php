@@ -61,7 +61,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
             self::STATUS_PRINTED,
         ];
     }
-
+    
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
@@ -134,6 +134,19 @@ class WarehouseEntriesStocktake extends Model implements Auditable
         ];
     }
 
+    /**
+     * 头程的所有来源
+     * @return string[]
+     */
+    public static function getEntrySourceList(): array
+    {
+        return [
+            self::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            self::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+        ];
+    }
+
     public static function getSourceList()
     {
         return [
@@ -165,6 +178,7 @@ class WarehouseEntriesStocktake extends Model implements Auditable
                 return ReturnPlanStockTakeManager::class;
         }
     }
+
     /**
      * 获取对应的机器人清点管理函数
      * @param $sourceType
