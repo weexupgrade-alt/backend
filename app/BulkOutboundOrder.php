@@ -67,6 +67,7 @@ use Illuminate\Support\Str;
  * @property      string|null $sales_order_id
  * @property      string|null $sales_order_meta
  * @property      mixed|null $charged_meta
+ * @property      mixed|null $commodity_id_with_counts.
  * @property      string|null $charged_error
  * @property      string|null $charged_failed_at
  * @property      string|null $erp_name
@@ -1998,6 +1999,16 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
             $this->chargeManager = $this->chargeItemsMap()[$this->order_type];
         }
         return $this->chargeManager;
+    }
+
+    protected function chargeItemsMap()
+    {
+        return [
+            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
+            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
+        ];
     }
 
 

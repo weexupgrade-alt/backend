@@ -183,6 +183,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'exportExcel' => 1,
                     'queryUserId' => 80000,
                     'warehouseId' => 1,
+                    'orderType' => $order->orderType,
                 ),
         );
         foreach ($bodyList as $body) {

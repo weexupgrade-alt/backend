@@ -302,6 +302,11 @@ class ImportController extends BaseController
         return $this->response();
     }
 
+    /**
+     * @deprecated
+     * 该用户22年之后，已经没有通过这里的逻辑来导入订单了
+     * 可以视为已废弃，日后有必要再来处理
+     */
     public function importBulkOutboundOrders(Request $request)
     {
         set_time_limit(0);
