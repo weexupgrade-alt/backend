@@ -36,7 +36,7 @@ class HomeController extends BaseController
          至美通祝您工作顺利、生活愉快！<br><br>
          
          <b>FedEx大货旺季附加费：</b>
-         <table>
+         <table border="1" cellpadding="0" cellspacing="0"> 
             <tr><td>附加费名称</td><td>金额</td><td>美国时间</td><td>范 围</td></tr>
             <tr><td>超长超重异形件旺季附加费</td><td>$4.60</td><td>2024/9/30—2024/11/24</td><td>当包裹属于超长、超重、或者异形包装时加收</td></tr>
             <tr><td>超大件旺季附加费</td><td>$50.00</td><td>2024/9/30—2024/11/24</td><td>当包裹属于330<【长+(宽+高)*2】 <419cm,或最长边超过243cm时加收</td></tr>
@@ -44,7 +44,7 @@ class HomeController extends BaseController
          </table><br>
 
          <b>UPS旺季附加费：</b>
-         <table>
+         <table border="1" cellpadding="0" cellspacing="0"> 
             <tr><td>附加费名称</td><td>金额</td><td>美国时间</td><td>范 围</td></tr>
             <tr><td>超长超重异形件旺季附加费</td><td>$9.15 </td><td>2024/9/29—2024/11/23</td><td>当包裹属于超长、超重、或者异形包装时加收</td></tr>
             <tr><td>超大件旺季附加费</td><td>$100.00 </td><td>2024/9/29—2024/11/23</td><td>当包裹属于330<【长+(宽+高)*2】 <419cm,或最长边超过243cm时加收</td></tr>
@@ -52,7 +52,7 @@ class HomeController extends BaseController
          </table><br>
 
          <b>FedEx小货旺季附加费：</b>
-         <table>
+         <table border="1" cellpadding="0" cellspacing="0"> 
             <tr><td>附加费名称</td><td>金额</td><td>美国时间</td><td>范 围</td></tr>
             <tr><td>超长超重异形件旺季附加费</td><td>$9.15 </td><td>2024/9/30—2024/11/24</td><td>当包裹属于超长、超重、或者异形包装时加收</td></tr>
             <tr><td>超大件旺季附加费</td><td>$99.71</td><td>2024/9/30—2024/11/24</td><td>当包裹属于330<【长+(宽+高)*2】 <419cm,或最长边超过243cm时加收</td></tr>
