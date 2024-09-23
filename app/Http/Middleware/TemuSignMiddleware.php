@@ -5,12 +5,14 @@ namespace App\Http\Middleware;
 use App\Services\Temu\Tools\TemuTools;
 use Closure;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class TemuSignMiddleware
 {
+    private const SIGN_ERROR = ['code' => '100003', 'msg' => 'Sign Error'];
+    private const SIGN_MISSING = ['code' => '100004', 'msg' => 'Sign Missing'];
+
     /**
      * 请求数据签名校验 & 响应数据签名添加
      *
@@ -21,11 +23,23 @@ class TemuSignMiddleware
     public function handle(Request $request, Closure $next): Response|JsonResponse
     {
         if (!isset($request->all()['sign'])) {
-            return response()->json(['errors' => 'Sign Missing'], 401);
+            return response()->json([
+                'success' => false,
+                'serverTime' => time(),
+                'errorCode' => self::SIGN_MISSING['code'],
+                'errorMsg' => self::SIGN_MISSING['msg'],
+                'result' => []
+            ]);
         }
 
         if (!$this->checkSign($request)) {
-            return response()->json(['errors' => 'Sign Error'], 401);
+            return response()->json([
+                'success' => false,
+                'serverTime' => time(),
+                'errorCode' => self::SIGN_ERROR['code'],
+                'errorMsg' => self::SIGN_ERROR['msg'],
+                'result' => []
+            ]);
         }
 
         return $next($request);

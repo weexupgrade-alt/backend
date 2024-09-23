@@ -20,6 +20,12 @@ class TemuTokenMiddleware
         'warehouse-token-verify'              // 授权信息检测接口
     ];
 
+    private const MIDDLEWARE_NOT_FOUND_TOKEN = ['code' => '10040', 'msg' => 'Not Found Token'];
+    private const MIDDLEWARE_UNAUTHORIZED_TEMU_USER = ['code' => '10041', 'msg' => 'UNAUTHORIZED TEMU USER'];
+    private const MIDDLEWARE_WRONG_CUSTOM_CODE = ['code' => '10042', 'msg' => 'WRONG CUSTOM CODE'];
+    private const MIDDLEWARE_AUTH_FAILED = ['code' => '10043', 'msg' => 'AUTH FAILED'];
+    private const MIDDLEWARE_UNAUTHORIZED_USER = ['code' => '10045', 'msg' => 'Unauthorized User'];
+
 
     /**
      * auth认证 & 保存请求响应日志
@@ -36,12 +42,24 @@ class TemuTokenMiddleware
             $cwAccessToken = $request->input('cwAccessToken');
 
             if (!$cwAccessToken) {
-                return response()->json(['errors' => 'Not Found Token'], 401);
+                return response()->json([
+                    'success' => false,
+                    'serverTime' => time(),
+                    'errorCode' => self::MIDDLEWARE_NOT_FOUND_TOKEN['code'],
+                    'errorMsg' => self::MIDDLEWARE_NOT_FOUND_TOKEN['msg'],
+                    'result' => []
+                ]);
             }
 
             $check = $this->checkToken($cwAccessToken);
             if (!$check['auth']) {
-                return response()->json(['errors' => $check['message']], 401);
+                return response()->json([
+                    'success' => false,
+                    'serverTime' => time(),
+                    'errorCode' => self::MIDDLEWARE_AUTH_FAILED['code'],
+                    'errorMsg' => $check['message'],
+                    'result' => []
+                ]);
             }
 
             $decoded = $check['data'];
@@ -51,18 +69,36 @@ class TemuTokenMiddleware
             // 检查是不是temu用户
             $temuUser = TemuSkuMap::where('user_id', $userId)->where('cw_access_token', $cwAccessToken)->first();
             if (!$temuUser) {
-                return response()->json(['errors' => 'Unauthorized Temu User'], 401);
+                return response()->json([
+                    'success' => false,
+                    'serverTime' => time(),
+                    'errorCode' => self::MIDDLEWARE_UNAUTHORIZED_TEMU_USER['code'],
+                    'errorMsg' => self::MIDDLEWARE_UNAUTHORIZED_TEMU_USER['msg'],
+                    'result' => []
+                ]);
             }
 
             // 检查 cwAccessToken 和 cwCustomCode 是否匹配
             if ($request->input('cwCustomCode') && $temuUser->cw_custom_code !== $request->input('cwCustomCode')) {
-                return response()->json(['errors' => 'Wrong CustomCode'], 401);
+                return response()->json([
+                    'success' => false,
+                    'serverTime' => time(),
+                    'errorCode' => self::MIDDLEWARE_WRONG_CUSTOM_CODE['code'],
+                    'errorMsg' => self::MIDDLEWARE_WRONG_CUSTOM_CODE['msg'],
+                    'result' => []
+                ]);
             }
 
             // 解析jwt数据&设置用户信息
             $user = User::where('id', $userId)->first();
             if (!$user) {
-                return response()->json(['errors' => 'Unauthorized User'], 401);
+                return response()->json([
+                    'success' => false,
+                    'serverTime' => time(),
+                    'errorCode' => self::MIDDLEWARE_UNAUTHORIZED_USER['code'],
+                    'errorMsg' => self::MIDDLEWARE_UNAUTHORIZED_USER['msg'],
+                    'result' => []
+                ]);
             }
 
             $request->setUserResolver(function () use ($user) {

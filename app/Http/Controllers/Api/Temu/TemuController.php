@@ -6,8 +6,6 @@ use App\Http\Controllers\Controller;
 
 class TemuController extends Controller
 {
-    public const SIGN_ERROR = ['code' => '100003', 'msg' => 'Sign Error'];
-    public const SIGN_MISSING = ['code' => '100004', 'msg' => 'Sign Missing'];
     public const WAREHOUSE_LIST_ERROR = ['code' => '100001', 'msg' => 'warehouse_list_error'];
     public const WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR = [
         'code' => '100002',
