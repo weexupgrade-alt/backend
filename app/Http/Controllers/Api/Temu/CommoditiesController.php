@@ -24,6 +24,7 @@ class CommoditiesController extends TemuController
 
     /**
      * 2.1 商品查询（新）
+     * bg.certified.warehouse.sku.infos.list.get
      * @param SkuInfoListRequest $request
      * @return array
      */
@@ -36,6 +37,13 @@ class CommoditiesController extends TemuController
             $updateTimeTo = $request->json('updateTimeTo') ? intval($request->json('updateTimeTo') / 1000) : null;
             $cwSkuCodeList = $request->json('cwSkuCodeList');
             $userId = auth()->id();
+
+            // 查询商品总数
+            $totalCount = Commodity::where('user_id', $userId)
+                ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
+                ->count();
 
             // 查询商品信息
             $commodities = Commodity::where('user_id', $userId)
@@ -74,6 +82,7 @@ class CommoditiesController extends TemuController
                 'errorCode' => 0,
                 'errorMsg' => '',
                 'result' => [
+                    'totalCount' => $totalCount,
                     'skuInfoList' => $commodities
                 ]
             ];

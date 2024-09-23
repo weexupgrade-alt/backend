@@ -25,10 +25,10 @@ class TemuController extends Controller
     public const OUTBOUND_ORDER_FEE_NOT_FOUND = ['code' => '10012', 'msg' => 'get_outbound_order_fee_failed: not found'];
     public const OUTBOUND_ORDER_FEE_ERROR = ['code' => '10013', 'msg' => 'get_outbound_order_fee_failed: error'];
     public const ORDER_TRACKING_ERROR = ['code' => '10014', 'msg' => 'order_tracking_error: select error'];
-    public const NOT_FOUND_TOKEN = ['code' => '10015', 'msg' => 'Not Found Token'];
-    public const UNAUTHORIZED_TEMU_USER = ['code' => '10016', 'msg' => 'Unauthorized Temu User'];
-    public const WRONG_CUSTOM_CODE = ['code' => '10017', 'msg' => 'Wrong CustomCode'];
-    public const AUTH_FAILED = ['code' => '10018', 'msg' => 'Auth Failed'];
+    public const NOT_FOUND_TOKEN = ['code' => '10015', 'msg' => 'token_verify_error: not found token'];
+    public const UNAUTHORIZED_TEMU_USER = ['code' => '10016', 'msg' => 'token_verify_error: unauthorized temu user'];
+    public const WRONG_CUSTOM_CODE = ['code' => '10017', 'msg' => 'token_verify_error: wrong custom code'];
+    public const AUTH_FAILED = ['code' => '10018', 'msg' => 'token_verify_error: auth failed'];
 
 
 
