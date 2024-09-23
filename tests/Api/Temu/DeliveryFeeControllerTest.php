@@ -68,7 +68,7 @@ class DeliveryFeeControllerTest extends FeatureTestCase
             ],
             "cityName" => "CLARKSVILLE",
             "cwAccessToken" => $this->temuMap->cw_access_token,
-            "cwCustomCode" => "sdfsd",
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
             "cwProviderCode" => "XXX",
             "cwProviderName" => "XX",
             "interface_type" => "bg.certified.warehouse.delivery.fee.calc",

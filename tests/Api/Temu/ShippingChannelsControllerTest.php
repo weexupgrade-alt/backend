@@ -49,7 +49,7 @@ class ShippingChannelsControllerTest extends FeatureTestCase
             'platform' => 'Temu',
             'cwProviderCode' => $this->faker->word(),
             'cwProviderName' => $this->faker->word(),
-            'cwCustomCode' => $this->faker->word(),
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
             'interface_type' => $this->faker->word(),
             'source_app_key' => $this->faker->word(),
             'target_app_key' => $this->faker->word(),

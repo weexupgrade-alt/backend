@@ -45,7 +45,7 @@ class OrderTrackingControllerTest extends FeatureTestCase
             'platform' => 'Temu',
             'cwProviderCode' => $this->faker->word(),
             'cwProviderName' => $this->faker->word(),
-            'cwCustomCode' => $this->faker->word(),
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
             'cwAppKey' => $this->faker->word(),
             'interface_type' => $this->faker->word(),
             'source_app_key' => $this->faker->word(),

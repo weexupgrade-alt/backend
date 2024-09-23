@@ -48,7 +48,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $returnData = [
             "cwProviderCode" => "TEST_CODE",
             "cwProviderName" => "测试服务商",
-            "cwCustomCode" => "100001",
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
             "cwAppKey" => null,
             "cwAccessToken" => $this->temuMap->cw_access_token,
             "platform" => "Temu",
@@ -129,7 +129,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $returnData = [
             "cwProviderCode" => "TEST_CODE",
             "cwProviderName" => "测试服务商",
-            "cwCustomCode" => "100001",
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
             "cwAppKey" => null,
             "cwAccessToken" => $this->temuMap->cw_access_token,
             "platform" => "Temu",
@@ -174,7 +174,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $returnData = [
             "cwProviderCode" => "TEST_CODE",
             "cwProviderName" => "测试服务商",
-            "cwCustomCode" => "100001",
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
             "cwAppKey" => null,
             "cwAccessToken" => $this->temuMap->cw_access_token,
             "platform" => "Temu",
@@ -217,7 +217,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $returnData = [
             "cwProviderCode" => "TEST_CODE",
             "cwProviderName" => "测试服务商",
-            "cwCustomCode" => "100001",
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
             "cwAppKey" => null,
             "cwAccessToken" => $this->temuMap->cw_access_token,
             "platform" => "Temu",
