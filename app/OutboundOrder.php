@@ -273,11 +273,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         ];
     }
 
-    public function userStatements()
-    {
-        return $this->hasMany(UserStatement::class, 'orderable');
-    }
-
     /**
      * items
      * @return MorphMany|HasManyThrough
