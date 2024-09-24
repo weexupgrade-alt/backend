@@ -127,6 +127,7 @@ use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
+use App\Console\Commands\Ones\MoveBulkOutboundOrderToOutboundOrderCommand;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -380,6 +381,7 @@ class Kernel extends ConsoleKernel
         InventoryCheck::class,
         InventoryCheck2::class,
         InventoryCheck3::class,
+        InventoryCheck4::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
@@ -407,10 +409,8 @@ class Kernel extends ConsoleKernel
         BulkOutboundChargingToRunChargeCommand::class,
         AddTotalMountedCountedForCommodityCommand::class,
         CommodityTotalMountedCountCheck::class,
-        InventoryCheck4::class,
 
         CommodityTotalMountedCountCheck::class,
-        InventoryCheck4::class,
         // 大宗小包合并脚本 开始
         // 处理id冲突脚本
         StorageIdConflict::class, // 处理储位管理id冲突，写入对应关系对照表
@@ -503,6 +503,7 @@ class Kernel extends ConsoleKernel
         WarehouseEntriesBoxItemRealCount::class,
 
         UniqueMerge::class,  // 产品最终合并脚本
+        MoveBulkOutboundOrderToOutboundOrderCommand::class,
     ];
 
     /**
