@@ -49,7 +49,7 @@ class OrdersControllerTest extends FeatureTestCase
             'weight' => 10,
             'user_id' => $this->userId
         ]);
-        $channelKey = 'PAC_SS';
+        $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels'));
         $warehouse = Warehouse::first();
         factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
 

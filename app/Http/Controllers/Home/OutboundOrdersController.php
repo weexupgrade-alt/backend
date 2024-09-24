@@ -854,6 +854,10 @@ class OutboundOrdersController extends BaseController
     public function destroy($id)
     {
         $order = $this->baseQuery->canDeleted()->find($id);
+        // 包含TEMU订单不能删除
+        if ($order->temuBatchOrder) {
+            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+        }
         if ($order) {
             $order->delete();
         }
