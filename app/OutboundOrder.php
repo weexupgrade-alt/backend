@@ -273,11 +273,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         ];
     }
 
-    public function userStatements()
-    {
-        return $this->hasMany(UserStatement::class, 'orderable');
-    }
-
     /**
      * items
      * @return MorphMany|HasManyThrough
@@ -296,41 +291,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->items->sum('count');
     }
 
-    public function profit()
-    {
-        return $this->morphOne(UserManagerProfit::class, 'orderable');
-    }
-
-    public function changedErrorOrder($error)
-    {
-        if ($this->erp_name == User::ERP_MABANG) {
-            $mabangService = new MaBangService();
-            $items = [];
-            $row['orderId'] = $this->erp_order_id;
-            $row['errorMessage'] = trim($error);
-            $items[] = $row;
-
-            $mabangService->changedErrorOrder($this->user, $items);
-        }
-    }
-
-    public function translationOrderInfo()
-    {
-        if ($this->erp_name == User::ERP_MABANG) {
-            $mabangService = new MaBangService();
-            $items = [
-                [
-                    'orderId' => $this->erp_order_id,
-                    'trackNumber' => $this->tracking_no,
-                    'orderWeight' => round($this->actual_weight, 2),
-                    'shippingCost' => sprintf('%.2f', $this->moneyExchange()),
-                    'isDeliverGoods' => 1,
-                ],
-            ];
-            $mabangService->translationOrderInfo($this->user, $items);
-        }
-    }
-
     public function notifyShopify()
     {
         try {
@@ -342,24 +302,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } catch (\Exception $e) {
             \Log::error('notify shopify fail');
         }
-    }
-
-    public function moneyExchange()
-    {
-        if (\Redis::exists('exchange')) {
-            $exchange = \Redis::get('exchange');
-        } else {
-            $url =
-                'http://op.juhe.cn/onebox/exchange/currency?from=USD&to=CNY&key=39bd3aa059b39efa6b488183b42041b1';
-            $res = file_get_contents($url);
-            $res = json_decode($res);
-            if ($res->error_code == 0) {
-                $exchange = $res->result[0]->exchange;
-                \Redis::set('exchange', $exchange);
-            }
-        }
-
-        return sprintf('%.2f', $this->price_table['sum'] * $exchange);
     }
 
     public function canDelete()
