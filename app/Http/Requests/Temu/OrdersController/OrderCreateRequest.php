@@ -18,7 +18,7 @@ class OrderCreateRequest extends FormRequest
             'cwAppKey' => 'required|string',
             'cwAccessToken' => 'required|string',
             'platform' => 'required|string',
-            'cwWarehouseCode' => 'nullable|string',
+            'cwWarehouseCode' => 'required|string',
             'cwWarehouseName' => 'nullable|string',
             'cwWarehouseRegionCode' => 'nullable|string',
             'logisticsProductList' => 'required|array',

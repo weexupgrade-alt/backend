@@ -195,6 +195,16 @@ class TemuTools
         return in_array($warehouseCode, config('temu.supported_warehouses'));
     }
 
+
+    /**
+     * @desc 检查物流渠道是否支持
+     * @param string $logistic
+     * @return bool
+     */
+    public static function checkLogisticsProduct(string $logistic): bool
+    {
+        return in_array($logistic, config('temu.supported_shipping_channels'));
+    }
     /**
      * @desc 获取缓存时间
      * 只针对于商品信息接口

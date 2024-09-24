@@ -7,10 +7,8 @@ use App\Http\Controllers\Controller;
 class TemuController extends Controller
 {
     public const WAREHOUSE_LIST_ERROR = ['code' => '100001', 'msg' => 'warehouse_list_error'];
-    public const WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR = [
-        'code' => '100002',
-        'msg' => 'warehouse_shipping_channel_list_error'
-    ];
+    public const WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR = ['code' => '100002', 'msg' => 'warehouse_shipping_channel_list_error'];
+    public const UN_SUPPORT_SHIPPING_CHANNEL = ['code' => '100051', 'msg' => 'UN SUPPORT SHIPPING CHANNEL'];
     public const UN_SUPPORT_WAREHOUSES = ['code' => '100050', 'msg' => 'UN SUPPORT WAREHOUSES'];
     public const COOPERATION_CREATE_ERROR = ['code' => '100005', 'msg' => 'cooperation_create_error'];
     public const COMMODITY_QUERY_FAILED = ['code' => '100007', 'msg' => 'commodity_query_failed'];

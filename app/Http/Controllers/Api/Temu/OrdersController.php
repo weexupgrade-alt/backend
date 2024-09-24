@@ -7,6 +7,7 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBatchOrderService;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -53,6 +54,32 @@ class OrdersController extends TemuController
         // 业务逻辑
         DB::beginTransaction();
         try {
+            // 检查物流渠道是否支持
+            if(!$this->checkLogisticsProductList($preData['logisticsProductList'])) {
+                return [
+                    'success' => false,
+                    'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],
+                    'errorMsg' => self::UN_SUPPORT_SHIPPING_CHANNEL['msg'],
+                    'result' => [
+                        'batchOrderNo' => $preData['batchOrderNo'],
+                        'orderStatus' => 99
+                    ],
+                    'serverTime' => time()
+                ];
+            }
+            // 检查仓库是否支持
+            if (!TemuTools::checkWarehouseCode($preData['cwWarehouseCode'])) {
+                return [
+                    'success' => false,
+                    'errorCode' => self::UN_SUPPORT_WAREHOUSES['code'],
+                    'errorMsg' => self::UN_SUPPORT_WAREHOUSES['msg'],
+                    'result' => [
+                        'batchOrderNo' => $preData['batchOrderNo'],
+                        'orderStatus' => 99
+                    ],
+                    'serverTime' => time()
+                ];
+            }
             $orderList = collect($preData['orderList'])->groupBy('orderSn')->toArray();
             // 拆单
             $preData['splitOrderList'] = $this->splitLogic($orderList);
@@ -91,5 +118,16 @@ class OrdersController extends TemuController
                 'serverTime' => time()
             ];
         }
+    }
+
+    /**
+     * @desc 检查物流渠道是否支持
+     * @param array $logisticsProductList
+     * @return bool
+     */
+    private function checkLogisticsProductList(array $logisticsProductList): bool
+    {
+        $logistic = $logisticsProductList[0];
+        return TemuTools::checkLogisticsProduct($logistic);
     }
 }
