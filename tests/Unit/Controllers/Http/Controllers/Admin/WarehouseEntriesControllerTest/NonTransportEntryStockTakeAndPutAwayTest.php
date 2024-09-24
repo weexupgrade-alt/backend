@@ -1,20 +1,47 @@
 <?php
 
-namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
+use App\User;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 /**
  * 大宗非转运头程：清点 和 上架 测试
  */
-class NonTransportEntryStockTakeAndPutAwayTest extends BulkEntryStockTakeAndPutAwayTest
+class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
 {
+    use WithFaker;
+    // 重置数据
+    use DatabaseTransactions;
+
+    // 方便登陆
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $user = User::query()->first();
+        $user->balance = 100;
+        $user->credit = 100;
+        $user->confirmed_clause = true;
+        $user->save();
+        $this->user = $user;
+        $this->mockUserPanel($user->getAttributes());
+        $this->mockMessageServer();
+    }
+
     /**
      * 测试：货柜规格相关验证
      * @group NonTransportEntryStockTakeAndPuaAwayTest

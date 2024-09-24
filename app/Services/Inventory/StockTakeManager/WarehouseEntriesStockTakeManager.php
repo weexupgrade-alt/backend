@@ -5,6 +5,7 @@ namespace App\Services\Inventory\StockTakeManager;
 use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 
@@ -13,11 +14,26 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
     /** @var WarehouseEntry $entry  */
     public $entry = null;
 
+    /** 是否卡车属性 */
+    public $isTruck;
+    public $arrivedTruckCount;
     public function validateData(): void
     {
         parent::validateData();
         // 头程要验证一些数据输入传入进来，
 
+        // 只有第一次可以修改 是否卡车属性
+        $this->isTruck = request('is_truck', null);
+        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
+        if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
+            throw new LogicException('只有第一次清点，才能修改卡车属性');
+        }
+
+        // 如果是卡车，那么第一次清点则必须填写实到卡板数，因为会在第一次上架时扣费
+        $this->arrivedTruckCount = request('arrivedTruckCount', null);
+        if ($this->isTruck && !$existStockTake && $this->arrivedTruckCount === null) {
+            throw new LogicException('卡车清点，第一次清点必须填写实到卡板数');
+        }
         if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
             throw new LogicException('货柜规格必填');
         }
@@ -46,10 +62,19 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         $entry = $this->entry;
         $isSave = false;
 
-        // 如果已经存在箱规属性了，那么就不用在次修改了
-        if (!empty($entry->container_standard)) {
-            return;
+        // 如果有提交卡车属性
+        if ($this->isTruck != null) {
+            $entry->is_truck = $this->isTruck;
+            $isSave = true;
         }
+
+        // 如果第一次清点，且是卡车属性，那么需要存储实到卡板数
+        $count = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->count();
+        if ($entry->is_truck && $count === 1 && $this->arrivedTruckCount !== null) {
+            $entry->arrived_truck_count = $this->arrivedTruckCount;
+            $isSave = true;
+        }
+
         // 存储箱规属性， 和 是否有当场卸柜费属性
         if ($this->containerStandard) {
             $entry->container_standard = $this->containerStandard;

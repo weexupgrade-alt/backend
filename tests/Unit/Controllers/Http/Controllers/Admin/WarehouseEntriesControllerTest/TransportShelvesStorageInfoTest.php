@@ -1,15 +1,10 @@
 <?php
 
-namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkStorageBox;
 use App\BulkStorageBoxMap;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Models\WarehouseEntriesStockTakeBox;
 use App\RecommendWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
@@ -18,6 +13,9 @@ use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -26,7 +24,7 @@ use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
-class BulkShelvesStorageInfoTest extends TestCase
+class TransportShelvesStorageInfoTest extends TestCase
 {
     use DatabaseTransactions;
     use SignIn;
@@ -54,7 +52,7 @@ class BulkShelvesStorageInfoTest extends TestCase
      */
     public function testBulkShelvesStorageInfoParamsValidate()
     {
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $url = route('admin.warehouse-entries.recommend');
         // 设置错误的参数
         $requestData = [
             'warehouse_id' => 'asdasw',
@@ -75,9 +73,9 @@ class BulkShelvesStorageInfoTest extends TestCase
     public function testBulkShelvesStoragePutAwayTwo()
     {
         // 首先找个储位，营造一个 已上架的情况
-        $commodity1 = factory(BulkCommodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create();
         // 进一个密集区
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehousesStorage::class)->create([
             'container_id' => 123,
             'commodity_id' => $commodity1->id,
             'maxcount' => 6,
@@ -86,7 +84,7 @@ class BulkShelvesStorageInfoTest extends TestCase
             'is_full' => false,
         ]);
         // 推荐一下储位看看
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $url = route('admin.warehouse-entries.recommend');
         $requestData = [
             'warehouse_id' => 1,
             'barCode' => $commodity1->barCode,
@@ -114,9 +112,9 @@ class BulkShelvesStorageInfoTest extends TestCase
     public function testShelvesStorageStockMultiple()
     {
         // 初始化出来一个商品
-        $commodity1 = factory(BulkCommodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create();
         // 首次上架， 推荐一个储位来试下
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $url = route('admin.warehouse-entries.recommend');
         $requestData = [
             'warehouse_id' => 1,
             'barCode' => $commodity1->barCode,
@@ -140,7 +138,7 @@ class BulkShelvesStorageInfoTest extends TestCase
             }
         }
         // 这时候，推荐另外一个商品上架，试试效果
-        $commodity2 = factory(BulkCommodity::class)->create();
+        $commodity2 = factory(Commodity::class)->create();
         $requestData = [
             'warehouse_id' => 1,
             'barCode' => $commodity2->barCode,
@@ -172,19 +170,19 @@ class BulkShelvesStorageInfoTest extends TestCase
 
         for ($i = 1; $i < 30; $i++) {
             WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $b = WarehousesStorage::create(['data_type' => 'bulk_commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+                $b = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
                 $b->storage_area = Warehouse::AREA_RACK;
                 $b->save();
             });
             WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $a = WarehousesStorage::create(['data_type' => 'bulk_commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+                $a = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
                 $a->storage_area = Warehouse::AREA_STACK;
                 $a->save();
             });
         }
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $url = route('admin.warehouse-entries.recommend');
 
-        $commodity1 = factory(BulkCommodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create();
         $redisKey = vsprintf(ShelvesManager::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
             $commodity1->id, $warehouseId
         ]);
@@ -208,7 +206,7 @@ class BulkShelvesStorageInfoTest extends TestCase
 
         // 这个时候 其中一个推荐的储位被占领了，查看是否会推荐新的储位出来
         $containerId = $content['data']['data'][0];
-        $storage = BulkWarehouseStorage::query()->where('id', $containerId)->first();
+        $storage = WarehousesStorage::query()->where('id', $containerId)->first();
         $storage->commodity_id = 123123123;
         $storage->save();
 
@@ -263,8 +261,8 @@ class BulkShelvesStorageInfoTest extends TestCase
         $this->assertTrue($content['data']['cacheStorageTime'] < 300);
 
         // 在创建一个商品，已经有储位了，但是后续推荐，那么这种情况，应该不会有倒计时标识
-        $commodity2 = factory(BulkCommodity::class)->create();
-        $storage = BulkWarehouseStorage::query()
+        $commodity2 = factory(Commodity::class)->create();
+        $storage = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
             ->where('warehouse_id', $warehouseId)
@@ -303,7 +301,7 @@ class BulkShelvesStorageInfoTest extends TestCase
         $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $commodity1 = factory(BulkCommodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create();
         factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 10,
@@ -312,7 +310,7 @@ class BulkShelvesStorageInfoTest extends TestCase
         ]);
 
         // 走推荐储位流程
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $url = route('admin.warehouse-entries.recommend');
         $requestData = [
             'stocktake_id' => $stockTake->id,
         ];
@@ -339,14 +337,14 @@ class BulkShelvesStorageInfoTest extends TestCase
         $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $commodity1 = factory(BulkCommodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create();
         $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create();
+        $commodity2 = factory(Commodity::class)->create();
         $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 10,
@@ -355,7 +353,7 @@ class BulkShelvesStorageInfoTest extends TestCase
         ]);
 
         // 走推荐储位流程
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $url = route('admin.warehouse-entries.recommend');
         $requestData = [
             'stocktake_id' => $stockTake->id,
         ];
@@ -388,14 +386,14 @@ class BulkShelvesStorageInfoTest extends TestCase
         $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $commodity1 = factory(BulkCommodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create();
         $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 0,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create();
+        $commodity2 = factory(Commodity::class)->create();
         $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 10,
@@ -404,7 +402,7 @@ class BulkShelvesStorageInfoTest extends TestCase
         ]);
 
         // 走推荐储位流程
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $url = route('admin.warehouse-entries.recommend');
         $requestData = [
             'stocktake_id' => $stockTake->id,
         ];
@@ -428,8 +426,8 @@ class BulkShelvesStorageInfoTest extends TestCase
      */
     public function testBulkShelvesStorageInfo()
     {
-        $commodity1 = factory(BulkCommodity::class)->create();
-        $url = route('admin.bulk-warehouse-entries.recommend');
+        $commodity1 = factory(Commodity::class)->create();
+        $url = route('admin.warehouse-entries.recommend');
 
         /**
          * 首次上架相关测试
@@ -449,12 +447,12 @@ class BulkShelvesStorageInfoTest extends TestCase
         $recommendCount = RecommendWarehouseStorage::query()->get();
         $this->assertCount(2, $recommendCount);
 
-        $commodity2 = factory(BulkCommodity::class)->create();
+        $commodity2 = factory(Commodity::class)->create();
         // 非首次上架
         $warehouseStorage = WarehousesStorage::query()
             ->whereNull('commodity_id')
             ->first();
-        $warehouseStorage->data_type = 'bulk_commodity';
+        $warehouseStorage->data_type = 'commodity';
         $warehouseStorage->commodity_id = $commodity2->id;
         $warehouseStorage->maxcount = 10;
         $warehouseStorage->save();
@@ -478,8 +476,8 @@ class BulkShelvesStorageInfoTest extends TestCase
      */
     public function testBulkRecommendStackContainerWhenAreaIsStack()
     {
-        $url = route('admin.bulk-warehouse-entries.recommend');
-        $commodity = factory(BulkCommodity::class)->create([
+        $url = route('admin.warehouse-entries.recommend');
+        $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         factory(WarehouseCommoditiesArea::class)->create([
@@ -509,19 +507,19 @@ class BulkShelvesStorageInfoTest extends TestCase
      */
     public function testBulkTransportShelvesStorageInfoFirtst()
     {
-        $url = route('admin.bulk-warehouse-entries.recommend');
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $url = route('admin.warehouse-entries.recommend');
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
         ]);
-        factory(BulkWarehouseEntryBox::class, 5)->create([
+        factory(WarehouseEntryBox::class, 5)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryList = BulkWarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        $entryList = WarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
         foreach ($entryList as $info) {
-            factory(BulkWarehouseEntryBoxItem::class)->create([
+            factory(WarehouseEntryBoxItem::class)->create([
                 'commodity_id' => $commodity1->id,
                 'box_id' => $info->id,
             ]);
@@ -555,26 +553,26 @@ class BulkShelvesStorageInfoTest extends TestCase
 
     /**
      * 转运非首次上架
-     * @group bulk-warehouse-entries-shelves-storage7
+     * @group testBulkTransportShelvesStorageInfoNotFirtst
      * @return void
      */
     public function testBulkTransportShelvesStorageInfoNotFirtst()
     {
         $warehouseId = 1;
-        $url = route('admin.bulk-warehouse-entries.recommend');
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $url = route('admin.warehouse-entries.recommend');
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => $warehouseId,
         ]);
-        factory(BulkWarehouseEntryBox::class, 5)->create([
+        factory(WarehouseEntryBox::class, 5)->create([
             'entry_id' => $entry->id,
             'order_id' => null,
         ]);
-        $entryBoxList = BulkWarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        $entryBoxList = WarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
         foreach ($entryBoxList as $info) {
-            factory(BulkWarehouseEntryBoxItem::class)->create([
+            factory(WarehouseEntryBoxItem::class)->create([
                 'commodity_id' => $commodity1->id,
                 'box_id' => $info->id,
             ]);
@@ -603,7 +601,7 @@ class BulkShelvesStorageInfoTest extends TestCase
             ->where("storage_area", Warehouse::AREA_STACK)
             ->limit(3)->get();
         foreach ($storageList as $info) {
-            $storageBoxInfo = factory(BulkStorageBox::class)->create([
+            $storageBoxInfo = factory(StorageBox::class)->create([
                 'container_id' => $info->id,
                 'storage_area' => Warehouse::AREA_STACK
             ]);
@@ -617,7 +615,7 @@ class BulkShelvesStorageInfoTest extends TestCase
             } else {
                 $info->is_full = true;
             }
-            $info->data_type = 'bulk_commodity';
+            $info->data_type = 'commodity';
             $info->is_transport = true;
             $info->save();
             factory(BulkStorageBoxMap::class)->create([

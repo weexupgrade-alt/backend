@@ -22,7 +22,6 @@ use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
-use App\Traits\OrderTrait;
 use App\Traits\StateMachine;
 use App\Services\UserPanel\UserPanelService;
 use Illuminate\Support\Facades\Redis;
@@ -67,6 +66,7 @@ use Illuminate\Support\Str;
  * @property      string|null $sales_order_id
  * @property      string|null $sales_order_meta
  * @property      mixed|null $charged_meta
+ * @property      mixed|null $commodity_id_with_counts.
  * @property      string|null $charged_error
  * @property      string|null $charged_failed_at
  * @property      string|null $erp_name
@@ -97,9 +97,8 @@ use Illuminate\Support\Str;
  * @property-read int|null $state_logs_count
  * @property-read \App\User|null $user
  */
-class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
+class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 {
-    use OrderTrait;
 
     private static $deliveryOrderMap = [];
     protected $table = 'outbound_orders';
@@ -1794,35 +1793,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         }
     }
 
-    public function calculateTotalVolume()
-    {
-        $volume = 0;
-
-        foreach ($this->deliveryBoxes() as $box) {
-            $volume += $box->calculateTotalVolume();
-        }
-
-        return $volume;
-    }
-
-    public function findPackage($packages, $volume, $items)
-    {
-        foreach ($packages as $package) {
-            if (count($items) == 1) {
-                //计算利用率
-                $used = sprintf("%.2f", ($volume / $package['volume']) * 100);
-                if ($used >= 80) {
-                    return $package[1];
-                }
-            }
-
-            return $package[0];
-        }
-
-        return null;
-    }
-
-
     public function markBarcodesToPDFByKafka()
     {
 
@@ -1998,6 +1968,16 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
             $this->chargeManager = $this->chargeItemsMap()[$this->order_type];
         }
         return $this->chargeManager;
+    }
+
+    protected function chargeItemsMap()
+    {
+        return [
+            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
+            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
+        ];
     }
 
 
@@ -2178,7 +2158,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
 
         return false;
     }
-
 
     public function skus($insertBr = false, $brCount = 2, $withCount = false, $force = false, $forceInput = '')
     {
@@ -2442,31 +2421,6 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         }
     }
 
-    public static function waitShipCount($userId, $commodityIds, $warehouseId = null)
-    {
-        $data = (new self())->setTable('bo')->from('bulk_outbound_orders as bo')
-            ->leftJoin('bulk_outbound_order_deliveries as d', 'd.order_id', '=', 'bo.id')
-            ->leftJoin('bulk_outbound_order_delivery_items as i', 'i.delivery_id', '=', 'd.id')
-            ->where('bo.user_id', $userId)
-            ->where('bo.state', 'waiting_for_ship')
-            ->when(
-                $warehouseId,
-                function ($query) use ($warehouseId) {
-                    $query->where('bo.warehouse_id', $warehouseId);
-                }
-            )
-            ->whereIn('i.commodity_id', $commodityIds)
-            ->groupBy('i.commodity_id', 'bo.warehouse_id')
-            ->selectRaw('sum(i.count) stock, i.commodity_id  commodity_id,bo.warehouse_id')
-            ->get();
-
-        $res = [];
-        foreach ($data as $val) {
-            $res[$val['warehouse_id']][$val['commodity_id']] = $val['stock'];
-        }
-        return $res;
-    }
-
     /**
      * 历史订单：如果一个订单有多个box，其中有tracking不相同的box。
      * 对于这种订单就不能够扫描发货，保留在订单列表中发货和确认发货的按钮，告诉host按以前的操作来发货。
@@ -2577,58 +2531,13 @@ class BulkOutboundOrder extends ShippingOrder implements Auditable, IChargeable
         self::observe(UserDisableObserver::class);
     }
 
-    public function getHandleData($orderIds, &$handleData)
-    {
-        // 批量去查询 delivery
-        $deliveryBatch = BulkOutboundOrderDelivery::query()
-            ->whereIn('order_id', $orderIds)
-            ->with([
-                'shipTo',
-                'items',
-                'items.commodity',
-                'boxes.items.commodity'
-            ])
-            ->get()
-            ->groupBy('order_id');
 
-        foreach ($deliveryBatch as $orderId => $deliveries) {
-            $handleData[$orderId]['weight'] = $deliveries->pluck('boxes')->flatten()->sum('weight');
-            $handleData[$orderId]['postal_code'] = $deliveries->first()->shipTo->postal_code ?? 0;
-            $handleData[$orderId]['tracking'] = $deliveries->pluck('boxes')->flatten()->reduce(function ($carry, $box) {
-                return $box->tracking_no ? $carry . $box->tracking_no . "; " : $carry;
-            }, '');
-            $handleData[$orderId]['skus'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
-                return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
-            }, '');
-            $handleData[$orderId]['barcodes'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
-                return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
-            }, '');
-            $handleData[$orderId]['reference_1'] = $deliveries->pluck('reference_1')->reduce(function ($carry, $item) {
-                return $item ? $carry . $item . "; " : $carry;
-            }, '');
-            $handleData[$orderId]['reference_2'] = $deliveries->pluck('reference_2')->reduce(function ($carry, $item) {
-                return $item ? $carry . $item . "; " : $carry;
-            }, '');
-        }
-    }
-
-    public function shipFromAddress()
+    /**
+     * items
+     * @return MorphMany|HasManyThrough
+     */
+    public function items()
     {
-    }
-
-    public function shipToAddress()
-    {
-    }
-
-    public function shipItems()
-    {
-    }
-
-    public function getCustomPostalCode()
-    {
-    }
-
-    public function getCustomCountryCode()
-    {
+        return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
     }
 }

@@ -113,8 +113,6 @@ class CommoditiesController extends ApiController
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
             list($availableCount, $totalCount,) = $commodity->commodity->getAvailableCount($commodity->warehouse_id);
             $commodityList[$key]['totalCount'] = $totalCount;
-            //大宗比小包多返回了此字段：可用库存字段。所以统一在这里也兼容加上此字段。@todo @whj-notice 还需要确认是否符合全部场景
-            $commodityList[$key]['availableCount'] = $availableCount;
         }
 
         $commodities = $commodities->toArray();
@@ -164,8 +162,6 @@ class CommoditiesController extends ApiController
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
             list($availableCount, $totalCount,) = $commodity->commodity->getAvailableCount($commodity->warehouse_id);
             $commodityList[$key]['totalCount'] = $totalCount;
-            //大宗比小包多返回了此字段：可用库存字段。所以统一在这里也兼容加上此字段。@todo @whj-notice 还需要确认是否符合全部场景
-            $commodityList[$key]['availableCount'] = $availableCount;
         }
 
         return response()->json($commodityList);

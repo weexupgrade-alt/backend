@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\CommodityWarehouse;
 use Auth;
 use App\BulkCommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -91,7 +92,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = BulkCommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id'])
+        $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
             ->whereHas('commodity', function ($q) {
                 $q->where('user_id', Auth::user()->id);
             })
@@ -107,15 +108,15 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => 'data not found.'], 404);
         }
 
-        $stocks = BulkOutboundOrder::waitShipCount(Auth::user()->id, array_column($commodities->toArray()['data'], 'commodity_id'), $warehouseId);
         $commodityList = [];
         foreach ($commodities->items() as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
             $commodityList[$key]['sid'] = $commodity->id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
-            $commodityList[$key]['availableCount'] = max(0, $commodity->total_mounted_count - ($stocks[$commodity->warehouse_id][$commodity->commodity_id] ?? 0));
+            list($availableCount, $totalCount,) = $commodity->commodity->getAvailableCount($commodity->warehouse_id);
+            $commodityList[$key]['totalCount'] = $totalCount;
+            $commodityList[$key]['availableCount'] = $availableCount;
         }
 
         $commodities = $commodities->toArray();
@@ -137,7 +138,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $query = BulkCommodityWarehouse::select(['commodity_id', 'total_mounted_count', 'warehouse_id'])
+        $query = CommodityWarehouse::select(['id', 'commodity_id', 'total_mounted_count', 'warehouse_id', 'sorting_count'])->with('commodity')
             ->whereHas('commodity', function ($q) use ($key) {
                 $q->where('user_id', Auth::user()->id)
                     ->where(function ($query) use ($key) {
@@ -155,14 +156,14 @@ class BulkCommoditiesController extends ApiController
         if (!$commodities) {
             return response()->json(['message' => 'data not found.'], 404);
         }
-        $stocks = BulkOutboundOrder::waitShipCount(Auth::user()->id, array_column($commodities->toArray(), 'commodity_id'), $warehouseId);
         $commodityList = [];
         foreach ($commodities as $key => $commodity) {
             $commodityList[$key]['id'] = $commodity->commodity_id;
             $commodityList[$key]['warehouse_id'] = $commodity->warehouse_id;
             $commodityList[$key]['SKU'] = $commodity->commodity->SKU;
-            $commodityList[$key]['totalCount'] = $commodity->total_mounted_count;
-            $commodityList[$key]['availableCount'] = max(0, $commodity->total_mounted_count - ($stocks[$commodity->warehouse_id][$commodity->commodity_id] ?? 0));
+            list($availableCount, $totalCount,) = $commodity->commodity->getAvailableCount($commodity->warehouse_id);
+            $commodityList[$key]['totalCount'] = $totalCount;
+            $commodityList[$key]['availableCount'] = $availableCount;
         }
 
         return response()->json($commodityList);
