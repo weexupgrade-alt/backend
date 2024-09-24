@@ -64,7 +64,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $this->postJson(route('temu.outbound-order-fee'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => false])
-            ->assertJsonFragment(['errorCode' => "10012"]);
+            ->assertJsonFragment(['errorCode' => "100012"]);
     }
     /**
      * @group Temu
