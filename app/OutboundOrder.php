@@ -1711,7 +1711,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function isSmallOrder()
     {
-        return $this->type == static::TYPE_OUTBOUND_ORDER;
+        return $this->order_type == static::TYPE_OUTBOUND_ORDER;
     }
 
     public function getHandleData($orderIds, &$handleData)
