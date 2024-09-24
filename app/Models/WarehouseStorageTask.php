@@ -289,6 +289,31 @@ class WarehouseStorageTask extends Model implements Auditable
     }
 
     /**
+     * 大宗小包合并后source_type 统一返回
+     * 不管是传原大宗或小包的source_type，都返回二者的source_type
+     * @param $sourceType
+     * @return array
+     */
+    public static function getCombineAfterSourceType($sourceType): array
+    {
+        $combineAfterSourceType = [
+            [self::SOURCE_SCATTERED_PUT_AWAY, self::SOURCE_BULK_SCATTERED_PUT_AWAY],     //零星下架
+            [self::SOURCE_COMMODITY_TRANSFER, self::SOURCE_BULK_COMMODITY_TRANSFER],  //同区域转移
+            [self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER, self::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER], //跨区域转移
+            [self::SOURCE_RACK_COMMODITIES_TRANSFER, self::SOURCE_BULK_RACK_COMMODITIES_TRANSFER],//手动补货
+            [self::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER, self::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER],//出库单补货
+            [self::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER, self::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER],//出库单机器人补货
+            [self::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER, self::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER],//机器人补货
+        ];
+        foreach ($combineAfterSourceType as $lists) {
+            if (in_array($sourceType, $lists) !== false) {
+                return $lists;
+            }
+        }
+        return [];
+    }
+
+    /**
      * 设置大转小转移方案
      * @param $shelvesData
      * @return void
