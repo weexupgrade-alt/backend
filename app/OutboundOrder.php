@@ -25,7 +25,6 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\OrderMaterial;
-use App\Traits\OrderTrait;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
@@ -69,8 +68,6 @@ use Psr\Container\ContainerExceptionInterface;
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
-    use OrderTrait;
-
     protected $table = 'outbound_orders';
 
     public function getOrderType()
@@ -274,6 +271,43 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 获取订单号前缀， 都将使用 O 开头
+     * @return string
+     */
+    public static function getOrderIdPrefix()
+    {
+        return 'O';
+    }
+
+    /** ------------ 关联数据 -------------- */
+    /**
+     * 关联到  OrderLogistics ， 暂未使用
+     */
+    public function logistics()
+    {
+        $this->morphMany(OrderLogistics::class, 'order');
+    }
+
+    public function deliveries()
+    {
+        return $this->hasMany(BulkOutboundOrderDelivery::class, 'order_id')->orderBy('id');
+    }
+
+    public function boxes()
+    {
+        return $this->hasManyThrough(BulkOutboundOrderDeliveryBox::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id')->orderBy('id', 'asc');
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     * 所属仓库
+     */
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    /**
      * items
      * @return MorphMany|HasManyThrough
      */
@@ -281,6 +315,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->morphMany(OrderItem::class, 'orderable');
     }
+
+    /** ------------ 关联数据结束 -------------- */
+
+    // IChargeable implements
+    public function getOrderId()
+    {
+        return $this->orderId;
+    }
+
 
     /**
      * 统计订单下商品数量
@@ -639,6 +682,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         return $res;
     }
+
     /**
      * 撤销扫描
      */
@@ -1372,7 +1416,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // https://github.com/zipto/backend-app/issues/2426#issuecomment-2025239131
                 $totalCount = $item->commodity->totalCountByWarehouse($this->warehouse_id);
                 $sortingCount = $item->commodity->sortingCountByWarehouse($this->warehouse_id);
-                $item['status'] = $totalCount < $sortingCount  + $item->count ? OrderItem::SKU_INSUFFINCIENCY : OrderItem::SKU_SUFFINCIENCY;
+                $item['status'] = $totalCount < $sortingCount + $item->count ? OrderItem::SKU_INSUFFINCIENCY : OrderItem::SKU_SUFFINCIENCY;
             } else {
                 $item['status'] = $item['lock_status'] ? $item['lock_status'] : OrderItem::SKU_INSUFFINCIENCY;
             }
@@ -1580,5 +1624,128 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         return '';
+    }
+
+        public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
+    {
+        $field = static::CACHE_FIELD_TRACKINGS;
+        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
+        if (false !== $flag || $forceRefresh) {
+            $trackings = '';
+            foreach ($this->deliveries as $delivery) {
+                foreach ($delivery->boxes as $box) {
+                    if (strlen($box->tracking_no) > 0) {
+                        $trackings .= $box->tracking_no . '; '; //这个格式是为了让CSV导出可以直接使用
+                    }
+                }
+            }
+            $dataCache->updateCache($field, $trackings, false);
+        }
+
+        $this->cached_trackings = $dataCache->getCache($field);
+        if ($returnArray) {
+            return explode('; ', rtrim($this->cached_trackings, ';'));
+        }
+    }
+
+    public function trackings($insertBr = false, $brCount = 2, array $forceInputArr = null)
+    {
+        $s = [];
+
+        if (!is_null($forceInputArr)) {
+            $boxes = $forceInputArr;
+        } else {
+            $boxes = $this->deliveryBoxes();
+        }
+
+        foreach ($boxes as $key => $box) {
+            $tracking = is_object($box) ? $box->tracking_no : $box;
+            $s = Helper::appendStr($s, $key, $tracking, $insertBr, $brCount);
+        }
+
+        return implode('', $s);
+    }
+
+    /**
+     * 从缓存中生成SKU的组合。（因为暂不排除SKU被改的可能，这里没做到极致的缓存，后面有需要再做。）
+     *
+     * @param bool $insertBr
+     * @param int $brCount
+     * @param bool $withCount
+     */
+    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false)
+    {
+        $this->makeCachedCommodities();
+        $ret = [];
+        for ($i = 0; $i < count($this->cached_commodities); $i++) {
+            list($cId, $cCount) = $this->cached_commodities[$i];
+            $bulk = Commodity::miniSingleton($cId);
+            $sku = $bulk ? $bulk->SKU : "";
+            if ($withCount) {
+                $sku .= '*' . $cCount;
+            }
+            $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
+        }
+        return implode('', $ret);
+    }
+
+    public function makeCachedCommodities($forceRefresh = false)
+    {
+        $field = static::CACHE_FIELD_COMMODITIES;
+        list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
+        if (false !== $flag || $forceRefresh) {
+            $data = [];
+            foreach ($this->deliveries as $delivery) {
+                foreach ($delivery->items as $item) {
+                    $data[] = [$item->commodity_id, $item->count];
+                }
+            }
+            $dataCache->updateCache($field, $data, false);
+        }
+
+        $this->cached_commodities = $dataCache->getCache($field);
+    }
+
+    /**
+     * 是否小包订单
+     */
+    public function isSmallOrder()
+    {
+        return $this->type == static::TYPE_OUTBOUND_ORDER;
+    }
+
+    public function getHandleData($orderIds, &$handleData)
+    {
+        // 批量去查询 delivery
+        $deliveryBatch = BulkOutboundOrderDelivery::query()
+            ->whereIn('order_id', $orderIds)
+            ->with([
+                'shipTo',
+                'items',
+                'items.commodity',
+                'boxes.items.commodity'
+            ])
+            ->get()
+            ->groupBy('order_id');
+
+        foreach ($deliveryBatch as $orderId => $deliveries) {
+            $handleData[$orderId]['weight'] = $deliveries->pluck('boxes')->flatten()->sum('weight');
+            $handleData[$orderId]['postal_code'] = $deliveries->first()->shipTo->postal_code ?? 0;
+            $handleData[$orderId]['tracking'] = $deliveries->pluck('boxes')->flatten()->reduce(function ($carry, $box) {
+                return $box->tracking_no ? $carry . $box->tracking_no . "; " : $carry;
+            }, '');
+            $handleData[$orderId]['skus'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
+            }, '');
+            $handleData[$orderId]['barcodes'] = $deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
+            }, '');
+            $handleData[$orderId]['reference_1'] = $deliveries->pluck('reference_1')->reduce(function ($carry, $item) {
+                return $item ? $carry . $item . "; " : $carry;
+            }, '');
+            $handleData[$orderId]['reference_2'] = $deliveries->pluck('reference_2')->reduce(function ($carry, $item) {
+                return $item ? $carry . $item . "; " : $carry;
+            }, '');
+        }
     }
 }
