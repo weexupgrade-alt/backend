@@ -203,6 +203,9 @@ class ReturnOrdersController extends BaseController
         return $this->response($order->toArray());
     }
 
+    /**
+     * @description 暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
+     */
     public function claim(Request $request)
     {
         Validator::make(
