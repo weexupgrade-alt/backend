@@ -11,22 +11,23 @@ class TemuController extends Controller
         'code' => '100002',
         'msg' => 'warehouse_shipping_channel_list_error'
     ];
+    public const UN_SUPPORT_WAREHOUSES = ['code' => '100050', 'msg' => 'UN SUPPORT WAREHOUSES'];
     public const COOPERATION_CREATE_ERROR = ['code' => '100005', 'msg' => 'cooperation_create_error'];
     public const COMMODITY_QUERY_FAILED = ['code' => '100007', 'msg' => 'commodity_query_failed'];
     public const COMMODITY_QUERY_FAILED_NEW = ['code' => '100006', 'msg' => 'commodity_query_failed_new'];
     public const INVENTORY_LIST_ERROR = ['code' => '100008', 'msg' => 'inventory_list_error'];
     public const INVENTORY_CHANGE_LIST_ERROR = ['code' => '100009', 'msg' => 'inventory_change_list_error'];
-    public const WAREHOUSE_ENTRY_FAILED = ['code' => '10010', 'msg' => 'warehouse_entry_failed'];
-    public const DELIVERY_FEE_CALC_ERROR = ['code' => '10011', 'msg' => 'delivery_fee_calc_error'];
+    public const WAREHOUSE_ENTRY_FAILED = ['code' => '100010', 'msg' => 'warehouse_entry_failed'];
+    public const DELIVERY_FEE_CALC_ERROR = ['code' => '100011', 'msg' => 'delivery_fee_calc_error'];
     public const ORDER_CREATE_ERROR = ['code' => '99', 'msg' => 'order_create_error'];
     public const BULK_ORDER_CREATE_ERROR = ['code' => '99', 'msg' => 'bulk_order_create_error'];
-    public const OUTBOUND_ORDER_FEE_NOT_FOUND = ['code' => '10012', 'msg' => 'get_outbound_order_fee_failed: not found'];
-    public const OUTBOUND_ORDER_FEE_ERROR = ['code' => '10013', 'msg' => 'get_outbound_order_fee_failed: error'];
-    public const ORDER_TRACKING_ERROR = ['code' => '10014', 'msg' => 'order_tracking_error: select error'];
-    public const NOT_FOUND_TOKEN = ['code' => '10015', 'msg' => 'token_verify_error: not found token'];
-    public const UNAUTHORIZED_TEMU_USER = ['code' => '10016', 'msg' => 'token_verify_error: unauthorized temu user'];
-    public const WRONG_CUSTOM_CODE = ['code' => '10017', 'msg' => 'token_verify_error: wrong custom code'];
-    public const AUTH_FAILED = ['code' => '10018', 'msg' => 'token_verify_error: auth failed'];
+    public const OUTBOUND_ORDER_FEE_NOT_FOUND = ['code' => '100012', 'msg' => 'get_outbound_order_fee_failed: not found'];
+    public const OUTBOUND_ORDER_FEE_ERROR = ['code' => '100013', 'msg' => 'get_outbound_order_fee_failed: error'];
+    public const ORDER_TRACKING_ERROR = ['code' => '100014', 'msg' => 'order_tracking_error: select error'];
+    public const NOT_FOUND_TOKEN = ['code' => '100015', 'msg' => 'token_verify_error: not found token'];
+    public const UNAUTHORIZED_TEMU_USER = ['code' => '100016', 'msg' => 'token_verify_error: unauthorized temu user'];
+    public const WRONG_CUSTOM_CODE = ['code' => '100017', 'msg' => 'token_verify_error: wrong custom code'];
+    public const AUTH_FAILED = ['code' => '100018', 'msg' => 'token_verify_error: auth failed'];
 
 
 

@@ -186,6 +186,16 @@ class TemuTools
     }
 
     /**
+     * @desc 检查仓库代码是否支持
+     * @param string $warehouseCode
+     * @return bool
+     */
+    public static function checkWarehouseCode(string $warehouseCode): bool
+    {
+        return in_array($warehouseCode, config('temu.supported_warehouses'));
+    }
+
+    /**
      * @desc 获取缓存时间
      * 只针对于商品信息接口
      * @return int

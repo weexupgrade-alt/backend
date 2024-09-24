@@ -20,11 +20,11 @@ class TemuTokenMiddleware
         'warehouse-token-verify'              // 授权信息检测接口
     ];
 
-    private const MIDDLEWARE_NOT_FOUND_TOKEN = ['code' => '10040', 'msg' => 'Not Found Token'];
-    private const MIDDLEWARE_UNAUTHORIZED_TEMU_USER = ['code' => '10041', 'msg' => 'UNAUTHORIZED TEMU USER'];
-    private const MIDDLEWARE_WRONG_CUSTOM_CODE = ['code' => '10042', 'msg' => 'WRONG CUSTOM CODE'];
-    private const MIDDLEWARE_AUTH_FAILED = ['code' => '10043', 'msg' => 'AUTH FAILED'];
-    private const MIDDLEWARE_UNAUTHORIZED_USER = ['code' => '10045', 'msg' => 'Unauthorized User'];
+    private const MIDDLEWARE_NOT_FOUND_TOKEN = ['code' => '100040', 'msg' => 'Not Found Token'];
+    private const MIDDLEWARE_UNAUTHORIZED_TEMU_USER = ['code' => '100041', 'msg' => 'UNAUTHORIZED TEMU USER'];
+    private const MIDDLEWARE_WRONG_CUSTOM_CODE = ['code' => '100042', 'msg' => 'WRONG CUSTOM CODE'];
+    private const MIDDLEWARE_AUTH_FAILED = ['code' => '100043', 'msg' => 'AUTH FAILED'];
+    private const MIDDLEWARE_UNAUTHORIZED_USER = ['code' => '100045', 'msg' => 'Unauthorized User'];
 
 
     /**
