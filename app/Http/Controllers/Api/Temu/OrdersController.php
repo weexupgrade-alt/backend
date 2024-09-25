@@ -106,7 +106,7 @@ class OrdersController extends TemuController
                 $message = join(',', $e->validator->errors()->all());
             }
             // 飞书通知
-            TemuNotify::responseError(self::ORDER_CREATE_ERROR['msg'] . ':' . $message);
+            TemuNotify::responseError(self::ORDER_CREATE_ERROR['msg'] . ':' . $message, $e);
             return [
                 'success' => false,
                 'errorCode' => self::ORDER_CREATE_ERROR['code'],

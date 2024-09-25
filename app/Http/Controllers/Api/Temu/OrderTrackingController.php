@@ -86,7 +86,7 @@ class OrderTrackingController extends TemuController
             ];
         } catch (\Exception $e) {
             // 飞书通知
-            TemuNotify::responseError(self::ORDER_CREATE_ERROR['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::ORDER_CREATE_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
                 'errorCode' => self::ORDER_TRACKING_ERROR['code'],

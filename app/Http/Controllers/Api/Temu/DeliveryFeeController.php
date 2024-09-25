@@ -62,7 +62,7 @@ class DeliveryFeeController extends TemuController
             if ($e instanceof ValidationException) {
                 $message = join(',', $e->validator->errors()->all());
             }
-            TemuNotify::responseError(self::DELIVERY_FEE_CALC_ERROR['code'] . ':' . $message);
+            TemuNotify::responseError(self::DELIVERY_FEE_CALC_ERROR['code'] . ':' . $message, $e);
             return [
                 'success' => false,
                 'errorCode' => self::DELIVERY_FEE_CALC_ERROR['code'],

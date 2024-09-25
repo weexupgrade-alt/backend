@@ -49,7 +49,7 @@ class CooperationController extends TemuController
                 'serverTime' => time()
             ];
         } catch (\Exception $e) {
-            TemuNotify::responseError(self::COOPERATION_CREATE_ERROR['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::COOPERATION_CREATE_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
                 'errorCode' => self::COOPERATION_CREATE_ERROR['code'],

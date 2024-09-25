@@ -95,7 +95,7 @@ class BulkOrdersController extends TemuController
                 $message = join(',', $e->validator->errors()->all());
             }
             // 飞书通知
-            TemuNotify::responseError(self::BULK_ORDER_CREATE_ERROR['msg'] . ':' . $message);
+            TemuNotify::responseError(self::BULK_ORDER_CREATE_ERROR['msg'] . ':' . $message, $e);
             return [
                 'success' => false,
                 'errorCode' => self::BULK_ORDER_CREATE_ERROR['code'],

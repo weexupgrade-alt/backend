@@ -60,7 +60,7 @@ class ShippingChannelsController extends TemuController
                 'serverTime' => time()
             ];
         } catch (\Exception $e) {
-            TemuNotify::responseError(self::WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
                 'errorCode' => self::WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR['code'],

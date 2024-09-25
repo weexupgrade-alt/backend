@@ -19,7 +19,7 @@ trait LogService
      */
     public function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
     {
-        Helper::writeLog('zipto_push_temu_success', [
+        Helper::writeLog('temu_zipto_push_success', [
             'push_type' => $pushType,
             'host' => $host,
             'origin_host' => $temuHost,
@@ -37,7 +37,7 @@ trait LogService
      */
     public function saveFailLog(array $message): void
     {
-        Helper::writeLog('zipto_push_temu_fail', $message, 'error');
+        Helper::writeLog('temu_zipto_push_fail', $message, 'error');
         $this->saveDbLog($message, 'fail');
     }
 
@@ -48,7 +48,7 @@ trait LogService
      */
     public function saveErrorLog(array $message): void
     {
-        Helper::writeLog('zipto_push_temu_error', $message, 'error');
+        Helper::writeLog('temu_zipto_push_error', $message, 'error');
         $this->saveDbLog($message, 'error');
     }
 
@@ -59,7 +59,7 @@ trait LogService
      */
     public function saveConfirmWarn($content): void
     {
-        Helper::writeLog('zipto_confirm_warn', [
+        Helper::writeLog('temu_zipto_confirm_warn', [
             'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
             'content' => $content,
         ], 'warning');

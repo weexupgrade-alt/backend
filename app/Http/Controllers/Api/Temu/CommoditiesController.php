@@ -90,7 +90,7 @@ class CommoditiesController extends TemuController
             ];
         } catch (Exception $e) {
             DB::rollBack();
-            TemuNotify::responseError(self::COMMODITY_QUERY_FAILED_NEW['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::COMMODITY_QUERY_FAILED_NEW['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
                 'errorCode' => self::COMMODITY_QUERY_FAILED_NEW['code'],
@@ -149,7 +149,7 @@ class CommoditiesController extends TemuController
                 'serverTime' => time()
             ];
         } catch (Exception $e) {
-            TemuNotify::responseError(self::COMMODITY_QUERY_FAILED['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::COMMODITY_QUERY_FAILED['msg'] . ':' . $e->getMessage(), $e);
             DB::rollBack();
             return [
                 'success' => false,

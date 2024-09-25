@@ -51,7 +51,7 @@ class OutboundOrderFeeController extends TemuController
                 'serverTime' => time()
             ];
         } catch (\Exception $e) {
-            TemuNotify::responseError(self::OUTBOUND_ORDER_FEE_ERROR['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::OUTBOUND_ORDER_FEE_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
                 'errorCode' => self::OUTBOUND_ORDER_FEE_ERROR['code'],

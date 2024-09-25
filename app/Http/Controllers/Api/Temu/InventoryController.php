@@ -79,7 +79,7 @@ class InventoryController extends TemuController
                 'serverTime' => time()
             ];
         } catch (\Exception $e) {
-            TemuNotify::responseError(self::INVENTORY_LIST_ERROR['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::INVENTORY_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
                 'errorCode' => self::INVENTORY_LIST_ERROR['code'],
@@ -172,7 +172,7 @@ class InventoryController extends TemuController
                 'serverTime' => time()
             ];
         } catch (\Exception $e) {
-            TemuNotify::responseError(self::INVENTORY_CHANGE_LIST_ERROR['msg'] . ':' . $e->getMessage());
+            TemuNotify::responseError(self::INVENTORY_CHANGE_LIST_ERROR['msg'] . ':' . $e->getMessage(), $e);
             return [
                 'success' => false,
                 'errorCode' => self::INVENTORY_CHANGE_LIST_ERROR['code'],

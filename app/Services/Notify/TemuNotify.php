@@ -4,6 +4,7 @@ namespace App\Services\Notify;
 
 use App\Helper;
 use App\Services\SnowflakeService;
+use Exception;
 
 class TemuNotify extends NotifyServer
 {
@@ -19,14 +20,15 @@ class TemuNotify extends NotifyServer
 
     /**
      * @desc 发送正常请求响应异常通知
-     * @param $content
+     * @param string $content
+     * @param Exception $e
      * @return void
      */
-    public static function responseError($content): void
+    public static function responseError(string $content, Exception $e): void
     {
-        $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId();
+        $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU], Feishu::LEVEL_ERROR);
-        self::saveResError($content);
+        self::saveResError($msg);
     }
 
     /**
@@ -37,7 +39,7 @@ class TemuNotify extends NotifyServer
      */
     public static function saveResError($content): void
     {
-        Helper::writeLog('zipto_response_error', [
+        Helper::writeLog('temu_zipto_response_error', [
             'append' => [
                 'request_id' => SnowflakeService::getInstance()->getRequestId(),
             ],
