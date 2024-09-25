@@ -55,7 +55,7 @@ class TemuSignMiddleware
      */
     private function checkSign(Request $request): bool
     {
-        return TemuTools::checkSign($request->all());
+        return TemuTools::checkSign(json_decode($request->getContent(), true));
     }
 
 

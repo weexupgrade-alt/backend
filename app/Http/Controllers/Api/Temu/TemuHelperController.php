@@ -9,7 +9,7 @@ class TemuHelperController extends TemuController
 {
     public function makeSign(Request $request)
     {
-        $request = $request->all();
+        $request = json_decode($request->getContent(), true);
         return TemuTools::makeSign($request);
     }
 
