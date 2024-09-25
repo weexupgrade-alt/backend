@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu;
 
+use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryBatchOrderList;
@@ -42,8 +43,9 @@ class OrderConfirmStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
+     * @throws LogicException
      */
-    public function handle()
+    public function handle(): void
     {
         $temuOrderList = $this->orderList;
         /** @var OutboundOrder $outboundOrder */
@@ -64,6 +66,8 @@ class OrderConfirmStatus implements ShouldQueue
                 'orderStatus' => 99,
                 'failCode' => '',
                 'failReason' => $errorMessage,
+                'failTrace' => $th->getTraceAsString(),
+                'failTime' => time()
             ];
 
             // 飞书推送警告
@@ -83,7 +87,7 @@ class OrderConfirmStatus implements ShouldQueue
                 'temu_query_order_lists_id' => $temuOrderList->id,
                 'outbound_orders_id' => $outboundOrder->id,
                 'error_msg' => $errorMessage,
-            ], 'confirm_outbound_order_status_change_push');
+            ], 'confirm_fail_outbound_order_status_change_push');
         }
     }
 }
