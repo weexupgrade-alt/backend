@@ -41,7 +41,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property WarehouseStorageTaskLog $log
  * @property Commodity $commodity
- * @property BulkCommodity $bulkCommodity
  * @property int $user_id
  */
 class WarehouseStorageTask extends Model implements Auditable
@@ -271,6 +270,7 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         return $this->shelvesData;
     }
+
     /**
      * 判断来源是大宗还是小包
      */
@@ -405,7 +405,7 @@ class WarehouseStorageTask extends Model implements Auditable
                         $this->commodity->user_id,
                         $this->warehouse_id,
                         $this->commodity_id,
-                        WarehousesStorageCommoditiesBacklog::isBulkTask($this->source_type) ? BulkOutboundOrder::class : OutboundOrder::class,
+                        OutboundOrder::class,
                         3 //运行到这里时，数据库变更已经完成，即将提交事务，所以 delay 3秒是足够了
                     );
                 }
@@ -415,6 +415,13 @@ class WarehouseStorageTask extends Model implements Auditable
     }
 
 
+    /**
+     * @param $targetContainer
+     * @param $orderArea
+     * @return void
+     * @throws LogicException
+     * @throws \App\Exceptions\InventoryException
+     */
     public function finishCommodityTransfer($targetContainer, $orderArea)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
@@ -424,15 +431,15 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }
-        $storageClass = $this->isBulkSource() ? BulkWarehouseStorage::class : WarehousesStorage::class;
-        $commodityClass = $this->isBulkSource() ? BulkCommodity::class : Commodity::class;
-        /** @var WarehousesStorage|BulkWarehouseStorage $fromContainer */
+        $storageClass = WarehousesStorage::class;
+        $commodityClass = Commodity::class;
+        /** @var WarehousesStorage $fromContainer */
         $fromContainer = $storageClass::query()
-                ->withoutGlobalScope(DataTypeScope::class)
-                ->find($this->log->meta['from_container_id']);
+            ->withoutGlobalScope(DataTypeScope::class)
+            ->find($this->log->meta['from_container_id']);
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 先切换数据类型
-            $targetContainer->data_type = $commodityClass == BulkCommodity::class ? 'bulk_commodity' : 'commodity';
+            $targetContainer->data_type = 'commodity';
             $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             if ($targetContainer->maxcount == 0) {
@@ -444,7 +451,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 throw new LogicException("目标储位：{$targetContainer->container_id} 当前容量已超最大容量");
             }
 
-            $commodity = $this->isBulkSource() ? $this->bulkCommodity : $this->commodity;
+            $commodity = $this->commodity;
             // 判断一下是否是占据新的储位
             $isNewStorage = false;
             if (is_null($targetContainer->commodity)) {
@@ -452,7 +459,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 $targetContainer->histories()->create([
                     'user_id' => $commodity->user_id,
                     'type' => $storageClass::TYPE_BOX,
-                    'source' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,
+                    'source' => InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,//@todo 待确认是否使用此来源
                     'held_at' => Carbon::now(),
                     // 最后扣费时间 null
                     'last_paid_at' => null,
@@ -464,7 +471,7 @@ class WarehouseStorageTask extends Model implements Auditable
             $targetContainer->commodity_id = $this->commodity_id;
             $storageBox = $targetContainer->createOrFindStorageBox($isNewStorage);
 
-            if (in_array($this->source_type, [self::SOURCE_COMMODITY_TRANSFER,self::SOURCE_BULK_COMMODITY_TRANSFER])) {
+            if (in_array($this->source_type, [self::SOURCE_COMMODITY_TRANSFER, self::SOURCE_BULK_COMMODITY_TRANSFER])) {
                 // 同区域转移，把原储位的所有批次，储位号都改为目标储位的储位号
                 $batches = $fromContainer->storageCommodity()
                     ->where('mounted_count', '>', 0)
@@ -537,9 +544,9 @@ class WarehouseStorageTask extends Model implements Auditable
             $this->status = self::STATUS_FINISHED;
             $this->save();
             //正常来说，就按照转移的规则释放，也就是释放掉储位
-            $releaseFrom = $this->isBulkSource() ? self::SOURCE_BULK_COMMODITY_TRANSFER : self::SOURCE_COMMODITY_TRANSFER;
+            $releaseFrom = self::SOURCE_COMMODITY_TRANSFER;
             if (
-                $this->source_type == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER &&
+                in_array($this->source_type, [self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER, self::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER]) &&
                 $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_RACK
             ) {
                 // 但是如果是跨区域转移，且为流转密，但是发货区域还为流通区，那么就正常释放
@@ -566,6 +573,14 @@ class WarehouseStorageTask extends Model implements Auditable
             });
     }
 
+    /**
+     * @param $SKU
+     * @param $userId
+     * @return mixed
+     * @throws LogicException
+     * @deprecated 此方法功能已被废弃，合并后无小转大功能。暂时保留代码，后续确认无问题后全部清除此快代码
+     * 小转大
+     */
     private function getBulkFromNewBarcode($SKU, $userId)
     {
         $bulkCommodity = null;
@@ -590,9 +605,10 @@ class WarehouseStorageTask extends Model implements Auditable
     }
 
     /**
-     * 小转大
      * @return void
      * @throws LogicException
+     * @deprecated 此方法功能已被废弃，合并后无小转大功能。暂时保留代码，后续确认无问题后全部清除此快代码
+     * 小转大
      */
     private function finishCommodityChangeType()
     {
@@ -674,6 +690,14 @@ class WarehouseStorageTask extends Model implements Auditable
         }
     }
 
+    /**
+     * @return void
+     * @throws LogicException
+     * @throws \App\Exceptions\InventoryException
+     * @throws \Throwable
+     * @deprecated 此方法功能已被废弃，合并后无大转小功能。暂时保留代码，后续确认无问题后全部清除此快代码
+     * 大转小
+     */
     public function finishBulkCommodityChangeType()
     {
         $request = $this->bulkCommodityShelvesRequest;
@@ -952,7 +976,7 @@ class WarehouseStorageTask extends Model implements Auditable
             // @cjm 2024-06-22 大转小时，大宗商品下架需要生成下架方案，但是这个 putAwayCommoditySource 方法在其他地方也有调用
             // 不能直接改造这个方法，所以从 putAwayCommoditySource 中排除「大转小」类型
             $putAwayCommoditySource = array_filter(self::putAwayCommoditySource(), function ($value) {
-                 return $value != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
+                return $value != self::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
             });
 
             if (!in_array($this->source_type, $putAwayCommoditySource)) {
@@ -1042,11 +1066,9 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     public static function notBacklogWhenTransfer($commodityId, $warehouseId, $sourceType): void
     {
-        $isBulk = in_array($sourceType, [WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER]);
-        $sourceType = $isBulk ? [
+        $sourceType = [
             WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER,
             WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
-        ] : [
             WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
             WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
         ];
@@ -1063,11 +1085,11 @@ class WarehouseStorageTask extends Model implements Auditable
         ])->get();
         $messageArr = [];
         if ($existTask->isNotEmpty()) {
-            $commodity = $isBulk ? $existTask->first()->bulkCommodity : $existTask->first()->commodity;
+            $commodity = $existTask->first()->commodity;
             $messageArr[] = ".商品：{$commodity->barCode} 有未完成的待办任务，请完成后再操作";
         }
         if ($existBackLog->isNotEmpty()) {
-            $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+            $outboundOrderClass = OutboundOrder::class;
             $orderIds = $outboundOrderClass::select('orderId')
                 ->whereIn('id', $existBackLog->pluck('source_id'))->pluck('orderId')
                 ->implode(", ");

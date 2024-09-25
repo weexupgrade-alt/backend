@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -110,21 +111,32 @@ class WarehouseStorageTaskController extends BaseController
         /**
          * @psalm-suppress UndefinedInterfaceMethod
          * @phpstan-ignore-next-line
+         * 小转大、大转小时，需要获得目标条码
          */
-        $pagination->append('target_barcode');
+        //$pagination->append('target_barcode');
 
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
         foreach ($tasks as $task) {
             $task['backlogs'] = $task->backLogsGroupByContainer();
             // 订单补货，返回 item_id 给前端，方便继续处理
-            if ($task->source_type == WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER) {
+            if (in_array($task->source_type, [
+                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER
+            ])) {
                 $order = OutboundOrder::find($task->source_id);
                 if ($order->isSmallOrder) {
                     $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
                 } else {
-                    //@todo @wxh 暂时不确定逻辑
+                    $itemTable = (new BulkOutboundOrderDeliveryItem)->getTable();
+                    $deliveryTable = (new BulkOutboundOrderDelivery())->getTable();
+                    $orderItem = BulkOutboundOrderDeliveryItem::query()
+                        ->select("{$itemTable}.id")
+                        ->join($deliveryTable, "{$deliveryTable}.id", '=', "{$itemTable}.delivery_id")
+                        ->where("{$deliveryTable}.order_id", $task->source_id)
+                        ->where("{$itemTable}.commodity_id", $task->commodity_id)->first();
+                    $task['item_id'] = $orderItem ? $orderItem->id : null;
                 }
             }
         }
