@@ -70,6 +70,10 @@ class OrderConfirmStatus implements ShouldQueue
             TemuNotify::temuConfirmWarn(json_encode($businessData));
             $this->saveConfirmWarn($businessData);
 
+            // 删除出库单逻辑层
+            $temuOrder = $temuOrderList->batchOrder;
+            $temuOrder->runEvent('cancel');
+
             $uri = config('temu.common_uri.order-status-change');
             $request = TemuTools::addRequestCommonParams($businessData, $uri);
 

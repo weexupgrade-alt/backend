@@ -10,6 +10,7 @@ use App\Services\Temu\Tools\TemuTools;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class BulkOrdersControllerTest extends FeatureTestCase
@@ -37,6 +38,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
      */
     public function testCreateTemuQueryBulkBatchOrderSuccess()
     {
+        Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
         $commodity = factory(BulkCommodity::class)->create(
             ['user_id' => $this->userId]
@@ -59,7 +61,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
                 ],
             ],
             "platform" => "Temu",
-            "carrierName" => "UPS",
+            "carrierName" => "UPS_GRD",
             "carrierService" => "UPS Next Day Air",
             "trackingNumber" => "xxxxxxx",
             "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -107,7 +109,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
                 ],
             ],
             "platform" => "Temu",
-            "carrierName" => "UPS",
+            "carrierName" => "UPS_GRD",
             "carrierService" => "UPS Next Day Air",
             "trackingNumber" => "xxxxxxx",
             "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -146,7 +148,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
             "logisticsProductList" => [],
             "orderList" => [[]],
             "platform" => "Temu",
-            "carrierName" => "UPS",
+            "carrierName" => "UPS_GRD",
             "carrierService" => "UPS Next Day Air",
             "trackingNumber" => "xxxxxxx",
             "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",

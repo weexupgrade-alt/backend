@@ -41,6 +41,7 @@ class OrdersControllerTest extends FeatureTestCase
      */
     public function testCreateTemuQueryBatchOrderSuccess()
     {
+        Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
         $commodity = factory(Commodity::class)->create([
             'width' => 10,

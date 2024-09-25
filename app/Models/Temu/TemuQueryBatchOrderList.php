@@ -188,6 +188,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
 
     public function afterCancel(): void
     {
-        $this->batchOrder->checkSubState(self::STATE_CANCELLING, 'cancel');
+        $this->outboundOrder->delete();
+        $this->delete();
     }
 }

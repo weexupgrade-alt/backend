@@ -82,7 +82,7 @@ class DeliveryFeeControllerTest extends FeatureTestCase
         ];
         $queryData['sign'] = TemuTools::makeSign($queryData);
 
-        $this->postJson(route('temu.delivery-fee-calc', $queryData))
+        $this->postJson(route('temu.delivery-fee-calc'), $queryData)
             ->assertStatus(200)
             ->assertJsonFragment(['success' => true]);
 

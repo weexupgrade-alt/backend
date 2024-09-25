@@ -68,9 +68,13 @@ class OrderConfirmStatusTest extends FeatureTestCase
             $batchOrderList
         );
         // 小包出库单确认失败
-        $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) {
+        $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) use ($outboundOrder, $batchOrderList) {
+            // 推送失败关联数据删除
+            $this->assertNotNull($outboundOrder->refresh()->deleted_at);
+            $this->assertNotNull($batchOrderList->refresh()->deleted_at);
+
             $this->assertEquals(config('temu.common_uri.order-status-change'), $uri);
-            $this->assertEquals('order_status_change_push', $pushType);
+            $this->assertEquals('confirm_outbound_order_status_change_push', $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('batchOrderNo', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);

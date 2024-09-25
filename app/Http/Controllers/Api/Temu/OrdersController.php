@@ -52,7 +52,7 @@ class OrdersController extends TemuController
             ];
         }
         // 检查物流渠道是否支持
-        if(!TemuTools::checkSupportLogisticsProduct($preData['logisticsProductList'][0])) {
+        if (!TemuTools::checkSupportLogisticsProduct($preData['logisticsProductList'][0])) {
             return [
                 'success' => false,
                 'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],

@@ -169,7 +169,7 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
                 'from' => [static::STATE_DRAFT,static::STATE_ACCEPTED, static::STATE_SORTED],
                 'to' => static::STATE_CANCELLED,
                 'after' => function () {
-                    $this->triggerSubEvent('cancel');
+                    $this->afterCancel();
                 }
             ],
         ];
@@ -221,5 +221,11 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
     public function bulkOrderList(): HasMany
     {
         return $this->hasMany(TemuQueryBulkBatchOrderList::class, 'bulk_batch_id', 'id');
+    }
+
+    public function afterCancel(): void
+    {
+        $this->triggerSubEvent('cancel');
+        $this->delete();
     }
 }

@@ -100,8 +100,6 @@ class OrderCancelController extends TemuController
                 throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);
             }
             $temuQueryBatchOrder->runEvent('cancel');
-            $temuQueryBatchOrder->orderList()->delete();
-            $temuQueryBatchOrder->delete();
         }
         if ($temuQueryBulkBatchOrder) {
             // 大宗单
@@ -115,14 +113,6 @@ class OrderCancelController extends TemuController
                 throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);
             }
             $temuQueryBulkBatchOrder->runEvent('cancel');
-            $temuQueryBulkBatchOrder->bulkOrderList()->delete();
-            $temuQueryBulkBatchOrder->delete();
-        }
-        // 删除系统内订单
-        if ($orders->isNotEmpty()) {
-            foreach ($orders as $order) {
-                $order->delete();
-            }
         }
     }
 }
