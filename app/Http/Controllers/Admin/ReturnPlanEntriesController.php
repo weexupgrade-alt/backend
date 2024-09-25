@@ -161,15 +161,17 @@ class ReturnPlanEntriesController extends BaseController
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
+        $query3 = $request->input('query3');
 
         $box = ReturnPlanEntryBox::with([
             'entry',
             'items.commodity'
         ])
             ->whereHas('entry')
-            ->where(function ($query) use ($query1, $query2) {
+            ->where(function ($query) use ($query1, $query2, $query3) {
                 $query->where('trackingNumber', $query1)
-                    ->orWhere('trackingNumber', $query2);
+                    ->orWhere('trackingNumber', $query2)
+                    ->orWhere('trackingNumber', $query3);
             })
             ->first();
 
