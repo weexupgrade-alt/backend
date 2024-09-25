@@ -38,11 +38,16 @@ class MoveBulkOutboundOrderToOutboundOrderCommand extends Command
                 foreach ($bulkOrders as $bulkOrder) {
                     $originId = $bulkOrder->id;
                     $idMap[$originId] = $snowflake->id();
-                    $bulkOrder->id = $idMap[$originId];
-                    // 保存 originId merge 到 meta 字段
-                    $bulkOrder->meta = $bulkOrder->meta ?
-                        json_encode(array_merge(json_decode($bulkOrder->meta, true), ['originId' => $originId])) : json_encode(['originId' => $originId]);
-                    $bulkOrder->save();
+                    $meta = $bulkOrder->meta ?
+                        json_encode(array_merge(json_decode($bulkOrder->meta, true), ['originId' =>
+                        $originId])) : json_encode(value: ['originId' => $originId]);
+
+                    DB::table('bulk_outbound_orders')
+                        ->where('id', $originId)
+                        ->update([
+                            'id' => $idMap[$originId],
+                            'meta' => $meta
+                        ]);
                 }
 
                 Helper::writeLog('bulk-outbound-order-to-outbound-order', 'idMap: ' . json_encode($idMap));
