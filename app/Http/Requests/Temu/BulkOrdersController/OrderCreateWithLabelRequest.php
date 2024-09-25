@@ -18,7 +18,7 @@ class OrderCreateWithLabelRequest extends FormRequest
             'cwProviderName' => 'required|string',
             'cwCustomCode' => 'required|string',
             'platform' => 'required|string',
-            'cwWarehouseCode' => 'nullable|string',
+            'cwWarehouseCode' => 'required|string',
             'cwWarehouseName' => 'nullable|string',
             'cwAppKey' => 'nullable|string',
             'cwAccessToken' => 'nullable|string',

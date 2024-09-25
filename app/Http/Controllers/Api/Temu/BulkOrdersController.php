@@ -7,6 +7,7 @@ use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderService;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +35,32 @@ class BulkOrdersController extends TemuController
                 'result' => [
                     'batchOrderNo' => $bulkBatchOrder->batch_order_no,
                     'orderStatus' => $bulkBatchOrder->status
+                ],
+                'serverTime' => time()
+            ];
+        }
+        // 检查物流渠道是否支持
+        if(TemuTools::checkLogisticsProduct($preData['carrierName'])) {
+            return [
+                'success' => false,
+                'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],
+                'errorMsg' => self::UN_SUPPORT_SHIPPING_CHANNEL['msg'],
+                'result' => [
+                    'batchOrderNo' => $preData['batchOrderNo'],
+                    'orderStatus' => 99
+                ],
+                'serverTime' => time()
+            ];
+        }
+        // 检查仓库是否支持
+        if (!TemuTools::checkWarehouseCode($preData['cwWarehouseCode'])) {
+            return [
+                'success' => false,
+                'errorCode' => self::UN_SUPPORT_WAREHOUSES['code'],
+                'errorMsg' => self::UN_SUPPORT_WAREHOUSES['msg'],
+                'result' => [
+                    'batchOrderNo' => $preData['batchOrderNo'],
+                    'orderStatus' => 99
                 ],
                 'serverTime' => time()
             ];
