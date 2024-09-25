@@ -52,7 +52,7 @@ class OrdersController extends TemuController
             ];
         }
         // 检查物流渠道是否支持
-        if(TemuTools::checkLogisticsProduct($preData['logisticsProductList'][0])) {
+        if(!TemuTools::checkSupportLogisticsProduct($preData['logisticsProductList'][0])) {
             return [
                 'success' => false,
                 'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],
@@ -65,7 +65,7 @@ class OrdersController extends TemuController
             ];
         }
         // 检查仓库是否支持
-        if (!TemuTools::checkWarehouseCode($preData['cwWarehouseCode'])) {
+        if (!TemuTools::checkSupportWarehouseCode($preData['cwWarehouseCode'])) {
             return [
                 'success' => false,
                 'errorCode' => self::UN_SUPPORT_WAREHOUSES['code'],

@@ -190,7 +190,7 @@ class TemuTools
      * @param string $warehouseCode
      * @return bool
      */
-    public static function checkWarehouseCode(string $warehouseCode): bool
+    public static function checkSupportWarehouseCode(string $warehouseCode): bool
     {
         return in_array($warehouseCode, config('temu.supported_warehouses'));
     }
@@ -201,7 +201,7 @@ class TemuTools
      * @param string $logistic
      * @return bool
      */
-    public static function checkLogisticsProduct(string $logistic): bool
+    public static function checkSupportLogisticsProduct(string $logistic): bool
     {
         return in_array($logistic, config('temu.supported_shipping_channels'));
     }

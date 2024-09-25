@@ -22,7 +22,7 @@ class ShippingChannelsController extends TemuController
         try {
             $warehouseCode = $request->json()->get('cwWarehouseCode');
             // 检查仓库是否在支持列表中
-            if (!TemuTools::checkWarehouseCode($warehouseCode)) {
+            if (!TemuTools::checkSupportWarehouseCode($warehouseCode)) {
                 return [
                     'success' => false,
                     'errorCode' => self::UN_SUPPORT_WAREHOUSES['code'],
