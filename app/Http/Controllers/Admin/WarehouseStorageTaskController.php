@@ -53,13 +53,7 @@ class WarehouseStorageTaskController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $query = WarehouseStorageTask::query();
         if ($sourceType) {
-            $bulkToCommoditySource = [
-                WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-            ];
-            if (in_array($sourceType, $bulkToCommoditySource)) {
-                $query->whereIn('source_type', $bulkToCommoditySource);
-            } elseif (($newSourceType = WarehouseStorageTask::getCombineAfterSourceType($sourceType)) && !empty($newSourceType)) {
+            if (($newSourceType = WarehouseStorageTask::getCombineAfterSourceType($sourceType)) && !empty($newSourceType)) {
                 $query->whereIn('source_type', $newSourceType);
             } else {
                 $query->where('source_type', $sourceType);
@@ -125,7 +119,7 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER
             ])) {
                 $order = OutboundOrder::find($task->source_id);
-                if ($order->isSmallOrder) {
+                if ($order->isSmallOrder()) {
                     $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
                 } else {
@@ -641,7 +635,7 @@ class WarehouseStorageTaskController extends BaseController
         // 先查看有无已有任务：
         $task = WarehouseStorageTask::where([
             'commodity_id' => $commodityId,
-        ])->whereIn('source_type', array_merge([$transferSourceType, $crossSourceType]))
+        ])->whereIn('source_type', array_merge($transferSourceType, $crossSourceType))
             ->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
             ->first();
 

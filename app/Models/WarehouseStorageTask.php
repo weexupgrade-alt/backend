@@ -297,6 +297,7 @@ class WarehouseStorageTask extends Model implements Auditable
     public static function getCombineAfterSourceType($sourceType): array
     {
         $combineAfterSourceType = [
+            [self::SOURCE_BULK_COMMODITY_CHANGE_TYPE, self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE], //大转小，退仓商品转为一般货物。是只属于同一种业务
             [self::SOURCE_SCATTERED_PUT_AWAY, self::SOURCE_BULK_SCATTERED_PUT_AWAY],     //零星下架
             [self::SOURCE_COMMODITY_TRANSFER, self::SOURCE_BULK_COMMODITY_TRANSFER],  //同区域转移
             [self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER, self::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER], //跨区域转移
