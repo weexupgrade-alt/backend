@@ -1970,16 +1970,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->chargeManager;
     }
 
-    protected function chargeItemsMap()
-    {
-        return [
-            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
-        ];
-    }
-
 
     // 大宗运费折扣
     public function getShippingChargeDiscount()

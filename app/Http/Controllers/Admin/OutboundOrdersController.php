@@ -67,7 +67,7 @@ class OutboundOrdersController extends BaseController
 
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
-            ->with('items.commodity.commodityPlan')
+//            ->with('items.commodity.commodityPlan')
             ->where('orderId', $query1)
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)
