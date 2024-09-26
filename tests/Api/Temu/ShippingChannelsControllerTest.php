@@ -38,7 +38,7 @@ class ShippingChannelsControllerTest extends FeatureTestCase
     {
         $warehouse = Warehouse::first();
         // TEMU 支持的渠道
-        $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels'));
+        $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels.IL1'));
         // TEMU 不支持的渠道
         $unSupportChannelKey = 'PAC_SS';
         factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);

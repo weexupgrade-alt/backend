@@ -26,8 +26,9 @@ class TemuTools
     {
         // 获取仓库绑定渠道
         $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        $warehouseCode = Warehouse::find($warehouseId)->code;
         $temuSupport = config('temu.supported_shipping_channels');
-        return array_intersect($temuSupport, $channelKeys);
+        return array_intersect($temuSupport[$warehouseCode], $channelKeys);
     }
 
     /**
@@ -201,9 +202,13 @@ class TemuTools
      * @param string $logistic
      * @return bool
      */
-    public static function checkSupportLogisticsProduct(string $logistic): bool
+    public static function checkSupportLogisticsProduct(string $warehouseCode, string $logistic): bool
     {
-        return in_array($logistic, config('temu.supported_shipping_channels'));
+        $config = config('temu.supported_shipping_channels');
+        if (!isset($config[$warehouseCode])) {
+            return false;
+        }
+        return in_array($logistic, $config[$warehouseCode]);
     }
     /**
      * @desc 获取缓存时间

@@ -51,12 +51,12 @@ class OrdersController extends TemuController
                 'success' => true
             ];
         }
-        // 检查物流渠道是否支持
-        if (!TemuTools::checkSupportLogisticsProduct($preData['logisticsProductList'][0])) {
+        // 检查仓库是否支持
+        if (!TemuTools::checkSupportWarehouseCode($preData['cwWarehouseCode'])) {
             return [
                 'success' => false,
-                'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],
-                'errorMsg' => self::UN_SUPPORT_SHIPPING_CHANNEL['msg'],
+                'errorCode' => self::UN_SUPPORT_WAREHOUSES['code'],
+                'errorMsg' => self::UN_SUPPORT_WAREHOUSES['msg'],
                 'result' => [
                     'batchOrderNo' => $preData['batchOrderNo'],
                     'orderStatus' => 99
@@ -64,12 +64,12 @@ class OrdersController extends TemuController
                 'serverTime' => time()
             ];
         }
-        // 检查仓库是否支持
-        if (!TemuTools::checkSupportWarehouseCode($preData['cwWarehouseCode'])) {
+        // 检查物流渠道是否支持
+        if (!TemuTools::checkSupportLogisticsProduct($preData['cwWarehouseCode'], $preData['logisticsProductList'][0])) {
             return [
                 'success' => false,
-                'errorCode' => self::UN_SUPPORT_WAREHOUSES['code'],
-                'errorMsg' => self::UN_SUPPORT_WAREHOUSES['msg'],
+                'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],
+                'errorMsg' => self::UN_SUPPORT_SHIPPING_CHANNEL['msg'],
                 'result' => [
                     'batchOrderNo' => $preData['batchOrderNo'],
                     'orderStatus' => 99

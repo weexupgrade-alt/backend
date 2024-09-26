@@ -22,6 +22,7 @@ class CreateTemuQueryBatchOrderLists extends Migration
             $table->bigInteger('outbound_order_id')->nullable()->comment('出库单id');
             $table->string('state')->comment('发货单跟进状态');
             $table->jsonb('split_order_list')->nullable()->comment('拆单数据');
+            $table->string('delete_reason')->nullable()->comment('删除原因');
             $table->timestamps();
             $table->softDeletes();
         });

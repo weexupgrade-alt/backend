@@ -72,6 +72,8 @@ class OrderConfirmStatusTest extends FeatureTestCase
             // 推送失败关联数据删除
             $this->assertNotNull($outboundOrder->refresh()->deleted_at);
             $this->assertNotNull($batchOrderList->refresh()->deleted_at);
+            // 系统标记删除原因
+            $this->assertNotNull($batchOrderList->refresh()->delete_reason);
 
             $this->assertEquals(config('temu.common_uri.order-status-change'), $uri);
             $this->assertEquals('confirm_fail_outbound_order_status_change_push', $pushType);

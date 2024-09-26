@@ -44,13 +44,27 @@ return [
         'cooperation-change-push' => 'bg/certified/warehouse/cooperation/change',                     // 10.1 合作意向推送接口
     ],
     'supported_shipping_channels' => [
-        'FedEx_GRD_LARGE',
-        'UPS_GRD',
-        'DHL_EC_MAX',
-        'DHL_EC_EXP',
-        'ZIPTO_EXP',
-        'ZIPTO_EXP_PLUS',
-        'DHL_EC_EXP_PLUS',
+        'IL1' => [
+            'FedEx_GRD_LARGE',
+            'UPS_GRD',
+            'DHL_EC_MAX',
+            'DHL_EC_EXP',
+            'ZIPTO_EXP',
+            'ZIPTO_EXP_PLUS',
+            'DHL_EC_EXP_PLUS',
+        ],
+        'CA1' => [
+            'FedEx_GRD_LARGE',
+            'UPS_GRD',
+        ],
+        'NC1' => [
+            'FedEx_GRD_LARGE',
+            'UPS_GRD',
+        ],
+        'TX1' => [
+            'FedEx_GRD_LARGE',
+            'UPS_GRD',
+        ],
     ],
     'supported_warehouses' => [
         'TX1',

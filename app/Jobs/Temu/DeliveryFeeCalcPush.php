@@ -182,13 +182,13 @@ class DeliveryFeeCalcPush implements ShouldQueue
     private function createOrder(string $regionCode, string $stateName, string $cityName, string $postCode, string $warehouseCode, string $logisticsProductCode, Collection $package, $userId): array
     {
         // 这块只有小包有运费预估
-        // 检查物流渠道是否支持
-        if (!TemuTools::checkSupportLogisticsProduct($logisticsProductCode)) {
-            throw new LogicException(TemuController::UN_SUPPORT_SHIPPING_CHANNEL['msg'], TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']);
-        }
         // 检查仓库是否支持
         if (!TemuTools::checkSupportWarehouseCode($warehouseCode)) {
             throw new LogicException(TemuController::UN_SUPPORT_WAREHOUSES['msg'], TemuController::UN_SUPPORT_WAREHOUSES['code']);
+        }
+        // 检查物流渠道是否支持
+        if (!TemuTools::checkSupportLogisticsProduct($warehouseCode, $logisticsProductCode)) {
+            throw new LogicException(TemuController::UN_SUPPORT_SHIPPING_CHANNEL['msg'], TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']);
         }
 
         $mapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');

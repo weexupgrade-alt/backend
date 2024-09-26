@@ -75,6 +75,8 @@ class OrderConfirmStatus implements ShouldQueue
             $this->saveConfirmWarn($businessData);
 
             // 删除出库单逻辑层
+            $temuOrderList->delete_reason = 'system_confirm_fail';
+            $temuOrderList->save();
             $temuOrder = $temuOrderList->batchOrder;
             $temuOrder->runEvent('cancel');
 

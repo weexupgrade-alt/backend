@@ -39,19 +39,6 @@ class BulkOrdersController extends TemuController
                 'serverTime' => time()
             ];
         }
-        // 检查物流渠道是否支持
-        if (!TemuTools::checkSupportLogisticsProduct($preData['carrierName'])) {
-            return [
-                'success' => false,
-                'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],
-                'errorMsg' => self::UN_SUPPORT_SHIPPING_CHANNEL['msg'],
-                'result' => [
-                    'batchOrderNo' => $preData['batchOrderNo'],
-                    'orderStatus' => 99
-                ],
-                'serverTime' => time()
-            ];
-        }
         // 检查仓库是否支持
         if (!TemuTools::checkSupportWarehouseCode($preData['cwWarehouseCode'])) {
             return [
@@ -65,6 +52,20 @@ class BulkOrdersController extends TemuController
                 'serverTime' => time()
             ];
         }
+        // 检查物流渠道是否支持
+        if (!TemuTools::checkSupportLogisticsProduct($preData['cwWarehouseCode'], $preData['carrierName'])) {
+            return [
+                'success' => false,
+                'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],
+                'errorMsg' => self::UN_SUPPORT_SHIPPING_CHANNEL['msg'],
+                'result' => [
+                    'batchOrderNo' => $preData['batchOrderNo'],
+                    'orderStatus' => 99
+                ],
+                'serverTime' => time()
+            ];
+        }
+
 
         // 业务逻辑
         $orderList = collect($preData['orderList'])->groupBy('orderSn')->toArray();
