@@ -199,16 +199,14 @@ class TemuTools
 
     /**
      * @desc 检查物流渠道是否支持
+     * @param string $warehouseCode
      * @param string $logistic
      * @return bool
      */
     public static function checkSupportLogisticsProduct(string $warehouseCode, string $logistic): bool
     {
         $config = config('temu.supported_shipping_channels');
-        if (!isset($config[$warehouseCode])) {
-            return false;
-        }
-        return in_array($logistic, $config[$warehouseCode]);
+        return isset($config[$warehouseCode]) && in_array($logistic, $config[$warehouseCode]);
     }
     /**
      * @desc 获取缓存时间

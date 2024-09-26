@@ -26,6 +26,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $user_id
  * @property string $batch_order_no
  * @property array $split_order_list
+ * @property string $delete_reason
  * @property OutboundOrder $outboundOder
  *
  */
@@ -43,6 +44,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     public const STATE_SHIPPED = 'shipped'; // 50 发货完成
     public const STATE_CANCELLING = 'cancelling'; // 55 订单取消接单成功（异步）
     public const STATE_CANCELLED = 'cancelled'; // 60 订单取消成功
+    public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
 
     protected $fillable = [
         'user_id',
@@ -50,7 +52,8 @@ class TemuQueryBatchOrderList extends Model implements Auditable
         'batch_order_no',
         'outbound_order_id',
         'state',
-        'split_order_list'            // 这里的 split_order_list 就是拆包后的结果
+        'split_order_list',            // 这里的 split_order_list 就是拆包后的结果
+        'delete_reason'
     ];
 
     /*
