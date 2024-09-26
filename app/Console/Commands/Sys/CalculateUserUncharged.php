@@ -84,7 +84,9 @@ class CalculateUserUncharged extends Command
         }
 
         // 小包订单
-        $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)->get();
+        $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)
+            ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
+            ->get();
         foreach ($outBoundOrders as $order) {
             $table = $order->getPriceTable();
             if (isset($table['error'])) {

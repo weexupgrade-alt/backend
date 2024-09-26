@@ -20,7 +20,7 @@ class HomeController extends BaseController
         $balance = $user['balance'];
         $credit = $user['credit'];
 
-        /** @whj-notice 需要修改，放后面一点 */
+        /** @whj-notice 或许需要联合前端修改，放后面一点 */
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
         $bulkOutboundUncharged = CalculateUserUncharged::getUserBulkOutBoundUncharged($user['id']);
