@@ -75,28 +75,33 @@ class CommodityDiscard extends AppModel implements Auditable
         $count = $this->count;
         $warehouseId = $this->warehouse_id;
         $commodity = $this->commodity;
-        $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
-        Helper::writeLog('commodity-discard', 'start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
-        if ($count > $warehouseMountedCount) {
-            throw new LogicException('商品库存不足');
-        }
 
-        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
+        // 判断能否下架对应库存数
+        $canDeduceCount = $commodity->canDeduceCount($count, $warehouseId);
+
+        DB::transaction(function () use ($commodity, $warehouseId, $count, $canDeduceCount) {
             $commodity->transferCount = $count;
 
-            // 查询弃置储位
-            $containerStr = '';
-            $contaniers = [];
-            foreach ($this->backlogs as $backLog) {
-                if (!in_array($backLog->batch->container->id, $contaniers)) {
-                    $contaniers[] = $backLog->batch->container->id;
-                    $containerStr .= $backLog->batch->container->storage_area . '-' . $backLog->batch->container->container_id . ';';
-                }
-            }
-
-            if ($warehouseMountedCount > 0) {
+            if ($canDeduceCount) {
                 // 弃置
                 $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finish-commodity-discard');
+
+                // 一个下架方案生成一个弃置记录
+                foreach ($this->backlogs as $backLog) {
+                    CommodityDiscardRecord::create([
+                        'entry_id' => CommodityDiscardRecord::createEntryId(
+                            $commodity->user_id
+                        ),
+                        'user_id' => $commodity->user_id,
+                        'barCode' => $commodity->barCode,
+                        'warehouse_id' => $warehouseId,
+                        'container_id' => $backLog->batch->container->id,
+                        'container' => $backLog->batch->container->storage_area . '-' . $backLog->batch->container->container_id,
+                        'tracking' => $backLog->batch->box->tracking_no,
+                        'number' => $backLog->count,
+                    ]);
+                }
+
                 $manager = new WarehouseManager();
                 $manager->outbound(
                     $this->commodity_id,
@@ -105,21 +110,13 @@ class CommodityDiscard extends AppModel implements Auditable
                     InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,
                     $this->id,
                     WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+                    "弃置订单：{$this->id}",
+                    ["discard_id" => $this->id]
                 );
                 Commodity::releaseLock($lock, $this->commodity_id, 'finish-commodity-discard');
             }
-            Helper::writeLog('commodity-discard', sprintf("count: %d, warehouseMountedCount: %d", $count, $warehouseMountedCount));
+            Helper::writeLog('commodity-discard', sprintf("count: %d", $count));
 
-            // 创建弃置记录
-            CommodityDiscardRecord::create([
-                'entry_id' => CommodityDiscardRecord::createEntryId($commodity->user_id),
-                'user_id' => $commodity->user_id,
-                'barCode' => $commodity->barCode,
-                'warehouse_id' => $warehouseId,
-                'container' => $containerStr,
-                'tracking' => '',
-                'number' => $count,
-            ]);
             $commodity->currency = Warehouse::getCurrencyForWarehouseId($warehouseId);
             $chargeManager = $commodity->getChargeManager();
             $chargeManager->setMeta(['warehouse_id' => $warehouseId]);
@@ -128,14 +125,6 @@ class CommodityDiscard extends AppModel implements Auditable
         $this->state = self::STATE_FINISHED;
         $this->save();
         MessageHelper::notifyUserCommodityDiscardRequest($adminUserId, $commodity->barCode, $count, $warehouseId);
-    }
-
-    public function checkAvailableCount()
-    {
-        $warehouseMountedCount = $this->commodity->totalCountByWarehouse($this->warehouse_id);
-        if ($this->count > $warehouseMountedCount) {
-            throw new LogicException('商品库存不足');
-        }
     }
 
     /**

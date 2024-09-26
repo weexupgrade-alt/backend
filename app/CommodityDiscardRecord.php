@@ -4,6 +4,7 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class CommodityDiscardRecord extends AppModel implements Auditable
@@ -15,6 +16,7 @@ class CommodityDiscardRecord extends AppModel implements Auditable
         'entry_id',
         'user_id',
         'barCode',
+        'container_id',
         'container',
         'tracking',
         'number',
@@ -35,6 +37,11 @@ class CommodityDiscardRecord extends AppModel implements Auditable
             "admin.ommodities.full-access",
             $currentWarehouse
         );
+    }
+
+    public function storageContainer()
+    {
+        return $this->belongsTo(WarehousesStorage::class, 'container_id');
     }
 
     public static function boot()
