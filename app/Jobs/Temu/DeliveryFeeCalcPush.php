@@ -160,7 +160,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
         return [
             'batchGroupId' => $this->feeCalc->batch_group_id,
             'cwProviderCode' => config('temu.cw_provider_code'),
-            'cwProviderName' => config('temu.cw_provider_code'),
+            'cwProviderName' => config('temu.cw_provider_name'),
             'deliveryFeeList' => $deliveryFeeList
         ];
     }
