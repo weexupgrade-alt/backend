@@ -77,7 +77,7 @@ class CommoditiesController extends BaseController
 
         $changeCount = $request->input('count');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $type = $request->input('type', null);
+        $type = WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
         if (!in_array($type, WarehouseStorageTask::putAwayCommoditySource())) {
             return $this->response([], '请传入转换类型', 400);
         }
