@@ -109,6 +109,16 @@ class InventoryController extends TemuController
             $userId = auth()->id();
 
             $warehouseId = Warehouse::where('code', $cwWarehouseCode)->value('id');
+            if (!in_array($warehouseId, TemuTools::getConfigWarehouseIds())) {
+                return [
+                    'success' => false,
+                    'errorCode' => self::UN_SUPPORT_WAREHOUSES['code'],
+                    'errorMsg' => self::UN_SUPPORT_WAREHOUSES['msg'],
+                    'result' => [],
+                    'serverTime' => time()
+                ];
+            }
+
             // 一个sku可能对应两个产品 一个大宗和一个小包
             $commodityId = Commodity::where(['SKU' => $cwSkuCode, 'user_id' => $userId])
                 ->withoutGlobalScope(DataTypeScope::class)
