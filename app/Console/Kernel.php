@@ -88,6 +88,7 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCo
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\CommodityDiscardMerge\CommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
 use App\Console\Commands\Ones\CommodityMerge\BatchHandleCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
@@ -368,6 +369,9 @@ class Kernel extends ConsoleKernel
         DeleteBusinessWhichUserIsDisabledAndExecPlans::class,
         ExecAllWaitingForEndPlansSkipBusinessCheck::class,
         PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
+
+        // 产品弃置合并
+        CommodityDiscardRecordsAddContainerIdCommand::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
