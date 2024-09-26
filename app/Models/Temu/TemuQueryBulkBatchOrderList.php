@@ -23,6 +23,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $bulk_outbound_order_id
  * @property array $split_order_list
  * @property string $state
+ * @property string $delete_reason
  * @property BulkOutboundOrder $bulkOutboundOder
  */
 class TemuQueryBulkBatchOrderList extends Model implements Auditable
@@ -46,7 +47,8 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
         'bulk_batch_id',
         'bulk_outbound_order_id',
         'split_order_list',            // 大宗不会拆包
-        'state'
+        'state',
+        'delete_reason',
     ];
 
 
