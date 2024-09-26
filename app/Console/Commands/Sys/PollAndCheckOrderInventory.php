@@ -97,14 +97,9 @@ class PollAndCheckOrderInventory extends Command
             ->limit(100)
             ->get();
         foreach ($orders as $order) {
-            $this->deal($order);
-        }
-
-        $bulk_orders = BulkOutboundOrder::where('state', LockableOrder::STATE_ACCOUNTING_INVENTORY)
-            ->orderBy('confirm_at', 'asc')
-            ->limit(100)
-            ->get();
-        foreach ($bulk_orders as $order) {
+            if ($order->isBulkOrder()){
+                $order = BulkOutboundOrder::find($order->id);
+            }
             $this->deal($order);
         }
     }

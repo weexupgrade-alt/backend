@@ -341,7 +341,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'deliveryItems.commodity']);
 
         if ($customChannel !== null) {
             $ordersQuery->whereHas('deliveries', function ($q) use ($customChannel) {
@@ -434,6 +434,9 @@ class OutboundOrdersController extends BaseController
             $order->has_custom_channel = $has_custom_channel;
             $order->references = $references;
             unset($order->deliveries);
+//            if ($order->isBulkOrder()){
+//                $order->items = $order->delivery_items;
+//            }
         }
 
         return $this->response($orders);

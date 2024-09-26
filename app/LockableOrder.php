@@ -43,15 +43,6 @@ class LockableOrder extends AppModel
     private $areaStack = 0; // 密集区发货 SKU 数
 
     /**
-     * 判断是否大宗订单
-     * @return bool
-     */
-    private function isBulkOrder()
-    {
-        return get_class($this) == BulkOutboundOrder::class;
-    }
-
-    /**
      * 判断是否小包订单
      * @return bool
      */
