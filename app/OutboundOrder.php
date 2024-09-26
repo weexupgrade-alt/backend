@@ -316,6 +316,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->morphMany(OrderItem::class, 'orderable');
     }
 
+    /**
+     * 大宗订单的 deliveryItems 关联
+     * @return MorphMany|HasManyThrough
+     */
+    public function deliveryItems()
+    {
+        return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
+    }
+
     /** ------------ 关联数据结束 -------------- */
 
     // IChargeable implements
@@ -1714,6 +1723,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function isSmallOrder()
     {
         return $this->order_type == static::TYPE_OUTBOUND_ORDER;
+    }
+
+    public function isBulkOrder()
+    {
+        return ! $this->isSmallOrder();
     }
 
     public function getHandleData($orderIds, &$handleData)

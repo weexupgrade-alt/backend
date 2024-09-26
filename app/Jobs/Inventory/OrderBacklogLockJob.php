@@ -28,19 +28,19 @@ class OrderBacklogLockJob implements ShouldQueue
 
     public array $orderIds;
 
-    public $type;
-
-    public function __construct($orderIds, $type = OutboundOrder::class)
+    public function __construct($orderIds)
     {
         $this->orderIds = $orderIds;
-        $this->type = $type;
     }
 
     public function handle(): void
     {
         foreach ($this->orderIds as $orderId) {
-            /** @var OutboundOrder $order */
-            $order = $this->type == OutboundOrder::class ? OutboundOrder::findOrFail($orderId) : BulkOutboundOrder::findOrFail($orderId);
+            /** @var OutboundOrder|BulkOutboundOrder $order */
+            $order = OutboundOrder::findOrFail($orderId);
+            if ($order->isBulkOrder()){
+                $order = BulkOutboundOrder::findOrFail($orderId);
+            }
             try {
                 Helper::WriteLog('inventory', 'try to lockitem' . $order->id);
                 $order->tryLockItems();

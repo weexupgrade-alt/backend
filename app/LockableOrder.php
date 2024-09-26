@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Redis;
  * @property string|null $orderId
  * @property int|null $batch_id
  * @method Collection|mixed items()
+ * @method Collection|mixed deliveryItems()
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
@@ -64,10 +65,10 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->isBulkOrder()) {
-            return BulkOutboundOrder::find($orderId);
+        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+            return OutboundOrder::find($orderId);
         }
-        return OutboundOrder::find($orderId);
+        return BulkOutboundOrder::find($orderId);
     }
 
     /**
@@ -191,8 +192,7 @@ class LockableOrder extends AppModel
                         $item->count,
                         $this->warehouse_id
                     );
-                    $type = $this->isBulkOrder() ? BulkOutboundOrder::class : OutboundOrder::class;
-                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id, $type, 5);
+                    BusinessEventsInventory::availableIncreaseEvent($this->user_id, $this->warehouse_id, $item->commodity_id, 5);
                 });
             }
             $this->stock_sufficiency = null;
@@ -265,12 +265,7 @@ class LockableOrder extends AppModel
     //取消分拣
     public function cancelSort()
     {
-        if ($this->isBulkOrder()) {
-            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_BULK_ORDER_CHANGE_STATE);
-        } else {
-            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
-        }
-
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
         $this->batch_id = null;
     }
 
@@ -371,12 +366,10 @@ class LockableOrder extends AppModel
                     static::STATE_ACCOUNTING_INVENTORY
                 ])
             ) {
-                if ($this->isBulkOrder()) {
-                    if ($this->isThird()) {
-                        $this->markBarcodesToPDFByKafka();
-                    }
-                } else {
+                if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
                     $this->labelImageWatermarkByKafka();
+                } else {
+                    $this->markBarcodesToPDFByKafka();
                 }
             }
         } catch (LogicException $e) {
@@ -471,8 +464,8 @@ class LockableOrder extends AppModel
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->isBulkOrder() ? WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER :
-                    WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER :
+                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
             $this->areaRack++; // 统计发货区域
@@ -496,8 +489,8 @@ class LockableOrder extends AppModel
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->isBulkOrder() ? WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER :
-                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER :
+                WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             [],
             Warehouse::AREA_STACK
         );
@@ -511,16 +504,17 @@ class LockableOrder extends AppModel
      */
     public function getContainerRack($commodityId)
     {
-        $query = $this->isBulkOrder() ? BulkWarehouseStorage::query()->whereIn('type', [
-            BulkWarehouseStorage::TYPE_BOX,
-            BulkWarehouseStorage::TYPE_TRUCK,
-            null,
-        ]) : WarehousesStorage::query();
-        return $query->where([
+        return WarehousesStorage::query()->where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $commodityId,
             'storage_area' => Warehouse::AREA_RACK,
-        ])->first();
+        ])->where(function ($query) {
+            $query->whereNull('type')
+                ->orWhereNotIn('type', [
+                    BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+                    BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+                ]);
+        })->first();
     }
 
     /**
@@ -528,15 +522,16 @@ class LockableOrder extends AppModel
      */
     public function getContainerStacks($commodityId)
     {
-        $query = $this->isBulkOrder() ? BulkWarehouseStorage::query()->whereIn('type', [
-            BulkWarehouseStorage::TYPE_BOX,
-            BulkWarehouseStorage::TYPE_TRUCK,
-            null,
-        ]) : WarehousesStorage::query();
-        return $query->where([
+        return WarehousesStorage::query()->where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $commodityId,
             'storage_area' => Warehouse::AREA_STACK,
-        ])->get();
+        ])->where(function ($query) {
+            $query->whereNull('type')
+                ->orWhereNotIn('type', [
+                    BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+                    BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+                ]);
+        })->get();
     }
 }

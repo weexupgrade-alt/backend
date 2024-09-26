@@ -172,7 +172,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 $releaseStock['is_released'] = 1;
 
                 // 对缺货订单进行重新锁库
-                BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id, $warehouseId, $commodityWarehouse->commodity_id, $type, 0);
+                BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id,
+                    $warehouseId, $commodityWarehouse->commodity_id, 0);
             }
 
             if (BulkOutboundOrder::class == $type) {

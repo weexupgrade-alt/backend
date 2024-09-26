@@ -309,6 +309,11 @@ class BulkWarehouseManager
             throw new InventoryException('找不到产品' . $commodityId);
         }
 
+        $sourceType = [$sourceType];
+        if ($sourceType == WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE){
+            $sourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE, WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE];
+        }
+
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
