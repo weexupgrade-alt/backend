@@ -74,7 +74,7 @@ class OrderConfirmStatusTest extends FeatureTestCase
             $this->assertNotNull($batchOrderList->refresh()->deleted_at);
 
             $this->assertEquals(config('temu.common_uri.order-status-change'), $uri);
-            $this->assertEquals('confirm_outbound_order_status_change_push', $pushType);
+            $this->assertEquals('confirm_fail_outbound_order_status_change_push', $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('batchOrderNo', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
