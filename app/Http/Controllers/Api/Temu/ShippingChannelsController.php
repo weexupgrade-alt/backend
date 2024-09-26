@@ -35,7 +35,7 @@ class ShippingChannelsController extends TemuController
             // 拿取仓库ID
             $warehouseId = Warehouse::where(['code' => $warehouseCode, 'active' => true])->first()->id;
             // 获取仓库绑定渠道
-            $channelKeys = TemuTools::getShippingChannelKeys($warehouseId);
+            $channelKeys = TemuTools::getConfigShippingChannelKeys($warehouseCode);
             // 数据处理
             $channels = ShippingChannel::all($userId, $warehouseId)
                 ->filter(fn (ShippingChannel $channel) => $channel->getAttribute('disabled') != 'true' && in_array($channel->getAttribute('key'), $channelKeys)) // 过滤掉不可用物流渠道

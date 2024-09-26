@@ -17,8 +17,8 @@ class WarehouseShippingChannelListRequest extends FormRequest
     public function rules(): array
     {
         return array_merge(self::$commonRules, [
-            'cwAccessToken' => 'required|string',
-            'cwCustomCode' => 'required|string',
+            'cwAccessToken' => 'string',
+            'cwCustomCode' => 'string',
             'cwProviderCode' => 'required|string',
             'cwProviderName' => 'required|string',
             'cwWarehouseCode' => 'required|string',

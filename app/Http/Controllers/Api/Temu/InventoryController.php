@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Commodity;
+use App\Http\Requests\Temu\InventoryController\InventoryChangeListRequest;
 use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\TemuNotify;
@@ -13,7 +14,6 @@ use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\Relation;
-use Illuminate\Http\Request;
 
 class InventoryController extends TemuController
 {
@@ -93,10 +93,10 @@ class InventoryController extends TemuController
 
     /**
      * 3.2 库存流水查询接口
-     * @param Request $request
+     * @param InventoryChangeListRequest $request
      * @return array
      */
-    public function inventoryChangeList(Request $request): array
+    public function inventoryChangeList(InventoryChangeListRequest $request): array
     {
 
         try {

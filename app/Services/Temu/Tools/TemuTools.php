@@ -18,17 +18,14 @@ use UnexpectedValueException;
 class TemuTools
 {
     /**
-     * @desc 获取仓库和TEMU都支持的渠道KEY
-     * @param int $warehouseId
+     * @desc 获取仓库配置的物流渠道
+     * @param string $warehouseCode
      * @return array
      */
-    public static function getShippingChannelKeys(int $warehouseId): array
+    public static function getConfigShippingChannelKeys(string $warehouseCode): array
     {
-        // 获取仓库绑定渠道
-        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
-        $warehouseCode = Warehouse::find($warehouseId)->code;
         $temuSupport = config('temu.supported_shipping_channels');
-        return array_intersect($temuSupport[$warehouseCode], $channelKeys);
+        return $temuSupport[$warehouseCode] ?? [];
     }
 
     /**

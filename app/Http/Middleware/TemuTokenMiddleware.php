@@ -14,10 +14,15 @@ use Illuminate\Http\Response;
 
 class TemuTokenMiddleware
 {
-    private const NOT_AUTHORIZED = [
-        'temu.warehouses.warehouse-list',      // 仓库列表
-        'temu.cooperation.create',             // 合作意向推送接口
-        'warehouse-token-verify'              // 授权信息检测接口
+    private array $notAuthorized = [
+        'temu.warehouses.warehouse-list',               // 仓库列表
+        'temu.cooperation.create',                      // 合作意向推送接口
+        'warehouse-token-verify'                       // 授权信息检测接口
+    ];
+
+    // 可能需要认证的路由
+    private const MAY_AUTHORIZED = [
+        'temu.logistics.product.list.batch.get'         // 批量查询某个仓库支持的物流产品
     ];
 
     private const MIDDLEWARE_NOT_FOUND_TOKEN = ['code' => '100040', 'msg' => 'Not Found Token'];
@@ -36,10 +41,15 @@ class TemuTokenMiddleware
      */
     public function handle(Request $request, Closure $next): Response|JsonResponse
     {
+        $cwAccessToken = $request->input('cwAccessToken');
+        $routeName = $request->route()->getName();/**@phpstan-ignore-line*/
+
+        if (in_array($routeName, self::MAY_AUTHORIZED) && !$cwAccessToken) {
+            $this->notAuthorized[] = $routeName;
+        }
 
         // 设置不需要认证的路由
-        if (!in_array($request->route()->getName(), self::NOT_AUTHORIZED)) {        /**@phpstan-ignore-line*/
-            $cwAccessToken = $request->input('cwAccessToken');
+        if (!in_array($routeName, $this->notAuthorized)) {
 
             if (!$cwAccessToken) {
                 return response()->json([
