@@ -226,6 +226,9 @@ class TemuQueryBatchOrder extends Model implements Auditable
         return $this->hasMany(TemuQueryBatchOrderList::class, 'batch_id', 'id');
     }
 
+    /**
+     * @throws LogicException
+     */
     public function afterCancel(): void
     {
         $this->triggerSubEvent('cancel');

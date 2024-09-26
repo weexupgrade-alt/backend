@@ -4,12 +4,12 @@ namespace App\Jobs\Temu;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\Temu\TemuQueryDeliveryFeeCalcBatch;
 use App\Models\Temu\TemuQueryOrder;
-use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
@@ -181,6 +181,16 @@ class DeliveryFeeCalcPush implements ShouldQueue
      */
     private function createOrder(string $regionCode, string $stateName, string $cityName, string $postCode, string $warehouseCode, string $logisticsProductCode, Collection $package, $userId): array
     {
+        // 这块只有小包有运费预估
+        // 检查物流渠道是否支持
+        if (!TemuTools::checkSupportLogisticsProduct($logisticsProductCode)) {
+            throw new LogicException(TemuController::UN_SUPPORT_SHIPPING_CHANNEL['msg'], TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']);
+        }
+        // 检查仓库是否支持
+        if (!TemuTools::checkSupportWarehouseCode($warehouseCode)) {
+            throw new LogicException(TemuController::UN_SUPPORT_WAREHOUSES['msg'], TemuController::UN_SUPPORT_WAREHOUSES['code']);
+        }
+
         $mapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
 
         $warehouseId = Warehouse::where('code', $warehouseCode)->value('id');
