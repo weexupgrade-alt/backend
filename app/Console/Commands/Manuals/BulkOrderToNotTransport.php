@@ -63,7 +63,7 @@ class BulkOrderToNotTransport extends Command
             if ($order->state !== 'uncharged') {
                 throw new \Exception('state not uncharged.' . json_encode($conf));
             }
-            if ($order->type !== 'fba') {
+            if ($order->order_type !== 'fba') {
                 //if ($order->type_backup !== 'fba') {
                 throw new \Exception('type not fba.' . json_encode($conf));
             }

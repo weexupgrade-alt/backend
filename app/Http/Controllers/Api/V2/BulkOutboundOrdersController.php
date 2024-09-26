@@ -220,7 +220,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \auth()->id();
                 $order->source = $orderSource;
-                $order->type = BulkOutboundOrder::sourceToType($order->source);
+                $order->order_type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
@@ -278,7 +278,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \auth()->id();
-                $order->type = $type;
+                $order->order_type = $type;
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, null, $formData);
@@ -329,7 +329,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \auth()->id();
-                $order->type = $type;
+                $order->order_type = $type;
                 $order->save();
 
                 $order->createBillToThirdOrderFromData($deliveries);

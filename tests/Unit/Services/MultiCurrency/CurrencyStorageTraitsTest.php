@@ -192,7 +192,7 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $bulkOutboundOrder = new BulkOutboundOrder();
         $bulkOutboundOrder->user_id = $this->user_id;
         $bulkOutboundOrder->warehouse_id = $this->warehouse->id;
-        $bulkOutboundOrder->type = 'zxc';
+        $bulkOutboundOrder->order_type = 'zxc';
 
         $bulkOutboundOrder->save();
 

@@ -100,7 +100,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             }
             $this->order->warehouse_id = $warehouse->id;
             $this->order->user_id = \Auth::user()->id;
-            $this->order->type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+            $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
             $this->order->save();
 
             $this->delivery = new BulkOutboundOrderDelivery([

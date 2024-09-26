@@ -165,7 +165,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
 
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -241,7 +241,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(98, $log->after_quantity);
         $this->assertEquals($bulk->user_id, $log->user_id);
 
-        $this->assertEquals($bulkOrder->type, $log->order_type);
+        $this->assertEquals($bulkOrder->order_type, $log->order_type);
         $this->assertNotNull($log->order_id);
         $this->assertNotNull($log->order_no);
     }

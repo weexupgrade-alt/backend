@@ -2461,8 +2461,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     throw new LogicException("VC order type is not supported.");
                 }
 
-                $model->orderId = self::calcOrderId($model->user_id);
-
                 if ($model->erp_name) {
                     $order = BulkOutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
                     if ($order) {

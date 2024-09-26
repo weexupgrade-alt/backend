@@ -193,7 +193,7 @@ class BulkOutboundOrderTest extends TestCase
     {
         $this->seed(TestingSeeder::class);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->make([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => 80000,
             'state' => BulkOutboundOrder::STATE_SORTING,
         ]);

@@ -112,9 +112,6 @@ class ScanOrderController extends BaseController
     }
 
 
-    /**
-     * @whj-notice: 需要合并大宗的 update 进来
-     */
     public function update($id, Request $request)
     {
         // 不分类型查询出库单
@@ -122,8 +119,8 @@ class ScanOrderController extends BaseController
 
         // 大宗出库单
         if (BulkOutboundOrder::class == get_class($order)) {
-            if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
-                throw new LogicException('该订单类型不能通过扫描来发货。');
+            if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
+                throw new LogicException('该订单类型不能通过扫描来发货。1');
             }
 
             Helper::WriteLog('debug', "Bulk: finish order after scan:" . $order->id);

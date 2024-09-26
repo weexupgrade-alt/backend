@@ -103,7 +103,7 @@ class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
                 $params = array_merge([
                     'order_id' => $order->id,
                     'order_no' => $order->orderId,
-                    'order_type' => $order->type,
+                    'order_type' => $order->order_type,
                 ], $params);
             }
 

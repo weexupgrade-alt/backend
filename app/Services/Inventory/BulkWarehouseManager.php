@@ -389,7 +389,7 @@ class BulkWarehouseManager
                     $bulkOrder = BulkOutboundOrder::find($backLog->source_id);
                     $log->setOrderId($backLog->source_id);
                     $log->setOrderNo($bulkOrder->orderId);
-                    $log->setOrderType($bulkOrder->type);
+                    $log->setOrderType($bulkOrder->order_type);
                 }
 
                 $log->newSaveLog();
