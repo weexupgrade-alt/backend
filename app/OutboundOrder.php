@@ -267,6 +267,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             static::TYPE_OUTBOUND_ORDER,
             static::TYPE_DIRECT_ORDER,
+            static::TYPE_TRANSFER,
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VC,
         ];
     }
 
@@ -820,6 +824,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::TYPE_OUTBOUND_ORDER,
             static::TYPE_DIRECT_ORDER,
             static::TYPE_RETURN_ORDER,
+            static::TYPE_TRANSFER,
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VC,
         ]);
     }
 
