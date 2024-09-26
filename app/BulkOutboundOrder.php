@@ -166,7 +166,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
             [
                 'name' => 'cancel_confirm',
-                'from' => [static::STATE_CONFIRMING, static::STATE_WAITING_FOR_SORT],
+                'from' => [static::STATE_CONFIRMING, static::STATE_WAITING_FOR_SORT, static::STATE_ACCOUNTING_INVENTORY],
                 'to' => static::STATE_DRAFT,
                 'before' => function () {
                     $this->cancelConfirm();
@@ -1970,16 +1970,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->chargeManager;
     }
 
-    protected function chargeItemsMap()
-    {
-        return [
-            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
-        ];
-    }
-
 
     // 大宗运费折扣
     public function getShippingChargeDiscount()
@@ -2470,8 +2460,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 if ($model->order_type == BulkOutboundOrder::TYPE_VC) {
                     throw new LogicException("VC order type is not supported.");
                 }
-
-                $model->orderId = self::calcOrderId($model->user_id);
 
                 if ($model->erp_name) {
                     $order = BulkOutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();

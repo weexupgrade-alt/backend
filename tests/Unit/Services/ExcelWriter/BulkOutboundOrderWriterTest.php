@@ -174,7 +174,7 @@ class BulkOutboundOrderWriterTest extends FeatureTestCase
 
         $seeData = [
             $bulkOutboundOrder->orderId,
-            $bulkOutboundOrder->type,
+            $bulkOutboundOrder->order_type,
             $bulkOutboundOrder->getDeliveryAttributesBy('reference_1'),
             $bulkOutboundOrder->getDeliveryAttributesBy('reference_2'),
             $bulkOutboundOrder->cached_trackings ?? '',

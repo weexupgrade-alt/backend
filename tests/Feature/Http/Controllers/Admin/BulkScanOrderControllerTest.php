@@ -49,7 +49,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $query1 = "9632085000654902070400396439357919";
         $query2 = "396439357919";
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -98,7 +98,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testBatchCharge()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -146,7 +146,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'credit' => 0,
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -173,7 +173,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testRevert()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_UNCHARGED;
         $order->save();
@@ -204,7 +204,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testUpdateWithMaterial()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -261,7 +261,6 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $query1 = "9632085000654902070400396439357919";
         $query2 = "396439357919";
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -313,7 +312,6 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testCharge()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;

@@ -269,7 +269,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
         // 三方支付
         if ($delivery->isBillThirdParty()) {
-            $api->setBillThirdPartyInApi($delivery->order->type);
+            $api->setBillThirdPartyInApi($delivery->order->order_type);
         }
 
         try {

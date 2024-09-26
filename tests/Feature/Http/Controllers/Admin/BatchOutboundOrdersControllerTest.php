@@ -352,7 +352,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);

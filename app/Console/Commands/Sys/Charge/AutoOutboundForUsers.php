@@ -51,8 +51,8 @@ class AutoOutboundForUsers extends Command
             ->where('state', 'sorted')
             ->where('warehouse_id', 1)
             ->where('item_count', 1)
+            ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER) // 先限定小包订单，也是原先的需求
             ->cursor();
-
 
         $count = $orders->count();
         $errCount = 0;

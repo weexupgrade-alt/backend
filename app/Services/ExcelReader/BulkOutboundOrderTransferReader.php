@@ -104,7 +104,7 @@ class BulkOutboundOrderTransferReader implements WithColumnLimit, ToCollection, 
         }
         $order->warehouse_id = $warehouse->id;
         $order->user_id = \auth()->id();
-        $order->type = BulkOutboundOrder::TYPE_TRANSFER;
+        $order->order_type = BulkOutboundOrder::TYPE_TRANSFER;
         $order->save();
 
         // 构造发货单

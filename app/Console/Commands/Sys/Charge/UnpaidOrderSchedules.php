@@ -24,7 +24,7 @@ class UnpaidOrderSchedules extends Command
      *
      * @var string
      */
-    protected $signature = 'sys:charge:unpaid-orders-schedule {--type=}';
+    protected $signature = 'sys:charge:unpaid-orders-schedule';
 
     /**
      * The console command description.
@@ -46,19 +46,15 @@ class UnpaidOrderSchedules extends Command
 
     public static $redisKey = 'unpaid-orders-charge-schedule'; //redis key
 
-    public $type = '';
-
-
 
     /**
      * Create a new command instance.
      *
      * @return void
      */
-    public function __construct($type = '')
+    public function __construct()
     {
         parent::__construct();
-        $this->type = $type;
     }
 
     /**
@@ -68,20 +64,7 @@ class UnpaidOrderSchedules extends Command
      */
     public function handle()
     {
-
-        if ($this->type == '') {
-            $this->type = $this->option('type');
-        }
-
-        switch ($this->type) {
-            default:
-            case 'outbound':
-                $unpaidOrders = OutboundOrder::query()->where('state', OutboundOrder::STATE_UNCHARGED)->get();
-                break;
-            case 'bulk':
-                $unpaidOrders = BulkOutboundOrder::query()->where('state', OutboundOrder::STATE_UNCHARGED)->get();
-                break;
-        }
+        $unpaidOrders = OutboundOrder::query()->where('state', OutboundOrder::STATE_UNCHARGED)->get();
 
         $this->writeLog('start');
 
@@ -111,7 +94,7 @@ class UnpaidOrderSchedules extends Command
             $this->jobTotal++;
             $this->writeLog('user ' . $userId . ' job dispatch ');
             $this->writeLog('user orders:' . json_encode($orders->pluck('orderId')->toArray()));
-            UnpaidOrderJob::dispatch($this->type, $userId, $orders);
+            UnpaidOrderJob::dispatch($userId, $orders);
         }
 
         $this->initJobStatus($created);
@@ -129,7 +112,7 @@ class UnpaidOrderSchedules extends Command
      */
     private function writeLog($log)
     {
-        Helper::writeLog('unpaid-' . $this->type . '-orders-create-job', $log);
+        Helper::writeLog('unpaid-outbound-orders-create-job', $log);
     }
 
     /**
@@ -139,11 +122,10 @@ class UnpaidOrderSchedules extends Command
      */
     private function initJobStatus($created)
     {
-
         $this->writeLog('start init job status');
         $jobStatus = ['created' => $created,  'finished' => [], 'limited' => []];
         $this->writeLog('job status:' . json_encode($jobStatus));
-        Redis::set(self::$redisKey . '_' . $this->type, json_encode($jobStatus));
+        Redis::set(self::$redisKey . '_outbound', json_encode($jobStatus));
         $this->writeLog('finish init job status');
     }
 
@@ -153,8 +135,7 @@ class UnpaidOrderSchedules extends Command
      */
     private function notify()
     {
-        $typeText = $this->type == 'outbound' ? '小包' : '大宗';
-        $msg = "【" . $typeText . "未扣费订单-任务分发】\n";
+        $msg = "【未扣费订单-任务分发】\n";
         $msg .= "未扣费订单总数：" . $this->orderTotal . ";\n";
         $msg .= "用户总数：" . $this->userTotal . ";\n";
         $msg .= "非正常状态用户数（跳过）：" . $this->userInactiveTotal . ";\n";

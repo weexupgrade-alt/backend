@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\DataType\Scopes\BulkOrderTypeScope;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
@@ -160,7 +162,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
      */
     public function order(): BelongsTo
     {
-        return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
+        return $this->belongsTo(BulkOutboundOrder::class, 'order_id')
+            ->withoutGlobalScope(OutboundOrderTypeScope::class);
     }
 
     public static function supportShippingChannels()
@@ -456,6 +459,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         parent::boot();
 
         self::creating(function ($model) {
+//            dd($model->order_id, $model->order()->toSql(), $model->order()->getBindings());
             if (!$model->reference_2) {
                 $model->reference_2 = self::calcRef2(
                     $model->order->user_id,

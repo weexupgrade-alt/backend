@@ -2,8 +2,10 @@
 
 namespace App\Jobs\Charge;
 
+use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\Helper;
+use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Illuminate\Bus\Queueable;
@@ -46,18 +48,14 @@ class UnpaidOrderJob implements ShouldQueue
 
     protected $userId;
     protected $ordersList;
-    protected $type;
-
-
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($type, $userId, $ordersList)
+    public function __construct($userId, $ordersList)
     {
-        $this->type = $type;
         $this->userId = $userId;
         $this->ordersList = $ordersList;
     }
@@ -73,7 +71,11 @@ class UnpaidOrderJob implements ShouldQueue
         $this->writeLog('user id : ' . $this->userId);
         $this->writeLog('order list ' . json_encode($this->ordersList->pluck('orderId')->toArray()));
 
+        /** @var OutboundOrder $order */
         foreach ($this->ordersList as $order) {
+            if ($order->isBulkOrder()){
+                $order = BulkOutboundOrder::find($order->id);
+            }
             $this->writeLog('orderId: ' . $order->orderId . ' start');
             try {
                 $order->runCharge();
@@ -98,7 +100,7 @@ class UnpaidOrderJob implements ShouldQueue
 
     private function writeLog($log)
     {
-        Helper::WriteLog('unpaid-' . $this->type . '-order-charge-job', $log);
+        Helper::WriteLog('unpaid-outbound-order-charge-job', $log);
     }
 
     public function failed($exception)
@@ -118,7 +120,7 @@ class UnpaidOrderJob implements ShouldQueue
 
     private function updateJobState($limited = false)
     {
-        $key = UnpaidOrderSchedules::$redisKey . '_' . $this->type;
+        $key = UnpaidOrderSchedules::$redisKey . '_outbound';
 
         Cache::lock($key . '_lock')->block(5, function () use ($key, $limited) {
             $jobStatus = Redis::get($key);
@@ -143,8 +145,7 @@ class UnpaidOrderJob implements ShouldQueue
         $finishedTotal = count($finished);
         $limitedTotal = count($limited);
 
-        $typeText = $this->type == 'outbound' ? '小包' : '大宗';
-        $msg = "【{$typeText}未扣费订单-执行结果】\n\n";
+        $msg = "【未扣费订单-执行结果】\n\n";
         $msg .= "共创建：{$usersTotal}个；\n已完成：{$finishedTotal}个；\n已受限：{$limitedTotal}个；\n\n";
         $msg .= "执行受限的用户ID：\n";
         $level = Feishu::LEVEL_INFO;

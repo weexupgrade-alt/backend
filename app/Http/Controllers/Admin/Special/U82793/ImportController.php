@@ -347,7 +347,7 @@ class ImportController extends BaseController
                     $order->is_transport = static::IS_TRANSPORT;
                     $order->warehouse_id = static::WAREHOUSE_ID;
                     $order->user_id = static::USER_ID;
-                    $order->type = static::ORDER_TYPE;
+                    $order->order_type = static::ORDER_TYPE;
                     $order->meta = ["tray_count" => static::TRAY_COUNT];
                     $order->save();
 

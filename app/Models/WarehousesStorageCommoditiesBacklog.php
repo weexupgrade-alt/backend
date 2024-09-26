@@ -397,7 +397,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $this->commodity->user_id,
             $this->warehouse_id,
             $this->commodity_id,
-            self::isBulkTask($this->source) ? BulkOutboundOrder::class : OutboundOrder::class,
             10
         );
     }
