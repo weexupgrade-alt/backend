@@ -102,11 +102,11 @@ class AuthorizationController extends Controller
         ];
         $request = TemuTools::addRequestCommonParams($data, $uri);
         // 发送请求
-        return $this->sendRequest($uri, $request, [
+        return $this->sendRequest($request, [
             'user_id' => $cwCustomCode,
             'cw_access_token' => $cwAccessToken,
             'ticket' => $ticket
-        ], 'warehouse_token_info_push');
+        ], $uri);
     }
 
 

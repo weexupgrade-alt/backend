@@ -10,15 +10,14 @@ trait TemuHttp
 {
     /**
      * @desc 发起推送请求
-     * @param string $uri
      * @param array $request
      * @param array $logAppend
      * @param string $pushType
      * @return array|null
      */
-    public function sendRequest(string $uri, array $request, array $logAppend, string $pushType): ?array
+    public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        $hostArr = $this->getHost($uri);
+        $hostArr = $this->getHost();
         $host = $hostArr['host'];
         $temuHost = $hostArr['temu_host'];
 
@@ -96,19 +95,18 @@ trait TemuHttp
 
     /**
      * @desc 获取host
-     * @param string $uri
      * @return array
      */
-    private function getHost(string $uri): array
+    private function getHost(): array
     {
         // 根据环境选择不同的url
         if (config('temu.env') !== 'production') {
             $temuUrl = config('temu.test.us.url');
-            $temuHost = $temuUrl . '/' . $uri;
+            $temuHost = $temuUrl;
             $host = config('temu.test.us.dispatch') . encrypt(urlencode($temuHost));
         } else {
             $temuUrl = config('temu.prod.us.url');
-            $temuHost = $temuUrl . '/' . $uri;
+            $temuHost = $temuUrl;
             $host = config('temu.prod.us.dispatch') . encrypt(urlencode($temuHost));
         }
         return [

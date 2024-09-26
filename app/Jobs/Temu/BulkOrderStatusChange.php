@@ -90,7 +90,7 @@ class BulkOrderStatusChange implements ShouldQueue
         $uri = config('temu.common_uri.order-status-change');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'user_id' => $this->bulkOutboundOrder->user_id,
             'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
             'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
@@ -99,6 +99,6 @@ class BulkOrderStatusChange implements ShouldQueue
             'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], 'bulk_order_status_change_push');
+        ], $uri);
     }
 }

@@ -92,13 +92,13 @@ class OrderShippingInfoPush implements ShouldQueue
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
 
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'user_id' => $this->outboundOrder->user_id,
             'temu_query_batch_orders_id' => $temuOrderList->batch_id,
             'temu_query_order_lists_id' => $temuOrderList->id,
             'outbound_orders_id' => $this->outboundOrder->id,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], 'order_shipping_info_push');
+        ], $uri);
     }
 }

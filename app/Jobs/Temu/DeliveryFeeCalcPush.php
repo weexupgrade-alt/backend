@@ -66,11 +66,11 @@ class DeliveryFeeCalcPush implements ShouldQueue
         $uri = config('temu.common_uri.delivery-fee-calc-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'user_id' => $this->feeCalc->user_id,
             'batch_group_id' => $this->feeCalc->batch_group_id,
             'batch_orders' => $this->batchOrders()
-        ], 'delivery_fee_calc_push');
+        ], $uri);
     }
 
 

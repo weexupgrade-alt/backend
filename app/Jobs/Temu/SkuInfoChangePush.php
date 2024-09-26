@@ -79,11 +79,11 @@ class SkuInfoChangePush implements ShouldQueue
 
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'user_id' => $this->user_id,
             'commodity_id' => $this->commodity_id,
             'update_data' => $this->updateData,
             'new_data' => $this->newData,
-        ], 'sku_info_change_push');
+        ], $uri);
     }
 }

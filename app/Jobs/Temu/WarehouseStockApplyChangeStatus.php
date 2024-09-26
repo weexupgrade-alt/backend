@@ -101,12 +101,12 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
         if ($this->toState == WarehouseEntry::STATE_SHIPPING) {
             $request['containerNo'] = $this->data['trackingNumber'];
         }
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'user_id' => $temuEntry->user_id,
             'v2_warehouse_entries' => $this->data,
             'temu_query_entries' => $temuEntry,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], 'warehouse_stock_apply_change_status_push');
+        ], $uri);
     }
 }

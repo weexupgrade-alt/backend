@@ -83,7 +83,7 @@ class OrderStatusChange implements ShouldQueue
         $uri = config('temu.common_uri.order-status-change');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'user_id' => $this->outboundOrder->user_id,
             'temu_query_batch_orders_id' => $temuOrderList->batch_id,
             'temu_query_order_lists_id' => $temuOrderList->id,
@@ -92,6 +92,6 @@ class OrderStatusChange implements ShouldQueue
             'shipping_channel_key' => $this->outboundOrder->shipping_channel_key,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], 'order_status_change_push');
+        ], $uri);
     }
 }

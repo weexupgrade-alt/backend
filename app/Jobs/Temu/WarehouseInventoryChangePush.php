@@ -88,11 +88,11 @@ class WarehouseInventoryChangePush implements ShouldQueue
         $uri = config('temu.common_uri.warehouse-inventory-change-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'user_id' => $commodity->user_id,
             'commodity_id' => $commodityId,
             'warehouse_id' => $this->data->warehouse_id,
             'warehouse_inventory_log' => $this->data,
-        ], 'warehouse_inventory_change_push');
+        ], $uri);
     }
 }

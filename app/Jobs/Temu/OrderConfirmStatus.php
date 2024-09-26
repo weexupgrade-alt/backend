@@ -83,7 +83,7 @@ class OrderConfirmStatus implements ShouldQueue
             $uri = config('temu.common_uri.order-status-change');
             $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-            $this->sendRequest($uri, $request, [
+            $this->sendRequest($request, [
                 'user_id' => $outboundOrder->user_id,
                 'temu_query_batch_orders_id' => $temuOrderList->batch_id,
                 'temu_query_order_lists_id' => $temuOrderList->id,

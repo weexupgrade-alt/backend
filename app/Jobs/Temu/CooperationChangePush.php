@@ -60,8 +60,8 @@ class CooperationChangePush implements ShouldQueue
         $uri = config('temu.common_uri.cooperation-change-push');
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
-        $this->sendRequest($uri, $request, [
+        $this->sendRequest($request, [
             'temu_cooperation_traces_id' => $this->model->id
-        ], 'cooperation_change_push');
+        ], $uri);
     }
 }
