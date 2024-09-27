@@ -96,7 +96,7 @@ class UnloadingFullManager extends ChargeManager
         ];
         $this->chargeable = $entry;
         $this->containerStandard = $entry->container_standard;
-        $this->chargeClass = UserPanelService::TYPE_COMMODITY;
+        $this->chargeClass = UserPanelService::TYPE_COMMON_COMMODITY;
     }
 
     public function chargeItemsAtOnce()

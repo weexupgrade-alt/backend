@@ -1977,7 +1977,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->user->getDiscount(
             $this->warehouse_id,
             UserPanelService::NAME_SHIPPING,
-            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_VENDOR,
             $this->getShippingChannelKey()
         );
@@ -1989,7 +1989,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->user->getDiscount(
             $this->warehouse_id,
             UserPanelService::NAME_HANDLE,
-            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }
@@ -2000,7 +2000,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->user->getDiscount(
             $this->warehouse_id,
             UserPanelService::NAME_PACKING,
-            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }
@@ -2011,7 +2011,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->user->getDiscount(
             $this->warehouse_id,
             UserPanelService::NAME_PICKUP_SELF,
-            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }
@@ -2022,7 +2022,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->user->getDiscount(
             $this->warehouse_id,
             UserPanelService::NAME_CHANGE_BARCODE,
-            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }
