@@ -204,7 +204,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 一件代发弃置
         Route::get('commodity-discard', 'CommodityDiscardController@index')->name('home.commodity-discard.index');
-        Route::post('commodity-discard', 'CommodityDiscardController@create')->name('home.commodity-discard.create');
+        Route::post('commodity-discard', 'CommodityDiscardController@store')->name('home.commodity-discard.store');
         Route::put('commodity-discard/confirm/{id}', 'CommodityDiscardController@confirm')->name('home.commodity-discard.confirm');
         Route::patch('commodity-discard/{id}', 'CommodityDiscardController@update')->name('home.commodity-discard.update');
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
