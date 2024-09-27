@@ -178,7 +178,19 @@ class TemuQueryBatchOrder extends Model implements Auditable
 
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
-
+    /**
+     * @desc 设置删除原因
+     * @param string $eventName
+     * @return void
+     * @throws LogicException
+     */
+    public function setDeleteReason(string $reason): void
+    {
+        $this->orderList->each(function (TemuQueryBatchOrderList $order) use ($reason) {
+            $order->delete_reason = $reason;
+            $order->save();
+        });
+    }
     /**
      * @desc 循环创建系统小包订单
      * @param string $eventName

@@ -46,23 +46,23 @@ class CommoditiesController extends TemuController
             // 查询商品总数
             $totalCount = Cache::remember($cacheKeyTotalCount, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList) {
                 return Commodity::where('user_id', $userId)
-                    ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
-                    ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
-                    ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
+                    ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                    ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                    ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
                     ->count();
             });
 
             // 查询商品信息
             $commodities = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList, $pageNum, $pageSize) {
                 return Commodity::where('user_id', $userId)
-                    ->when($updateTimeFrom, fn($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
-                    ->when($updateTimeTo, fn($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
-                    ->when($cwSkuCodeList, fn($query) => $query->whereIn('SKU', $cwSkuCodeList))
+                    ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
+                    ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
+                    ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
                     ->orderBy('id', 'desc')
                     ->forPage($pageNum, $pageSize)
                     ->get()
                     ->groupBy('SKU')
-                    ->map(fn($item) => [
+                    ->map(fn ($item) => [
                         'cwSkuCode' => $item->first()->SKU,
                         'cnName' => $item->first()->declareChineseName,
                         'name' => $item->first()->declareEnglishName,
@@ -123,7 +123,7 @@ class CommoditiesController extends TemuController
                     ->where('user_id', $userId)
                     ->get()
                     ->groupBy('SKU')
-                    ->map(fn($item) => [
+                    ->map(fn ($item) => [
                         'cnName' => $item->first()->declareChineseName,
                         'cwSkuCode' => $item->first()->SKU,
                         'name' => $item->first()->declareEnglishName,

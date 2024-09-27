@@ -72,6 +72,7 @@ class OrderCancelControllerTest extends FeatureTestCase
         // 断言数据已软删
         $this->assertNotNull($batchOrder->refresh()->deleted_at);
         $this->assertNotNull($orderList->refresh()->deleted_at);
+        $this->assertNotNull($orderList->refresh()->delete_reason);
         $this->assertNotNull($outboundOrder->refresh()->deleted_at);
     }
     /**
@@ -114,6 +115,7 @@ class OrderCancelControllerTest extends FeatureTestCase
         // 断言数据已软删
         $this->assertNotNull($batchOrder->refresh()->deleted_at);
         $this->assertNotNull($orderList->refresh()->deleted_at);
+        $this->assertNotNull($orderList->refresh()->delete_reason);
         $this->assertNotNull($outboundOrder->refresh()->deleted_at);
     }
 }

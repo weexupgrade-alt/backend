@@ -60,6 +60,5 @@ class GetOutboundOrderFeeRequest extends FormRequest
             'trackingNumber' => 'Tracking Number',
             'cwAppKey' => 'App Key'
         ]);
-
     }
 }

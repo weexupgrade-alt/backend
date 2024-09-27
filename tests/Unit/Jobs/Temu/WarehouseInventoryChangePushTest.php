@@ -79,9 +79,8 @@ class WarehouseInventoryChangePushTest extends FeatureTestCase
             'change_method' => WarehouseInventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
         ]);
         $instance = new FakeWarehouseInventoryChangePush($log);
-        $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) {
-            $this->assertEquals(config('temu.common_uri.warehouse-inventory-change-push'), $uri);
-            $this->assertEquals('warehouse_inventory_change_push', $pushType);
+        $instance->setTestFunc(function ($request, $logAppend, $pushType) {
+            $this->assertEquals(config('temu.common_uri.warehouse-inventory-change-push'), $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('cwCustomCode', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
@@ -114,13 +113,14 @@ class FakeWarehouseInventoryChangePush extends WarehouseInventoryChangePush
     /**
      * 重写sendRequest方法，校验传参
      */
-    public function sendRequest(string $uri, array $request, array $logAppend, string $pushType):?array
+    public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        if(is_callable($this->testFunc)){
-            return call_user_func($this->testFunc, $uri, $request, $logAppend, $pushType);
+        if(is_callable($this->testFunc)) {
+            return call_user_func($this->testFunc, $request, $logAppend, $pushType);
         }
     }
-    public function setTestFunc($func){
+    public function setTestFunc($func)
+    {
         $this->testFunc = $func;
     }
 }

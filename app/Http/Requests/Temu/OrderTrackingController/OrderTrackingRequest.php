@@ -7,8 +7,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class OrderTrackingRequest extends FormRequest
 {
-
     use CommonRequest;
+
     /**
      * Get the validation rules that apply to the request.
      *

@@ -2,8 +2,13 @@
 
 namespace Tests\Api\Temu;
 
+use App\Commodity;
+use App\InventoryLog;
 use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -60,13 +65,28 @@ class InventoryControllerTest extends FeatureTestCase
     public function testGetInventoryChangeListSuccess()
     {
         $sku =  (string)array_get($this->temuMap->skus, 0);
+        $warehouse = Warehouse::first();
+        $commodity = Commodity::where('SKU', $sku)->first();
+        $inventoryLog = factory(WarehouseInventoryLog::class)->create([
+            'user_id' => $this->userId,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouse->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'deduce_quantity' => 1,
+            'remark' => '测试流水'
+        ]);
         $queryData = [
-            "cwSkuCodeList" => [$sku],
+            "cwSkuCode" => (string)$sku,
             "cwAccessToken" => $this->temuMap->cw_access_token,
             'platform' => 'Temu',
             'cwProviderCode' => $this->faker->word(),
             'cwProviderName' => $this->faker->word(),
             "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwWarehouseCode" =>  $warehouse->code,
+            "startTime" =>  Carbon::now()->subDay()->timestamp,
+            "endTime" =>  Carbon::now()->timestamp,
+            "pageNo" =>  1,
+            "pageSize" =>  100,
             'interface_type' => $this->faker->word(),
             'source_app_key' => $this->faker->word(),
             'target_app_key' => $this->faker->word(),
@@ -75,6 +95,7 @@ class InventoryControllerTest extends FeatureTestCase
         $queryData['sign'] = TemuTools::makeSign($queryData);
         $this->postJson(route('temu.inventory.change-list'), $queryData)
             ->assertStatus(200)
-            ->assertJsonFragment(['success' => true]);
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($inventoryLog->id);
     }
 }

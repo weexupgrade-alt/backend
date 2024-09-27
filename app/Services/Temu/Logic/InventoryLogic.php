@@ -63,7 +63,7 @@ class InventoryLogic
     public static function getInventoryInfo(Collection $inStock, array $wareHousesMap, Collection $onOrder): array
     {
         return $inStock
-            ->flatMap(fn(Commodity $item) => $item->warehouses->map(fn(CommodityWarehouse $subItem) => [/** @phpstan-ignore-line */
+            ->flatMap(fn (Commodity $item) => $item->warehouses->map(fn (CommodityWarehouse $subItem) => [/** @phpstan-ignore-line */
                 'cwSkuCode' => $item->SKU,
                 'cwWarehouseCode' => $wareHousesMap[$subItem->warehouse_id]['code'],
                 'cwWarehouseName' => $wareHousesMap[$subItem->warehouse_id]['code'],
@@ -76,8 +76,9 @@ class InventoryLogic
                 'usableQty' => $subItem->total_mounted_count - $subItem->sorting_count,         // 可用库存等于 总数 - 锁定
             ]))
             ->groupBy('cwSkuCode')                                                      // 先按照 sku 做分组  一个sku可能对应大宗和小包两个不同的商品
-            ->map(fn(Collection $item) => $item->groupBy('cwWarehouseCode')             // 再按照 仓库做分组
-                ->map(fn(Collection $item) => $item->reduce(function ($carry, $item) {
+            ->map(
+                fn (Collection $item) => $item->groupBy('cwWarehouseCode')             // 再按照 仓库做分组
+                ->map(fn (Collection $item) => $item->reduce(function ($carry, $item) {
                     if (!$carry) {
                         return $item;
                     }

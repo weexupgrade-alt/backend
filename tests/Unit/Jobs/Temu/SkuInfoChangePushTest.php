@@ -63,9 +63,8 @@ class SkuInfoChangePushTest extends FeatureTestCase
     {
         $commodityData = $this->commodity->toArray();
         $instance = new FakeSkuInfoChangePush($this->commodity->id, $this->commodity->user_id, $commodityData, $commodityData);
-        $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) {
-            $this->assertEquals(config('temu.common_uri.sku-change-info-push'), $uri);
-            $this->assertEquals('sku_info_change_push', $pushType);
+        $instance->setTestFunc(function ($request, $logAppend, $pushType) {
+            $this->assertEquals(config('temu.common_uri.sku-change-info-push'), $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('cwProviderCode', $request);
             $this->assertArrayHasKey('cwProviderName', $request);
@@ -95,13 +94,14 @@ class FakeSkuInfoChangePush extends SkuInfoChangePush
     /**
      * 重写sendRequest方法，校验传参
      */
-    public function sendRequest(string $uri, array $request, array $logAppend, string $pushType):?array
+    public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        if(is_callable($this->testFunc)){
-            return call_user_func($this->testFunc, $uri, $request, $logAppend, $pushType);
+        if(is_callable($this->testFunc)) {
+            return call_user_func($this->testFunc, $request, $logAppend, $pushType);
         }
     }
-    public function setTestFunc($func){
+    public function setTestFunc($func)
+    {
         $this->testFunc = $func;
     }
 }

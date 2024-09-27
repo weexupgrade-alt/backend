@@ -68,15 +68,14 @@ class OrderConfirmStatusTest extends FeatureTestCase
             $batchOrderList
         );
         // 小包出库单确认失败
-        $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) use ($outboundOrder, $batchOrderList) {
+        $instance->setTestFunc(function ($request, $logAppend, $pushType) use ($outboundOrder, $batchOrderList) {
             // 推送失败关联数据删除
             $this->assertNotNull($outboundOrder->refresh()->deleted_at);
             $this->assertNotNull($batchOrderList->refresh()->deleted_at);
             // 系统标记删除原因
             $this->assertNotNull($batchOrderList->refresh()->delete_reason);
 
-            $this->assertEquals(config('temu.common_uri.order-status-change'), $uri);
-            $this->assertEquals('confirm_fail_outbound_order_status_change_push', $pushType);
+            $this->assertEquals(config('temu.common_uri.order-status-change'), $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('batchOrderNo', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
@@ -102,13 +101,14 @@ class FakeOrderConfirmStatus extends OrderConfirmStatus
     /**
      * 重写sendRequest方法，校验传参
      */
-    public function sendRequest(string $uri, array $request, array $logAppend, string $pushType):?array
+    public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        if(is_callable($this->testFunc)){
-            return call_user_func($this->testFunc, $uri, $request, $logAppend, $pushType);
+        if(is_callable($this->testFunc)) {
+            return call_user_func($this->testFunc, $request, $logAppend, $pushType);
         }
     }
-    public function setTestFunc($func){
+    public function setTestFunc($func)
+    {
         $this->testFunc = $func;
     }
 }

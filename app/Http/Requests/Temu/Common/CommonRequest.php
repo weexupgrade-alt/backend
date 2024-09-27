@@ -24,11 +24,11 @@ trait CommonRequest
         'sign.string' => 'sign must be a string',
     ];
 
-     public static array $commonAttributes = [
-        'interface_type' => 'Interface Type',
-        'source_app_key' => 'Source App Key',
-        'target_app_key' => 'Target App Key',
-        'scene_id' => 'Scene ID',
-        'sign' => 'Signature',
+    public static array $commonAttributes = [
+       'interface_type' => 'Interface Type',
+       'source_app_key' => 'Source App Key',
+       'target_app_key' => 'Target App Key',
+       'scene_id' => 'Scene ID',
+       'sign' => 'Signature',
     ];
 }

@@ -275,7 +275,7 @@ class TemuTools
     public static function getChangedOrderSn(array $splitOrderList): array
     {
         return collect($splitOrderList)
-            ->flatMap(fn($items) => collect($items)->pluck('orderSn'))
+            ->flatMap(fn ($items) => collect($items)->pluck('orderSn'))
             ->unique()
             ->values()
             ->all();

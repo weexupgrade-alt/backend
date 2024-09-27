@@ -6,11 +6,11 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Temu\OrderCancelController\OrderCancelRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OutboundOrder;
 use Exception;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class OrderCancelController extends TemuController
@@ -99,6 +99,7 @@ class OrderCancelController extends TemuController
             if ($orders->count() != count($outboundOrderIds)) {
                 throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);
             }
+            $temuQueryBatchOrder->setDeleteReason(TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBatchOrder->runEvent('cancel');
         }
         if ($temuQueryBulkBatchOrder) {
@@ -112,6 +113,7 @@ class OrderCancelController extends TemuController
             if ($canDeleteCount != count($outboundOrderIds)) {
                 throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);
             }
+            $temuQueryBulkBatchOrder->setDeleteReason(TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBulkBatchOrder->runEvent('cancel');
         }
     }

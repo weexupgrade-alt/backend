@@ -39,21 +39,21 @@ class TemuController extends Controller
      */
     public function splitLogic(array $orderList): array
     {
-//        $maxWeight = config('temu.max_weight');                    // 20kg
-//        $collectList = collect($orderList);
-//        $skus = $collectList->values()->flatten(1)->pluck('cwSkuCode')->unique()->all();
-//        // 查询商品信息
-//        $commodity = Commodity::whereIn('SKU', $skus)->where('user_id', auth()->id())->get()->keyBy('SKU');
-//
-//        // 判断整个批单的重量是否超过20kg
-//        $totalWeight = $collectList->values()->flatten(1)->sum(function ($item) use ($commodity) {
-//            return $commodity[$item['cwSkuCode']]['weight'] * $item['qty'];
-//        });
-//
-//        if ($totalWeight <= $maxWeight) {
-//            return [$orderList];
-//        }
-//        throw new \LogicException('Order splitting for orders exceeding 20kg is not supported', 99);
+        //        $maxWeight = config('temu.max_weight');                    // 20kg
+        //        $collectList = collect($orderList);
+        //        $skus = $collectList->values()->flatten(1)->pluck('cwSkuCode')->unique()->all();
+        //        // 查询商品信息
+        //        $commodity = Commodity::whereIn('SKU', $skus)->where('user_id', auth()->id())->get()->keyBy('SKU');
+        //
+        //        // 判断整个批单的重量是否超过20kg
+        //        $totalWeight = $collectList->values()->flatten(1)->sum(function ($item) use ($commodity) {
+        //            return $commodity[$item['cwSkuCode']]['weight'] * $item['qty'];
+        //        });
+        //
+        //        if ($totalWeight <= $maxWeight) {
+        //            return [$orderList];
+        //        }
+        //        throw new \LogicException('Order splitting for orders exceeding 20kg is not supported', 99);
         return [$orderList];
     }
 

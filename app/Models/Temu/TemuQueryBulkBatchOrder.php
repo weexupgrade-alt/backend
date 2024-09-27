@@ -177,6 +177,19 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
     }
 
+    /**
+     * @desc 设置删除原因
+     * @param string $eventName
+     * @return void
+     * @throws LogicException
+     */
+    public function setDeleteReason(string $reason): void
+    {
+        $this->bulkOrderList->each(function (TemuQueryBulkBatchOrderList $order) use ($reason) {
+            $order->delete_reason = $reason;
+            $order->save();
+        });
+    }
 
     /**
      * @desc 循环创建系统内部大宗三方上传订单
@@ -190,7 +203,6 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
             }
         });
     }
-
 
     /**
      * 检查子订单状态

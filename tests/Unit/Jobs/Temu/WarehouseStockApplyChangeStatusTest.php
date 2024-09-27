@@ -112,9 +112,8 @@ class WarehouseStockApplyChangeStatusTest extends FeatureTestCase
             'entryable_type' => WarehouseEntry::class
         ]);
         $instance = new FakeWarehouseStockApplyChangeStatus($entry->toArray(), WarehouseEntry::STATE_CONFIRMED, WarehouseEntry::STATE_SHIPPING);
-        $instance->setTestFunc(function ($uri, $request, $logAppend, $pushType) {
-            $this->assertEquals(config('temu.common_uri.warehouse-stock-apply-change-status'), $uri);
-            $this->assertEquals('warehouse_stock_apply_change_status_push', $pushType);
+        $instance->setTestFunc(function ($request, $logAppend, $pushType) {
+            $this->assertEquals(config('temu.common_uri.warehouse-stock-apply-change-status'), $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('stockApplySn', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
@@ -141,13 +140,14 @@ class FakeWarehouseStockApplyChangeStatus extends WarehouseStockApplyChangeStatu
     /**
      * 重写sendRequest方法，校验传参
      */
-    public function sendRequest(string $uri, array $request, array $logAppend, string $pushType):?array
+    public function sendRequest(array $request, array $logAppend, string $pushType): ?array
     {
-        if(is_callable($this->testFunc)){
-            return call_user_func($this->testFunc, $uri, $request, $logAppend, $pushType);
+        if(is_callable($this->testFunc)) {
+            return call_user_func($this->testFunc, $request, $logAppend, $pushType);
         }
     }
-    public function setTestFunc($func){
+    public function setTestFunc($func)
+    {
         $this->testFunc = $func;
     }
 }

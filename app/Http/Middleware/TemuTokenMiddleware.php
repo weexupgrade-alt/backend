@@ -50,7 +50,6 @@ class TemuTokenMiddleware
 
         // 设置不需要认证的路由
         if (!in_array($routeName, $this->notAuthorized)) {
-
             if (!$cwAccessToken) {
                 return response()->json([
                     'success' => false,

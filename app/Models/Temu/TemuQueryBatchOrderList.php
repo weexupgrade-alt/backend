@@ -45,6 +45,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     public const STATE_CANCELLING = 'cancelling'; // 55 订单取消接单成功（异步）
     public const STATE_CANCELLED = 'cancelled'; // 60 订单取消成功
     public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
+    public const DELETE_REASON_TEMU_OPERATION = 'temu_operation';
 
     protected $fillable = [
         'user_id',
@@ -141,6 +142,17 @@ class TemuQueryBatchOrderList extends Model implements Auditable
         ];
 
         $this->createMachine(self::getStatesList(), self::STATE_DRAFT, $events);
+    }
+
+    /**
+     * @desc 是否可以修改订单信息
+     */
+    public function canChangeOrderInfo(): bool
+    {
+        return !in_array(
+            $this->currentState(),
+            [static::STATE_SHIPPED]
+        );
     }
 
     public function getStatusAttribute(): int

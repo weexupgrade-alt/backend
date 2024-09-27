@@ -73,7 +73,7 @@ class OutboundOrdersController extends BaseController
 
     public function show($id, ShowRequest $request)
     {
-        $order = $this->baseQuery->withTrashed()->with(['items.commodity','shipTo'])->find($id);
+        $order = $this->baseQuery->withTrashed()->with(['items.commodity','shipTo','temuBatchOrder'])->find($id);
 
         if (!$order) {
             throw new LogicException('找不到订单' . $id);
@@ -129,6 +129,10 @@ class OutboundOrdersController extends BaseController
         $orders = $this->baseQuery->withTrashed()->canDeleted()->whereIn('id', $ids)->get();
 
         foreach ($orders as $order) {
+            // 包含TEMU订单不能删除
+            if ($order->temuBatchOrder) {
+                continue;
+            }
             $order->delete();
         }
 
@@ -297,7 +301,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity','shipTo']);
+        $ordersQuery->with(['items.commodity','shipTo','temuBatchOrder']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -571,8 +575,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
             }
             // 检查是不是temu订单
-            $temuOrder = TemuQueryBatchOrderList::where('outbound_order_id', $id)->exists();
-            if ($temuOrder) {
+            if ($order->temuBatchOrder) {
                 throw new LogicException('订单已经提交给TEMU，无法撤为草稿，请核对');
             }
             $order->runEvent('cancel_confirm');
@@ -674,6 +677,10 @@ class OutboundOrdersController extends BaseController
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
+        }
+        // 包含TEMU订单不能重发
+        if ($originOrder->temuBatchOrder) {
+            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
         }
 
         try {
