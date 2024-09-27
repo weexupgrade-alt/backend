@@ -64,23 +64,11 @@ trait LogService
 
 
     /**
-     * @desc 保存异步确认小包订单警告日志
-     * @param $content
-     */
-    public function saveConfirmWarn($content): void
-    {
-        Helper::writeLog('temu_zipto_confirm_warn', [
-            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId()],
-            'content' => $content,
-        ], 'warning');
-    }
-
-    /**
      * @desc 保存推送错误日志到数据库
      * @param array $message
      * @param string $level
      */
-    public function saveDbLog(array $message, string $level): void
+    private function saveDbLog(array $message, string $level): void
     {
         TemuQueryPushErrorLog::create([
             'user_id' => $message['append']['user_id'] ?? 0,

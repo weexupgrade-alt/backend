@@ -3,7 +3,6 @@
 namespace App\Services\Temu\Tools;
 
 use App\Exceptions\LogicException;
-use App\Models\WarehouseBindChannel;
 use App\Warehouse;
 use DomainException;
 use Exception;
@@ -319,12 +318,12 @@ class TemuTools
      */
     private static function sortParams(array $params): array
     {
-
-        foreach ($params as &$value) {
-            if (is_array($value)) {
-                $value = self::sortParams($value);
-            }
-        }
+//
+//        foreach ($params as &$value) {
+//            if (is_array($value)) {
+//                $value = self::sortParams($value);
+//            }
+//        }
         ksort($params);
 
         return $params;

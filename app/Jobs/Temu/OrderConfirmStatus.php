@@ -64,15 +64,13 @@ class OrderConfirmStatus implements ShouldQueue
                 'cwProviderName' => config('temu.cw_provider_name'),
                 'orderSnList' => TemuTools::getChangedOrderSn($temuOrderList->split_order_list),
                 'orderStatus' => 99,
+                'statusChangeTs' => time(),
                 'failCode' => '',
-                'failReason' => $errorMessage,
-                'failTrace' => $th->getTraceAsString(),
-                'failTime' => time()
+                'failReason' => $errorMessage
             ];
 
             // 飞书推送警告
-            TemuNotify::temuConfirmWarn(json_encode($businessData));
-            $this->saveConfirmWarn($businessData);
+            TemuNotify::temuConfirmWarn(json_encode($businessData), $th);
 
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
@@ -89,7 +87,7 @@ class OrderConfirmStatus implements ShouldQueue
                 'temu_query_order_lists_id' => $temuOrderList->id,
                 'outbound_orders_id' => $outboundOrder->id,
                 'error_msg' => $errorMessage,
-            ], $uri);
+            ], 'confirm_fail_outbound_order_status_change_push');  // 特殊标记
         }
     }
 }
