@@ -27,13 +27,30 @@ trait TemuHttp
                 ->withHeaders(['Content-Type' => 'application/json'])
                 ->post($host, $request);
 
-            // 如果请求失败 会抛出异常 不会执行下面的代码
-            $logResponse = [
-                'status' => $response->status(),
-                'body' => $response->body()
-            ];
-            // 记录下成功推送日志
-            $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
+            $res = $response->json();
+            // 判断响应结果
+            if ($res['success']) {
+                // 如果请求失败 会抛出异常 不会执行下面的代码
+                $logResponse = [
+                    'status' => $response->status(),
+                    'body' => $response->body()
+                ];
+                // 记录下成功推送日志
+                $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
+            } else {
+                // 记录logic异常
+                $message = [
+                    'push_type' => $pushType,
+                    'host' => $host,
+                    'origin_host' => $temuHost,
+                    'append' => $logAppend,
+                    'request' => $request,
+                    'response' => $res,
+                    'push_id' => SnowflakeService::getInstance()->getRequestId()
+                ];
+                TemuNotify::pushError(json_encode($message));
+                $this->saveLogicError($message);
+            }
             if ($pushType === 'warehouse_token_info_push') {
                 return ['success' => true, 'message' => 'success'];
             }

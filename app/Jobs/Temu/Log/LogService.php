@@ -41,6 +41,16 @@ trait LogService
         $this->saveDbLog($message, 'fail');
     }
 
+    /**
+     * @desc 保存推送逻辑错误日志
+     * @param array $message
+     */
+    public function saveLogicError(array $message): void
+    {
+        Helper::writeLog('temu_zipto_push_logic_error', $message, 'error');
+        $this->saveDbLog($message, 'logic_error');
+    }
+
 
     /**
      * @desc 保存推送错误日志
