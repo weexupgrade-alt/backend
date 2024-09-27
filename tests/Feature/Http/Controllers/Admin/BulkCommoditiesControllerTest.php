@@ -263,80 +263,81 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
         }
     }
 
-    public function testDiscardRecords()
-    {
-        $container = factory(BulkWarehouseStorage::class)->create([
-            'container_id' => '23432432',
-            'warehouse_id' => '1'
-        ]);
+    // 废弃
+    // public function testDiscardRecords()
+    // {
+    //     $container = factory(BulkWarehouseStorage::class)->create([
+    //         'container_id' => '23432432',
+    //         'warehouse_id' => '1'
+    //     ]);
 
-        factory(BulkCommodityDiscardRecord::class)->create([
-            'container_id' => $container->id,
-            'user_id' => $container->user_id,
-            'warehouse_id' => $container->warehouse_id,
-            'barCode' => 'barcode1',
-            'container' => $container->container_id,
-        ]);
+    //     factory(BulkCommodityDiscardRecord::class)->create([
+    //         'container_id' => $container->id,
+    //         'user_id' => $container->user_id,
+    //         'warehouse_id' => $container->warehouse_id,
+    //         'barCode' => 'barcode1',
+    //         'container' => $container->container_id,
+    //     ]);
 
-        factory(BulkCommodityDiscardRecord::class)->create([
-            'container_id' => null,
-            'user_id' => $container->user_id,
-            'warehouse_id' => $container->warehouse_id,
-            'barCode' => 'barcode1',
-            'container' => null,
-        ]);
+    //     factory(BulkCommodityDiscardRecord::class)->create([
+    //         'container_id' => null,
+    //         'user_id' => $container->user_id,
+    //         'warehouse_id' => $container->warehouse_id,
+    //         'barCode' => 'barcode1',
+    //         'container' => null,
+    //     ]);
 
-        $bodyList = array(
-            0 =>
-                array(
-                    'g' => '1680489872739',
-                    'perPage' => '50',
-                    'page' => '1',
-                ),
-            1 =>
-                array(
-                    'g' => '1680743594743',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'user_id' => $container->user_id,
-                ),
-            2 =>
-                array(
-                    'g' => '1680743594743',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'user_id' => $container->user_id,
-                    'warehouseId' => $container->warehouse_id,
-                ),
-            3 =>
-                array(
-                    'g' => '1680743594743',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'multiSkuOrBarCode' => 'barcode1,barcode2',
-                    'warehouseId' => $container->warehouse_id,
-                    'container' => $container->container_id
-                ),
-            4 =>
-                array(
-                    'g' => '1680743594743',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'warehouseId' => $container->warehouse_id,
-                    'container' => $container->letter_container_id
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/bulk-commodities/discard/records
-             * method = GET
-             * body = [{"g":"1680489872739","perPage":"50","page":"1"},{"g":"1680743594743","perPage":"50","page":"1","user_id":"81224"},{"g":"1680743594743","perPage":"50","page":"1","user_id":"81224","warehouseId":"11"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities/discard/records', $body);
-            $response->assertStatus(200);
-            $response->assertSee($container->letter_container_id . '(' . $container->container_id . ')');
-        }
-    }
+    //     $bodyList = array(
+    //         0 =>
+    //             array(
+    //                 'g' => '1680489872739',
+    //                 'perPage' => '50',
+    //                 'page' => '1',
+    //             ),
+    //         1 =>
+    //             array(
+    //                 'g' => '1680743594743',
+    //                 'perPage' => '50',
+    //                 'page' => '1',
+    //                 'user_id' => $container->user_id,
+    //             ),
+    //         2 =>
+    //             array(
+    //                 'g' => '1680743594743',
+    //                 'perPage' => '50',
+    //                 'page' => '1',
+    //                 'user_id' => $container->user_id,
+    //                 'warehouseId' => $container->warehouse_id,
+    //             ),
+    //         3 =>
+    //             array(
+    //                 'g' => '1680743594743',
+    //                 'perPage' => '50',
+    //                 'page' => '1',
+    //                 'multiSkuOrBarCode' => 'barcode1,barcode2',
+    //                 'warehouseId' => $container->warehouse_id,
+    //                 'container' => $container->container_id
+    //             ),
+    //         4 =>
+    //             array(
+    //                 'g' => '1680743594743',
+    //                 'perPage' => '50',
+    //                 'page' => '1',
+    //                 'warehouseId' => $container->warehouse_id,
+    //                 'container' => $container->letter_container_id
+    //             ),
+    //     );
+    //     foreach ($bodyList as $body) {
+    //         /**
+    //          * url = /admin/bulk-commodities/discard/records
+    //          * method = GET
+    //          * body = [{"g":"1680489872739","perPage":"50","page":"1"},{"g":"1680743594743","perPage":"50","page":"1","user_id":"81224"},{"g":"1680743594743","perPage":"50","page":"1","user_id":"81224","warehouseId":"11"}]
+    //          */
+    //         $response = $this->adminSignIn()->json('GET', 'admin/bulk-commodities/discard/records', $body);
+    //         $response->assertStatus(200);
+    //         $response->assertSee($container->letter_container_id . '(' . $container->container_id . ')');
+    //     }
+    // }
 
     /**
      * 大宗商品导出

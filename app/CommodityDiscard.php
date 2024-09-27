@@ -77,12 +77,16 @@ class CommodityDiscard extends AppModel implements Auditable
         $commodity = $this->commodity;
 
         // 判断能否下架对应库存数
-        $canDeduceCount = $commodity->canDeduceCount($count, $warehouseId);
+        $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
+        Helper::writeLog('commodity-discard', 'start: comId=' . $commodity->id . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
+        if ($count > $warehouseMountedCount) {
+            throw new LogicException('商品库存不足');
+        }
 
-        DB::transaction(function () use ($commodity, $warehouseId, $count, $canDeduceCount) {
+        DB::transaction(function () use ($commodity, $warehouseId, $count, $warehouseMountedCount) {
             $commodity->transferCount = $count;
 
-            if ($canDeduceCount) {
+            if ($warehouseMountedCount > 0) {
                 // 弃置
                 $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'finish-commodity-discard');
 
