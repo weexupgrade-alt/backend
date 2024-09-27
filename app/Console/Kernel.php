@@ -102,6 +102,7 @@ use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergeEnd\StorageAreaFixCommand;
 use App\Console\Commands\Ones\CommodityMergeEnd\UniqueMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\ConfirmDraftDeletePlans;
@@ -504,6 +505,7 @@ class Kernel extends ConsoleKernel
 
         UniqueMerge::class,  // 产品最终合并脚本
         MoveBulkOutboundOrderToOutboundOrderCommand::class,
+        StorageAreaFixCommand::class, // 处理发货区域的问题
     ];
 
     /**
