@@ -29,7 +29,7 @@ trait TemuHttp
 
             $res = $response->json();
             // 判断响应结果
-            if ($res['success']) {
+            if ($res['success'] && $res['result']['success']) {
                 // 如果请求失败 会抛出异常 不会执行下面的代码
                 $logResponse = [
                     'status' => $response->status(),
