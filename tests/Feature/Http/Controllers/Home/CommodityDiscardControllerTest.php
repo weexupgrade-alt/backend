@@ -9,6 +9,7 @@ use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -67,6 +68,16 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
         ]);
 
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $warehouseId,
+            'sorting_count' => 0
+        ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -76,16 +87,11 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'released_at' => null,
             'storage_area' => $storageArea,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
-
-        factory(CommodityWarehouse::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $warehouseId,
-            'sorting_count' => 0
-        ]);
 
         factory(WarehouseCommoditiesArea::class)->create([
             'commodity_id' => $commodity->id,
@@ -127,7 +133,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置 - 创建 - 成功
      * @group commodity-discards
      */
-    public function testCreate()
+    public function testStoreSuccess()
     {
         $response = $this->json('POST', 'home/commodity-discard', [
             'total_mounted_count' => 1,
@@ -141,7 +147,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置 - 创建 - 库存不足 - 失败
      * @group commodity-discards
      */
-    public function testCreateStockLack()
+    public function testCreateStockLackFail()
     {
         $response = $this->json('POST', 'home/commodity-discard', [
             'total_mounted_count' => 1,
@@ -244,7 +250,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         );
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '商品库存不足',
+            'message' => "商品：{$commodity->barCode} 可用库存不足（0）",
             'code' => 0
         ]);
     }
