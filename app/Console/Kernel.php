@@ -283,7 +283,6 @@ class Kernel extends ConsoleKernel
 
         // 清空数据
         EmptyCommodityStorage::class,
-        EmptyBulkCommodityStorage::class,
         RemoveLabelsCommand::class,
 
         // 修复校正
