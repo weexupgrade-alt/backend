@@ -1164,7 +1164,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->user->getDiscount(
             $warehouseId,
             UserPanelService::NAME_CHANGE_BARCODE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }

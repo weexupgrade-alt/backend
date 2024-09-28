@@ -13,6 +13,6 @@ class UnloadingFullManager extends WarehouseUnloadingFullManager
         parent::__construct($bulkEntry);
         $this->chargeable = $bulkEntry;
         $this->containerStandard = $bulkEntry->container_standard;
-        $this->chargeClass = UserPanelService::TYPE_BULK_COMMODITY;
+        $this->chargeClass = UserPanelService::TYPE_COMMON_COMMODITY;
     }
 }
