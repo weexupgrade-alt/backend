@@ -181,7 +181,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
             $userId,
             $warehouseId,
             UserPanelService::NAME_VENDOR_SYS_STORAGE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             'price_table'
         ) ?: [];
 
@@ -227,7 +227,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         return $this->user->getDiscount(
             $this->container->warehouse_id,
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }
@@ -237,7 +237,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         $discountRange = $this->commodity->user->getDiscount(
             $this->box->container->warehouse_id,
             UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO,
             $commodityType
         );

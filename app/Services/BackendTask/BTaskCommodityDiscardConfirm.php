@@ -37,7 +37,7 @@ class BTaskCommodityDiscardConfirm extends BackendTaskService
         if ($commodityDiscard->state != CommodityDiscard::STATE_DRAFT) {
             throw new LogicException('弃置订单ID：' . $targetId . '，当前状态不能确认');
         }
-        $commodityDiscard->checkAvailableCount();
+
         $commodityDiscard->confirm();
         return 1;
     }

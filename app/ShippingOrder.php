@@ -839,7 +839,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->user->getDiscount(
             $this->getWarehouseId(),
             UserPanelService::NAME_SHIPPING,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_VENDOR,
             $this->shipping_channel_key
         );
@@ -851,7 +851,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->user->getDiscount(
             $this->getWarehouseId(),
             UserPanelService::NAME_HANDLE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
             $this->shipping_channel_key
         );
@@ -863,7 +863,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->user->getDiscount(
             $this->getWarehouseId(),
             UserPanelService::NAME_PACKING,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
             $this->shipping_channel_key
         );

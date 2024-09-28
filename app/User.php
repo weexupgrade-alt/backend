@@ -533,7 +533,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $this->id,
             $warehouseId,
             UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
         );
     }
@@ -554,7 +554,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $this->id,
             $warehouseId,
             UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
         );
     }
