@@ -2,9 +2,6 @@
 
 namespace App\Services\Inventory;
 
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
@@ -13,14 +10,12 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OutboundOrder;
-use App\Services\Inventory\Logger\Logger;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\StorageHistory;
-use App\Warehouse;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorage;
 use Carbon\Carbon;
@@ -60,8 +55,8 @@ class WarehouseManager
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
                 $transportTypes = [WarehousesStorage::TYPE_TRANSPORT_BOX, WarehousesStorage::TYPE_TRANSPORT_TRUCK];
                 if (
-                    $source === BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
-                    || (in_array($source, [BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
+                    $source === WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || (in_array($source, [WarehousesStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
                 ) {
                     $nextPaidAt = Carbon::now()->startOfHour()->addDays(StorageHistory::FREE_DAYS);
                 } else {
@@ -198,8 +193,8 @@ class WarehouseManager
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
                 $transportTypes = [WarehousesStorage::TYPE_TRANSPORT_BOX, WarehousesStorage::TYPE_TRANSPORT_TRUCK];
                 if (
-                    $source === BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
-                    || (in_array($source, [BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
+                    $source === WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || (in_array($source, [WarehousesStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
                 ) {
                     $nextPaidAt = Carbon::now()->startOfHour()->addDays(StorageHistory::FREE_DAYS);
                     $isFillNextPaidAt = true;
@@ -366,19 +361,19 @@ class WarehouseManager
                 $batch->box->tryRelease();
                 $batch->container->tryRelease();
 
-               $log = WarehouseOutboundLogBuilder::getInstance();
-               $log->setStorageArea($batch->container->storage_area);
-               $log->setWarehousesStorageCommodity($batch);
-               $log->setContainerId($batch->container->id);
-               $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
-               $log->setChangeMethod($changeMethod);
-               $log->setBeforeQuantity($beforeQuantity);
-               $log->setDeduceQuantity($backLog->count);
-               $log->setRemark($remark);
-               $log->setBeforeMaxCount($batch->container->maxcount);
-               $log->setAfterMaxCount($batch->container->maxcount);
-               $log->setMeta($meta);
-               $log->saveLog();
+                $log = WarehouseOutboundLogBuilder::getInstance();
+                $log->setStorageArea($batch->container->storage_area);
+                $log->setWarehousesStorageCommodity($batch);
+                $log->setContainerId($batch->container->id);
+                $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
+                $log->setChangeMethod($changeMethod);
+                $log->setBeforeQuantity($beforeQuantity);
+                $log->setDeduceQuantity($backLog->count);
+                $log->setRemark($remark);
+                $log->setBeforeMaxCount($batch->container->maxcount);
+                $log->setAfterMaxCount($batch->container->maxcount);
+                $log->setMeta($meta);
+                $log->saveLog();
 
                 // 更新 total_mounted_count
                 $batch->commodity->deduceWarehouseMountedCount($backLog->count, $warehouseId);
@@ -406,12 +401,12 @@ class WarehouseManager
             $log->setStorageArea($item->storage_area ?? 'stack');
             $log->setWarehousesStorageCommodity($item);
             $log->setContainerId($container->id);
-            $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+            $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
             $log->setChangeMethod(InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE);
             $log->setBeforeQuantity($beforeQuantity);
             $log->setDeduceQuantity($item->mounted_count);
             $log->setRemark("退仓储位删除tracking为:{$box->tracking_no}的箱子");
-            $maxCount = $container->maxcount ?: 0 ;
+            $maxCount = $container->maxcount ?: 0;
             $log->setBeforeMaxCount($maxCount);
             $log->setAfterMaxCount($maxCount);
             $log->saveLog();
@@ -445,11 +440,11 @@ class WarehouseManager
         $saved = true;
         $isTransport = true;
 
-        /** @var BulkOutboundOrder $order */
-        $order = BulkOutboundOrder::find($sourceId);
+        /** @var OutboundOrder $order */
+        $order = OutboundOrder::find($sourceId);
 
-        /** @var BulkCommodity $commodity */
-        $commodity = BulkCommodity::find($commodityId);
+        /** @var Commodity $commodity */
+        $commodity = Commodity::find($commodityId);
 
         // 储位数变更
         $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
@@ -462,7 +457,7 @@ class WarehouseManager
         $beforeCount = $warehouseMountedCount;
 
         // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
-        $items = BulkWarehouseStorage::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
+        $items = WarehousesStorage::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
         if ($items->isEmpty()) {
             $message = "订单 {$sourceId}, {$order->orderId} 没有查询到对应的头程箱子";
             Helper::writeLog('backlog', $message);
@@ -487,8 +482,8 @@ class WarehouseManager
 
                 $box = $item->box;
 
-                /** @var BulkWarehouseStorage $container */
-                $container = BulkWarehouseStorage::query()
+                /** @var WarehousesStorage $container */
+                $container = WarehousesStorage::query()
                     ->where('container_id', $item->container_id)
                     ->where('warehouse_id', $warehouseId)
                     ->first();
@@ -500,7 +495,7 @@ class WarehouseManager
                 $item->user_id = $container->user_id;
 
                 // 满足扣减条件
-                $maxCount = $container->maxcount  ?: 0;
+                $maxCount = $container->maxcount ?: 0;
                 if ($itemRemainCount >= 0) {
                     $item->mounted_count -= $remainNeedCount;
                     $item->save();
@@ -516,7 +511,7 @@ class WarehouseManager
                     $log->setStorageArea($item->storage_area ?? 'stack');
                     $log->setWarehousesStorageCommodity($item);
                     $log->setContainerId($container->id); //储位的id 字段
-                    $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+                    $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
                     $log->setChangeMethod($changeMethod);
                     $log->setBeforeQuantity($beforeCount);
                     $log->setDeduceQuantity($remainNeedCount);
@@ -546,7 +541,7 @@ class WarehouseManager
                     $log->setStorageArea($item->storage_area);
                     $log->setWarehousesStorageCommodity($item);
                     $log->setContainerId($container->id);
-                    $log->setEvent(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE);
+                    $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
                     $log->setChangeMethod($changeMethod);
                     $log->setBeforeQuantity($beforeCount);
                     $log->setDeduceQuantity($realDeduceCount);
