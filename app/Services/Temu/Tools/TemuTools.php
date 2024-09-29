@@ -342,6 +342,8 @@ class TemuTools
         foreach ($params as $key => $value) {
             if (is_array($value)) {
                 $value = json_encode($value, JSON_UNESCAPED_UNICODE);
+            } elseif (is_bool($value)) {
+                $value = $value ? 'true' : 'false';
             }
             $signSrcBuilder .= $key . $value;
         }
