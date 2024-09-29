@@ -79,7 +79,7 @@ class WarehouseInventoryChangePush implements ShouldQueue
             'endQty' => $this->data->after_quantity,
             'changeQty' => $changeQty,
             'optType' => $optType,
-            'platformOpt' => !empty($batchOrderNo),
+            'platformOpt' => !empty($batchOrderNo) ? true : false,
             'refNo' => $batchOrderNo,
             'remark' => $this->data->remark,
             'changeTime' => time(),
