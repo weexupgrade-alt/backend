@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AsyncTask\BackendTaskController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -87,10 +88,12 @@ Route::namespace('WeChat')->group(function () {
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
+Route::get('/amazon-warehouses', [HomeController::class, 'amazonWarehouses'])->name('amazon-warehouses');
 
 Route::post('/login', 'Auth\LoginController@login')->name('login');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home', 'feature_filter']], function () {
+
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
     Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
     Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
@@ -350,7 +353,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 修改清点单打印
     Route::patch('warehouse-storage/stock-take-print', 'WarehouseStorageController@stockTakePrint')->name('admin.warehouse-storage.stock-take-print');
     // 大宗零星上架
-    Route::post('bulk-scattered-shelves', 'BulkScatteredPutAwayController@shelves')->name('admin.bulk-scattered-put-away.shelves');
+    //Route::post('bulk-scattered-shelves', 'BulkScatteredPutAwayController@shelves')->name('admin.bulk-scattered-put-away.shelves');
     // 大宗退仓上架
     Route::post('return-plan-entries/put-away-shelves', 'ReturnPlanEntriesController@putAwayShelves')->name('admin.return-plan-entries.put-away-shelves');
     // 大宗退仓批量上架
@@ -422,8 +425,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     //    Route::patch('scattered-put-away/{id}', 'ScatteredPutAwayController@update')->name('admin.scattered-put-away.update');
 
     // 大宗零星上下架
-    Route::get('bulk-scattered-query', 'BulkScatteredPutAwayController@query')->name('admin.bulk-scattered.query');
-    Route::post('bulk-scattered-change', 'BulkScatteredPutAwayController@change')->name('admin.bulk-scattered.change');
+    // Route::get('bulk-scattered-query', 'BulkScatteredPutAwayController@query')->name('admin.bulk-scattered.query');
+    // Route::post('bulk-scattered-change', 'BulkScatteredPutAwayController@change')->name('admin.bulk-scattered.change');
 
     // 库存
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);

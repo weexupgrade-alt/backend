@@ -88,6 +88,6 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new DataTypeScope());
+//        static::addGlobalScope(new DataTypeScope());
     }
 }
