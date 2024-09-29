@@ -139,7 +139,7 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob('outbound', $order->user_id, collect($ordersList));
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList));
         $code = $obj->handle();
         $this->assertEquals(0, $code);
 
@@ -177,7 +177,7 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob('outbound', $order->user_id, collect($ordersList));
+        $obj = new UnpaidOrderJob($order->user_id, collect($ordersList));
         $msg = $obj->finishNotify([1, 2, 3], [], []);
         $this->assertStringContainsString('无', $msg);
     }
@@ -187,6 +187,7 @@ class UnpaidOrderJobTest extends TestCase
      * 测试正常情况
      * @test
      * @return void
+     * @whj-notice 大宗小包合起来测试
      */
     public function testBulkJOb(): void
     {
@@ -215,7 +216,7 @@ class UnpaidOrderJobTest extends TestCase
             json_encode(['created' => [$order->user_id], 'finished' => [], 'limited' => []])
         );
 
-        $obj = new UnpaidOrderJob('bulk', $order->user_id, collect([$order]));
+        $obj = new UnpaidOrderJob($order->user_id, collect([$order]));
         $code = $obj->handle();
         $this->assertEquals(0, $code);
     }
