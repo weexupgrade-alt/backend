@@ -71,7 +71,7 @@ class OrderShippingInfoPush implements ShouldQueue
      */
     public function handle(): void
     {
-        $trackingNumber = $this->outboundOrder->tracking_no;    // TODO 确认下如果这一状态还没获取到物流单号，是否需要抛出异常
+        $trackingNumber = $this->outboundOrder->tracking_no;    // 在确认小包单的时候会判断物流单号是否存在，那个时候如果没物流单号会推 99 状态 后续如果有新加物流渠道，需要在这里加判断
         $carrierName = $this->outboundOrder->shipping_channel_key;
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $batchOrderNo = $temuOrderList->batch_order_no;

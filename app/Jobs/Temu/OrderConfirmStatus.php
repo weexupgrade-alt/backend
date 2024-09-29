@@ -5,6 +5,7 @@ namespace App\Jobs\Temu;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
+use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Notify\TemuNotify;
@@ -75,8 +76,9 @@ class OrderConfirmStatus implements ShouldQueue
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
             $temuOrderList->save();
-            $temuOrder = $temuOrderList->batchOrder;
-            $temuOrder->runEvent('cancel');
+            /** @var TemuQueryBatchOrder $temuQueryBatchOrder */
+            $temuQueryBatchOrder = $temuOrderList->batchOrder;
+            $temuQueryBatchOrder->runEvent('cancel');
 
             $uri = config('temu.common_uri.order-status-change');
             $request = TemuTools::addRequestCommonParams($businessData, $uri);

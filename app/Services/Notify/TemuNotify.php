@@ -9,13 +9,13 @@ use Exception;
 class TemuNotify extends NotifyServer
 {
     // temu请求我们的接口 -> 返回异常
-    protected static string $responseError = '【TemuResponseError】';
+    protected static string $responseError = '【Temu-zipto响应temu请求异常】';
 
     // 我们请求temu接口 -> 异常
-    protected static string $pushError = '【TemuPushError】';
+    protected static string $pushError = '【Temu-zipto推送变更信息异常】';
 
     // temu 异步确认订单失败
-    protected static string $confirmWarn = '【TemuConfirmWarn】';
+    protected static string $confirmWarn = '【Temu-zipto异步确认订单异常】';
 
 
     /**
@@ -27,7 +27,7 @@ class TemuNotify extends NotifyServer
     public static function responseError(string $content, Exception $e): void
     {
         $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getTraceAsString();
-        self::sendInfo($msg, [Feishu::TAG_TEMU], Feishu::LEVEL_ERROR);
+        self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_RESPONSE], Feishu::LEVEL_ERROR);
         self::saveResError($msg);
     }
 
@@ -57,7 +57,7 @@ class TemuNotify extends NotifyServer
     public static function pushError($content): void
     {
         $msg = self::$pushError . "\n" . $content;
-        self::sendInfo($msg, [Feishu::TAG_TEMU_RESPONSE], Feishu::LEVEL_ERROR);
+        self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_PUSH], Feishu::LEVEL_ERROR);
     }
 
     /**
@@ -68,7 +68,7 @@ class TemuNotify extends NotifyServer
      */
     public static function temuConfirmWarn($content, Exception $e): void
     {
-        $msg = self::$responseError . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getTraceAsString();
+        $msg = self::$confirmWarn . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], Feishu::LEVEL_WARN);
         self::saveConfirmWarn($msg);
     }
