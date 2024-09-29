@@ -33,7 +33,7 @@ return [
     'cw_provider_code' => 'ZIPTO',
     'cw_provider_name' => '至美通',
     'common_uri' => [
-        'sku-change-info-push' => 'bg.certified.warehouse.sku.change.info.push',                      // 2.2 商品信息变更推送接口
+        'sku-change-info-push' => 'bg.certified.warehouse.sku.info.change.push',                      // 2.2 商品信息变更推送接口
         'warehouse-stock-apply-change-status' => 'bg.warehouse.stock.apply.change.status',            // 11.2 备货入库委托单状态回传接口
         'warehouse-stock-apply-received' => 'bg.certified.warehouse.stock.apply.received',            // 11.3 备货入库委托单收货数量回传接口
         'warehouse-inventory-change-push' => 'bg.certified.warehouse.inventory.change.push',          // 3.3 对接仓推送库存变动流水接口

@@ -211,7 +211,7 @@ class TemuTools
      */
     public static function getConfigCacheTime(): int
     {
-        static $cacheTime = null;
+        static $cacheTime = 0;
         if (!$cacheTime) {
             $cacheTime = config('temu.env') !== 'production' ? config('temu.test.cache_expire') : config('temu.prod.cache_expire');
         }

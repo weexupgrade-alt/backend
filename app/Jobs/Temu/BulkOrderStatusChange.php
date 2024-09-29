@@ -76,13 +76,11 @@ class BulkOrderStatusChange implements ShouldQueue
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('id', $temuBulkOrderList->bulk_batch_id)->first();
         $batchOrderNo = $temuQueryBulkBatchOrder->batch_order_no;
 
-        $orderSnList = TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list);
-
         $businessData = [
             'batchOrderNo' => $batchOrderNo,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'orderSnList' => $orderSnList,
+            'orderSnList' => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
             'orderStatus' => $temuBulkOrderList->status,
             'statusChangeTs' => time()
         ];
@@ -99,6 +97,6 @@ class BulkOrderStatusChange implements ShouldQueue
             'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], $uri);
+        ], 'bulk' . $uri);              // 日志标记区分大宗订单状态变更
     }
 }
