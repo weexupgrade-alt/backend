@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use App\BulkOutboundOrder;
+use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
@@ -40,6 +41,7 @@ trait CurrencyStorage
             case OutboundOrder::class:        // 小包出库单
             case DirectOrder::class:          // 虚拟仓出库单
             case WarehousesStorageCommodity::class:  // 小宗储位
+            case BulkStorageBoxItem::class:   // 大宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;
             case ReturnPlanEntryBox::class:
@@ -73,6 +75,7 @@ trait CurrencyStorage
             json_encode($model->getAttributes()));
         // 必须查找到，查找不到直接报错
         if (empty($currency)) {
+            dd($model);
             throw new LogicException('没有找到对应的货币单位');
         }
         return $currency;
