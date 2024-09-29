@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\BulkWarehouseEntry;
 use App\Warehouse;
 use App\OrderItem;
 use App\OutboundOrder;

@@ -1131,6 +1131,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -1140,6 +1145,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         // 密集区储位
         $stack = factory(WarehousesStorage::class)->create([
@@ -1150,6 +1156,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'take_batch_id' => $this->faker->randomNumber(),
             'take_batch_time' => Carbon::now()->subDay(),
         ]);
+
+        $box1 = factory(StorageBox::class)->create([
+            'container_id' => $stack->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -1160,6 +1171,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => $stack->storage_area,
             'put_on_at' => Carbon::now(),
             'released_at' => null,
+            'box_id' => $box1->id,
         ]);
         $this->adminSignIn()->postJson(
             route("admin.robot.robot-create-transfer"),
@@ -1199,6 +1211,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -1208,6 +1225,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         // 密集区储位
         $stack = factory(WarehousesStorage::class)->create([
@@ -1218,6 +1236,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'take_batch_id' => $this->faker->randomNumber(),
             'take_batch_time' => Carbon::now()->subDay(),
         ]);
+
+        $box1 = factory(StorageBox::class)->create([
+            'container_id' => $stack->id,
+        ]);
+
         $stackBatch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -1228,6 +1251,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => $stack->storage_area,
             'put_on_at' => Carbon::now(),
             'released_at' => null,
+            'box_id' => $box1->id,
         ]);
         $stack->take_batch_id = $stackBatch->id;
         $stack->take_batch_time = $stackBatch->put_on_at;
@@ -1270,6 +1294,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -1279,6 +1308,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         // 密集区储位
         $stack = factory(WarehousesStorage::class)->create([
@@ -1289,6 +1319,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'take_batch_id' => $this->faker->randomNumber(),
             'take_batch_time' => Carbon::now()->subDay(),
         ]);
+
+        $box1 = factory(StorageBox::class)->create([
+            'container_id' => $stack->id,
+        ]);
+
         $stackBatch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -1299,6 +1334,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => $stack->storage_area,
             'put_on_at' => Carbon::now(),
             'released_at' => null,
+            'box_id' => $box1->id,
         ]);
         $stack->take_batch_id = $stackBatch->id;
         $stack->take_batch_time = $stackBatch->put_on_at;
