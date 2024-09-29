@@ -794,7 +794,7 @@ class UserPanelService
                 "json" => [
                     "warehouse_id" => $warehouseId,
                     "name" => "handle",
-                    "product_type" => "commodity",
+                    "product_type" => self::TYPE_COMMON_COMMODITY,
                     "mode" => "default",
                     "config_draft" => [
                         "value" => 0.8

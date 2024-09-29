@@ -81,17 +81,17 @@ class StorageHistory extends Model implements Auditable
 
     public function isFromCommodity()
     {
-        return $this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
+        return $this->source == WarehousesStorage::SOURCE_FROM_COMMODITY;
     }
 
     public function isFromReturn()
     {
-        return $this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+        return $this->source == WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
     }
 
     public function isFromEntry()
     {
-        return $this->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
+        return $this->source == WarehousesStorage::SOURCE_WAREHOUSE_ENTRY;
     }
 
     // IChargeable implements
