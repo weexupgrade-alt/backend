@@ -2,12 +2,10 @@
 
 /** 用户端订单相关路由 */
 
-use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['as' => 'order.', 'middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home', 'prefix' => 'home'], function () {
 
-    Route::get('/amazon-warehouses', [HomeController::class, 'amazonWarehouses'])->name('amazon-warehouses');
 
     // 订单批量创建：小包、大宗创建 都走这里
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
