@@ -20,11 +20,11 @@ class BulkStorageBoxMap extends Model implements Auditable
 
     public function storageBox()
     {
-        return $this->belongsTo(BulkStorageBox::class, 'bulk_storage_box_id', 'id');
+        return $this->belongsTo(StorageBox::class, 'bulk_storage_box_id', 'id');
     }
 
     public function entryBox()
     {
-        return $this->belongsTo(BulkWarehouseEntryBox::class, 'bulk_warehouse_entry_box_id', 'id');
+        return $this->belongsTo(WarehouseEntryBox::class, 'bulk_warehouse_entry_box_id', 'id');
     }
 }
