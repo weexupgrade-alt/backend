@@ -1449,7 +1449,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(77000, 87000),
         ]);
-        factory(StorageBox::class)->create([
+        $box = factory(StorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
         factory(StorageHistory::class)->create([
@@ -1467,6 +1467,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         // 构建料箱
         $bin = factory(RobotToteBin::class)->create([
