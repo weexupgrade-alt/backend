@@ -229,4 +229,9 @@ class HomeController extends BaseController
             'message' => '邮箱验证失败'
         ], "");
     }
+
+    public function amazonWarehouses()
+    {
+        return $this->response(config('amazon_warehouses'));
+    }
 }

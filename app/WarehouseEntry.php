@@ -572,7 +572,7 @@ class WarehouseEntry extends AppModel implements Auditable
             // 如果是转运，那么则从箱子内拿取上架的商品数量
             if ($isTransport) {
                 $stockTakeBoxes = $stockTake->boxes;
-                $boxItems = BulkWarehouseEntryBoxItem::query()->select(['id', 'count', 'commodity_id', 'box_id'])
+                $boxItems = WarehouseEntryBoxItem::query()->select(['id', 'count', 'commodity_id', 'box_id'])
                     ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
                     ->get();
                 $this->item_real_count += $boxItems->sum('count');
@@ -609,7 +609,7 @@ class WarehouseEntry extends AppModel implements Auditable
                     $commodity->transferCount = $data['count'];
                 }
                 // 库存变更
-                /** @var WarehouseEntryManager|BulkWarehouseEntryManager $manager */
+                /** @var WarehouseEntryManager $manager */
                 $manager = $commodity->getInventoryManager(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
                 $manager->setExternalData(
                     array_merge(
@@ -737,7 +737,7 @@ class WarehouseEntry extends AppModel implements Auditable
             foreach ($this->items as $item) {
                 WarehouseHandleItem::createWarehouseHandleItem(
                     $item->commodity_id,
-                    BulkCommodity::class,
+                    Commodity::class,
                     $this->warehouse_id,
                     'bulk-warehouse-entries'
                 );
