@@ -281,6 +281,7 @@ trait AdminCommoditiesController
         $ignoreIds = [$commodity->id];
         if ($commodity->unique_commodity_id) {
             $ignoreIds = Commodity::query()
+            ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
             ->withoutGlobalScope(DataTypeScope::class)
             ->where('unique_commodity_id', $commodity->unique_commodity_id)
             ->pluck('id')
