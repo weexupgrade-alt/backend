@@ -143,34 +143,30 @@ class RobotPutawayJobsAdminController extends Controller
             $entryId = $entryArray[0];
             $boxId = $entryArray[1];
         }
-        // 区分大宗/小包
-        $isBulk = $this->isBulkRoute();
-        /** @var WarehouseEntry|BulkWarehouseEntry $entryClass */
-        $entryClass = $isBulk ? BulkWarehouseEntry::class : WarehouseEntry::class;
-        $sourceType = $isBulk ? ShelvesManager::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT : ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
-        $dataType = $isBulk ? 'bulk_commodity' : 'commodity';
 
-        /** @var WarehouseEntry|BulkWarehouseEntry|null $entry */
-        $entry = $entryClass::where('entryId', $entryId)->with([
-            'boxes' => function ($q) use ($boxId) {
-                if ($boxId) {
-                    $q->where('boxId', $boxId);
+        /** @var WarehouseEntry $entry */
+        $entry = WarehouseEntry::query()
+            ->where('entryId', $entryId)->with([
+                'boxes' => function ($q) use ($boxId) {
+                    if ($boxId) {
+                        $q->where('boxId', $boxId);
+                    }
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items.commodity' => function ($query) {
+                    $query->withoutGlobalScope(DataAccessScope::class);
                 }
-                $q->orderBy('id', 'asc');
-            },
-            'boxes.items.commodity' => function ($query) {
-                $query->withoutGlobalScope(DataAccessScope::class);
-            }
-        ])->first();
+            ])
+            ->first();
 
-        if (!$entry) {
+        if (!$entry) { /** @phpstan-ignore-line */
             throw new LogicException('没有查找到对应记录');
         }
         if (!$entry->canPutAway()) {
             throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
         }
         $boxes = [] ;
-        $entry->boxes->each(function ($box) use ($entry, &$boxes, $sourceType, $dataType) {
+        $entry->boxes->each(function ($box) use ($entry, &$boxes) {
             $boxArray = $box->toArray();
             $boxArray['items'] = [];
             foreach ($box->items as $item) {
@@ -184,11 +180,11 @@ class RobotPutawayJobsAdminController extends Controller
                 ]);
                 // 获取商品储位信息
                 $shelveManager = new ShelvesManager(
-                    $dataType,
+                    'commodity',
                     $item->commodity_id,
                     $entry->warehouse_id,
                     $entry->total_items_count,
-                    $sourceType,
+                    ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
                     $entry->id
                 );
                 // 根据储位信息判断是否可以使用机器人
@@ -208,13 +204,8 @@ class RobotPutawayJobsAdminController extends Controller
                 }
 
                 // 追溯合并前的 SKU
-                $item->commodity->old_barCode = null;
-                $item->commodity->old_SKU = null;
-                if (!empty($plan = $item->commodity->commodityPlan)) {
-                    $item->commodity->old_barCode = $plan->from_barCode;
-                    $item->commodity->old_SKU = $plan->from_SKU;
-                    unset($plan, $item->commodity->commodityPlan);
-                }
+                $item->commodity->old_barCode = $item->commodity->platformBarCodes;
+                $item->commodity->old_SKU = $item->commodity->platformBarCodes;
             }
             if (!empty($boxArray['items'])) {
                 $boxes[] = $boxArray;

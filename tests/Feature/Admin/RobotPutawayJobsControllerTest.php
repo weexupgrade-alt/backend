@@ -11,6 +11,7 @@ use App\OrderItem;
 use App\Warehouse;
 use App\BackendTask;
 use App\CommodityPlan;
+use App\CommodityWarehouse;
 use App\Models\Robot;
 use App\OutboundOrder;
 use App\WarehouseEntry;
@@ -177,6 +178,13 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'commodity_id' => $commodity2->id,
             'box_id' => $entryBox2->id,
         ]);
+
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'sorting_count' => 0
+        ]);
+
         // 构建储位信息, entryBox 有上架信息， entryBox2 没有
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -184,6 +192,17 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -193,6 +212,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $this->adminSignIn()->getJson(
             route(
@@ -263,6 +283,13 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'commodity_id' => $commodity2->id,
             'box_id' => $entryBox2->id,
         ]);
+
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'sorting_count' => 0
+        ]);
+
         // 构建储位信息, entryBox 有上架信息， entryBox2 没有
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -270,6 +297,17 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -279,6 +317,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         // 搜索无可用储位的商品
         $formEntryId = $entry->entryId . '.' . $entryBox2->boxId;
@@ -1448,13 +1487,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'user_id' => $userId
         ]);
 
-        // 创建一个合并计划
-        $plan = factory(CommodityPlan::class)->create([
-            'plan_type' => 'merge',
-            'user_id' => $commodity->user_id,
-            'from_commodity_id' => $commodity->id,
-            'state' => 'processed',
-        ]);
+        $commodity->platformBarCodes = $commodity->barCode . '-changed';
+        $commodity->platformSKUs = $commodity->SKU . '-changed';
+        $commodity->save();
 
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
@@ -1476,6 +1511,13 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'commodity_id' => $commodity2->id,
             'box_id' => $entryBox2->id,
         ]);
+
+        factory(CommodityWarehouse::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $entry->warehouse_id,
+            'sorting_count' => 0
+        ]);
+
         // 构建储位信息, entryBox 有上架信息， entryBox2 没有
         $storage = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -1483,6 +1525,17 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -1492,6 +1545,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $response = $this->adminSignIn()->getJson(
             route(
@@ -1504,8 +1558,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         ->assertJsonFragment(['canUseRobot' => true])
         ->assertJsonMissing(['canUseRobot' => false]);
 
-        $response->assertSee($plan->from_barCode);
-        $response->assertSee($plan->from_SKU);
+        $response->assertSee($commodity->platformBarCodes);
+        $response->assertSee($commodity->platformSKUs);
         $response->assertSee('old_barCode');
         $response->assertSee('old_SKU');
     }

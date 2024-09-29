@@ -32,67 +32,68 @@ class RobotPutawayJobsBulkControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
     }
     /**
+     * 废弃
      * 搜索机器人头程单时获取是否可以使用机器人
      * @group Robots
      */
-    public function testRobotWarehouseEntrySearchSuccess()
-    {
-        $userId = 80000;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $userId
-        ]);
-        $bulkCommodity2 = factory(BulkCommodity::class)->create([
-            'user_id' => $userId
-        ]);
-        $entry = factory(BulkWarehouseEntry::class)->create();
-        $entry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
-        $entry->save();
-        $box = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
-            'box_id' => $box->id,
-            'count' => 40,
-            'commodity_id' => $bulkCommodity->id
-        ]);
-        $box2 = factory(BulkWarehouseEntryBox::class)->create([
-            'entry_id' => $entry->id,
-        ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
-            'box_id' => $box2->id,
-            'count' => 40,
-            'commodity_id' => $bulkCommodity2->id
-        ]);
-        // 构建储位信息, box 有上架信息， box2 没有
-        $storage = factory(BulkWarehouseStorage::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'warehouse_id' => $entry->warehouse_id,
-            'storage_area' => Warehouse::AREA_RACK,
-            'maxcount' => 100,
-            'release_at' => null,
-        ]);
-        $bulkBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $storage->id,
-        ]);
-        factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $bulkBox->id,
-            'warehouse_id' => $storage->warehouse_id,
-            'storage_area' => $storage->storage_area,
-            'container_id' => $storage->container_id,
-            'mounted_count' => 10,
-        ]);
+    // public function testRobotWarehouseEntrySearchSuccess()
+    // {
+    //     $userId = 80000;
+    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //         'user_id' => $userId
+    //     ]);
+    //     $bulkCommodity2 = factory(BulkCommodity::class)->create([
+    //         'user_id' => $userId
+    //     ]);
+    //     $entry = factory(BulkWarehouseEntry::class)->create();
+    //     $entry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
+    //     $entry->save();
+    //     $box = factory(BulkWarehouseEntryBox::class)->create([
+    //         'entry_id' => $entry->id,
+    //     ]);
+    //     factory(BulkWarehouseEntryBoxItem::class)->create([
+    //         'box_id' => $box->id,
+    //         'count' => 40,
+    //         'commodity_id' => $bulkCommodity->id
+    //     ]);
+    //     $box2 = factory(BulkWarehouseEntryBox::class)->create([
+    //         'entry_id' => $entry->id,
+    //     ]);
+    //     factory(BulkWarehouseEntryBoxItem::class)->create([
+    //         'box_id' => $box2->id,
+    //         'count' => 40,
+    //         'commodity_id' => $bulkCommodity2->id
+    //     ]);
+    //     // 构建储位信息, box 有上架信息， box2 没有
+    //     $storage = factory(BulkWarehouseStorage::class)->create([
+    //         'commodity_id' => $bulkCommodity->id,
+    //         'warehouse_id' => $entry->warehouse_id,
+    //         'storage_area' => Warehouse::AREA_RACK,
+    //         'maxcount' => 100,
+    //         'release_at' => null,
+    //     ]);
+    //     $bulkBox = factory(BulkStorageBox::class)->create([
+    //         'container_id' => $storage->id,
+    //     ]);
+    //     factory(BulkStorageBoxItem::class)->create([
+    //         'commodity_id' => $bulkCommodity->id,
+    //         'box_id' => $bulkBox->id,
+    //         'warehouse_id' => $storage->warehouse_id,
+    //         'storage_area' => $storage->storage_area,
+    //         'container_id' => $storage->container_id,
+    //         'mounted_count' => 10,
+    //     ]);
 
-        $this->adminSignIn()->getJson(
-            route(
-                "admin.robot.robot-bulk-warehouse-entry-search",
-                ['id' => $entry->entryId]
-            )
-        )->assertStatus(200)
-        ->assertSee('warehouseStorage')
-        ->assertJsonFragment(['canUseRobot' => true])
-        ->assertJsonMissing(['canUseRobot' => false]);
-    }
+    //     $this->adminSignIn()->getJson(
+    //         route(
+    //             "admin.robot.robot-bulk-warehouse-entry-search",
+    //             ['id' => $entry->entryId]
+    //         )
+    //     )->assertStatus(200)
+    //     ->assertSee('warehouseStorage')
+    //     ->assertJsonFragment(['canUseRobot' => true])
+    //     ->assertJsonMissing(['canUseRobot' => false]);
+    // }
     /**
      * 创建机器人上架清点任务 - 成功
      * @group Robots
