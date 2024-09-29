@@ -3,16 +3,17 @@
 namespace App\Console\Commands;
 
 use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkStorageBoxItem;
+use App\Commodity;
+use App\WarehousesStorageCommodity;
 use App\Helper;
 use App\Imports\BulkScatterImport;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
-use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
+use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Warehouse;
 use App\WarehousesStorage;
+use App\OutboundOrder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
@@ -27,7 +28,7 @@ class BulkScatterImportCommand extends Command
 {
     protected $signature = 'bulk:scatter-import {--file=} {--save=}';
 
-    protected $description = '大宗产品零星上下架批量处理';
+    protected $description = '批量产品零星上下架';
 
     public function handle(): void
     {
@@ -73,7 +74,7 @@ class BulkScatterImportCommand extends Command
      */
     public function batches($commodity, $warehouseId)
     {
-        $batches = BulkStorageBoxItem::where([
+        $batches = WarehousesStorageCommodity::where([
             'commodity_id' => $commodity->id,
         ])->where('mounted_count', '>', 0)
             ->with(['box', 'box.container'])
@@ -105,11 +106,11 @@ class BulkScatterImportCommand extends Command
         $result = true;
         foreach ($data as $item) {
             // 首先校验条码能不能找到商品
-            $bulkCommodity = BulkCommodity::where([
+            $commodity = Commodity::where([
                 'user_id' => $item[0],
                 'barCode' => trim($item[2]),
             ])->first();
-            if (!$bulkCommodity) {
+            if (!$commodity) {
                 $this->error('条码为' . trim($item[2]) . '的商品不存在');
                 $result = false;
                 continue;
@@ -123,7 +124,7 @@ class BulkScatterImportCommand extends Command
                     $result = false;
                     continue;
                 }
-                $batches = $this->batches($bulkCommodity, $warehouse->id);
+                $batches = $this->batches($commodity, $warehouse->id);
                 if ($item[4] == '清零') {
                     $item[4] = $batches->sum('mounted_count');
                     Helper::writeLog('bulk-scatter', "条码为" . trim($item[2]) . "的商品需要清零，将下架掉所有非转运库存，总数量为:" . $item[4]);
@@ -143,25 +144,26 @@ class BulkScatterImportCommand extends Command
         \DB::transaction(function () use ($data) {
             foreach ($data as $item) {
                 $this->line("正在处理条码为" . trim($item[2]) . "的商品");
-                $bulkCommodity = BulkCommodity::where([
+                $commodity = Commodity::where([
                     'user_id' => $item[0],
                     'barCode' => trim($item[2]),
                 ])->first();
                 $warehouse = Warehouse::where(['code' => $item[1]])->first();
 
-                $batches = $this->batches($bulkCommodity, $warehouse->id);
+                $batches = $this->batches($commodity, $warehouse->id);
 
                 $count = $item[4];
                 if ($item[3] == '上架') { // 按照储位3.0的规则来上架
+                    $this->line("条码为" . trim($item[2]) . "的商品需要上架，总数量为:" . $count);
                     /** @psalm-suppress UndefinedInterfaceMethod  */
                     auth('admin')->login(AdminUser::oldest()->first()); // 因为在 ShelvesManager 需要读取管理员的 id , 所以这里登录一个管理员
                     $manager = new ShelvesManager(
                         'bulk_commodity',
-                        $bulkCommodity->id,
+                        $commodity->id,
                         $warehouse->id,
                         $count,
                         ShelvesManager::SOURCE_TYPE_WAREHOUSE_SCATTERED,
-                        $bulkCommodity->id
+                        $commodity->id
                     );
                     // 获得推荐储位
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
@@ -169,20 +171,76 @@ class BulkScatterImportCommand extends Command
                     $shelvesStorageInfo[0]['maxcount'] += $count;
                     // 进行尝试占用的判断，查看这批上架是否符合规范
                     WarehousesStorage::tryHoldJudge([$shelvesStorageInfo[0]], $warehouse->id);
-                    $res = BulkScatteredPutAwayManager::putAway([$shelvesStorageInfo[0]], $warehouse->id);
+                    $res = ScatteredShelvesManager::putAway([$shelvesStorageInfo[0]], $warehouse->id);
+                    $this->line("上架成功");
                 } elseif ($item[3] == '下架') {
                     if ($count == '清零') {
                         $count = $batches->sum('mounted_count');
                         Helper::writeLog('bulk-scatter', "条码为" . trim($item[2]) . "的商品需要清零，将下架掉所有非转运库存，总数量为:" . $count);
                     }
+                    $this->line("条码为" . trim($item[2]) . "的商品需要下架，总数量为:" . $count);
+
+                    $commodityId = $commodity->id;
+                    list($availableCount, $total, $lockCount) = $commodity->getAvailableCount($warehouse->id);
+                    $this->line("产品总数量：" . $total . "，分拣占用数量：" . $lockCount . "，可用数量：" . $availableCount);
+                    
+                    if ($count > $availableCount) {
+
+                        $releaseCount = $count - $availableCount;
+                        $this->line("条码为" . trim($item[2]) . "的商品需要下架数量为" . $count . "，但是可用数量为" . $availableCount . "，需要释放" . $releaseCount . "个库存");
+                        $this->line("正在释放库存");
+                        // 存在分拣中占用的数量
+                        OutboundOrder::query()
+                        ->whereNotIn('state', [OutboundOrder::STATE_FINISHED])
+                        ->whereHas('items', function ($query) use ($commodityId) {
+                            return $query->where('commodity_id', $commodityId);
+                        })
+                        ->orderBy('created_at', 'asc')
+                        ->chunkById(1000, function ($orders) use ($commodityId, &$availableCount , $count) {
+                            foreach ($orders as $order) {
+                                
+                                foreach ($order->items as $item) {
+                                    $commodity = $item->commodity;
+                                    if (!$commodity) {
+                                        continue;
+                                    }
+
+                                    if($commodity->id != $commodityId){
+                                        continue;
+                                    }
+                                    $availableCount += $item->count;
+                                }
+
+                                $order->delete(); // 删除分拣中的订单
+                                $this->line("释放了分拣中的订单" . $order->orderId);
+                                $this->line("释放后可用数量为" . $availableCount);
+                                $this->line("需要继续释放数量为" . ($count - $availableCount));
+                                if ($availableCount >= $count) {
+                                    break;
+                                }
+                            }
+                        });
+
+                        if ( $availableCount < $count) {
+                            $this->line("条码为" . trim($item[2]) . "的商品需要下架，总数量为:" . $count);
+                            $this->line("订单释放以后，可用数量仅为" . $availableCount);
+                            $this->warn("可下架数量不足");
+                            continue;
+                        }
+                    
+                    }
+
+                    
+
                     $task = WarehouseStorageTask::generate(
-                        $bulkCommodity->id,
+                        $commodity->id,
                         $count,
                         $warehouse->id,
-                        $bulkCommodity->id,
-                        WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
+                        $commodity->id,
+                        WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
                         false,
                     );
+                    $this->line("生成下架任务，下架数量为 " . $count);
                     WarehousesStorageCommoditiesBacklog::generate(
                         $task->commodity_id,
                         $task->warehouse_id,

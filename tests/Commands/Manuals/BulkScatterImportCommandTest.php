@@ -2,11 +2,15 @@
 
 namespace Tests\Commands\Manuals;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\OutboundOrder;
+use App\OrderItem;
+use App\Warehouse;
+use App\StorageBox;
+use App\WarehousesStorageCommodity;
+use App\WarehouseInventoryLog;
+use App\WarehousesStorage;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -36,7 +40,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         ];
 
         //构建多个空储位，并初始化数据
-        $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
+        $containers = factory(WarehousesStorage::class, 50)->create($containerData);
     }
 
     public function testCheck()
@@ -60,80 +64,104 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         $this->assertFalse($command->check($data));
 
         // 商品存在，但是仓库不存在，还是校验不通过
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $data[0][2] = $bulkCommodity->barcode;
+        $data[0][2] = $commodity->barcode;
         $data[0][1] = 'fake_warehosue';
         $this->assertFalse($command->check($data));
 
         // 没有库存，校验不过
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $data[0][1] = 'IL1';
-        $data[0][2] = $bulkCommodity->barcode;
+        $data[0][2] = $commodity->barcode;
         $this->assertFalse($command->check($data));
 
-        // 有库存, 但是库存不足，校验不通过
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+
+         // 有库存, 但是库存不足，校验不通过
+         $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'source' => BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
-            'user_id' => $this->user->id,
+            'release_at' => null,
+            'maxcount' => 1000,
             'is_transport' => false,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $bulkStorageBox->id,
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'box_id' => $box,
             'mounted_count' => 1,
-            'container_id' => $bulkWarehouseStorage->container_id,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
         $this->assertFalse($command->check($data));
 
         // 库存足，但是非转运库存不足，校验不通过
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
-            'source' => BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
-            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
-            'user_id' => $this->user->id,
+            'release_at' => null,
+            'maxcount' => 1000,
             'is_transport' => true,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $bulkStorageBox->id,
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 1,
+            'box_id' => $box,
             'mounted_count' => 100,
-        ]);
-        $this->assertFalse($command->check($data));
-
-        // 这回真正库存充足，校验通过
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'source' => BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
             'user_id' => $this->user->id,
-            'is_transport' => false,
-            'commodity_id' => $bulkCommodity->id
-        ]);
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
-            'container_id' => $bulkWarehouseStorage->id,
-        ]);
-        factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $bulkStorageBox->id,
-            'mounted_count' => 9,
-            'storage_area' => $bulkWarehouseStorage->storage_area,
-            'container_id' => $bulkWarehouseStorage->container_id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
             'warehouse_id' => 1,
-            'put_on_at' => now(),
             'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+        $this->assertFalse($command->check($data));
+        
+        // 这回真正库存充足，校验通过
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'maxcount' => 1000,
+            'is_transport' => false,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container,
+        ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 9,
+            'box_id' => $box,
+            'mounted_count' => 9,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
         $this->assertTrue($command->check($data));
 
         $data[0][4] = "清零";
@@ -143,14 +171,14 @@ class BulkScatterImportCommandTest extends FeatureTestCase
 
     public function testSave()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $data = [
             [
                 80000,
                 'IL1',
-                $bulkCommodity->barCode,
+                $commodity->barCode,
                 '上架',
                 10,
             ]
@@ -165,16 +193,16 @@ class BulkScatterImportCommandTest extends FeatureTestCase
 
         $command->save($data);
         // 应该上架成功，库存应该为10, 有一条零星上架记录
-        $this->assertEquals(10, $bulkCommodity->warehouseMountedCountRealTime(1));
-        $inventoryLogs = BulkWarehouseInventoryLog::where(['commodity_id' => $bulkCommodity->id])->get();
+        $this->assertEquals(10, $commodity->warehouseMountedCountRealTime(1));
+        $inventoryLogs = WarehouseInventoryLog::where(['commodity_id' => $commodity->id])->get();
         $this->assertEquals(1, $inventoryLogs->count());
         $container = $inventoryLogs->first()->container_id;
 
         // 再次上架
         $command->save($data);
         // 应该上架成功，库存应该为20, 有两条零星上架记录, 此时不用开辟新储位，上架到前一次的储位上
-        $this->assertEquals(20, $bulkCommodity->warehouseMountedCountRealTime(1));
-        $inventoryLogs = BulkWarehouseInventoryLog::where(['commodity_id' => $bulkCommodity->id])->get();
+        $this->assertEquals(20, $commodity->warehouseMountedCountRealTime(1));
+        $inventoryLogs = WarehouseInventoryLog::where(['commodity_id' => $commodity->id])->get();
         $this->assertEquals(2, $inventoryLogs->count());
         $this->assertEquals($container, $inventoryLogs->first()->container_id);
         $this->assertEquals($container, $inventoryLogs->last()->container_id);
@@ -184,16 +212,17 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             [
                 80000,
                 'IL1',
-                $bulkCommodity->barCode,
+                $commodity->barCode,
                 '下架',
                 10,
             ]
         ];
+
         $command->save($data);
-        // 下架10个，还剩10个
-        $this->assertEquals(10, $bulkCommodity->warehouseMountedCountRealTime(1));
-        $this->assertTrue(BulkWarehouseInventoryLog::where([
-            'commodity_id' => $bulkCommodity->id,
+
+        $this->assertEquals(10, $commodity->warehouseMountedCountRealTime(1));
+        $this->assertTrue(WarehouseInventoryLog::where([
+            'commodity_id' => $commodity->id,
             'deduce_quantity' => 10,
             'after_quantity' => 10,
         ])->exists());
@@ -203,19 +232,142 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             [
                 80000,
                 'IL1',
-                $bulkCommodity->barCode,
+                $commodity->barCode,
                 '下架',
                 '清零',
             ]
         ];
         $command->save($data);
         // 此时应当库存为 0
-        $this->assertEquals(0, $bulkCommodity->warehouseMountedCountRealTime(1));
-        $this->assertTrue(BulkWarehouseInventoryLog::where([
-            'commodity_id' => $bulkCommodity->id,
+        $this->assertEquals(0, $commodity->warehouseMountedCountRealTime(1));
+        $this->assertTrue(WarehouseInventoryLog::where([
+            'commodity_id' => $commodity->id,
             'before_quantity' => 10,
             'deduce_quantity' => 10,
             'after_quantity' => 0,
         ])->exists());
+    }
+
+
+    public function testSaveWhenSorting()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $data = [
+            [
+                80000,
+                'IL1',
+                $commodity->barCode,
+                '上架',
+                10,
+            ]
+        ];
+
+
+
+        $command = new BulkScatterImportCommand();
+        // Mock 设置 protected output 属性 为 ConsoleOutput
+        $reflector = new \ReflectionClass($command);
+        $property = $reflector->getProperty('output');
+        $property->setAccessible(true);
+        $property->setValue($command, new ConsoleOutput());
+
+        $command->save($data);
+        // 应该上架成功，库存应该为10, 有一条零星上架记录
+        $this->assertEquals(10, $commodity->warehouseMountedCountRealTime(1));
+        $inventoryLogs = WarehouseInventoryLog::where(['commodity_id' => $commodity->id])->get();
+        $this->assertEquals(1, $inventoryLogs->count());
+        $container = $inventoryLogs->first()->container_id;
+
+
+        // 下架
+        $data = [
+            [
+                80000,
+                'IL1',
+                $commodity->barCode,
+                '下架',
+                8,
+            ]
+        ];
+
+
+        // 构造有货订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        \factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
+        // 构造有货订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+
+
+        \factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
+
+
+        // 构造有货订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        \factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
+        
+        // 构造有货订单
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        \factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'count' => 2,
+        ]);
+
+        CommodityWarehouse::where('commodity_id', $commodity->id)->update(['sorting_count' => 8]);
+
+
+        $command->save($data);
+
+        $this->assertEquals(2, $commodity->warehouseMountedCountRealTime(1));
+        $this->assertTrue(WarehouseInventoryLog::where([
+            'commodity_id' => $commodity->id,
+            'before_quantity' => 10,
+            'deduce_quantity' => 8,
+            'after_quantity' => 2,
+        ])->exists());
+
+
     }
 }
