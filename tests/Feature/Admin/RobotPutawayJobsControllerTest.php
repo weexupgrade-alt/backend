@@ -408,6 +408,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -417,6 +422,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $unQualifiedCount = $this->faker->numberBetween(1, $entryBoxItem->count);
 
@@ -514,6 +520,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -523,6 +534,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $storageStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -531,6 +543,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'release_at' => null,
             'maxcount' => 100
         ]);
+
+        $box1 = factory(StorageBox::class)->create([
+            'container_id' => $storageStack->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -540,6 +557,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storageStack->warehouse_id,
             'storage_area' => $storageStack->storage_area,
             'released_at' => null,
+            'box_id' => $box1->id,
         ]);
         $storageStack2 = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -548,6 +566,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'release_at' => null,
             'maxcount' => 100
         ]);
+
+        $box2 = factory(StorageBox::class)->create([
+            'container_id' => $storageStack2->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -557,6 +580,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storageStack2->warehouse_id,
             'storage_area' => $storageStack2->storage_area,
             'released_at' => null,
+            'box_id' => $box2->id,
         ]);
         // 构建一个在途机器人数据
         $onTheWayTask = factory(RobotPutawayJobTask::class)->create([
@@ -700,6 +724,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -709,6 +738,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $this->adminSignIn()->postJson(
             route("admin.robot.robot-warehouse-entry-stocktake"),
@@ -783,6 +813,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -792,6 +827,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $storageStack = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -800,6 +836,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'release_at' => null,
             'maxcount' => 15
         ]);
+
+        $box1 = factory(StorageBox::class)->create([
+            'container_id' => $storageStack->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -809,6 +850,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storageStack->warehouse_id,
             'storage_area' => $storageStack->storage_area,
             'released_at' => null,
+            'box_id' => $box1->id,
         ]);
         $storageStack2 = factory(WarehousesStorage::class)->create([
             'commodity_id' => $commodity->id,
@@ -817,6 +859,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'release_at' => null,
             'maxcount' => 15
         ]);
+
+        $box2 = factory(StorageBox::class)->create([
+            'container_id' => $storageStack2->id,
+        ]);
+
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -826,6 +873,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $storageStack2->warehouse_id,
             'storage_area' => $storageStack2->storage_area,
             'released_at' => null,
+            'box_id' => $box2->id,
         ]);
         // 构建已清点在途信息
         factory(RobotPutawayJobTask::class)->create([
@@ -836,6 +884,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'container_id' => $storageStack->container_id,
             'task_qty' => 1,
         ]);
+
         $this->adminSignIn()->postJson(
             route("admin.robot.robot-warehouse-entry-stocktake"),
             [
