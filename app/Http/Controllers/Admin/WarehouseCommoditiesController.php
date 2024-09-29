@@ -136,7 +136,6 @@ class WarehouseCommoditiesController extends BaseController
                 $container->commodity->user_id,
                 $container->warehouse_id,
                 $container->commodity->id,
-                'bulk_commodity' == $container->data_type ? BulkOutboundOrder::class : OutboundOrder::class,
                 0
             );
         }

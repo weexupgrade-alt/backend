@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Inventory;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
@@ -27,9 +26,6 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
     protected $warehouseId;
 
     protected $commodityId;
-
-    protected $type;
-
 
     /**
      * The number of times the job may be attempted.
@@ -75,11 +71,10 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      *
      * @return void
      */
-    public function __construct($warehouseId, $commodityId, $type)
+    public function __construct($warehouseId, $commodityId)
     {
         $this->warehouseId = $warehouseId;
         $this->commodityId = $commodityId;
-        $this->type = $type;
     }
 
 
@@ -89,23 +84,15 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      */
     public function handle()
     {
-        Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->warehouseId . '|' . $this->commodityId . '|' . $this->type);
+        Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->warehouseId . '|' . $this->commodityId);
 
-        if ($this->type == OutboundOrder::class) {
-            $commodity = Commodity::find($this->commodityId);
-            if (!$commodity) {
-                return;
-            }
-            $totalCount = $commodity->totalCountByWarehouse($this->warehouseId);   // 获取总数
-            $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId); // 获取锁定数
-        } else {
-            $commodity = BulkCommodity::find($this->commodityId);
-            if (!$commodity) {
-                return;
-            }
-            $totalCount = $commodity->warehouseNotTransportMountedCountRealTime($this->warehouseId);   // 获取总数
-            $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);   // 获取总数
+        $commodity = Commodity::find($this->commodityId);
+        if (!$commodity) {
+            return;
         }
+        $totalCount = $commodity->warehouseNotTransportMountedCountRealTime($this->warehouseId);   // 获取总数
+        $sortingCount = $commodity->sortingCountByWarehouse($this->warehouseId);   // 获取锁定数
+
         Helper::WriteLog('inventory', __CLASS__ . ' totalCount: ' . $totalCount . ', sortingCount: ' . $sortingCount);
 
         $queue = BusinessEventsInventory::getQueue($commodity->user_id);
@@ -115,8 +102,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             // 排补货优先级怎么排？应该只能按确认先后来排了，因为一个订单可能有多个商品，所以想在一次排列中知道是否能变有货，是不可能的
 
             // 找到缺货的订单
-            $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query()->where('is_transport', false);
-            $orderQuery = $query
+            $orderQuery = OutboundOrder::query()->where('is_transport', false)
                 ->where('user_id', $commodity->user_id)
                 ->whereIn('state', [
                     LockableOrder::STATE_WAITING_FOR_SORT,
@@ -130,9 +116,15 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                     BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 ])
                 ->where('stock_sufficiency', false)
-                ->whereHas('items', function ($query) use ($commodity, $availableCount) {
-                    $query->where('commodity_id', $commodity->id)
-                        ->where('count', '<=', $availableCount);
+                ->where(function($query) use ($commodity, $availableCount) {
+                    $query->whereHas('items', function ($query) use ($commodity, $availableCount) {
+                        $query->where('commodity_id', $commodity->id)
+                            ->where('count', '<=', $availableCount);
+                    })
+                    ->orWhereHas('deliveryItems', function ($query) use ($commodity, $availableCount) {
+                        $query->where('commodity_id', $commodity->id)
+                            ->where('count', '<=', $availableCount);
+                    });
                 })->orderBy('confirm_at', 'asc');
 
             $orders = $orderQuery->get();
@@ -140,15 +132,15 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
 
             foreach ($chunks as $chunk) {
                 Helper::writeLog('inventory', 'dispatch OrderLockJob, chunk: ' . json_encode($chunk->pluck('id')->toArray()));
-                OrderLockJob::dispatch($chunk->pluck('id')->toArray(), $commodity, $this->type)
+                OrderLockJob::dispatch($chunk->pluck('id')->toArray(), $commodity)
                     ->onQueue($queue);
             }
         }
 
         // 此外，可能还有一些订单，在总库存层面是充足的，但是未有锁定库存（比如等待补货状态下），也许此次库存增加，其可以生成下架方案了，尝试对其锁库存生成下架方案；
         Helper::writeLog('item_lock', "relock item in available increase job, commodity_id: {$commodity->id}, warehouse_id: {$this->warehouseId}");
-        $query = $this->type == OutboundOrder::class ? OutboundOrder::query() : BulkOutboundOrder::query();
-        $orders = $query->where('user_id', $commodity->user_id)
+        $orders = OutboundOrder::query()->where('user_id', $commodity->user_id)
+            ->where('is_transport', false)
             ->whereIn('state', [
                 LockableOrder::STATE_WAITING_FOR_SORT,
                 BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
@@ -164,7 +156,7 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
             })->orderBy('confirm_at', 'asc')->get();
         $chunks = $orders->chunk(10);
         foreach ($chunks as $orders) {
-            OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray(), $this->type)
+            OrderBacklogLockJob::dispatch($orders->pluck('id')->toArray())
                 ->onQueue($queue);
         }
     }

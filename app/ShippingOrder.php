@@ -556,7 +556,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function canMarkBarcodes()
     {
         return in_array(
-            $this->type,
+            $this->order_type,
             [
                 static::TYPE_CUSTOMER_LABEL,
                 static::TYPE_BILL_TO_THIRD,
@@ -566,7 +566,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function canGetLabel()
     {
-        return $this->type != static::TYPE_CUSTOMER_LABEL;
+        return $this->order_type != static::TYPE_CUSTOMER_LABEL;
     }
 
     // 支持批量打印的大宗订单类型
@@ -585,7 +585,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function isThird()
     {
-        return in_array($this->type, [
+        return in_array($this->order_type, [
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
         ]);
@@ -839,7 +839,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->user->getDiscount(
             $this->getWarehouseId(),
             UserPanelService::NAME_SHIPPING,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_VENDOR,
             $this->shipping_channel_key
         );
@@ -851,7 +851,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->user->getDiscount(
             $this->getWarehouseId(),
             UserPanelService::NAME_HANDLE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
             $this->shipping_channel_key
         );
@@ -863,7 +863,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->user->getDiscount(
             $this->getWarehouseId(),
             UserPanelService::NAME_PACKING,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
             $this->shipping_channel_key
         );

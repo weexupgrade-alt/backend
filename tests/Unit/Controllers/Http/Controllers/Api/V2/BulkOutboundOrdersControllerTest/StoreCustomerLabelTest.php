@@ -98,7 +98,7 @@ class StoreCustomerLabelTest extends TestCase
         // 查看参考号是否写入成功
         $orderId = $content['orderId'];
         $order = BulkOutboundOrder::query()->where('orderId', $orderId)->first();
-        $this->assertEquals('customer_label', $order->type);
+        $this->assertEquals('customer_label', $order->order_type);
         $deliveries = $order->deliveries[0];
         $this->assertEquals('reference_1', $deliveries->reference_1);
         $this->assertNotEquals('reference_2', $deliveries->reference_2);

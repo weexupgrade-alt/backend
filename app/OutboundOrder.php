@@ -267,6 +267,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             static::TYPE_OUTBOUND_ORDER,
             static::TYPE_DIRECT_ORDER,
+            static::TYPE_TRANSFER,
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VC,
         ];
     }
 
@@ -314,6 +318,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function items()
     {
         return $this->morphMany(OrderItem::class, 'orderable');
+    }
+
+    /**
+     * 大宗订单的 deliveryItems 关联
+     * @return MorphMany|HasManyThrough
+     */
+    public function deliveryItems()
+    {
+        return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
     }
 
     /** ------------ 关联数据结束 -------------- */
@@ -811,6 +824,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::TYPE_OUTBOUND_ORDER,
             static::TYPE_DIRECT_ORDER,
             static::TYPE_RETURN_ORDER,
+            static::TYPE_TRANSFER,
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VC,
         ]);
     }
 
@@ -1450,7 +1467,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         parent::boot();
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        static::addGlobalScope(new OutboundOrderTypeScope());
+
+//        static::addGlobalScope(new OutboundOrderTypeScope());
+
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
         // 业务删除时，标明业务结束
@@ -1714,6 +1733,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->order_type == static::TYPE_OUTBOUND_ORDER;
     }
 
+    public function isBulkOrder()
+    {
+        return ! $this->isSmallOrder();
+    }
+
     public function getHandleData($orderIds, &$handleData)
     {
         // 批量去查询 delivery
@@ -1748,4 +1772,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }, '');
         }
     }
+
+    public function chargeItemsMap()
+    {
+        return [
+            static::TYPE_OUTBOUND_ORDER => new Services\Charge\Manager\OutboundOrderManager($this),
+            static::TYPE_RETURN_ORDER => new Services\Charge\Manager\ReturnOrderClaimManager($this),
+            static::TYPE_TRANSFER => new Services\Charge\Manager\BulkOrderTransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Charge\Manager\BulkOrderCustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Charge\Manager\BulkOrderBillToThirdManager($this),
+            static::TYPE_VC => new Services\Charge\Manager\BulkVCOrderManager($this),
+        ];
+    }
+
 }

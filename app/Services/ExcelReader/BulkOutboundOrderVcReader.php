@@ -104,7 +104,7 @@ class BulkOutboundOrderVcReader implements WithColumnLimit, ToCollection, WithHe
         }
         $order->warehouse_id = $warehouse->id;
         $order->user_id = \auth()->id();
-        $order->type = BulkOutboundOrder::TYPE_VC;
+        $order->order_type = BulkOutboundOrder::TYPE_VC;
         $order->save();
 
         // 构造发货单

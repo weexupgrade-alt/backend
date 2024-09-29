@@ -117,7 +117,7 @@ class OutboundOrdersController extends BaseController
                 $delivery->boxes->each(function ($box) use ($order, $delivery) {
                     $box->current_order = $order;
                     $box->current_delivery = $delivery;
-                    $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+                    $box->label_image_url = $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
                 });
             });
 
@@ -341,7 +341,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'deliveryItems.commodity']);
 
         if ($customChannel !== null) {
             $ordersQuery->whereHas('deliveries', function ($q) use ($customChannel) {
@@ -434,6 +434,9 @@ class OutboundOrdersController extends BaseController
             $order->has_custom_channel = $has_custom_channel;
             $order->references = $references;
             unset($order->deliveries);
+//            if ($order->isBulkOrder()){
+//                $order->items = $order->delivery_items;
+//            }
         }
 
         return $this->response($orders);
@@ -1183,7 +1186,7 @@ class OutboundOrdersController extends BaseController
 
         $boxesCollect = $boxes->getCollection();
         $boxesCollect->each(function ($box) use ($order) {
-            $box->label_image_url = $order->type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
+            $box->label_image_url = $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
         });
         $boxes->setCollection($boxesCollect);
         return $this->response($boxes);

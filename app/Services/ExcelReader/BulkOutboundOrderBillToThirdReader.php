@@ -117,7 +117,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
             $this->order->warehouse_id = Warehouse::byCode($row['warehouse_id'])->id;
             $this->order->is_transport = false;
             $this->order->user_id = \Auth::user()->id;
-            $this->order->type = BulkoutboundOrder::TYPE_BILL_TO_THIRD;
+            $this->order->order_type = BulkoutboundOrder::TYPE_BILL_TO_THIRD;
 
             $this->order->setBillThirdPartyInOrder([
                 'bill_third_party_account' => $row['bill_third_party_account'],

@@ -224,7 +224,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testCustomerLabelBulkOutboundOrdersUpdateSuccess()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id
         ]);
         factory(OrderAddress::class)->create([

@@ -67,7 +67,7 @@ class OutboundOrdersController extends BaseController
 
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
-            ->with('items.commodity.commodityPlan')
+//            ->with('items.commodity.commodityPlan')
             ->where('orderId', $query1)
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)
@@ -137,7 +137,7 @@ class OutboundOrdersController extends BaseController
                     $_orderQuery = BulkOutboundOrder::query()->where('id', $_orderId);
                     $_orderQuery->setEagerLoads([]);
                     $_order = $_orderQuery->first();
-                    if ($_order && in_array($_order->type, BulkOutboundOrder::typesForScan())) {
+                    if ($_order && in_array($_order->order_type, BulkOutboundOrder::typesForScan())) {
                         $orderLists[$_orderId] = $_order;
                     }
                 }
@@ -155,8 +155,8 @@ class OutboundOrdersController extends BaseController
             }
             $order = current($orderLists);
 
-            if (!in_array($order->type, BulkOutboundOrder::typesForScan())) {
-                return $this->response([], '订单类型不正确，该订单类型为：' . $order->type, 422);
+            if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
+                return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
             }
             if (!$order->isState(BulkOutboundOrder::STATE_WAITING_FOR_SHIP)) {
                 $humanState = $order->state;
@@ -857,7 +857,7 @@ class OutboundOrdersController extends BaseController
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
             try {
                 if (
-                    in_array($order->type, BulkOutboundOrder::typesForScan())
+                    in_array($order->order_type, BulkOutboundOrder::typesForScan())
                     && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP
                 ) {
                     if (!$order->scanTypeButIgnore()) {

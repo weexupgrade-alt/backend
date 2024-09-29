@@ -88,6 +88,8 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCo
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\CommodityDiscardMerge\CommodityDiscardRecordsAddContainerIdCommand;
+use App\Console\Commands\Ones\CommodityDiscardMerge\MergeBulkToCommodityDiscardTable;
 use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
 use App\Console\Commands\Ones\CommodityMerge\BatchHandleCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
@@ -102,6 +104,7 @@ use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergeEnd\StorageAreaFixCommand;
 use App\Console\Commands\Ones\CommodityMergeEnd\UniqueMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\ConfirmDraftDeletePlans;
@@ -280,7 +283,6 @@ class Kernel extends ConsoleKernel
 
         // 清空数据
         EmptyCommodityStorage::class,
-        EmptyBulkCommodityStorage::class,
         RemoveLabelsCommand::class,
 
         // 修复校正
@@ -368,6 +370,10 @@ class Kernel extends ConsoleKernel
         DeleteBusinessWhichUserIsDisabledAndExecPlans::class,
         ExecAllWaitingForEndPlansSkipBusinessCheck::class,
         PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
+
+        // 产品弃置合并
+        CommodityDiscardRecordsAddContainerIdCommand::class,
+        MergeBulkToCommodityDiscardTable::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -504,6 +510,7 @@ class Kernel extends ConsoleKernel
 
         UniqueMerge::class,  // 产品最终合并脚本
         MoveBulkOutboundOrderToOutboundOrderCommand::class,
+        StorageAreaFixCommand::class, // 处理发货区域的问题
     ];
 
     /**
@@ -579,12 +586,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
 
         // 未扣费订单定期扣费
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class)->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
 
         // 未扣费订单定期扣费 北京时间9点执行一次，防止用户面板出账后给用户解禁
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt('09:00')->onOneServer();
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt('09:00')->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class )->dailyAt('09:00')->onOneServer();
 
 
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');

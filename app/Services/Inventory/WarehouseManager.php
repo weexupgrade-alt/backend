@@ -525,7 +525,7 @@ class WarehouseManager
                     $log->setAfterMaxCount($maxCount);
                     $log->setOrderId($order->id);
                     $log->setOrderNo($order->orderId);
-                    $log->setOrderType($order->type);
+                    $log->setOrderType($order->order_type);
                     $log->saveLog();
 
                     break;
@@ -555,7 +555,7 @@ class WarehouseManager
                     $log->setAfterMaxCount($maxCount);
                     $log->setOrderId($order->id);
                     $log->setOrderNo($order->orderId);
-                    $log->setOrderType($order->type);
+                    $log->setOrderType($order->order_type);
                     $log->saveLog();
 
                     $beforeCount -= $realDeduceCount;

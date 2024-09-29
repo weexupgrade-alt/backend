@@ -204,7 +204,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 一件代发弃置
         Route::get('commodity-discard', 'CommodityDiscardController@index')->name('home.commodity-discard.index');
-        Route::post('commodity-discard', 'CommodityDiscardController@create')->name('home.commodity-discard.create');
+        Route::post('commodity-discard', 'CommodityDiscardController@store')->name('home.commodity-discard.store');
         Route::put('commodity-discard/confirm/{id}', 'CommodityDiscardController@confirm')->name('home.commodity-discard.confirm');
         Route::patch('commodity-discard/{id}', 'CommodityDiscardController@update')->name('home.commodity-discard.update');
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
@@ -498,13 +498,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 大宗商品
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
     Route::get('bulk-commodities/storage/records', 'BulkCommoditiesController@storageRecords')->name('admin.bulk-commodities.storage-records');
-    Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
+    // 废弃
+    // Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
 
-    Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
-    Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
-    Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
-    Route::delete('bulk-commodity-discard-batch-cancel', 'BulkCommodityDiscardController@batchCancel')->name('admin.bulk-commodity-discard.batch-cancel');
-    Route::put('bulk-commodity-discard-batch-finish', 'BulkCommodityDiscardController@batchFinish')->name('admin.bulk-commodity-discard.batch-finish');
+    // 废弃
+    // Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
+    // Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
+    // Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
+    // Route::delete('bulk-commodity-discard-batch-cancel', 'BulkCommodityDiscardController@batchCancel')->name('admin.bulk-commodity-discard.batch-cancel');
+    // Route::put('bulk-commodity-discard-batch-finish', 'BulkCommodityDiscardController@batchFinish')->name('admin.bulk-commodity-discard.batch-finish');
 
     // 一件代发弃置
     Route::get('commodity-discard', 'CommodityDiscardController@index')->name('admin.commodity-discard.index');

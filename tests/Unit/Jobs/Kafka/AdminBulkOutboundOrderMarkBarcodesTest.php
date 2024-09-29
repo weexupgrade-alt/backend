@@ -66,7 +66,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
 
         $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
@@ -117,7 +117,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
 
         $orderAddress = factory(\App\OrderAddress::class)->create([
@@ -171,7 +171,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
             'state' => 'draft',
-            'type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
+            'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
 
         $data = [

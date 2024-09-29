@@ -30,11 +30,16 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property mixed $declareChineseName
+ * @property mixed $declareEnglishName
+ * @property mixed $category_id
+ * @property mixed $need_measure
+ * @property mixed $return_scan
  * @property mixed $weight
  * @property mixed $height
  * @property mixed $length
  * @property mixed $width
  * @property mixed $SKU
+ * @property mixed $user_id
  * @property mixed $platformBarCodes
  * @property mixed $platformSKUs
  * @package App
@@ -1159,7 +1164,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->user->getDiscount(
             $warehouseId,
             UserPanelService::NAME_CHANGE_BARCODE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }

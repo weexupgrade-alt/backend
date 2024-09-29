@@ -310,7 +310,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         );
         $this->mockUserPanel([]);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
         $bulkOutboundOrder->state = $bulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
@@ -342,7 +341,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         );
         $this->mockUserPanel([]);
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
         $bulkOutboundOrder->state = $bulkOutboundOrder::STATE_WAITING_FOR_TRACKING;
@@ -370,7 +368,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testStoreAddtionPrice()
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -426,7 +423,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]
         ];
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'addtion_price_table' => $priceTable,
         ]);
@@ -458,7 +454,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     {
         $commodity = factory(BulkCommodity::class)->create();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
         ]);
@@ -718,7 +713,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => $bulkStorageBoxItem->box->container->warehouse_id,
         ]);
@@ -763,7 +757,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testUpdate()
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'warehouse_id' => 1,
         ]);
@@ -790,7 +783,6 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testDestroy()
     {
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_FINISHED;

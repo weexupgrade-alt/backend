@@ -529,7 +529,7 @@ class BatchOutboundOrdersController extends BaseController
 
         $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
         $query = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::query() : BulkOutboundOrder::query();
-        $ordersQuery = $query->whereIn('id', $ids);
+        $ordersQuery = $query->whereIn('id', explode(',', $ids));
         // 机器人分拣默认跳过机器人拣货失败的订单
         if ($sortWith == BatchOutboundOrder::SORT_WITH_ROBOT) {
             $ordersQuery->whereNull('robot_pick_failed_at');

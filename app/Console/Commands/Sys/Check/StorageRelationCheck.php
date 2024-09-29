@@ -223,7 +223,7 @@ class StorageRelationCheck extends Command
             $warehousesStoragesTable,
             $storageBoxTable
         ];
-        $return = $this->checkReturn(DB::select($sql), '检查储位和储位箱子表的关联数据', $dataType, $sql, $tables);
+        $return = $this->checkReturn(DB::select($sql), '检查储位和储位箱子表的关联数据', $sql, $tables);
 
         //非转运下储位箱子表和储位应为一一关联，分组总数container_id总数正常都是1个
         $sql = "select b.container_id,count(*) from {$storageBoxTable} as b
@@ -233,14 +233,14 @@ class StorageRelationCheck extends Command
             $warehousesStoragesTable,
             $storageBoxTable
         ];
-        $returnBox = $this->checkReturn(DB::select($sql), '检查储位箱子非转运下和储位一对一关联数据', $dataType, $sql, $tables);
+        $returnBox = $this->checkReturn(DB::select($sql), '检查储位箱子非转运下和储位一对一关联数据', $sql, $tables);
 
         //检查储位箱子物品表的box_id字段是否存在NULL，正常box_id字段都是有值
         $sql = "select * from {$storageBoxCommoditiesTable} where mounted_count > 0 and box_id is null and deleted_at is null;";
         $tables = [
             $storageBoxCommoditiesTable,
         ];
-        $returnBoxCommodity = $this->checkReturn(DB::select($sql), '检查储位箱子物品表mounted_count > 0 && box_id 是 NULL 数据', $dataType, $sql, $tables);
+        $returnBoxCommodity = $this->checkReturn(DB::select($sql), '检查储位箱子物品表mounted_count > 0 && box_id 是 NULL 数据', $sql, $tables);
 
         return [$return, $returnBox, $returnBoxCommodity];
     }

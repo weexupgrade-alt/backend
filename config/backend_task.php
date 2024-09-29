@@ -43,10 +43,11 @@ use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 // 大宗弃置
-use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
-use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
-use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
-use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
+// 废弃
+// use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
+// use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
+// use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
+// use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 // 一件代发弃置
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
@@ -151,22 +152,23 @@ return [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
             'name'  => '大宗拣货出库多批次批量打印',
         ],
-        BTaskAdminBulkCommodityDiscardFinish::TYPE => [
-            'class' => BTaskAdminBulkCommodityDiscardFinish::class,
-            'name'  => '大宗弃置订单批量完成',
-        ],
-        BTaskAdminBulkCommodityDiscardCancel::TYPE => [
-            'class' => BTaskAdminBulkCommodityDiscardCancel::class,
-            'name'  => '大宗弃置订单批量作废',
-        ],
-        BTaskBulkCommodityDiscardConfirm::TYPE => [
-            'class' => BTaskBulkCommodityDiscardConfirm::class,
-            'name'  => '大宗弃置订单批量确认',
-        ],
-        BTaskBulkCommodityDiscardCancel::TYPE => [
-            'class' => BTaskBulkCommodityDiscardCancel::class,
-            'name'  => '大宗弃置订单批量作废',
-        ],
+        // 废弃
+        // BTaskAdminBulkCommodityDiscardFinish::TYPE => [
+        //     'class' => BTaskAdminBulkCommodityDiscardFinish::class,
+        //     'name'  => '大宗弃置订单批量完成',
+        // ],
+        // BTaskAdminBulkCommodityDiscardCancel::TYPE => [
+        //     'class' => BTaskAdminBulkCommodityDiscardCancel::class,
+        //     'name'  => '大宗弃置订单批量作废',
+        // ],
+        // BTaskBulkCommodityDiscardConfirm::TYPE => [
+        //     'class' => BTaskBulkCommodityDiscardConfirm::class,
+        //     'name'  => '大宗弃置订单批量确认',
+        // ],
+        // BTaskBulkCommodityDiscardCancel::TYPE => [
+        //     'class' => BTaskBulkCommodityDiscardCancel::class,
+        //     'name'  => '大宗弃置订单批量作废',
+        // ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobConfirm::class,
             'name'  => '机器人头程上架作业确认',
