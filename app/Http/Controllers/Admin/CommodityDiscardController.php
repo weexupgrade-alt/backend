@@ -46,7 +46,7 @@ class CommodityDiscardController extends BaseController
     {
         $this->validate($request, [
             'state' => 'integer',
-            'multiSkuOrBarCode' => 'string',
+            'multiSkuOrBarCode' => 'nullable|string',
             'userId' => 'integer',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');

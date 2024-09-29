@@ -1206,11 +1206,6 @@ parameters:
 			path: app/Http/Controllers/Auth/RegisterController.php
 
 		-
-			message: "#^Relation 'commodity' is not found in App\\\\BulkCommodityDiscard model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/CommodityDiscardController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_bulk_service\\.$#"
 			count: 1
 			path: app/Http/Controllers/Bulk/IndexController.php

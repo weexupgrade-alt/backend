@@ -44,16 +44,36 @@ class StorageAreaFixCommand extends Command
                         'warehouse_id' => $area->warehouse_id,
                     ])
                     ->get();
+
+                // 被删除的也查出来
+                $storageCommodity = WarehousesStorageCommodity::query()
+                    ->withTrashed()
+                    ->where([
+                        'warehouse_id' => $area->warehouse_id,
+                        'commodity_id' => $area->commodity_id,
+                    ])->get();
+
+                // 如果一个储位都没占用，那么正常流通区发货也没问题，跳过
+                if (!$storage->first()) {
+                    return;
+                }
+
                 // 如果有流通区占用，那么就跳过
                 if ($storage->where('storage_area', Warehouse::AREA_RACK)->first()) {
                     return;
                 }
-                if (!$storage->where('storage_area', Warehouse::AREA_STACK)->first()) {
-                    // 如果没有密集区储位，那么情况正常， 直接跳过
+
+                // 剩下的情况就是要处理的， 流通区发货，有密集区储位，但是没有流通区储位
+                // 这里要先看下，如果历史上此产品都没占据过流通区，那么这里就是初始化的问题， 改正发货区域为密集区
+                if (!$storageCommodity->where('storage_area', Warehouse::AREA_RACK)->first()) {
+                    Helper::writeLog('commodity-merge-end-occupy-rack-command', '发货区域是流通区，没有流通区储位，并且历史没有占据过流通区储位，修改发货区域为密集区，区域ID：' . $area->id . '；产品ID：' . $area->commodity_id . '；仓库id：' . $area->warehouse_id);
+                    // 如果没有占据过流通区，那么修改发货区域，跳过
+                    $area->storage_area = Warehouse::AREA_STACK;
+                    $area->save();
                     return;
                 }
-                // 如果没有流通区储位占用，那么看下是否有密集区储位占用
-                // 没有流通区占用，但是却有密集区占用，那么这种情况需要单独领出来看看
+
+                // 接下来就是流通区发货，但是没有流通区储位，那么在这里要占据一个流通区储位，来修复数据链条
                 $num++;
                 // 记录一下情况的发生
                 Helper::writeLog('commodity-merge-end-occupy-rack-command', '发货区域是流通区，有密集区储位，但是没有占据流通区储位，区域ID：' . $area->id . '；产品ID：' . $area->commodity_id . '；仓库id：' . $area->warehouse_id);
