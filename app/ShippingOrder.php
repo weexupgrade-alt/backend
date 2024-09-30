@@ -186,6 +186,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'has_volume_weight',
         'actions',
         'show_state',
+        'ship_to',
     ];
 
     public static function getFilters()
@@ -1105,6 +1106,10 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public static function itemsSumWeight($items)
     {
+        /** @whj-notice  */
+        if (!$items) {
+            return 0;
+        }
         return $items->reduce(function ($carry, $item) {
             $weight = $item->commodity ? $item->commodity->weight : 0;
             return ($weight * $item->count) + $carry;
@@ -1205,6 +1210,16 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public static function getDimensions($model)
     {
+        /**
+         * @whj-notice
+         */
+        if ($model->isBulkOrder()) {
+            return [
+                'length' => 0,
+                'width' => 0,
+                'height' => 0
+            ];
+        }
         if (!isset($model->items)) {
             $class = $model::class;
             $msg = '尺寸校正失败';
