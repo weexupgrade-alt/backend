@@ -4,6 +4,7 @@ namespace App\Jobs\Temu\Log;
 
 use App\Helper;
 use App\Models\Temu\TemuQueryPushErrorLog;
+use App\Models\Temu\TemuQueryPushSuccessLog;
 use App\Services\SnowflakeService;
 
 trait LogService
@@ -19,6 +20,7 @@ trait LogService
      */
     public function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
     {
+        $pushId = SnowflakeService::getInstance()->getRequestId();
         Helper::writeLog('temu_zipto_push_success', [
             'push_type' => $pushType,
             'host' => $host,
@@ -26,8 +28,9 @@ trait LogService
             'append' => $append,
             'request' => $request,
             'response' => $response,
-            'push_id' => SnowflakeService::getInstance()->getRequestId()
+            'push_id' => $pushId
         ]);
+        $this->saveDbSuccessLog($request, $response, $append, $pushType, $host, $temuHost, $pushId);
     }
 
 
@@ -38,7 +41,7 @@ trait LogService
     public function saveFailLog(array $message): void
     {
         Helper::writeLog('temu_zipto_push_fail', $message, 'error');
-        $this->saveDbLog($message, 'fail');
+        $this->saveDbErrorLog($message, 'fail');
     }
 
     /**
@@ -48,7 +51,7 @@ trait LogService
     public function saveLogicError(array $message): void
     {
         Helper::writeLog('temu_zipto_push_logic_error', $message, 'error');
-        $this->saveDbLog($message, 'logic_error');
+        $this->saveDbErrorLog($message, 'logic_error');
     }
 
 
@@ -59,7 +62,7 @@ trait LogService
     public function saveErrorLog(array $message): void
     {
         Helper::writeLog('temu_zipto_push_error', $message, 'error');
-        $this->saveDbLog($message, 'error');
+        $this->saveDbErrorLog($message, 'error');
     }
 
 
@@ -68,7 +71,7 @@ trait LogService
      * @param array $message
      * @param string $level
      */
-    private function saveDbLog(array $message, string $level): void
+    private function saveDbErrorLog(array $message, string $level): void
     {
         TemuQueryPushErrorLog::create([
             'user_id' => $message['append']['user_id'] ?? 0,
@@ -81,6 +84,30 @@ trait LogService
             'push_id' => $message['push_id'],
             'level' => $level,
             'state' => TemuQueryPushErrorLog::STATE_UNTREATED
+        ]);
+    }
+
+    /**
+     * @desc 保存推送成功日志到数据库
+     * @param array $request
+     * @param array $response
+     * @param array $append
+     * @param string $pushType
+     * @param string $host
+     * @param string $temuHost
+     * @param string $pushId
+     */
+    private function saveDbSuccessLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost, string $pushId): void
+    {
+        TemuQueryPushSuccessLog::create([
+            'user_id' => $append['user_id'] ?? 0,
+            'push_type' => $pushType,
+            'host' => $host,
+            'origin_host' => $temuHost,
+            'append' => $append,
+            'request' => $request,
+            'response' => $response,
+            'push_id' => $pushId
         ]);
     }
 }
