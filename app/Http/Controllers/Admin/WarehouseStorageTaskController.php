@@ -107,7 +107,7 @@ class WarehouseStorageTaskController extends BaseController
          * @phpstan-ignore-next-line
          * 小转大、大转小时，需要获得目标条码
          */
-        //$pagination->append('target_barcode');
+        $pagination->append('target_barcode');
 
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();
