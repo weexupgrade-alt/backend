@@ -186,7 +186,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'has_volume_weight',
         'actions',
         'show_state',
-        'ship_to',
     ];
 
     public static function getFilters()

@@ -1256,15 +1256,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return parent::getHeightAttribute();
     }
 
-    public function getShipToAttribute()
-    {
-        if ($this->isBulkOrder()){
-            return $this->deliveries ? $this->deliveries()->first()->shipTo : null;
-        }
-        /** @whj-notice */
-        return OrderAddress::where('orderable_id', $this->id)->first();
-    }
-
     public function requestRefund()
     {
         if (is_null($this->tracking_no)) {
@@ -1567,6 +1558,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $array = parent::toArray();
         // @whj-notice items 属性
         $array['items'] = $this->isBulkOrder() ? $this->deliveryItems->toArray() : $this->items->toArray();
+        $array['ship_to'] = $this->isBulkOrder() ? ($this->deliveries ? $this->deliveries()->first()->shipTo : null) : $this->shipTo;
+
         return $array;
     }
 
