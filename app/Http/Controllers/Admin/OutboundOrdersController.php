@@ -366,20 +366,15 @@ class OutboundOrdersController extends BaseController
 
             if (count($queryOrderIds) > 1) {
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
-                    $_query->byMultiTrackings($queryOrderIds)
+                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds)
                         ->whereHas('boxes', function ($__query) use ($queryOrderIds) {
                             $__query->whereIn('tracking_no', $queryOrderIds);
-                        })
-                        ->orWhereIn('erp_order_id', $queryOrderIds);
+                        });
                 });
             } else {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($_query) use ($qOrderId) {
-                    $_query->byTracking($qOrderId)
-                        ->whereHas('boxes', function ($__query) use ($qOrderId) {
-                            $__query->where('tracking_no', $qOrderId);
-                        })
-                        ->orWhere('erp_order_id', $qOrderId);
+                    $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
                 });
             }
         }
