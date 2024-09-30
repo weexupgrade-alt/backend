@@ -31,7 +31,7 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     Route::resource('outbound-orders', 'OutboundOrdersController');
 
     // 导出分箱
-    Route::get('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('outbound-orders.export-sub-boxes');
+    Route::post('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('outbound-orders.export-sub-boxes');
     Route::get('outbound-orders/{id}/get-packing-slip', 'OutboundOrdersController@getPackingSlip')->name('outbound-orders.get-packing-slip');
 
     Route::patch('outbound-order-deliveries/{id}/updateSlip', 'OutboundOrderDeliveriesController@updateSlip')->name('outbound-order-deliveries.update-slip');
@@ -55,7 +55,7 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     Route::get('outbound-orders/stock-out-index', 'OutboundOrdersController@index')->name('home.outbound-orders.stock-out-index');
     Route::get('outbound-orders/print', 'OutboundOrdersController@print')->name('home.outbound-orders.print');
     Route::patch('outbound-orders/batch-revert', 'OutboundOrdersController@batchRevert')->name('home.outbound-orders.batch-revert');
-    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
+//    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
     Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
     Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
 

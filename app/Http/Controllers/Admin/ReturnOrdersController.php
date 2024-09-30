@@ -13,7 +13,6 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;

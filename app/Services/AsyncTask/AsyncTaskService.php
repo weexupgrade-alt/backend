@@ -71,17 +71,38 @@ class AsyncTaskService
             }
             $first->targets = $targets;
             $first->status = $params['status'];
-            $first->progress_current = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
-            $first->succeed_num = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
-            if ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
+            if (empty($params['type'])) {
+                $first->progress_current = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
+                $first->succeed_num = $params['status'] == BackendTask::STATUS_ENDED ? 1 : 0;
+            }
+            if ($params['status'] == BackendTask::STATUS_PROCESSING) {
+                $first->started_at = $params['date'];
+            } elseif ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
                 $first->ended_at = $params['date'];
             } elseif ($params['status'] == BackendTask::STATUS_ENDED) {
                 $first->ended_at = $params['date'];
-                $first->download_url = $params['download_url'] ?? '';
+                $first->download_url = !empty($params['download_url']) ? $params['download_url'] : '';
             }
             $first->save();
         });
         $lock->release();
         return true;
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/8/30
+     * 导入回调插入接口
+     */
+    public function asyncExcelReaderTask(array $params)
+    {
+        // 根据backend-task任务id查询对应的reader
+        $readerType = BackendTask::query()->where('id', $params['id'])->value('type');
+        $backendTaskTypes = config('backend_task.types');
+        $reflectionClass = new $backendTaskTypes[$readerType]['reader'](
+            $params['user_id'],
+            $backendTaskTypes[$readerType]['reader']
+        );
+        return $reflectionClass->setRow($params['data'], $params['user_id'], $params['id']);
     }
 }

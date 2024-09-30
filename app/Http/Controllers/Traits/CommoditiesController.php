@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -13,10 +14,12 @@ use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\ExcelReader\CommodityReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use App\Services\SnowflakeService;
+use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Exception;
@@ -184,18 +187,19 @@ trait CommoditiesController
 
     public function batchStore(Request $request)
     {
-        $name = $this->getResourceModelName() == Commodity::class ? "Commodity" : "BulkCommodity";
-        $commodityName = 'App\Services\ExcelReader\\' . $name . 'Reader';
-        $commodityReader = new $commodityName();
-
+        /** @var User|null $user */
+        $user = \Auth::user();
+        $reader = new CommodityReader($user->id);
         try {
-            $sheetsReader = new MutipleSheetReader($commodityReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $commodityReader->getRowCount();
+            $response = $reader->getCollection($request->file('file'));
+            return $this->response($response);
         } catch (\PhpOffice\PhpSpreadsheet\Exception) {
             // 当用户上传的产品信息为空时，会触发该异常
             // 异常信息 Start row (2) is beyond highest row (1)
             throw new LogicException("没找到产品信息，请检查后重新提交");
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException($message);
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $err = "";
@@ -204,10 +208,10 @@ trait CommoditiesController
                     $err .= "Line: " . $failure->row() . " " . $error . "; \n";
                 }
             }
+            $message = $e->getMessage();
+            Helper::writeLog('async_excel_reader_log', $message);
             throw new LogicException($err);
         }
-
-        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     public function store(Request $request)
