@@ -161,7 +161,12 @@ class ReturnPlanEntriesController extends BaseController
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
-        $query3 = $request->input('query3');
+        $query3 = $request->input('query3', null);
+
+        //$query1长度大于34的时候$query3必填
+        if (strlen($query1) >= 34 && strlen($query3) < 1) {
+            return $this->response([], 'query3不能为空', 422);
+        }
 
         $box = ReturnPlanEntryBox::with([
             'entry',
@@ -170,8 +175,10 @@ class ReturnPlanEntriesController extends BaseController
             ->whereHas('entry')
             ->where(function ($query) use ($query1, $query2, $query3) {
                 $query->where('trackingNumber', $query1)
-                    ->orWhere('trackingNumber', $query2)
-                    ->orWhere('trackingNumber', $query3);
+                    ->orWhere('trackingNumber', $query2);
+                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
+                    $query->orWhere('trackingNumber', $query3);
+                }
             })
             ->first();
 

@@ -43,7 +43,12 @@ class OutboundOrdersController extends BaseController
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
-        $query3 = $request->input('query3');
+        $query3 = $request->input('query3', null);
+
+        //$query1长度大于34的时候$query3必填
+        if (strlen($query1) >= 34 && strlen($query3) < 1) {
+            return $this->response([], 'query3不能为空', 422);
+        }
 
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
@@ -51,10 +56,13 @@ class OutboundOrdersController extends BaseController
             ->where('orderId', $query1)
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)
-            ->orWhere('tracking_no', $query2)
-            ->orWhere('orderId', $query3)
-            ->orWhere('tracking_no', $query3)
-            ->first();
+            ->orWhere('tracking_no', $query2);
+
+        if (strlen($query1) >= 34 && strlen($query3) >= 1) {
+            $order->orWhere('orderId', $query3)
+                ->orWhere('tracking_no', $query3);
+        }
+        $order = $order->first();
 
         if (!$order) {
             return $this->response([], '未找到订单记录', 404);
