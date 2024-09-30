@@ -1209,16 +1209,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public static function getDimensions($model)
     {
-        /**
-         * @whj-notice
-         */
-        if ($model->isBulkOrder()) {
-            return [
-                'length' => 0,
-                'width' => 0,
-                'height' => 0
-            ];
-        }
         if (!isset($model->items)) {
             $class = $model::class;
             $msg = '尺寸校正失败';
