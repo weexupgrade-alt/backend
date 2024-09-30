@@ -88,9 +88,6 @@ class AuthorizationController extends Controller
      */
     private function pushUserToken(string $cwAccessToken, string $cwCustomCode, string $ticket): array
     {
-        // 前端对接先不推送
-        return ['success' => true, 'message' => 'success'];
-
 
         $uri = config('temu.common_uri.token-info-push');
         $data = [
