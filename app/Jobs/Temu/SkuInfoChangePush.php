@@ -57,7 +57,7 @@ class SkuInfoChangePush implements ShouldQueue
         $temuSkuMap = TemuSkuMap::where('user_id', $this->user_id)->first();
 
         // 如果该商品不在temu映射表中，不推送
-        if (!in_array($this->newData['SKU'], $temuSkuMap->skus)) {
+        if (!in_array($this->newData['SKU'], $temuSkuMap->skus ?? [])) {
             return;
         }
 
