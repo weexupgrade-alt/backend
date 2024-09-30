@@ -331,7 +331,6 @@ trait AdminCommoditiesController
     }
 
     /**
-     * @update 20240916废除此函数
      * 根据 SKU 或 barCode 查询
      * @param string $skuOrBarcode
      * @return array
