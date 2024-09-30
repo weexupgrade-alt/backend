@@ -74,7 +74,7 @@ class StoreCustomerLabelTest extends TestCase
             'warehouse_id' => 1,
             'erp_name' => 'sishun',
             'erp_order_id' => mt_rand(100000, 999999),
-            'type' => 'customer_label',
+            'orderType' => 'customer_label',
             'formData' => [
                 'reference_1' => 'reference_1',
                 'reference_2' => 'reference_2',

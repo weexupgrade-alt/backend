@@ -309,7 +309,7 @@ class BatchStoreTest extends TestCase
             ]
         );
         $response = $this->signIn($user)->postJson($url, [
-            'type' => 'customer_label',
+            'order_type' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
@@ -382,7 +382,7 @@ class BatchStoreTest extends TestCase
         // 执行测试
         $url = route('bulk.outbound-orders.batch-store');
         $response = $this->postJson($url, [
-            'type' => 'customer_label',
+            'orderType' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
@@ -435,7 +435,7 @@ class BatchStoreTest extends TestCase
         // 执行测试
         $url = route('bulk.outbound-orders.batch-store');
         $response = $this->postJson($url, [
-            'type' => 'customer_label',
+            'orderType' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);

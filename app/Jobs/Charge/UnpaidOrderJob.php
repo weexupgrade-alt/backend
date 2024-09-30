@@ -15,7 +15,6 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Cache;
-use App\Console\Commands\Sys\Charge\UnpaidOutboundOrders;
 
 class UnpaidOrderJob implements ShouldQueue
 {
