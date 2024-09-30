@@ -26,7 +26,8 @@ class BulkScanOrderController extends BaseController
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
-        $query3 = $request->input('query3', null);
+        $query3 = $request->input('query3');
+
         if (strlen($query1) < 1 || strlen($query2) < 1) {
             return $this->response([], 'tracking不能为空', 422);
         }
