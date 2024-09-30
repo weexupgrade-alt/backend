@@ -238,7 +238,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public function container()
     {
-        $this->belongsTo(WarehousesStorage::class, 'warehouses_storages_id');
+        return $this->belongsTo(WarehousesStorage::class, 'warehouses_storages_id');
     }
 
     /**
@@ -246,7 +246,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public function batch()
     {
-        $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
+        return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
     }
 
     /**
@@ -254,7 +254,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public function commodity()
     {
-        $this->belongsTo(Commodity::class);
+        return $this->belongsTo(Commodity::class);
     }
 
     /**

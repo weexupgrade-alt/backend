@@ -34,6 +34,9 @@ class StorageBox extends Model implements Auditable
 
     public function tryRelease(): void
     {
+        if ($this->items()->sum('mounted_count') > 0) {
+            return;
+        }
         // 大宗在释放箱子时，不再软删箱子物品 https://github.com/zipto/backend-app/issues/2861
         // $this->items()->delete();
         // 释放箱子时，检查储位上是否有转运标记以及是否装满

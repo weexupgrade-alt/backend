@@ -138,6 +138,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
