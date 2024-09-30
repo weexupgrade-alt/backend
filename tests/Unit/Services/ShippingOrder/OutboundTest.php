@@ -1,6 +1,6 @@
 <?php
 
-namespace ShippingOrder;
+namespace Tests\Unit\Services\ShippingOrder;
 
 use App\Commodity;
 use App\Exceptions\LogicException;

@@ -14,6 +14,7 @@ use App\CommodityWarehouse;
 use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -58,6 +59,9 @@ class OrderBacklogLockJobTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
+            'box_id' => factory(StorageBox::class)->create([
+                'container_id' => $container->id,
+            ])->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         $container->take_batch_id = $batch->id;

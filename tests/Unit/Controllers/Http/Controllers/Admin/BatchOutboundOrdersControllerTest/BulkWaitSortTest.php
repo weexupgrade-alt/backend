@@ -66,7 +66,7 @@ class BulkWaitSortTest extends UnitTestCase
         foreach (GeneralParameterValidationParamsTest::validateWarehouseIdSuccess() as $value) {
             $response = $this->get(route($baseUrl, [
                 'warehouseId' => $value,
-                'type' => 'customer_label'
+                'orderType' => 'customer_label'
             ]));
             $response->assertStatus(200);
         }
