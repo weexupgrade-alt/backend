@@ -535,6 +535,26 @@ class OutboundOrdersController extends BaseController
             ]
         );
 
+        $orders = $pagination->getCollection();
+        foreach ($orders as $order) {
+            $trackingsArr = $order->makeCachedTrackings(true);
+            // 转化为前端使用的格式
+            $order->trackings = $order->trackings(true, 2, $trackingsArr);
+            $order->skus = $order->getCachedSkus(true, 2);
+
+            $references = [];
+            $has_custom_channel = false;
+            foreach ($order->deliveries as $info) {
+                $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                if ($info->custom_channel == 1) {
+                    $has_custom_channel = true;
+                }
+            }
+            $order->has_custom_channel = $has_custom_channel;
+            $order->references = $references;
+            unset($order->deliveries);
+        }
+        $pagination->setCollection($orders);
         return $this->response($pagination);
     }
 
