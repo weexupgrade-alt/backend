@@ -17,6 +17,7 @@ use App\Jobs\Inventory\OrderLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -24,6 +25,9 @@ use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 
+/**
+ * @whj-notice
+ */
 class AvaiInventoryIncreaseJobTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -80,6 +84,9 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
+            'box_id' => factory(StorageBox::class)->create([
+                'container_id' => $container->id,
+            ])->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         $container->take_batch_id = $batch->id;
@@ -228,7 +235,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulk->id,
         ]);
-        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, BulkOutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $bulk->id);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($bulk->user_id), OrderBacklogLockJob::class);

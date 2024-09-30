@@ -2446,7 +2446,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public static function boot()
     {
         parent::boot();
-        self::currencyBoot();
+//        self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         static::addGlobalScope(new BulkOrderTypeScope());
         // 业务删除时，标明业务结束
@@ -2455,18 +2455,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         self::creating(
             function (BulkOutboundOrder $model) {
                 $model->holdEntryBox(true);
-
-                // 不能创建 vc 订单
-                if ($model->order_type == BulkOutboundOrder::TYPE_VC) {
-                    throw new LogicException("VC order type is not supported.");
-                }
-
-                if ($model->erp_name) {
-                    $order = BulkOutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
-                    if ($order) {
-                        throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
-                    }
-                }
             }
         );
 

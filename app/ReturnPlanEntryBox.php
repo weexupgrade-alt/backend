@@ -82,7 +82,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     }
     public function container()
     {
-        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id');
+        return $this->belongsTo(WarehousesStorage::class, 'container_id');
     }
 
     public function items()
@@ -106,7 +106,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public function storageTrackings()
     {
         return $this->hasMany(
-            BulkStorageBox::class,
+            StorageBox::class,
             'tracking_no',
             'trackingNumber'
         );

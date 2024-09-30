@@ -116,15 +116,15 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                     BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 ])
                 ->where('stock_sufficiency', false)
-                ->where(function($query) use ($commodity, $availableCount) {
+                ->where(function ($query) use ($commodity, $availableCount) {
                     $query->whereHas('items', function ($query) use ($commodity, $availableCount) {
                         $query->where('commodity_id', $commodity->id)
                             ->where('count', '<=', $availableCount);
                     })
-                    ->orWhereHas('deliveryItems', function ($query) use ($commodity, $availableCount) {
-                        $query->where('commodity_id', $commodity->id)
-                            ->where('count', '<=', $availableCount);
-                    });
+                        ->orWhereHas('deliveryItems', function ($query) use ($commodity, $availableCount) {
+                            $query->where('commodity_id', $commodity->id)
+                                ->where('count', '<=', $availableCount);
+                        });
                 })->orderBy('confirm_at', 'asc');
 
             $orders = $orderQuery->get();
@@ -147,12 +147,21 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                 BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
             ])
             ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
-            ->whereHas('items', function ($query) use ($commodity) {
-                $query->where('commodity_id', $commodity->id)
-                    ->where(function ($query) {
-                        $query->whereNull('lock_status')
-                            ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
+            ->where(function ($query) use ($commodity, $availableCount) {
+                $query->whereHas('items', function ($query) use ($commodity, $availableCount) {
+                    $query->where('commodity_id', $commodity->id)
+                        ->where(function ($query) {
+                            $query->whereNull('lock_status')
+                                ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
+                        });
+                })->orWhereHas('deliveryItems', function ($query) use ($commodity, $availableCount) {
+                    $query->where('commodity_id', $commodity->id)
+                        ->where(function ($query){
+                            $query->whereNull('lock_status')
+                                ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
+                        });
                     });
+
             })->orderBy('confirm_at', 'asc')->get();
         $chunks = $orders->chunk(10);
         foreach ($chunks as $orders) {
