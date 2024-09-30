@@ -305,14 +305,13 @@ trait AdminWarehouseEntriesController
                     $item['isFirstEntry'] = $isFirstEntryMap[$item->commodity_id] ?? true;
 
                     // 追溯合并前的 SKU
-                    // @todo zpc 追溯条码
-                    $item->commodity->old_barCode = null;
-                    $item->commodity->old_SKU = null;
-                    if (!empty($plan = $item->commodity->commodityPlan)) {
-                        $item->commodity->old_barCode = $plan->from_barCode;
-                        $item->commodity->old_SKU = $plan->from_SKU;
-                        unset($plan, $item->commodity->commodityPlan);
-                    }
+                    $item->commodity->old_barCode = $item->commodity->platformBarCodes;
+                    $item->commodity->old_SKU = $item->commodity->platformSKUs;
+//                    if (!empty($plan = $item->commodity->commodityPlan)) {
+//                        $item->commodity->old_barCode = $plan->from_barCode;
+//                        $item->commodity->old_SKU = $plan->from_SKU;
+//                        unset($plan, $item->commodity->commodityPlan);
+//                    }
                 });
             });
         }

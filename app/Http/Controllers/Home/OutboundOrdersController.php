@@ -72,9 +72,6 @@ class OutboundOrdersController extends BaseController
 
     public function edit($id, EditRequest $request)
     {
-        /**
-         * @whj-notice: 注意看大宗能否跑通
-         */
         $order = $this->baseQuery->with([
             'items', 'shipTo',
             'deliveries.items.commodity',
@@ -400,7 +397,7 @@ class OutboundOrdersController extends BaseController
 //            }
         }
 
-        $orders = $this->paginate(
+        $pagination = $this->paginate(
             $ordersQuery,
             request('page', 1),
             request('perPage', 20),
@@ -417,6 +414,7 @@ class OutboundOrdersController extends BaseController
                 'addtion_price_table',
             ]
         );
+        $orders = $pagination->getCollection();
         foreach ($orders as $order) {
             $trackingsArr = $order->makeCachedTrackings(true);
             // 转化为前端使用的格式
@@ -434,11 +432,8 @@ class OutboundOrdersController extends BaseController
             $order->has_custom_channel = $has_custom_channel;
             $order->references = $references;
             unset($order->deliveries);
-//            if ($order->isBulkOrder()){
-//                $order->items = $order->delivery_items;
-//            }
         }
-
+        $pagination->setCollection($orders);
         return $this->response($orders);
     }
 

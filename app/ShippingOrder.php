@@ -1105,6 +1105,10 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public static function itemsSumWeight($items)
     {
+        /** @whj-notice  */
+        if (!$items) {
+            return 0;
+        }
         return $items->reduce(function ($carry, $item) {
             $weight = $item->commodity ? $item->commodity->weight : 0;
             return ($weight * $item->count) + $carry;
