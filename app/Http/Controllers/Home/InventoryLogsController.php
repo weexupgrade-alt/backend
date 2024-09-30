@@ -64,7 +64,7 @@ class InventoryLogsController extends BaseController
                     if (count($multiSkuOrBarCode) > 1) {
                         $query->whereIn('barCode', $multiSkuOrBarCode)
                             ->orWhereIn('SKU', $multiSkuOrBarCode);
-                    }else{
+                    } else {
                         $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
                         $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
                             ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
