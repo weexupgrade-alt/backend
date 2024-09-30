@@ -2535,11 +2535,6 @@ parameters:
 			path: app/Http/Controllers/Admin/BulkScatteredPutAwayController.php
 
 		-
-			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:updateLockCount\\(\\)\\.$#"
-			count: 1
-			path: app/Models/WarehousesStorageCommoditiesBacklog.php
-
-		-
 			message: "#^Access to an undefined property App\\\\LockableOrder\\:\\:\\$is_transport\\.$#"
 			count: 2
 			path: app/LockableOrder.php

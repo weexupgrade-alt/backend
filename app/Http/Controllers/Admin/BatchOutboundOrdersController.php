@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\BatchOutboundOrder;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
@@ -190,14 +189,14 @@ class BatchOutboundOrdersController extends BaseController
             /** @var BatchOutboundOrder $batch */
             $batch = BatchOutboundOrder::withTrashed()->find($id);
 
-            if ($type === null){
+            if ($type === null) {
                 $type = $batch->batchable_type;
-            } else if ($type != $batch->batchable_type){
+            } elseif ($type != $batch->batchable_type) {
                 throw new LogicException("平台自提 和 代发，不能同时打印");
             }
         }
 
-        if ($type == OutboundOrder::class){
+        if ($type == OutboundOrder::class) {
             return $this->printLabelsByKafka($request);
         } else {
             return $this->bulkPrintLabels($request);
@@ -556,7 +555,6 @@ class BatchOutboundOrdersController extends BaseController
             $areaRack = 0; // 流通区发货 SKU 数
             $areaStack = 0; // 密集区发货 SKU 数
             foreach ($orders as $order) {
-
                 if ($orderType == OutboundOrder::TYPE_OUTBOUND_ORDER) {
                     // 校验：如果订单有 label ，但是未打水印，不能创建批次
                     // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
@@ -590,7 +588,7 @@ class BatchOutboundOrdersController extends BaseController
                     $commodityIds = $order->items->pluck('commodity_id')->unique();
                     foreach ($commodityIds as $commodityId) {
                         // 统计发货区域
-                        $storageArea = BulkCommodity::getOutboundAreaStatic($commodityId, $warehouseId);
+                        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
                         if (Warehouse::AREA_RACK == $storageArea) {
                             $areaRack++;
                         } elseif (Warehouse::AREA_STACK == $storageArea) {
@@ -730,7 +728,7 @@ class BatchOutboundOrdersController extends BaseController
                 $commodityIds = $order->items->pluck('commodity_id')->unique();
                 foreach ($commodityIds as $commodityId) {
                     // 统计发货区域
-                    $storageArea = BulkCommodity::getOutboundAreaStatic($commodityId, $warehouseId);
+                    $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
                     if (Warehouse::AREA_RACK == $storageArea) {
                         $areaRack++;
                     } elseif (Warehouse::AREA_STACK == $storageArea) {
@@ -885,7 +883,7 @@ class BatchOutboundOrdersController extends BaseController
         if (!$batch) {
             throw new LogicException('批次不存在');
         }
-        if ($batch->batchable_type !== BulkOutboundOrder::class){
+        if ($batch->batchable_type !== BulkOutboundOrder::class) {
             throw new LogicException('该类型的分拣批次，无需查看打印进度');
         }
 
@@ -933,7 +931,7 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('状态为：' . $batchOutboundOrder->state . '，不能查看拣货单');
         }
         $batch = BatchOutboundOrder::find($id);
-        if ($batch->batchable_type == BulkOutboundOrder::class){
+        if ($batch->batchable_type == BulkOutboundOrder::class) {
             throw new LogicException('该类型的分拣批次，不能查看拣货单');
         }
 
@@ -1362,7 +1360,7 @@ class BatchOutboundOrdersController extends BaseController
             /** @var RobotOrderJob $robotOrderJob */
             foreach ($robotOrderJobs as $robotOrderJob) {
                 // 失败、被拒绝、已取消的作业，取消对应订单的拣货
-                /** @var Outboundorder $outboundOrder */
+                /** @var Outboundorder|BulkOutboundOrder $outboundOrder */
                 $outboundOrder = $robotOrderJob->tasks[0]->orderable;
                 $outboundOrder->runEvent('cancel_sort');
 
