@@ -46,23 +46,20 @@ class AuthorizationController extends Controller
                 $this->saveOriginResponse($request, $response);
                 return $response;
             }
-            DB::beginTransaction();
             // 生成货主token
             $cwAccessToken = $this->generateCwAccessToken($userId);
+            $push = $this->pushUserToken($cwAccessToken, $userId, $ticket);
+            if (!$push['success']) {
+                throw new \Exception($push['message']);
+            }
 
-            // 保存货主信息
+            DB::beginTransaction();
+            // 推送成功以后再保存货主token
             TemuSkuMap::create([
                 'user_id' => $userId,
                 'cw_custom_code' => $userId,
                 'cw_access_token' => $cwAccessToken
             ]);
-
-            $push = $this->pushUserToken($cwAccessToken, $userId, $ticket);
-
-            if (!$push['success']) {
-                throw new \Exception($push['message']);
-            }
-
             DB::commit();
             $this->saveOriginResponse($request, $push);
             return $push;

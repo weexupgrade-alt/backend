@@ -37,6 +37,9 @@ trait TemuHttp
                 ];
                 // 记录下成功推送日志
                 $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
+                if ($pushType === config('temu.common_uri.token-info-push')) {
+                    return ['success' => true, 'message' => 'success'];
+                }
             } else {
                 // 记录logic异常
                 $message = [
@@ -50,9 +53,9 @@ trait TemuHttp
                 ];
                 TemuNotify::pushError(json_encode($message));
                 $this->saveLogicError($message);
-            }
-            if ($pushType === 'warehouse_token_info_push') {
-                return ['success' => true, 'message' => 'success'];
+                if ($pushType === config('temu.common_uri.token-info-push')) {
+                    return ['success' => false, 'message' => 'logic error'];
+                }
             }
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
             $message = [
@@ -66,7 +69,7 @@ trait TemuHttp
             ];
             TemuNotify::pushError(json_encode($message));
             $this->saveErrorLog($message);
-            if ($pushType === 'warehouse_token_info_push') {
+            if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
         } catch (\Illuminate\Http\Client\RequestException $e) {
@@ -86,7 +89,7 @@ trait TemuHttp
             ];
             TemuNotify::pushError(json_encode($message));
             $this->saveFailLog($message);
-            if ($pushType === 'warehouse_token_info_push') {
+            if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
         } catch (\Exception $e) {
@@ -102,7 +105,7 @@ trait TemuHttp
             ];
             TemuNotify::pushError(json_encode($message));
             $this->saveErrorLog($message);
-            if ($pushType === 'warehouse_token_info_push') {
+            if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
             }
         }
