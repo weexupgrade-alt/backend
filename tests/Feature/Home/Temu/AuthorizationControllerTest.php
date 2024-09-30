@@ -3,6 +3,7 @@
 namespace Tests\Feature\Home\Temu;
 
 use App\Models\TemuSkuMap;
+use App\Services\Temu\Tools\TemuTools;
 use App\User;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
@@ -17,8 +18,14 @@ class AuthorizationControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->mockUserPanel();
         $this->seed(TestingSeeder::class);
         $this->user = User::first();
+        $temuMap = factory(TemuSkuMap::class)->create(
+            ['user_id' => $this->user->id]
+        );
+        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
+        $temuMap->save();
     }
 
     /**

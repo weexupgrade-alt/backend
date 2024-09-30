@@ -106,7 +106,7 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
             BulkOutboundOrder::STATE_FINISHED
         );
         $instance->setTestFunc(function ($request, $logAppend, $pushType) {
-            $this->assertEquals(config('temu.common_uri.order-status-change'), $pushType);
+            $this->assertEquals('bulk' . config('temu.common_uri.order-status-change'), $pushType);
             // 校验推送包含信息
             $this->assertArrayHasKey('batchOrderNo', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
