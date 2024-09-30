@@ -83,7 +83,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         $bulkOutboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
             'state' => 'draft',
-            'type' => 'customer_label'
+            'order_type' => 'customer_label'
         ]);
 
 

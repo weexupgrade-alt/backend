@@ -183,7 +183,7 @@ class UnpaidOrderSchedulesTest extends TestCase
         //创建未扣费订单1
         $order = factory(BulkOutboundOrder::class)->create([
             'id' => 1,
-            'type' => 'customer_label',
+            'order_type' => 'customer_label',
             'state' => BulkOutboundOrder::STATE_UNCHARGED,
             'warehouse_id' => 1,
         ]);
@@ -202,7 +202,7 @@ class UnpaidOrderSchedulesTest extends TestCase
         //创建未扣费订单2
         $order = factory(BulkOutboundOrder::class)->create([
             'id' => 2,
-            'type' => 'customer_label',
+            'order_type' => 'customer_label',
             'state' => BulkOutboundOrder::STATE_UNCHARGED,
             'warehouse_id' => 1,
         ]);

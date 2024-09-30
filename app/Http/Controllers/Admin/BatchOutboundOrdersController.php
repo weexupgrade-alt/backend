@@ -265,7 +265,6 @@ class BatchOutboundOrdersController extends BaseController
      * @param WaitSortRequest $request
      * @return \Illuminate\Http\JsonResponse
      * 大宗小包 待分拣订单
-     * @whj-notice: 需要纳入大宗的待分拣订单 bulkWaitSort
      */
     public function waitSort(WaitSortRequest $request)
     {
