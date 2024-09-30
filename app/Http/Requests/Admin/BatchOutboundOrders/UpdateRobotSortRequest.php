@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\BatchOutboundOrder;
+use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
@@ -29,10 +30,8 @@ class UpdateRobotSortRequest extends Request
                 function ($attribute, $value, $fail) {
                     if (
                         !$batchOutboundOrder = BatchOutboundOrder::query()
-                            ->where([
-                                ['id', $value],
-                                ['batchable_type', OutboundOrder::class],
-                            ])
+                            ->where('id', $value)
+                            ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
                     ) {
                         return $fail($this->attributes()[$attribute] . '不存在');

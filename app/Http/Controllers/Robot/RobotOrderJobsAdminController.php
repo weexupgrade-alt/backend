@@ -18,6 +18,7 @@ use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
 use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,6 @@ class RobotOrderJobsAdminController extends Controller
         $barcodeOrSku = $request->input('barcodeOrSku');
         $withTrashed = $request->input('withTrashed', true); // 是否显示已删除的作业
         $filterFailed = $request->input('filterFailed', false); // 是否筛选已失败的作业
-        $isBulk = $request->input('isBulk', false); // 区分大宗小包的作业
 
         $query = $this->chainQueryWithRequest(
             RobotOrderJob::query()
@@ -63,9 +63,9 @@ class RobotOrderJobsAdminController extends Controller
             $searchList
         );
 
-        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku, $isBulk) {
-            $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
-            $query->withTrashed()->where('orderable_type', $outboundOrderClass);
+        $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
+            $query->withTrashed()
+                ->withoutGlobalScope(OutboundOrderTypeScope::class);
             $orderId && $query->where('order_sn', $orderId);
             if ($barcodeOrSku) {
                 $query->where(function ($subQuery) use ($barcodeOrSku) {
@@ -119,10 +119,7 @@ class RobotOrderJobsAdminController extends Controller
         DB::transaction(function () use ($query, $searchLabelSn, $adminId, &$data) {
             $taskQuery = RobotOrderJobTask::where('order_completed', false)
                                 ->whereIn('state', [RobotOrderJobTask::STATE_SORTED, RobotOrderJobTask::STATE_SCANNED]);
-            // 区分大宗/小包
-            $isBulk = $this->isBulkRoute();
-            /** @var OutboundOrder|BulkOutboundOrder $outboundOrderClass */
-            $outboundOrderClass = $isBulk ? BulkOutboundOrder::class : OutboundOrder::class;
+
             // 优先匹配 料箱编号
             if ($searchLabelSn) {
                 if (!$this->labelScanable($query)) {
@@ -154,10 +151,9 @@ class RobotOrderJobsAdminController extends Controller
             $exceptionArr = [];
             foreach ($taskQuery->orderBy('id')->cursor() as $task) {
                 try {
-                    $order = $outboundOrderClass::where('id', $task->orderable_id)->with('items.commodity')->first();
-                    if (!$order) {
-                        throw new LogicException('未找到订单记录');
-                    }
+                    /** @var OutboundOrder|BulkOutboundOrder $order */
+                    $order = $this->getOneOrder($task->orderable_id);
+
                     $lockAdminId = $task->scan_user_id;
                     if ($lockAdminId) {
                         /** @var AdminUser $lockAdmin */
@@ -171,7 +167,7 @@ class RobotOrderJobsAdminController extends Controller
                             NotifyServer::sendInfo("机器人拣货出库单：{$order->orderId} 被 {$lockAdmin->name} 重复扫描。", [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO, false);
                         }
                     }
-                    if (!$order->isState($outboundOrderClass::STATE_SORTED)) {
+                    if (!$order->isState(OutboundOrder::STATE_SORTED)) {
                         $humanState = $order->humanState();
                         throw new LogicException("订单：{$order->orderId} 状态不正确，该订单状态为：" . $humanState);
                     }
@@ -238,5 +234,29 @@ class RobotOrderJobsAdminController extends Controller
         });
         Helper::writeLog('robot_scan_order', 'Query:' . $query . ',Result:' . json_encode($data));
         return $this->response($data);
+    }
+
+    /**
+     * 按实际订单类型返回一个订单
+    */
+    private function getOneOrder($id)
+    {
+        /** @var OutboundOrder|BulkOutboundOrder $order */
+        $order = OutboundOrder::query()
+            ->withoutGlobalScope(OutboundOrderTypeScope::class)
+            ->with('items.commodity')
+            ->find($id);
+
+        if (!$order) { /** @phpstan-ignore-line */
+            throw new LogicException("未找到订单记录");
+        }
+
+        if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
+            $order = BulkOutboundOrder::query()->find($id);
+        } else {
+            $order = OutboundOrder::query()->find($id);
+        }
+
+        return $order;
     }
 }
