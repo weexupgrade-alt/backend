@@ -337,9 +337,11 @@ class ShelvesManager
         } else {
             $return = [];
             //转运只推荐密集区和卡板区储位
-            $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [DataTypeScope::class], false);
-            if ($newAreaRack) {
-                $return[] = $this->handleContainerData($newAreaRack);
+            if (!$this->isTransport) {
+                $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [DataTypeScope::class], false);
+                if ($newAreaRack) {
+                    $return[] = $this->handleContainerData($newAreaRack);
+                }
             }
             $newAreaStack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]);
             if ($newAreaStack) {
