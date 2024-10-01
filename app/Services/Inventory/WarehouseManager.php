@@ -358,7 +358,9 @@ class WarehouseManager
                 $batch->save();
                 // 释放储位的同时，释放储位箱子
                 $batch->tryRelease();
-                $batch->box->tryRelease();
+                //注意箱子在container->tryRelease()同时会释放掉箱子。所以此处不需要提前释放
+                //因为流通区储位释放时如果是存在密集区储位则不会释放流通区的
+                //$batch->box->tryRelease();
                 $batch->container->tryRelease();
 
                 $log = WarehouseOutboundLogBuilder::getInstance();
