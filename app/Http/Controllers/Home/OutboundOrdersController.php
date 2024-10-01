@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -22,14 +23,19 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
+use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
 use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
@@ -39,9 +45,11 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\ShippingChannel;
 use App\ShippingOrder;
+use App\User;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -72,9 +80,6 @@ class OutboundOrdersController extends BaseController
 
     public function edit($id, EditRequest $request)
     {
-        /**
-         * @whj-notice: 注意看大宗能否跑通
-         */
         $order = $this->baseQuery->with([
             'items', 'shipTo',
             'deliveries.items.commodity',
@@ -351,56 +356,53 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($exportExcel) {
-            // @whj-notice: 导出先忽略, 需要大宗小包一起导出
-//            $startTime = date('Y-m-d H:i:s', time());
-//            // 导出范围与查询范围统一为3个月内
-//            $user = Auth::user();
-//            $dataRedis['exportName'] = OutboundOrdersHomeExcelWriter::$name;
-//            $dataRedis['list'] = (new OutboundOrderWriter(
-//                $ordersQuery->with('warehouse')->get(),
-//                $dataRedis['exportName'],
-//                'deleted' == $currentState
-//            ))
-//                ->toDataArray();
-//            try {
-//                $makeData = OutboundOrdersHomeExcelWriter::makeNew(
-//                    [SnowflakeService::getInstance()->snowflake->id()],
-//                    $user,
-//                    [
-//                        'taskHash'    => [
-//                            'queryMultiOrderId' => $request->input('queryMultiOrderId'),
-//                            'queryState'        => $request->input('queryState'),
-//                            'queryChannel'      => $request->input('queryChannel'),
-//                            'queryShopName'     => $request->input('queryShopName'),
-//                            'queryIsMultiOrder' => $request->input('queryIsMultiOrder'),
-//                            'queryDateRange'    => $request->input('queryDateRange'),
-//                            'queryRefNo'        => $request->input('queryRefNo'),
-//                            'SKU'               => $request->input('SKU'),
-//                        ],
-//                        'concurrency' => OutboundOrdersHomeExcelWriter::$concurrency,
-//                    ],
-//                    $startTime
-//                );
-//                $dataRedis['id'] = $makeData->getModelId();
-//                $dataRedis['deleted'] = 'deleted' == $currentState;
-//                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
-//                return $this->response([
-//                    'res' => $res,
-//                    'taskName' => $dataRedis['exportName'],
-//                    'id' => $makeData->getModelId()]);
-//            } catch (LogicException | Exception $e) {
-//                $message = $e->getMessage();
-//                $traceText = $e->getTraceAsString();
-//                Feishu::sendNotifyText(
-//                    OutboundOrdersHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-//                    Feishu::LEVEL_WARN
-//                );
-//                Helper::writeLog('async_excel_writer_log', $message);
-//                throw new \App\Exceptions\LogicException($e->getMessage());
-//            }
+            $startTime = date('Y-m-d H:i:s', time());
+            // 导出范围与查询范围统一为3个月内
+            $user = Auth::user();
+            $dataRedis['exportName'] = OutboundOrdersHomeExcelWriter::$name;
+            $dataRedis['list'] = (new OutboundOrderWriter(
+                $ordersQuery->with('warehouse')->get(),
+                $dataRedis['exportName']
+            ))
+                ->toDataArray();
+            try {
+                $makeData = OutboundOrdersHomeExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId' => $request->input('queryMultiOrderId'),
+                            'queryState'        => $request->input('queryState'),
+                            'queryChannel'      => $request->input('queryChannel'),
+                            'queryShopName'     => $request->input('queryShopName'),
+                            'queryIsMultiOrder' => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'    => $request->input('queryDateRange'),
+                            'queryRefNo'        => $request->input('queryRefNo'),
+                            'SKU'               => $request->input('SKU'),
+                        ],
+                        'concurrency' => OutboundOrdersHomeExcelWriter::$concurrency,
+                    ],
+                    $startTime
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'taskName' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    OutboundOrdersHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new \App\Exceptions\LogicException($e->getMessage());
+            }
         }
 
-        $orders = $this->paginate(
+        $pagination = $this->paginate(
             $ordersQuery,
             request('page', 1),
             request('perPage', 20),
@@ -417,6 +419,7 @@ class OutboundOrdersController extends BaseController
                 'addtion_price_table',
             ]
         );
+        $orders = $pagination->getCollection();
         foreach ($orders as $order) {
             $trackingsArr = $order->makeCachedTrackings(true);
             // 转化为前端使用的格式
@@ -434,11 +437,8 @@ class OutboundOrdersController extends BaseController
             $order->has_custom_channel = $has_custom_channel;
             $order->references = $references;
             unset($order->deliveries);
-//            if ($order->isBulkOrder()){
-//                $order->items = $order->delivery_items;
-//            }
         }
-
+        $pagination->setCollection($orders);
         return $this->response($orders);
     }
 
@@ -476,7 +476,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @param Request $request
      * @param $serviceClass
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     protected function subSpreadBatchConfirm(Request $request, $serviceClass, $specificIds = [])
     {
@@ -585,7 +585,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @param Request $request
      * @param $serviceClass
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     protected function spreadBatchCommonDeal(Request $request, $serviceClass)
     {
@@ -891,7 +891,7 @@ class OutboundOrdersController extends BaseController
                 $order->user_id = $userId;
                 $order->save();
 
-                $address = new OrderAddress($addressData);
+                    $address = new OrderAddress($addressData);
                 $order->shipTo()->save($address);
 
                 foreach ($items as $item) {
@@ -957,27 +957,36 @@ class OutboundOrdersController extends BaseController
 
 
     /**
-     * todo: 需要和大宗的批量创建合并，由 gongziyan 处理
+     * @throws LogicException
      */
-    public function batchStore(Request $request)
+    public function batchStore(Request $request): JsonResponse
     {
-        $orderType = $request->input('orderType');
-
-        if ($orderType == OutboundOrder::TYPE_DIRECT_ORDER) {
-            $orderReader = new DirectOrderReader();
+        /** @var User|null $user */
+        $user = \Auth::user();
+        $orderType = $request->post('orderType');
+        if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
+            $orderReader = new OutboundOrderReader($user->id);
         } else {
-            $orderReader = new OutboundOrderReader();
+            if ($orderType == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {// 三方上传
+                $orderReader = new BulkOutboundOrderCustomerLabelReader($user->id);
+            } elseif ($orderType == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {// 三方直连
+                $orderReader = new BulkOutboundOrderBillToThirdReader($user->id);
+            } else {// 批量中转
+                $orderReader = new BulkOutboundOrderTransferReader($user->id);
+            }
         }
-
         try {
-            $sheetsReader = new MutipleSheetReader($orderReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $orderReader->getRowCount();
+            $response = $orderReader->getCollection($request->file('file'));
+            return $this->response($response);
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException($message);
         } catch (Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             throw new LogicException($e->getMessage());
         }
-
-        return $this->response([], '成功上传' . $count . '条订单信息');
     }
 
     protected function findById($id, $withTashed = false)
@@ -1062,7 +1071,6 @@ class OutboundOrdersController extends BaseController
             // 以下都适用于大宗订单，所以用大宗模型 BulkOutboundOrder
             $order = BulkOutboundOrder::find($id);
             if ($eventName == 'confirm-sub-box') {
-
                 $order->runEvent('confirm_sub_box');
                 $message = '确认成功';
             }
@@ -1100,7 +1108,7 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
-        } catch (UserStatementException|LogicException|Exception $e) {
+        } catch (UserStatementException | LogicException | Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
 
@@ -1165,7 +1173,7 @@ class OutboundOrdersController extends BaseController
      * 分页返回箱子数据
      * @param $id
      * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      * @throws LogicException
      */
     public function getBoxPageData($id, Request $request)
@@ -1194,9 +1202,7 @@ class OutboundOrdersController extends BaseController
 
 
     /**
-     * @whj-notice: 这里或许已经改为了异步导出
-     * @param mixed $id
-     * @return \Illuminate\Http\Response
+     * @throws LogicException
      */
     public function exportSubBoxes($id)
     {
@@ -1226,8 +1232,46 @@ class OutboundOrdersController extends BaseController
                 $data[] = $row;
             }
         }
-
-        return (new BulkOutboundOrderBoxWriter($data, $order->orderId . '分箱结果.csv'))->download();
+        $startTime = date('Y-m-d H:i:s', time());
+        //创建任务
+        $dataRedis['exportName'] = $order->orderId . BulkOutboundOrderBoxExcelWriter::$name;
+        $dataRedis['list'] = (new BulkOutboundOrderBoxWriter(
+            $data,
+            $order->orderId . $dataRedis['exportName'] . 'csv'
+        ))->toDataArray();
+        try {
+            /** @var AdminUser|null $user */
+            $user = \Auth::user();
+            $makeData = BulkOutboundOrderBoxExcelWriter::makeNew(
+                [SnowflakeService::getInstance()->snowflake->id()],
+                $user,
+                [
+                    'taskHash'    => [
+                        'orderId'   => $order->orderId,
+                        'id'                 => $id,
+                    ],
+                    'concurrency' => BulkOutboundOrderBoxExcelWriter::$concurrency,
+                ],
+                $startTime
+            );
+            $dataRedis['id'] = $makeData->getModelId();
+            // 抛入异步服务处理excel导出
+            $res = (new AsyncTaskService())
+                ->redisLPush(BulkOutboundOrderBoxExcelWriter::TYPE, $dataRedis);
+            return $this->response([
+                'res' => $res,
+                'taskName' => $dataRedis['exportName'],
+                'id' => $makeData->getModelId()]);
+        } catch (LogicException | Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Feishu::sendNotifyText(
+                BulkOutboundOrderBoxExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_WARN
+            );
+            Helper::writeLog('async_excel_writer_log', $message);
+            throw new LogicException($e->getMessage());
+        }
     }
 
 

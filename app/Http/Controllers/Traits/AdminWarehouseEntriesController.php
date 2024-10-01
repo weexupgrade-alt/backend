@@ -155,12 +155,9 @@ trait AdminWarehouseEntriesController
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-//            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
             $exportName = WarehouseEntryExcelWriter::$name;
             $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
-            $entries = $this->getResourceModelName() == WarehouseEntry::class
-                ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
-                : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
             //创建任务
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
             $user = Auth::guard('admin')->user();

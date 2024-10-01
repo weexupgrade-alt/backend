@@ -64,7 +64,7 @@ class InventoryLogsController extends BaseController
                     if (count($multiSkuOrBarCode) > 1) {
                         $query->whereIn('barCode', $multiSkuOrBarCode)
                             ->orWhereIn('SKU', $multiSkuOrBarCode);
-                    }else{
+                    } else {
                         $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
                         $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
                             ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
@@ -119,11 +119,11 @@ class InventoryLogsController extends BaseController
                     Auth::user(),
                     [
                         'taskHash'    => [
-                            'queryType'   => $queryType,
-                            'changeMethod'        => $changeMethod,
+                            'queryType'         => $queryType,
+                            'changeMethod'      => $changeMethod,
                             'queryDateRange'    => $queryDateRange,
-                            'exportExcel'          => $exportExcel,
-                            'warehouseId'    => $warehouseId,
+                            'exportExcel'       => $exportExcel,
+                            'warehouseId'       => $warehouseId,
                             'multiSkuOrBarCode' => $multiSkuOrBarCode,
                         ],
                         'concurrency' => InventoryLogExcelWriter::$concurrency

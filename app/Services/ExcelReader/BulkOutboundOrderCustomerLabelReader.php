@@ -2,8 +2,14 @@
 
 namespace App\Services\ExcelReader;
 
+use App\Commodity;
 use App\Helper;
 use App\OutboundOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderCustomerLabelExcelReader;
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\Notify\Feishu;
+use App\User;
 use App\Warehouse;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
@@ -12,6 +18,11 @@ use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Exceptions\LogicException;
+use Exception;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -33,18 +44,31 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 
     private $commodity;
 
-    public function __construct()
+    private $userId;
+    private $excelReader;
+    private $dataRedis;
+    private $deliveryIs;
+
+    private array $map = [
+        '运单号' => 'tracking_no',
+        '产品条码' => 'barCode',
+        '数量' => 'count',
+        '仓库代码' => 'warehouse_id',
+        '是否添加包材' => 'package_type',
+        '参考号' => 'reference_1',
+    ];
+
+    public function __construct($userId)
     {
+        $this->userId = $userId;
+        $this->excelReader = BulkOutboundOrderCustomerLabelExcelReader::class;
+        $this->dataRedis = new class {
+            public Collection $list;
+            public int $user_id;
+            public int $id;
+        };
         HeadingRowFormatter::extend('custom', function ($value) {
-            $map = [
-                '运单号' => 'tracking_no',
-                '产品条码' => 'barCode',
-                '数量' => 'count',
-                '仓库代码' => 'warehouse_id',
-                '是否添加包材' => 'package_type',
-                '参考号' => 'reference_1',
-            ];
-            return $map[$value] ?? null;
+            return $this->map[$value] ?? null;
         });
     }
 
@@ -65,7 +89,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 
     public function commodityQuery()
     {
-        return BulkCommodity::query();
+        return Commodity::query();
     }
 
     protected function hasItems()
@@ -85,6 +109,8 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
+        /** @var User|null $user */
+        $user = \Auth::user();
         // 如果运单号存在，则新创建订单
         if (!empty($row['tracking_no'])) {
             ++$this->rowsCount;
@@ -101,19 +127,31 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             $this->order->warehouse_id = $warehouse->id;
             $this->order->user_id = \Auth::user()->id;
             $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
-            $this->order->save();
+
+            // reference_1 是否重复
+            $reference_1 = BulkOutboundOrderDelivery::query()
+                ->where('reference_1', $row['reference_1'])
+                ->exists();
+            if ($reference_1) {
+                throw new LogicException("Line: $rowIndex 参考号为「" . $row['reference_1'] . "」的订单已存在, 请检查后重新上传");
+            }
+
+            $trackingExBoxes = BulkOutboundOrderDeliveryBox::query()
+                ->where('tracking_no', $row['tracking_no'])
+                ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+                ->whereHas('delivery')
+                ->exists();
+            if ($trackingExBoxes) {
+                throw new LogicException("Line: $rowIndex 运单号为「" . $row['tracking_no'] . "」的订单已存在, 请检查后重新上传");
+            }
 
             $this->delivery = new BulkOutboundOrderDelivery([
                 'reference_1' => $row['reference_1']
             ]);
-            $this->order->deliveries()->save($this->delivery);
             $this->box = new BulkOutboundOrderDeliveryBox();
             $this->box->type = 'box';
             $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
             $this->box->package_type = $this->setPackageType($row, $rowIndex);
-
-            $this->delivery->boxes()->save($this->box);
-
             // 每次创建新订单， 清空订单商品数据
             $this->commodity = [];
         }
@@ -149,19 +187,6 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
         if ($itemCount < 1) {
             throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的数量无效, 请检查后重新上传");
         }
-
-        $deliveryItem = new BulkOutboundOrderDeliveryItem([
-            'commodity_id' => $commodity->id,
-            'count' => $row['count']
-        ]);
-        /** @psalm-suppress InvalidArgument */
-        $this->delivery->items()->save($deliveryItem);
-
-        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
-        $boxItem->commodity_id = $commodity->id;
-        $boxItem->count = $row['count'];
-        /** @psalm-suppress InvalidArgument */
-        $this->box->items()->save($boxItem);
     }
 
     public function getRowCount(): int
@@ -172,8 +197,8 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
     /**
      * @param array $row
      * @param int $rowIndex
-     * @throws LogicException
-     * 校验和设置包材
+     * @return string|null
+     * @throws LogicException 校验和设置包材
      */
     public function setPackageType(array $row, int $rowIndex)
     {
@@ -196,5 +221,151 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             return null;
         }
         return null;
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/9/3
+     * @param array $data
+     * @param int $userId
+     * @param int $id
+     * @return bool
+     * @throws Exception
+     */
+    public function setRow(array $data, int $userId, int $id): bool
+    {
+        try {
+            DB::beginTransaction();
+            $row = [];
+            array_walk($data, function ($value, $key) use (&$row) {
+                $indexes = array_values($this->map);
+                if (in_array($key, $indexes)) {
+                    $row[$key] = $value;
+                }
+            });
+
+            // 如果运单号存在，则新创建订单
+            if (!empty($row['tracking_no'])) {
+                $modelName = $this->newOrder();
+                $this->order = new $modelName();
+                $warehouse = Warehouse::byCode($row['warehouse_id']);
+                $this->order->warehouse_id = $warehouse->id;
+                $this->order->user_id = $userId;
+                $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
+                $this->order->save();
+
+                $this->delivery = new BulkOutboundOrderDelivery([
+                    'reference_1' => $row['reference_1']
+                ]);
+                $this->order->deliveries()->save($this->delivery);
+                $this->box = new BulkOutboundOrderDeliveryBox();
+                $this->box->type = 'box';
+                $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
+
+                $this->delivery->boxes()->save($this->box);
+
+                // 每次创建新订单， 清空订单商品数据
+                $this->commodity = [];
+            }
+
+            foreach ($data['commodities'] as $subordinate) {
+                $commodity = $this->commodityQuery()
+                    ->where('barCode', $subordinate['barCode'])
+                    ->where('user_id', $userId)
+                    ->first();
+                $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                    'commodity_id' => $commodity->id,
+                    'count' => $subordinate['count']
+                ]);
+                /** @psalm-suppress InvalidArgument */
+                $this->delivery->items()->save($deliveryItem);
+
+                $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+                $boxItem->commodity_id = $commodity->id;
+                $boxItem->count = $subordinate['count'];
+                /** @psalm-suppress InvalidArgument */
+                $this->box->items()->save($boxItem);
+            }
+            $service = BackendTaskService::makeFromExisted($id);
+            $proJob = $service->processJob($data['identifier']);
+            if (!$proJob) {
+                DB::rollBack();
+                return false;
+            }
+            DB::commit();
+            return true;
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
+            DB::rollBack();
+            throw new Exception($e->getMessage());
+        }
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/9/27
+     * @param Collection $collection
+     * @return Collection
+     * @throws LogicException
+     */
+    public function structureData(Collection $collection): Collection
+    {
+        $ordersData = [];
+        foreach ($collection as $k => $v) {
+            $v = $v->toArray();
+            if ($v['tracking_no']) {
+                $v['identifier'] = (int)$k + 2;
+                $v['package_type'] = $this->setPackageType($v, $v['identifier']);
+                $ordersData[] = $v;
+            }
+            if ($v['barCode']) {
+                $ordersData[\array_key_last($ordersData)]['commodities'][] = [
+                    'barCode' => $v['barCode'],
+                    'count'   => $v['count'],
+                ];
+            }
+        }
+        return collect($ordersData);
+    }
+    /**
+     * @throws Exception
+     */
+    public function getCollection($file): array
+    {
+        try {
+            $sheetsReader = new MutipleSheetReader($this);
+            Excel::import($sheetsReader, $file);
+            $count = $this->getRowCount();
+            $this->dataRedis->list = $this->structureData(Excel::toCollection($sheetsReader, $file)['实际填写上传页']);
+            $arrOrderNo = $this->dataRedis->list->pluck('identifier')->toArray();
+            /** @psalm-suppress NoInterfaceProperties */
+            $taskHash = [
+                'type'    => $this->excelReader::TYPE,
+                'user_id' => $this->userId,
+            ];
+            $makeData = $this->excelReader::makeNew(
+                $arrOrderNo,
+                Auth::user(),
+                [
+                    $taskHash,
+                    'concurrency' => $this->excelReader::$concurrency
+                ],
+                date('Y-m-d H:i:s', time())
+            );
+            $this->dataRedis->id = $makeData->getModelId();
+            $this->dataRedis->user_id = $this->userId;
+            $res = (new AsyncTaskService())
+                ->redisLPush($this->excelReader::TYPE, $this->dataRedis);
+            return [
+                'res'       => $res,
+                'taskCount' => $count,
+                'taskName'  => $this->excelReader::$name,
+                'id'        => $this->dataRedis->id
+            ];
+        } catch (Exception $e) {
+            throw new Exception($e->getMessage());
+        }
     }
 }

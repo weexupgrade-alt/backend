@@ -366,20 +366,15 @@ class OutboundOrdersController extends BaseController
 
             if (count($queryOrderIds) > 1) {
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
-                    $_query->byMultiTrackings($queryOrderIds)
+                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds)
                         ->whereHas('boxes', function ($__query) use ($queryOrderIds) {
                             $__query->whereIn('tracking_no', $queryOrderIds);
-                        })
-                        ->orWhereIn('erp_order_id', $queryOrderIds);
+                        });
                 });
             } else {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($_query) use ($qOrderId) {
-                    $_query->byTracking($qOrderId)
-                        ->whereHas('boxes', function ($__query) use ($qOrderId) {
-                            $__query->where('tracking_no', $qOrderId);
-                        })
-                        ->orWhere('erp_order_id', $qOrderId);
+                    $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
                 });
             }
         }
@@ -473,56 +468,55 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->with(['items.commodity','shipTo']);
 
         if ($exportExcel) {
-            // @wangdeer-notice: 导出先忽略, 需要大宗小包一起导出
-            // $startTime = date('Y-m-d H:i:s', time());
-            // if ($ids) {
-            //     $ordersQuery->whereIn('id', explode(',', $ids));
-            // }
-            // //创建任务
-            // $user = Auth::guard('admin')->user();
-            // $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')
-            //     ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
-            // try {
-            //     $makeData = OutboundOrdersExcelWriter::makeNew(
-            //         [SnowflakeService::getInstance()->snowflake->id()],
-            //         $user,
-            //         [
-            //             'taskHash'    => [
-            //                 'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
-            //                 'queryUserId'         => $request->input('queryUserId'),
-            //                 'queryState'          => $request->input('queryState'),
-            //                 'queryChannel'        => $request->input('queryChannel'),
-            //                 'queryShopName'       => $request->input('queryShopName'),
-            //                 'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
-            //                 'queryDateRange'      => $request->input('queryDateRange'),
-            //                 'queryRefNo'          => $request->input('queryRefNo'),
-            //                 'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
-            //                 'SKU'                 => $request->input('SKU'),
-            //             ],
-            //             'concurrency' => OutboundOrdersExcelWriter::$concurrency,
-            //         ],
-            //         $startTime
-            //     );
-            //     $dataRedis['id'] = $makeData->getModelId();
-            //     $dataRedis['exportName'] = OutboundOrdersExcelWriter::$name;
-            //     $dataRedis['deleted'] = (bool)$queryState;
-            //     // 抛入异步服务处理excel导出
-            //     $res = (new AsyncTaskService())
-            //         ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);
-            //     return $this->response([
-            //         'res' => $res,
-            //         'taskName' => $dataRedis['exportName'],
-            //         'id' => $makeData->getModelId()]);
-            // } catch (LogicException | Exception $e) {
-            //     $message = $e->getMessage();
-            //     $traceText = $e->getTraceAsString();
-            //     Feishu::sendNotifyText(
-            //         OutboundOrdersExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-            //         Feishu::LEVEL_WARN
-            //     );
-            //     Helper::writeLog('async_excel_writer_log', $message);
-            //     throw new LogicException($e->getMessage());
-            // }
+             $startTime = date('Y-m-d H:i:s', time());
+            if ($ids) {
+                $ordersQuery->whereIn('id', explode(',', $ids));
+            }
+             //创建任务
+             $user = Auth::guard('admin')->user();
+             $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')
+                 ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
+            try {
+                $makeData = OutboundOrdersExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash'    => [
+                            'queryMultiOrderId'   => $request->input('queryMultiOrderId'),
+                            'queryUserId'         => $request->input('queryUserId'),
+                            'queryState'          => $request->input('queryState'),
+                            'queryChannel'        => $request->input('queryChannel'),
+                            'queryShopName'       => $request->input('queryShopName'),
+                            'queryIsMultiOrder'   => $request->input('queryIsMultiOrder'),
+                            'queryDateRange'      => $request->input('queryDateRange'),
+                            'queryRefNo'          => $request->input('queryRefNo'),
+                            'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
+                            'SKU'                 => $request->input('SKU'),
+                        ],
+                        'concurrency' => OutboundOrdersExcelWriter::$concurrency,
+                    ],
+                    $startTime
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = OutboundOrdersExcelWriter::$name;
+                $dataRedis['deleted'] = (bool)$queryState;
+                // 抛入异步服务处理excel导出
+                $res = (new AsyncTaskService())
+                    ->redisLPush(OutboundOrdersExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'taskName' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    OutboundOrdersExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException($e->getMessage());
+            }
         }
 
         $pagination = $this->paginate(
@@ -535,6 +529,26 @@ class OutboundOrdersController extends BaseController
             ]
         );
 
+        $orders = $pagination->getCollection();
+        foreach ($orders as $order) {
+            $trackingsArr = $order->makeCachedTrackings(true);
+            // 转化为前端使用的格式
+            $order->trackings = $order->trackings(true, 2, $trackingsArr);
+            $order->skus = $order->getCachedSkus(true, 2);
+
+            $references = [];
+            $has_custom_channel = false;
+            foreach ($order->deliveries as $info) {
+                $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                if ($info->custom_channel == 1) {
+                    $has_custom_channel = true;
+                }
+            }
+            $order->has_custom_channel = $has_custom_channel;
+            $order->references = $references;
+            unset($order->deliveries);
+        }
+        $pagination->setCollection($orders);
         return $this->response($pagination);
     }
 

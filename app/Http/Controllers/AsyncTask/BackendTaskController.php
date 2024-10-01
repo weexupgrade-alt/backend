@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Admin\BaseController;
 use App\Services\AsyncTask\AsyncTaskService;
+use Exception;
 use Illuminate\Http\Request;
 
 class BackendTaskController extends BaseController
@@ -36,6 +37,7 @@ class BackendTaskController extends BaseController
             'status'       => 'required|in:100,200,300,500',
             'download_url' => 'url',
             'id'           => 'required|integer',
+//            'type'         => 'required|in:export,import'
         ], [
             'identifying.required' => 'The identifying field is required.',
             'identifying.string'   => 'The identifying field must be a string.',
@@ -49,5 +51,34 @@ class BackendTaskController extends BaseController
             return false;
         }
         return $this->asyncTaskService->asyncExcelWriterCallback($params);
+    }
+
+
+    /**
+     * User: Yan
+     * DateTime: 2024/7/30
+     * @param Request $request
+     * 异步导入任务插入
+     * @throws Exception
+     */
+    public function asyncExcelReaderTask(Request $request)
+    {
+        $params = $request->all();
+        $request->validate([
+            'identifying' => 'required|string',
+            'data'        => 'required|array',
+            'id'          => 'required|integer',
+        ], [
+            'identifying.required' => 'The identifying field is required.',
+            'identifying.string'   => 'The identifying field must be a string.',
+            'data.required'        => 'The data field is required.',
+            'data.array'           => 'The data field must be an array.',
+            'id.required'          => 'The id field is required.',
+        ]);
+        if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
+            return false;
+        }
+        return $this->asyncTaskService->asyncExcelReaderTask($params);
     }
 }
