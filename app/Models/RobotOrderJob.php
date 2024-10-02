@@ -699,7 +699,7 @@ class RobotOrderJob extends Model implements Auditable
                         // 更新任务状态
                         /** @var RobotOrderJobTask $task */
                         foreach ($orderJob->tasks as $task) {
-                            if (RobotOrderJobTask::STATE_COMPLETED != $task->state) {
+                            if (RobotOrderJobTask::STATE_CREATED == $task->state) {
                                 $task->state = RobotOrderJobTask::STATE_PROCESSING;
                                 $task->save();
                             }
