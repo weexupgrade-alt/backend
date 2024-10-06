@@ -79,7 +79,7 @@ class MoveBulkOutboundOrderToOutboundOrderCommand extends Command
             try {
                 \DB::transaction(function () use ($sum, $bulkOrders) {
                     $this->infoAndLog('开始新一批订单：' . ($sum + count($bulkOrders)));
-                    $data[] = [];
+                    $data = [];
                     foreach ($bulkOrders as $bulkOrder) {
                         // 1. 读取 bulk_outbound_orders 表里面的数据
                         // 2. 插入到 outbound_orders 表里面

@@ -638,15 +638,18 @@ class WarehousesStorage extends Storage implements Auditable
         self::observe(UserDisableObserver::class);
 
         self::updating(function (WarehousesStorage $container) {
-            if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
-                $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
+            if(!$container->is_transport) {
+                // 转运储位不进行这个判断
+                if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
+                    $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
                 库存:{$container->getTotalMountedCountAttribute()}, 最大容量: {$container->maxcount}
                 已阻止入库";
-                Helper::writeLog('container', $message);
-                Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [
-                    Feishu::TAG_STORAGE,
-                ]);
-                throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
+                    Helper::writeLog('container', $message);
+                    Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [
+                        Feishu::TAG_STORAGE,
+                    ]);
+                    throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
+                }
             }
         });
     }
