@@ -6,6 +6,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -42,6 +43,9 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -51,6 +55,7 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -81,6 +86,9 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch1 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -91,6 +99,7 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now(),
+            'box_id' => $box->id,
         ]);
 
         $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
@@ -125,6 +134,9 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch1 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -135,6 +147,7 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now(),
+            'box_id' => $box->id,
         ]);
 
         $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([

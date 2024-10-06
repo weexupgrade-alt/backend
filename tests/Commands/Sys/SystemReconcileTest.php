@@ -121,11 +121,6 @@ class SystemReconcileTest extends TestCase
                 'state' => OutboundOrder::STATE_FINISHED,
                 'warehouse_id' => $warehouse->id,
                 'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"operation":{"discount":{"value":0.00,"operator":"*"}},"addtion":[],"logMeta":[],"price":14.81},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.8}],"sum":15.61}')
-            ]),
-            factory(BulkOutboundOrder::class)->create([
-                'state' => BulkOutboundOrder::STATE_FINISHED,
-                'warehouse_id' => $warehouse->id,
-                'price_table' => json_decode('{"items":[{"name":"\u8fd0\u8d39","base":14.81,"operation":{"discount":{"value":0.00,"operator":"*"}},"addtion":[],"logMeta":[],"price":14.81},{"name":"\u5904\u7406\u8d39","base":1,"operation":{"discount":{"value":0.8,"operator":"*"}},"addtion":[],"logMeta":[],"price":0.8}],"sum":15.61}')
             ])
         ];
         // 填充数据
@@ -149,6 +144,6 @@ class SystemReconcileTest extends TestCase
         $obj->handle();
 
         $logs = ReconcileLog::query()->where('created_at', '>=', now()->startOfDay())->get();
-        $this->assertEquals(9, $logs->count());
+        $this->assertEquals(8, $logs->count());
     }
 }

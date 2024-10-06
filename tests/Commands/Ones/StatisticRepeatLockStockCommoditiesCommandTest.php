@@ -21,6 +21,7 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -210,6 +211,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -219,6 +223,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,

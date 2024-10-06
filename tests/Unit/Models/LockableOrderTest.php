@@ -70,6 +70,9 @@ class LockableOrderTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $containerRack->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 0,
@@ -79,6 +82,7 @@ class LockableOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $containerRack->take_batch_id = $batch->id;
         $containerRack->take_batch_time = $batch->put_on_at;
@@ -91,6 +95,9 @@ class LockableOrderTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $containerStack->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -100,6 +107,7 @@ class LockableOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
+            'box_id' => $box->id,
         ]);
         $containerStack->take_batch_id = $batch->id;
         $containerStack->take_batch_time = $batch->put_on_at;

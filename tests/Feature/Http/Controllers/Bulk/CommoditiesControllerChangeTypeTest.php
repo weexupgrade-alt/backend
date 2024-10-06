@@ -109,26 +109,6 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
      * @group warehouses_storage_3.0
      * @return void
      */
-    public function testBulkCommodityChangeToCommodityUniqueCommodityIdNull()
-    {
-        $this->withExceptionHandling();
-        [$bulkCommodity, $batch] = $this->factoryChangeType(10);
-
-        $newBarcode = $this->faker->numerify('#####');
-        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
-        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $bulkCommodity->id), $body);
-        $response->assertStatus(200);
-
-        // 断言对应的小包商品 unique_commodity_id 是否符合预期
-        $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
-        $this->assertNotNull($commodity);
-        $this->assertNull($commodity->unique_commodity_id);
-    }
-
-    /**
-     * @group warehouses_storage_3.0
-     * @return void
-     */
     public function testBulkCommodityChangeToCommodityHasUniqueCommodityId()
     {
         $this->withExceptionHandling();

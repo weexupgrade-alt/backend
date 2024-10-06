@@ -7,6 +7,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -57,6 +58,9 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch1 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -66,6 +70,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'warehouse_id' => $container->warehouse_id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $batch2 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -76,6 +81,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'warehouse_id' => $container->warehouse_id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $this->artisan("sys:check-warehouse3-storage-commodity");
         $logPath = storage_path('logs/check-warehouse3-storage-commodity.log');

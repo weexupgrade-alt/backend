@@ -411,6 +411,7 @@ class WarehouseManager
             $maxCount = $container->maxcount ?: 0;
             $log->setBeforeMaxCount($maxCount);
             $log->setAfterMaxCount($maxCount);
+            $log->setMeta([]);
             $log->saveLog();
 
             $item->commodity->deduceWarehouseMountedCount($item->mounted_count, $item->warehouse_id);
@@ -523,6 +524,7 @@ class WarehouseManager
                     $log->setOrderId($order->id);
                     $log->setOrderNo($order->orderId);
                     $log->setOrderType($order->order_type);
+                    $log->setMeta([]);
                     $log->saveLog();
 
                     break;
@@ -553,6 +555,7 @@ class WarehouseManager
                     $log->setOrderId($order->id);
                     $log->setOrderNo($order->orderId);
                     $log->setOrderType($order->order_type);
+                    $log->setMeta([]);
                     $log->saveLog();
 
                     $beforeCount -= $realDeduceCount;

@@ -23,6 +23,7 @@ use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
@@ -75,6 +76,9 @@ class InventoryCheck3Test extends FeatureTestCase
             'warehouse_id' => 1,
             'maxcount' => 10000,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 300,
             'mounted_count' => 300,
@@ -84,6 +88,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
 
         $bulk = factory(BulkCommodity::class)->create([

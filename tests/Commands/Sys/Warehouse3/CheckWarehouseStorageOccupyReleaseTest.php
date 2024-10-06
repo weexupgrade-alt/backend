@@ -7,6 +7,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -57,6 +58,9 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
             'release_at' => now(),
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -66,6 +70,7 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $this->artisan("manuals:warehouse3:check-warehouses-storage-occupy-release")
             ->expectsOutput("商品ID：{$commodity->id}；在批次表中有库存数据，批次id：{$batch->id}；但是没有占据储位！请检查");

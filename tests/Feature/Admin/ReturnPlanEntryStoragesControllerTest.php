@@ -316,7 +316,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
 
         // 看出入库日志
         $this->assertTrue(BulkWarehouseInventoryLog::where([
-            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+            'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
             'before_quantity' => 2,
@@ -417,7 +417,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
 
         // 看出入库日志
         $this->assertTrue(BulkWarehouseInventoryLog::where([
-            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+            'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
             'before_quantity' => 1,
