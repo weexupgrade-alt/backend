@@ -32,11 +32,13 @@ use PayPal\Api\PaymentExecution;
 use PayPal\Api\RedirectUrls;
 use PayPal\Api\Transaction;
 use PayPal\Exception\PayPalConnectionException;
+use phpDocumentor\Reflection\Types\Self_;
 
 class OnlineChargeController extends Controller
 {
     public const JOINPAY_UNION = "joinpay-union"; // 网银支付
     public const JOINPAY_WECHAT = "joinpay-wechat";
+    public const JOINPAY_ALIPAY = "joinpay-alipay";
     public const PAYPAL = "paypal";
 
     public function index()
@@ -49,7 +51,7 @@ class OnlineChargeController extends Controller
         $this->validate($request, [
             'amount' => 'required|numeric|min:1|max:1000000',
             'payment' => [
-                Rule::in([self::PAYPAL, self::JOINPAY_UNION, self::JOINPAY_WECHAT])
+                Rule::in([self::PAYPAL, self::JOINPAY_UNION, self::JOINPAY_WECHAT, self::JOINPAY_ALIPAY])
             ],
             'currency' => [ // 验证币种
                 'required',
@@ -70,11 +72,14 @@ class OnlineChargeController extends Controller
 
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount, $currency);
-        } elseif ($payment == self::JOINPAY_WECHAT) {
-            if (!config('payments.joinpay.wechat.enabled', true)) {
-                return $this->response([], '接口维护中. ', 400);
-            }
-            return $this->requestJoinpayWechat($amount, $currency);
+        } elseif ($payment == self::JOINPAY_WECHAT || $payment == self::JOINPAY_ALIPAY) {
+//            if (!config('payments.joinpay.wechat.enabled', true) && $payment == self::JOINPAY_WECHAT) {
+//                return $this->response([], '接口维护中. ', 400);
+//            }
+//            if (!config('payments.joinpay.alipay.enabled', true) && $payment == self::JOINPAY_ALIPAY) {
+//                return $this->response([], '接口维护中. ', 400);
+//            }
+            return $this->requestJoinpay($amount, $currency, $payment);
         } else {
             return $this->requestJoinpayBank($amount, $bank, $currency);
         }
@@ -268,18 +273,19 @@ class OnlineChargeController extends Controller
     }
 
     /**
-     * 微信支付的逻辑,
+     * 微信/支付宝 支付的逻辑,
      * 新增币种参数，根据币种来拿取汇率
      * @param $amount
      * @param string $currency 币种参数
+     * @param string $type 支付类型
      * @return \Illuminate\Http\JsonResponse
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
-    protected function requestJoinpayWechat($amount, $currency)
+    protected function requestJoinpay($amount, $currency, string $type)
     {
         /** @var User $user */
         $user = Auth::user();
-        list($paymentService, $params) = JoinPayUniService::paramsWithSign($amount, $user->id, $currency);
+        list($paymentService, $params) = JoinPayUniService::paramsWithSign($amount, $user->id, $type, $currency);
         Helper::writeLog('payment', 'joinpay-wechat-param: ' . json_encode($params));
 
         try {
@@ -289,7 +295,7 @@ class OnlineChargeController extends Controller
             ]);
 
             $params = json_decode((string)$response->getBody(), true);
-
+            dd($params);
             Helper::writeLog('payment', 'joinpay-wechat-response: ' . $response->getBody());
 
             $hmac = $params['hmac'];
@@ -305,7 +311,7 @@ class OnlineChargeController extends Controller
                 return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
 
-            $paymentService->saveUnpaidChargeData($user->id, $amount, $currency);
+            $s = $paymentService->saveUnpaidChargeData($user->id, $amount, $currency);
 
             return response()->json([
                 'qrcode' => $params['rd_Pic'],

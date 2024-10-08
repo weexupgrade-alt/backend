@@ -57,4 +57,9 @@ MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDYiDGOdMzIQOB95nq4905VNNPnk5CtRU2Z+7zSx9eK
         //是否启用微信支付
         'enabled' => false,
     ],
+    //支付宝支付相关配置
+    'alipay' => [
+        //是否支付宝微信支付
+        'enabled' => false,
+    ],
 ];

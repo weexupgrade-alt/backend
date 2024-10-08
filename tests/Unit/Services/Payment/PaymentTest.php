@@ -73,6 +73,35 @@ class PaymentTest extends \Tests\TestCase
     }
 
     /**
+     * 支付宝支付前半段
+     * @test
+     * @group test-payment
+     * @return void
+     */
+    public function testAliPayPre()
+    {
+        // 首先判断不传入货币参数
+        $params = [
+            'amount' => 1,
+            'payment' => OnlineChargeController::JOINPAY_ALIPAY,
+        ];
+        $user = User::query()->where(['id' => 80000])->first();
+        $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+        $response->assertStatus(400);
+
+        $params['currency'] = Warehouse::CURRENCY_USD;
+
+        if (config('payments.joinpay.alipay.enabled', true)) {
+            $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+            $response->assertStatus(200);
+
+            $params['currency'] = Warehouse::CURRENCY_CAD;
+            $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
      * 微信支付回调
      * @test
      * @group test-payment
