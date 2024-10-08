@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
@@ -76,7 +73,11 @@ class WarehouseStorageTaskController extends BaseController
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
         }
-        $query->with(['commodity']);
+        if (in_array($sourceType, WarehouseStorageTask::putAwayCommoditySource())) {
+            $query->with(['commodity', 'bulkCommodity']);
+        } else {
+            $query->with('commodity');
+        }
         if ($barCode) {
             $query->where(function ($query) use ($sourceType, $barCode) {
                 $query->whereHas('commodity', function ($query) use ($barCode) {
@@ -107,7 +108,7 @@ class WarehouseStorageTaskController extends BaseController
          * @phpstan-ignore-next-line
          * 小转大、大转小时，需要获得目标条码
          */
-        //$pagination->append('target_barcode');
+        $pagination->append('target_barcode');
 
         /** @psalm-suppress UndefinedInterfaceMethod */
         $tasks = $pagination->getCollection();

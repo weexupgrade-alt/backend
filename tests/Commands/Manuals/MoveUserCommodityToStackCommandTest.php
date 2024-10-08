@@ -144,7 +144,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'storage_area' => $storageArea,
             'container_id' => $commodity->id,
         ]);
-        factory(StorageBox::class)->create([
+        $box = factory(StorageBox::class)->create([
             'container_id' => $container->id,
         ]);
         factory(StorageHistory::class)->create([
@@ -162,6 +162,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => $container->storage_area,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;

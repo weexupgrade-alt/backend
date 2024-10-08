@@ -4,7 +4,10 @@ namespace Tests\Commands\Manuals\Export;
 
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
+use App\StorageBox;
 use App\User;
+use App\Warehouse;
+use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -34,8 +37,16 @@ class ExportBulkCommodityStorageTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
+        $storage = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+        ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
         factory(BulkStorageBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $box->id,
         ]);
 
         $this->artisan('manuals:export:bulk-commodity-storage --agestart=1')->assertSuccessful();

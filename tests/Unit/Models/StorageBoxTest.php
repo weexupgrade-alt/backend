@@ -28,13 +28,5 @@ class StorageBoxTest extends UnitTestCase
         ]);
         $this->assertEquals($model->container_id, 1);
         $this->assertEquals($model->tracking_no, 'commodity_123');
-
-        // 写入一个大宗箱子的数据，看查询的时候 是否会自动筛选
-        factory(BulkStorageBox::class)->create();
-
-        $alls = StorageBox::query()->get();
-        foreach ($alls as $all) {
-            $this->assertEquals($all->data_type, 'commodity');
-        }
     }
 }

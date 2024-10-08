@@ -12,7 +12,7 @@ class IndexRequest extends FormRequest
         $rules = [
             'containerId' => [
                 'nullable',
-                'integer',
+                'string',
             ],
             'multiSkuOrBarCode' => [
                 'nullable',

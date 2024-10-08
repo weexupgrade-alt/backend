@@ -27,7 +27,7 @@ class EmptyCommodityStorage extends Command
      *
      * @var string
      */
-    protected $description = '清空小包产品所有库存';
+    protected $description = '清空产品所有库存';
 
     /**
      * Create a new command instance.

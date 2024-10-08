@@ -17,6 +17,7 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -361,11 +362,16 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'commodity_id' => $commodity->id,
         ]);
 
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
         $warehouseStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'container_id' => $storage->container_id,
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
 
         $chargeDetail = factory(ChargeDetail::class)->create([

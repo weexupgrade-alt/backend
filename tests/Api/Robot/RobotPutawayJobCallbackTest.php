@@ -712,7 +712,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'release_at' => null,
             'container_id' => 1000,
         ]);
-        factory(StorageBox::class)->create([
+        $box = factory(StorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
         factory(StorageHistory::class)->create([
@@ -730,6 +730,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         // 构建料箱
         $bin = factory(RobotToteBin::class)->create([
@@ -862,6 +863,9 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
         $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
@@ -871,6 +875,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         // 构建料箱
         $bin = factory(RobotToteBin::class)->create([
@@ -954,7 +959,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
-        factory(StorageBox::class)->create([
+        $box = factory(StorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
         factory(StorageHistory::class)->create([
@@ -972,6 +977,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'warehouse_id' => $storage->warehouse_id,
             'storage_area' => $storage->storage_area,
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $storage->take_batch_id = $storageBatch->id;
         $storage->take_batch_time = $storageBatch->put_on_at;
@@ -983,7 +989,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => Warehouse::AREA_STACK,
             'release_at' => null,
         ]);
-        factory(StorageBox::class)->create([
+        $box = factory(StorageBox::class)->create([
             'container_id' => $stack->id,
         ]);
         factory(StorageHistory::class)->create([
@@ -1002,6 +1008,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $stack->storage_area,
             'put_on_at' => Carbon::now(),
             'released_at' => null,
+            'box_id' => $box->id,
         ]);
         $stack->take_batch_id = $stackBatch->id;
         $stack->take_batch_time = $stackBatch->put_on_at;

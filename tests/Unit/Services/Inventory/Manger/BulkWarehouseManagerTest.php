@@ -61,7 +61,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $storageBatch->put_at = Carbon::now();
         $storageBatch->save();
 
-        $warehouseManager = new BulkWarehouseManager();
+        $warehouseManager = new WarehouseManager();
         $warehouseManager->putAway(
             $commodity->id,
             1,

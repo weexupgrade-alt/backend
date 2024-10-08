@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\InventoryLog;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -77,6 +78,9 @@ class InventoryCheck2Test extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 3,
             'mounted_count' => 3,
@@ -86,6 +90,7 @@ class InventoryCheck2Test extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
 
         // 大宗，只构建一条出入库记录，那么这一天之前的为0，最新库存也为0，也能检验出库存对应不上
