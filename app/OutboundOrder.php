@@ -421,8 +421,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $actions[] = 'delete';
         }
 
-        if ($this->isUserDefinedChannelOrder()) {
-            $actions[] = 'edit-tracking';
+        if ($this->isSmallOrder() && $this->isUserDefinedChannelOrder()) {
+            $actions[] = 'edit-tracking'; // 补充物流信息
         }
 
         if ($this->order_type == static::TYPE_DIRECT_ORDER) {
@@ -473,7 +473,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
-            $actions[] = 'edit-tracking';
+            $actions[] = 'ship';
         }
 
         if ($this->isState(static::STATE_UNCHARGED)) {
@@ -481,7 +481,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         if (!in_array($this->state, [static::STATE_ACCOUNTING_INVENTORY])) {
-            if ($this->canEditOrderManually()) {
+            if ($this->canEditOrderManually() && $this->isSmallOrder()) {
                 if ($this->isUserDefinedChannelOrder()) {
                     $actions[] = 'edit-price';
                 }
