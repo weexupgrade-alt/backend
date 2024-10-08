@@ -2329,16 +2329,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $s;
     }
 
-    public function deliveryBoxes()
-    {
-        $boxes = collect([]);
-
-        foreach ($this->deliveries as $delivery) {
-            $boxes = $boxes->merge($delivery->boxes);
-        }
-
-        return $boxes;
-    }
 
     public function countItems()
     {

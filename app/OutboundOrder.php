@@ -329,6 +329,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
     }
 
+
+    public function deliveryBoxes()
+    {
+        $boxes = collect([]);
+
+        foreach ($this->deliveries as $delivery) {
+            $boxes = $boxes->merge($delivery->boxes);
+        }
+
+        return $boxes;
+    }
+
+
     /** ------------ 关联数据结束 -------------- */
 
     // IChargeable implements
@@ -402,8 +415,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
                 $actions[] = 'cancel-confirm';
             }
-        } else {
-            return $actions;
         }
 
         if ($this->canDelete()) {
