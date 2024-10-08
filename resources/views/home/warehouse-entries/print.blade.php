@@ -106,7 +106,7 @@ table, th, td
                 <div class="cktop">
                     <div class="gutter"></div>
                     <?php
-                    $address = \App\OrderAddress::warehouseAddress(\Auth::user());
+                    $address = \App\OrderAddress::warehouseAddress(\Auth::user(), $warehouse_entry->warehouse_id);
                     ?>
                     <p style="font-size: 25px;line-height: 40px;">
                         收件人：{{ $address['contact_name'] }}<br>
