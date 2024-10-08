@@ -1847,4 +1847,90 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         ];
     }
 
+    // 大宗换标费折扣
+    public function getChangeBarcodeChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_CHANGE_BARCODE,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+
+    public function canTransport()
+    {
+        return $this->is_transport;
+    }
+
+    // 大宗包材费折扣
+    public function getPackageChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_PACKING,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+
+    // 大宗运费折扣
+    public function getShippingChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_SHIPPING,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_BY_VENDOR,
+            $this->getShippingChannelKey()
+        );
+    }
+
+    // 大宗处理费折扣
+    public function getProcessingChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+
+    // 大宗自提费折扣
+    public function getPickupSelfChargeDiscount()
+    {
+        return $this->user->getDiscount(
+            $this->warehouse_id,
+            UserPanelService::NAME_PICKUP_SELF,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
+    }
+
+    public function getShippingChannelKey()
+    {
+        $keys = [];
+
+        foreach ($this->deliveries as $delivery) {
+            $channel = $delivery->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+            $keys[] = $delivery->getShippingChannelKey();
+        }
+
+        $keys = collect($keys)->unique();
+        $count = $keys->count();
+
+        if ($count > 1) {
+            throw new LogicException("found {$count} != 1 deliveries in this order.");
+        }
+
+        return $keys->first();
+    }
 }
+

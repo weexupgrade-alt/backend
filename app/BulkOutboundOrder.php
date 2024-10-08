@@ -490,10 +490,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return !in_array($this->state, static::adminCanNotDeleteStates());
     }
 
-    public function canTransport()
-    {
-        return $this->is_transport;
-    }
 
     // 判断是否需要自动分箱 （总数量/总sku数<3 不需要分箱）
     public function noAutoSubBox()
@@ -649,27 +645,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-    public function getShippingChannelKey()
-    {
-        $keys = [];
-
-        foreach ($this->deliveries as $delivery) {
-            $channel = $delivery->getShippingChannel();
-            if (!$channel) {
-                continue;
-            }
-            $keys[] = $delivery->getShippingChannelKey();
-        }
-
-        $keys = collect($keys)->unique();
-        $count = $keys->count();
-
-        if ($count > 1) {
-            throw new LogicException("found {$count} != 1 deliveries in this order.");
-        }
-
-        return $keys->first();
-    }
 
     /**
      * get this order's shipping channel object according to order's shipping chanel key
@@ -1970,62 +1945,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->chargeManager;
     }
 
-
-    // 大宗运费折扣
-    public function getShippingChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->warehouse_id,
-            UserPanelService::NAME_SHIPPING,
-            UserPanelService::TYPE_COMMON_COMMODITY,
-            UserPanelService::MODE_BY_VENDOR,
-            $this->getShippingChannelKey()
-        );
-    }
-
-    // 大宗处理费折扣
-    public function getProcessingChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->warehouse_id,
-            UserPanelService::NAME_HANDLE,
-            UserPanelService::TYPE_COMMON_COMMODITY,
-            UserPanelService::MODE_DEFAULT
-        );
-    }
-
-    // 大宗包材费折扣
-    public function getPackageChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->warehouse_id,
-            UserPanelService::NAME_PACKING,
-            UserPanelService::TYPE_COMMON_COMMODITY,
-            UserPanelService::MODE_DEFAULT
-        );
-    }
-
-    // 大宗自提费折扣
-    public function getPickupSelfChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->warehouse_id,
-            UserPanelService::NAME_PICKUP_SELF,
-            UserPanelService::TYPE_COMMON_COMMODITY,
-            UserPanelService::MODE_DEFAULT
-        );
-    }
-
-    // 大宗换标费折扣
-    public function getChangeBarcodeChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->warehouse_id,
-            UserPanelService::NAME_CHANGE_BARCODE,
-            UserPanelService::TYPE_COMMON_COMMODITY,
-            UserPanelService::MODE_DEFAULT
-        );
-    }
 
     // 检查packing slip是否都上传了
     public function checkPackingSlip()
