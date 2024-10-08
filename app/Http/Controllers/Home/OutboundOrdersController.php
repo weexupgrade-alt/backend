@@ -574,8 +574,8 @@ class OutboundOrdersController extends BaseController
             if ($order->getShippingChannel()->isUSPS()) {
                 throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
             }
-            // 检查是不是temu订单
-            if ($order->temuBatchOrder) {
+            // 检查是不是temu订单(包含已删除的)
+            if ($order->temuBatchOrder()->withTrashed()->exists()) {
                 throw new LogicException('订单已经提交给TEMU，无法撤为草稿，请核对');
             }
             $order->runEvent('cancel_confirm');
@@ -678,8 +678,8 @@ class OutboundOrdersController extends BaseController
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
         }
-        // 包含TEMU订单不能重发
-        if ($originOrder->temuBatchOrder) {
+        // 包含TEMU订单不能重发(包含已删除的)
+        if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
             throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
         }
 

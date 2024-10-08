@@ -41,8 +41,8 @@ class TemuQueryBatchOrderService extends TemuService
         'consignee.district' => 'nullable|string',
         'consignee.addressLine1' => 'required|string',
         'consignee.addressLine2' => 'nullable|string',
-        'consignee.postCode' => 'required|alpha_num',
-        'consignee.houseNo' => 'nullable|alpha_num',
+        'consignee.postCode' => 'required|string',
+        'consignee.houseNo' => 'nullable|string',
         'consignee.mobile' => 'nullable',
         'consignee.email' => 'nullable|email',
     ];
