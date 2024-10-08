@@ -594,17 +594,17 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             return ['view'];
         }
         $actions = ['view'];
-        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
-            $actions[] = 'sub-box';
-        }
-
-        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
-            $actions[] = 'edit-tracking';
-        }
-
-        if ($this->isState(static::STATE_UNCHARGED)) {
-            $actions[] = 'charging';
-        }
+//        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
+//            $actions[] = 'sub-box';
+//        }
+//
+//        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
+//            $actions[] = 'edit-tracking';
+//        }
+//
+//        if ($this->isState(static::STATE_UNCHARGED)) {
+//            $actions[] = 'charging';
+//        }
 
         if ($this->canAdminDelete() && $backendTaskMark['action'] !== 'delete') {
             $actions[] = 'delete';

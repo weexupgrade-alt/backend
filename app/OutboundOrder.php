@@ -382,12 +382,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     protected function getUserActions()
     {
-        $actions = [];
+        $actions = ['view'];
         $channel = $this->getShippingChannel(true);
         $backendTaskMark = $this->getBackendTaskMark();
 
         if ($this->deleted_at || $backendTaskMark['action'] === 'delete') {
-            return ['view'];
+            return $actions;
+        }
+
+        if ($this->isBulkOrder()) {
+            $actions = array_merge($actions, ['edit-mark']);
         }
 
         if ($this->state == static::STATE_DRAFT) {
@@ -395,12 +399,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
-            $actions = ['view'];
             if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
                 $actions[] = 'cancel-confirm';
             }
         } else {
-            return ['view'];
+            return $actions;
         }
 
         if ($this->canDelete()) {
@@ -415,6 +418,32 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $actions[] = 'print';
         }
 
+        if ($this->state == static::STATE_DRAFT) {
+            if ($backendTaskMark['action'] !== 'to_lock_and_sort') {
+                $actions = array_merge($actions, ['edit', 'confirm']);
+            }
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_SORT) {
+            $actions = array_merge($actions, ['cancel_confirm']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
+            $actions = array_merge($actions, ['show-box', 'confirm-box', 'revert-box']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_PACKING_SLIP) {
+            $actions[] = 'upload-packing-slip';
+        }
+
+        if ($this->canExportSubox()) {
+            $actions[] = 'export-box';
+        }
+
+        if ($this->canDelete()) {
+            $actions[] = 'delete';
+        }
+
         return $actions;
     }
 
@@ -427,6 +456,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $actions = array_merge($actions, ['view', 'delete']);
         } else {
             $actions[] = 'view';
+        }
+        if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
+            $actions[] = 'sub-box';
+        }
+
+        if ($this->isState(static::STATE_WAITING_FOR_TRACKING) || $this->isState(static::STATE_WAITING_FOR_SHIP)) {
+            $actions[] = 'edit-tracking';
+        }
+
+        if ($this->isState(static::STATE_UNCHARGED)) {
+            $actions[] = 'charging';
         }
 
         if (!in_array($this->state, [static::STATE_ACCOUNTING_INVENTORY])) {
@@ -1656,7 +1696,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '';
     }
 
-        public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
+    public function makeCachedTrackings($returnArray = false, $forceRefresh = false)
     {
         $field = static::CACHE_FIELD_TRACKINGS;
         list($dataCache, $flag) = DataCaches::getRefreshFlag(static::class, $this->id, $field);
@@ -1746,7 +1786,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function isBulkOrder()
     {
-        return ! $this->isSmallOrder();
+        return !$this->isSmallOrder();
     }
 
     public function getHandleData($orderIds, &$handleData)
