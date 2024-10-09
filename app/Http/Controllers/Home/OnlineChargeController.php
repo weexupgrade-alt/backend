@@ -295,7 +295,6 @@ class OnlineChargeController extends Controller
             ]);
 
             $params = json_decode((string)$response->getBody(), true);
-            dd($params);
             Helper::writeLog('payment', 'joinpay-wechat-response: ' . $response->getBody());
 
             $hmac = $params['hmac'];
