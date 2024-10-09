@@ -159,14 +159,22 @@ class OnlineChargeController extends Controller
             Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-no-r6_Status : ' . json_encode($params));
             return response('false');
         }
-
+        $messageCode = '错误支付';
+        switch ($params['rc_BankCode']) {
+            case JoinPayUniService::FRP_CODE_WEIXIN:
+                $messageCode = '微信支付';
+                break;
+            case JoinPayUniService::FRP_CODE_ALIPAY:
+                $messageCode = '支付宝支付';
+                break;
+        }
         // 非100状态码也会返回success
         // 官方文档地址：https://www.joinpay.com/open-platform/pages/document.html?apiName=%E8%81%9A%E5%90%88%E6%94%AF%E4%BB%98&id=6
         if ($params['r6_Status'] == '100') {
             //r6_Status=100才为支付成功
             try {
                 $orderNumber = $params['r2_OrderNo'];
-                $remark = "joinpay: " . $params['rc_BankCode'] . "，订单号: " . $orderNumber;
+                $remark = "joinpay: " . $messageCode . "，订单号: " . $orderNumber;
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
                 $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $params, $remark);
                 if ($request->method() == 'GET' && \Auth::user()) {
