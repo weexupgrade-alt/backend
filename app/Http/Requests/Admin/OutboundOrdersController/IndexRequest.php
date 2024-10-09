@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
+use App\Rules\IntegerArraySnowflakeId;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,6 +18,8 @@ class IndexRequest extends FormRequest
             'ids' => [
                 'nullable',
                 'string',
+                'bail',
+                new IntegerArraySnowflakeId('ids'),
             ],
             'queryState' => [
                 'nullable',
@@ -60,6 +63,9 @@ class IndexRequest extends FormRequest
             'isOutOfStock' => [
                 'nullable',
                 'string',
+            ],
+            'is_printed' => [
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
         ];
         return array_merge(

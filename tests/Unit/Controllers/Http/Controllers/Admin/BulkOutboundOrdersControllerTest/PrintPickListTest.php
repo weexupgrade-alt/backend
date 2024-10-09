@@ -15,7 +15,7 @@ class PrintPickListTest extends UnitTestCase
     public function testPrintPickList()
     {
         $this->adminSignIn();
-        $baseUrl = 'admin.bulk-outbound-orders.print-pick-list';
+        $baseUrl = 'admin.outbound-orders.print-pick-list';
 
         $response = $this->get(route($baseUrl, [
             'id' => 'asd',

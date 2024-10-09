@@ -364,6 +364,8 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order->order_type = 'transfer';
+
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
             $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
             $manager->shouldReceive('isBusySeason')->andReturn(true);

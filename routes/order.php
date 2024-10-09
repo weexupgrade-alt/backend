@@ -125,8 +125,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 大宗订单相关
     Route::post('outbound-orders/{id}/get-label', 'OutboundOrdersController@getLabel')->name('admin.outbound-orders.get-label');
     Route::post('outbound-orders/{id}/sub-box', 'OutboundOrdersController@subBox')->name('admin.outbound-orders.subBox');
-    // whj-notice: edit-tracking 估计要废弃掉，待确认
-    // Route::get('bulk-outbound-orders/{id}/edit-tracking', 'BulkOutboundOrdersController@editTracking')->name('admin.bulk-outbound-orders.edit-tracking');
+
+    // Route::get('bulk-outbound-orders/{id}/edit-tracking', 'BulkOutboundOrdersController@editTracking')->name('admin.bulk-outbound-orders.edit-tracking'); //已废弃
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('admin.outbound-orders.change-state');
 
 

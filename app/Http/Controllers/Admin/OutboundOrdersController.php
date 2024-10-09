@@ -351,8 +351,13 @@ class OutboundOrdersController extends BaseController
             }
             if ($commodities->isNotEmpty()) {
                 $commodityIds = $commodities->pluck("id");
-                $ordersQuery->whereHas('items', function ($query) use ($commodityIds) {
-                    $query->whereIn('commodity_id', $commodityIds);
+                $ordersQuery->where(function ($query) use ($commodityIds) {
+                    $query->whereHas('items', function ($query) use ($commodityIds) {
+                        $query->whereIn('commodity_id', $commodityIds);
+                    })
+                        ->orWhereHas('deliveryItems', function ($query) use ($commodityIds) {
+                            $query->whereIn('commodity_id', $commodityIds);
+                        });
                 });
             }
         }
@@ -402,7 +407,13 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryRefNo) {
-            $ordersQuery->where('ref_no', $queryRefNo);
+            $ordersQuery->where(function ($query) use ($queryRefNo) {
+                $query->where('ref_no', $queryRefNo)
+                    ->orWhereHas('deliveries', function ($q) use ($queryRefNo) {
+                        $q->where('reference_1', $queryRefNo)
+                            ->orWhere('reference_2', $queryRefNo);
+                    });
+            });
         }
 
         if ($queryTrackingStatus) {

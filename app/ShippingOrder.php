@@ -1609,7 +1609,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isBulkOrder()
     {
-        return !$this->isSmallOrder();
+        return in_array($this->order_type, [
+            static::TYPE_CUSTOMER_LABEL,
+            static::TYPE_BILL_TO_THIRD,
+            static::TYPE_VC,
+            static::TYPE_TRANSFER,
+        ]);
     }
 
     /**
