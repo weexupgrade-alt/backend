@@ -46,7 +46,7 @@ class PaymentTest extends \Tests\TestCase
     /**
      * 微信支付前半段
      * @test
-     * @group test-payment
+     * @group test-payment2
      * @return void
      */
     public function testWxPayPre()
@@ -62,20 +62,21 @@ class PaymentTest extends \Tests\TestCase
 
         $params['currency'] = Warehouse::CURRENCY_USD;
 
-        if (config('payments.joinpay.wechat.enabled', true)) {
+//        if (config('payments.joinpay.wechat.enabled', true)) {
             $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+            dd($response);
             $response->assertStatus(200);
 
             $params['currency'] = Warehouse::CURRENCY_CAD;
             $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
             $response->assertStatus(200);
-        }
+//        }
     }
 
     /**
      * 支付宝支付前半段
      * @test
-     * @group test-payment
+     * @group test-payment3
      * @return void
      */
     public function testAliPayPre()
