@@ -286,7 +286,7 @@ class OnlineChargeController extends Controller
         /** @var User $user */
         $user = Auth::user();
         list($paymentService, $params) = JoinPayUniService::paramsWithSign($amount, $user->id, $type, $currency);
-        Helper::writeLog('payment', $type.'-param: ' . json_encode($params));
+        Helper::writeLog('payment', $type . '-param: ' . json_encode($params));
 
         try {
             $client = new Client();
@@ -295,7 +295,7 @@ class OnlineChargeController extends Controller
             ]);
 
             $params = json_decode((string)$response->getBody(), true);
-            Helper::writeLog('payment', $type.'-response: ' . $response->getBody());
+            Helper::writeLog('payment', $type . '-response: ' . $response->getBody());
 
             $hmac = $params['hmac'];
             unset($params['hmac']);
@@ -306,7 +306,7 @@ class OnlineChargeController extends Controller
                 NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac, [
                     Feishu::TAG_RECHARGE
                 ], Feishu::LEVEL_CRITICAL);
-                Helper::writeLog('payment', $type.'-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
+                Helper::writeLog('payment', $type . '-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
                 return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
 
@@ -318,10 +318,10 @@ class OnlineChargeController extends Controller
                 'message' => '请求成功'
             ]);
         } catch (ClientException  $exception) {
-            NotifyServer::sendError($type.' NATIVE exception: ' . $exception->getMessage(), [
+            NotifyServer::sendError($type . ' NATIVE exception: ' . $exception->getMessage(), [
                 Feishu::TAG_RECHARGE
             ], Feishu::LEVEL_CRITICAL);
-            Helper::writeLog('payment', $type.'-exception' . $exception->getMessage());
+            Helper::writeLog('payment', $type . '-exception' . $exception->getMessage());
             return response()->json(['message' => $exception->getMessage()], 400);
         }
     }
