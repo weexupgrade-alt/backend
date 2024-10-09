@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Log;
 use PayPal\Api\Amount;
 use PayPal\Api\Item;
 use PayPal\Api\ItemList;
@@ -33,6 +34,7 @@ use PayPal\Api\RedirectUrls;
 use PayPal\Api\Transaction;
 use PayPal\Exception\PayPalConnectionException;
 use phpDocumentor\Reflection\Types\Self_;
+use Throwable;
 
 class OnlineChargeController extends Controller
 {
@@ -123,7 +125,7 @@ class OnlineChargeController extends Controller
      */
     public function joinpayCallback(Request $request)
     {
-        if (!config('payments.joinpay.wechat.enabled', true)&&!config('payments.joinpay.alipay.enabled', true)) {
+        if (!config('payments.joinpay.wechat.enabled', true) && !config('payments.joinpay.alipay.enabled', true)) {
             return response('false');
         }
 
@@ -164,20 +166,20 @@ class OnlineChargeController extends Controller
             //r6_Status=100才为支付成功
             try {
                 $orderNumber = $params['r2_OrderNo'];
-                $remark = "joinpay: ".$params['rc_BankCode']."，订单号: " . $orderNumber;
+                $remark = "joinpay: " . $params['rc_BankCode'] . "，订单号: " . $orderNumber;
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
                 $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $params, $remark);
                 if ($request->method() == 'GET' && \Auth::user()) {
                     return redirect()->to($url . route('home.online-charge.index', [], false));
                 }
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 $message = $exception->getMessage();
                 $level = Feishu::LEVEL_CRITICAL;
                 //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
                 if ($exception instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
                 Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
@@ -191,14 +193,14 @@ class OnlineChargeController extends Controller
                 $orderNumber = $params['r2_OrderNo'];
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
                 $paymentService->callbackChargeFailed($orderNumber, $orderNumber, $params);
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 $message = $exception->getMessage();
                 $level = Feishu::LEVEL_CRITICAL;
                 //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
                 if ($exception instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
                 Helper::writeLog('payment', $params['rc_BankCode'] . '--callback-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
@@ -255,7 +257,7 @@ class OnlineChargeController extends Controller
             }
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
-        } catch (PayPalConnectionException | \Throwable $exception) {
+        } catch (PayPalConnectionException | Throwable $exception) {
             $message = $exception->getMessage();
             $level = Feishu::LEVEL_CRITICAL;
             //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
