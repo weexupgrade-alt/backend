@@ -130,7 +130,7 @@ class OnlineChargeController extends Controller
         $url = Helper::frontendUrl();
         $params = $request->all();
 
-        Helper::writeLog('payment', $params['rc_BankCode'].'-callback: ' . json_encode($params));
+        Helper::writeLog('payment', $params['rc_BankCode'] . '-callback: ' . json_encode($params));
 
         $hmac = $params['hmac'];
 
@@ -148,13 +148,13 @@ class OnlineChargeController extends Controller
             NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac, [
                 Feishu::TAG_RECHARGE
             ], Feishu::LEVEL_ERROR);
-            Helper::writeLog('payment', $params['rc_BankCode'].'-callback-sign-error: ' . $sign . ', hmac: ' . $hmac);
+            Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-sign-error: ' . $sign . ', hmac: ' . $hmac);
             return response('false');
         }
 
         // 没有status返回false，不返回success 汇聚会持续回调
         if (!isset($params['r6_Status'])) {
-            Helper::writeLog('payment', $params['rc_BankCode'].'-callback-no-r6_Status : ' . json_encode($params));
+            Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-no-r6_Status : ' . json_encode($params));
             return response('false');
         }
 
@@ -178,7 +178,7 @@ class OnlineChargeController extends Controller
                     $level = Feishu::LEVEL_INFO;
                 }
                 \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
-                Helper::writeLog('payment', $params['rc_BankCode'].'-callback-error: ' . json_encode($params) . ' message : ' . $message);
+                Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
                 ], $level);
@@ -186,7 +186,7 @@ class OnlineChargeController extends Controller
             }
         } else {
             //非100状态直接标识充值记录状态为失败
-            Helper::writeLog('payment', $params['rc_BankCode'].'-callback-r6_Status : ' . json_encode($params) . ',r6_Status!=100');
+            Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-r6_Status : ' . json_encode($params) . ',r6_Status!=100');
             try {
                 $orderNumber = $params['r2_OrderNo'];
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
@@ -199,7 +199,7 @@ class OnlineChargeController extends Controller
                     $level = Feishu::LEVEL_INFO;
                 }
                 \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
-                Helper::writeLog('payment', $params['rc_BankCode'].'--callback-error: ' . json_encode($params) . ' message : ' . $message);
+                Helper::writeLog('payment', $params['rc_BankCode'] . '--callback-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
                 ], $level);
