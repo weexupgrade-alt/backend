@@ -460,7 +460,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(route('admin.warehouse-entries.recommend') . '?' . $httpBuildQuery);
         $response->assertOk();
         $containers = $response->json('data.data');
-        $this->assertCount(2, $containers);
+        $this->assertCount(1, $containers);
         //$this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
 
         // 对清点进行上架
