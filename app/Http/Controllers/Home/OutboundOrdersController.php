@@ -1035,10 +1035,9 @@ class OutboundOrdersController extends BaseController
 
         $eventName = $request->input('event');
 
-        if ($order->isSmallOrder()) {
-            if (!$order->shipping_channel_key) {
-                throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
-            }
+
+        if ($order->isSmallOrder() && !$order->shipping_channel_key) {
+            throw new LogicException(__('exceptions.invalid-shipping-channel', ['key' => '']));
         }
 
         try {

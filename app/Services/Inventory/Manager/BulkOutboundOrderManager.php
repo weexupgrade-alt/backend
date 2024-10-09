@@ -53,7 +53,7 @@ class BulkOutboundOrderManager extends InventoryManager
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
                 $this->order->transportEntryBoxes(),
-                "订单号：" . $this->order->orderId,
+                "出库单单号：" . $this->order->orderId,
             );
         } else { // 非转运订单，走按照下架方案出库 的逻辑
             $this->bulkWarehouseManager = new WarehouseManager();
@@ -64,7 +64,7 @@ class BulkOutboundOrderManager extends InventoryManager
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
                 WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
-                "订单号：" . $this->order->orderId,
+                "出库单单号：" . $this->order->orderId,
             );
         }
         return $res1;
