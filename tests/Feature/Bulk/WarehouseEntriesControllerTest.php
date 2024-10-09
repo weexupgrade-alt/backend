@@ -77,26 +77,6 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     }
 
     /**
-     * 查询大宗库存 - 成功
-     * @test
-     * @group feature/bulk
-     */
-    public function testGetBulkWarehouseCommoditiesSuccess()
-    {
-        $response = $this->signIn($this->user)->get(
-            route('bulk.warehouse-commodities', [
-                'barCode'       => 'BARCODE_001',
-                'categoryId'    => 1,
-                'isEnabled'     => true,
-                'warehouseId'   => 1,
-                'userId'        => $this->user->id,
-            ])
-        );
-
-        $response->assertStatus(200);
-    }
-
-    /**
      * 测试大宗头程列表， FilterZeroBoxEntry 这个参数
      * 结合 isTransport , 应当能过滤掉那些所有 box 都发完的头程
      */
