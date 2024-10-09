@@ -81,9 +81,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const PACKAGE_TYPE_BOX = 'box'; //添加纸箱（仓库自选）
     public const PACKAGE_TYPE_NULL = null; // 不添加包材
 
-    public const SORT_AREA_RACK     = 'rack';
-    public const SORT_AREA_STACK    = 'stack';
-    public const SORT_AREA_MIX      = 'mix';
+    public const SORT_AREA_RACK = 'rack';
+    public const SORT_AREA_STACK = 'stack';
+    public const SORT_AREA_MIX = 'mix';
 
     public const SOURCE_FBA = 'fba';
     public const SOURCE_WAYFAIR = 'wayfair';
@@ -122,14 +122,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      * @var string[]
      */
     public static $validationAttributes = [
-        'id'                => '出库单',
-        'trackingNo'        => 'trackingNo',
-        'length'            => '长',
-        'width'             => '宽',
-        'height'            => '高',
-        'unit'              => '尺寸单位',
+        'id' => '出库单',
+        'trackingNo' => 'trackingNo',
+        'length' => '长',
+        'width' => '宽',
+        'height' => '高',
+        'unit' => '尺寸单位',
         'dimensionImageSrc' => '尺寸照片',
-        'parcelImageSrc'    => '包裹照片',
+        'parcelImageSrc' => '包裹照片',
     ];
     // 批量确认时，临时记录BackendTask的模型ID
     public $backendTaskId = null;
@@ -232,16 +232,16 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             self::shippingChannelFilter(),
             self::filterDate(),
             [
-              'type' => 'select',
-              'name' => 'queryState',
-              'label' => 'order_status',
-              'options' => 'models.outbound-order.state',
+                'type' => 'select',
+                'name' => 'queryState',
+                'label' => 'order_status',
+                'options' => 'models.outbound-order.state',
             ],
             [
                 'type' => 'select',
                 'name' => 'queryTrackingStatus',
                 'label' => 'tracking_status',
-                'options' =>  [
+                'options' => [
                     [
                         'label' => '已取件',
                         'value' => '已取件',
@@ -269,16 +269,16 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 ],
             ],
             [
-              'type' => 'select',
-              'name' => 'queryIsMultiOrder',
-              'label' => 'filter.is-multi-order',
-              'options' => 'enums.bool',
+                'type' => 'select',
+                'name' => 'queryIsMultiOrder',
+                'label' => 'filter.is-multi-order',
+                'options' => 'enums.bool',
             ],
             [
-              'type' => 'select',
-              'name' => 'isOutOfStock',
-              'label' => 'filter.out_of_stock',
-              'options' => 'enums.boolean',
+                'type' => 'select',
+                'name' => 'isOutOfStock',
+                'label' => 'filter.out_of_stock',
+                'options' => 'enums.boolean',
             ],
             [
                 'type' => 'select',
@@ -294,6 +294,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             ]
         ];
     }
+
     public const CONFIRM_IN_HTTP = 'http';
     public const CONFIRM_IN_BTASK = 'btask';
 
@@ -739,7 +740,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function getSortIndexAttribute()
     {
         //重构出库单的分拣ID计算方法，修复 Label 合并后的顺序错乱问题 https://github.com/zipto/backend-app/issues/2983
-        return  $this->items->first()->backlogs()->min('container.container_id');
+        return $this->items->first()->backlogs()->min('container.container_id');
     }
 
     public function getHasVolumeWeightAttribute()
@@ -1110,7 +1111,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public static function itemsSumWeight($items)
     {
-        /** @whj-notice  */
+        /** @whj-notice */
         if (!$items) {
             return 0;
         }
@@ -1229,7 +1230,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $maxLength = $maxWidth = $maxHeight = 0;
 
         //初始化长宽高
-        $length = $width =  $height = 0;
+        $length = $width = $height = 0;
 
         $totalVolume = 0;  //总体积
 
@@ -1406,7 +1407,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function setLabelImageUrlAttribute($value)
     {
-        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+        $this->attributes['label_image_url'] = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
     public function getRawLabelImageUrlAttribute()
@@ -1440,32 +1441,42 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function getShippingChannel($usePool = false)
     {
-        if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
+        // 大宗的 shipping channel 获取
+        if ($this->isBulkOrder()) {
+            foreach ($this->deliveries as $delivery) {
+                $channel = $delivery->getShippingChannel();
+                if (!$channel) {
+                    continue;
+                }
+                return $channel;
+            }
+        } else {
+            if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
+                return $this->shipping_channel;
+            }
+
+            if ($usePool && !empty($this->user_id) && !empty($this->warehouse_id)) {
+                $this->shipping_channel = ShippingChannel::getFromPool(
+                    $this->shipping_channel_key,
+                    $this->user_id,
+                    $this->warehouse_id,
+                    true
+                );
+            } else {
+                $this->shipping_channel = ShippingChannel::get(
+                    $this->shipping_channel_key,
+                    $this->user_id,
+                    $this->warehouse_id,
+                    true
+                );
+            }
+
+            if (!$this->shipping_channel) {
+                return null;
+            }
+
             return $this->shipping_channel;
         }
-
-        if ($usePool && !empty($this->user_id) && !empty($this->warehouse_id)) {
-            $this->shipping_channel = ShippingChannel::getFromPool(
-                $this->shipping_channel_key,
-                $this->user_id,
-                $this->warehouse_id,
-                true
-            );
-        } else {
-            $this->shipping_channel = ShippingChannel::get(
-                $this->shipping_channel_key,
-                $this->user_id,
-                $this->warehouse_id,
-                true
-            );
-        }
-
-
-        if (!$this->shipping_channel) {
-            return null;
-        }
-
-        return $this->shipping_channel;
     }
 
     public function getTrackUrl()
@@ -1576,15 +1587,61 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         if ($orderType == self::TYPE_OUTBOUND_ORDER) {
             return OutboundOrder::class;
-        }elseif(in_array($orderType, [
+        } elseif (in_array($orderType, [
             self::TYPE_CUSTOMER_LABEL,
             self::TYPE_BILL_TO_THIRD,
             self::TYPE_VC,
             self::TYPE_TRANSFER,
         ])) {
             return BulkOutboundOrder::class;
-        }else{
+        } else {
             throw new LogicException('Invalid order type');
         }
     }
+
+    /**
+     * 是否小包订单
+     */
+    public function isSmallOrder()
+    {
+        return $this->order_type == static::TYPE_OUTBOUND_ORDER;
+    }
+
+    public function isBulkOrder()
+    {
+        return !$this->isSmallOrder();
+    }
+
+    /**
+     * 历史订单：如果一个订单有多个box，其中有tracking不相同的box。
+     * 对于这种订单就不能够扫描发货，保留在订单列表中发货和确认发货的按钮，告诉host按以前的操作来发货。
+     * @param mixed $boxes
+     * @return bool
+     */
+    public function scanTypeButIgnore($boxes = null)
+    {
+        $ret = false;
+        if (
+            in_array($this->order_type, static::typesForScan())
+            && $this->state === static::STATE_WAITING_FOR_SHIP
+        ) {
+            $trackings = [];
+            $hasNull = 0;
+            if (is_null($boxes)) {
+                $boxes = $this->boxes;
+            }
+            foreach ($boxes as $box) {
+                if (!is_null($box->tracking_no)) {
+                    $trackings[$box->tracking_no] = 1;
+                } else {
+                    $hasNull = 1;
+                }
+            }
+            if ((count($trackings) + $hasNull) > 1) {
+                $ret = true;
+            }
+        }
+        return $ret;
+    }
+
 }
