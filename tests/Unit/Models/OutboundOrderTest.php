@@ -653,6 +653,7 @@ class OutboundOrderTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(92000, 93000),
+            'type' => null,
         ]);
         $box = factory(StorageBox::class)->create([
             'container_id' => $container->id,
@@ -996,6 +997,7 @@ class OutboundOrderTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(91000, 92000),
+            'type' => null,
         ]);
         $box = factory(StorageBox::class)->create([
             'container_id' => $container->id,

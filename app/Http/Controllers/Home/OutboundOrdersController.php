@@ -439,7 +439,7 @@ class OutboundOrdersController extends BaseController
             unset($order->deliveries);
         }
         $pagination->setCollection($orders);
-        return $this->response($orders);
+        return $this->response($pagination);
     }
 
 

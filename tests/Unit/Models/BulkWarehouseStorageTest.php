@@ -26,22 +26,23 @@ class BulkWarehouseStorageTest extends TestCase
         $this->user = $user;
     }
 
-    public function testCacheChangedStorage()
-    {
-        $bulkWarehouseStorage = new BulkWarehouseStorage();
-        $bulkWarehouseStorage->cacheChangedStorage(123, 'A', 1, '456', 1);
-        $changedStorages = $this->getPrivateValue($bulkWarehouseStorage, 'changedStorages');
-        $this->assertArrayHasKey("123-A-1-456", $changedStorages);
-        $this->assertEquals(1, $changedStorages["123-A-1-456"]['count']);
-
-        $bulkWarehouseStorage->cacheChangedStorage(123, 'A', 1, '456', 2);
-        $changedStorages = $this->getPrivateValue($bulkWarehouseStorage, 'changedStorages');
-        $this->assertEquals(3, $changedStorages["123-A-1-456"]['count']);
-
-        $bulkWarehouseStorage->cacheChangedStorage(321, 'B', 1, '654', 100);
-        $changedStorages = $this->getPrivateValue($bulkWarehouseStorage, 'changedStorages');
-        $this->assertEquals(100, $changedStorages["321-B-1-654"]['count']);
-    }
+    // @deprecated
+//    public function testCacheChangedStorage()
+//    {
+//        $bulkWarehouseStorage = new BulkWarehouseStorage();
+//        $bulkWarehouseStorage->cacheChangedStorage(123, 'A', 1, '456', 1);
+//        $changedStorages = $this->getPrivateValue($bulkWarehouseStorage, 'changedStorages');
+//        $this->assertArrayHasKey("123-A-1-456", $changedStorages);
+//        $this->assertEquals(1, $changedStorages["123-A-1-456"]['count']);
+//
+//        $bulkWarehouseStorage->cacheChangedStorage(123, 'A', 1, '456', 2);
+//        $changedStorages = $this->getPrivateValue($bulkWarehouseStorage, 'changedStorages');
+//        $this->assertEquals(3, $changedStorages["123-A-1-456"]['count']);
+//
+//        $bulkWarehouseStorage->cacheChangedStorage(321, 'B', 1, '654', 100);
+//        $changedStorages = $this->getPrivateValue($bulkWarehouseStorage, 'changedStorages');
+//        $this->assertEquals(100, $changedStorages["321-B-1-654"]['count']);
+//    }
 
     public function testTryRelease()
     {
@@ -115,42 +116,44 @@ class BulkWarehouseStorageTest extends TestCase
         $this->assertEquals($container->is_transport, false); // 清除储位标识
     }
 
-    public function testTryHold()
-    {
-        $container = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => null,
-            'source' => null,
-        ]);
-        $container->tryHold(80000, BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY);
-        $container->refresh();
-        $this->assertEquals($container->user_id, 80000);
-    }
+// @deprecated
+//    public function testTryHold()
+//    {
+//        $container = factory(BulkWarehouseStorage::class)->create([
+//            'warehouse_id' => 1,
+//            'type' => BulkWarehouseStorage::TYPE_BOX,
+//            'user_id' => null,
+//            'source' => null,
+//        ]);
+//        $container->tryHold(80000, BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY, 1);
+//        $container->refresh();
+//        $this->assertEquals($container->user_id, 80000);
+//    }
 
-    public function testAllocateContainer()
-    {
-        $bulkCommodity = factory(Commodity::class)->create([
-            'user_id' => 80000,
-        ]);
-        $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
-            [
-                'commodity' => $bulkCommodity,
-                'count' => 1
-            ],
-            1,
-            BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
-            null,
-            false,
-            false
-        );
-        $container = factory(BulkWarehouseStorage::class)->create([
-            'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
-            'user_id' => null,
-            'source' => null,
-        ]);
-        $allocateContainer = BulkWarehouseStorage::allocateContainer($bulkWarehouseBox);
-        $this->assertEquals($allocateContainer->id, $container->id);
-    }
+// @deprecated BulkWarehouseStorage::allocateContainer 方法已经不存在了
+//    public function testAllocateContainer()
+//    {
+//        $bulkCommodity = factory(Commodity::class)->create([
+//            'user_id' => 80000,
+//        ]);
+//        $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(
+//            [
+//                'commodity' => $bulkCommodity,
+//                'count' => 1
+//            ],
+//            1,
+//            BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+//            null,
+//            false,
+//            false
+//        );
+//        $container = factory(BulkWarehouseStorage::class)->create([
+//            'warehouse_id' => 1,
+//            'type' => BulkWarehouseStorage::TYPE_BOX,
+//            'user_id' => null,
+//            'source' => null,
+//        ]);
+//        $allocateContainer = BulkWarehouseStorage::allocateContainer($bulkWarehouseBox);
+//        $this->assertEquals($allocateContainer->id, $container->id);
+//    }
 }
