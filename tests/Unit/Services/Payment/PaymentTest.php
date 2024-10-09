@@ -62,15 +62,14 @@ class PaymentTest extends \Tests\TestCase
 
         $params['currency'] = Warehouse::CURRENCY_USD;
 
-//        if (config('payments.joinpay.wechat.enabled', true)) {
+        if (config('payments.joinpay.wechat.enabled', true)) {
             $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
-            dd($response);
             $response->assertStatus(200);
 
             $params['currency'] = Warehouse::CURRENCY_CAD;
             $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
             $response->assertStatus(200);
-//        }
+        }
     }
 
     /**
