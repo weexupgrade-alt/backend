@@ -208,6 +208,7 @@ class InventoryLog extends AppModel
         $combineAfterChangeMethod = [
             [self::CHANGE_METHOD_WARE_HOUSE_ENTRY, self::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY],//头程
             [self::CHANGE_METHOD_COMMODITY_DISCARD, self::CHANGE_METHOD_BULK_COMMODITY_DISCARD],//弃置
+            [self::CHANGE_METHOD_BULK_OUTBOUND_ORDER, self::CHANGE_METHOD_OUTBOUND_ORDER],//出库单
         ];
         foreach ($combineAfterChangeMethod as $lists) {
             if (in_array($changeMethod, $lists) !== false) {
