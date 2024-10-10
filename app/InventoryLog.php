@@ -139,6 +139,7 @@ class InventoryLog extends AppModel
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                 return '零星上下架';
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
+            case static::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
                 return '入库单入库';
             case static::CHANGE_METHOD_INVENTORY_CHECK:
                 return '库存盘点';
@@ -155,6 +156,7 @@ class InventoryLog extends AppModel
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
             case static::CHANGE_METHOD_COMMODITY_DISCARD:
+            case static::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
                 return '弃置';
             default:
                 return $this->change_method;
@@ -194,5 +196,24 @@ class InventoryLog extends AppModel
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    /**
+     * 大宗小包合并后changeMethod 统一返回
+     * @param $changeMethod
+     * @return array|string[]
+     */
+    public static function getCombineAfterChangeMethod($changeMethod): array
+    {
+        $combineAfterChangeMethod = [
+            [self::CHANGE_METHOD_WARE_HOUSE_ENTRY, self::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY],//头程
+            [self::CHANGE_METHOD_COMMODITY_DISCARD, self::CHANGE_METHOD_BULK_COMMODITY_DISCARD],//弃置
+        ];
+        foreach ($combineAfterChangeMethod as $lists) {
+            if (in_array($changeMethod, $lists) !== false) {
+                return $lists;
+            }
+        }
+        return [];
     }
 }
