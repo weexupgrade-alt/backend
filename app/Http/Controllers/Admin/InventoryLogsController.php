@@ -6,12 +6,11 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
-use App\OldWarehouseInventoryLog;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 class InventoryLogsController extends BaseController
 {
@@ -77,16 +76,13 @@ class InventoryLogsController extends BaseController
 
         if ($containerId) {
             // 储位编号转为储位id
-            $queryContainer = WarehousesStorage::query()
-                ->where(function (Builder $query) use ($containerId) {
-                    $query->where('container_id', $containerId)
-                        ->orWhere('letter_container_id', $containerId);
-                })
-                ->first();
-            $containerId = $queryContainer->id ?? null;
-            if ($containerId) {
-                $logsQuery->where('container_id', $containerId);
-            }
+            //$logsQuery->where('container_id', $containerId);
+            $logsQuery->whereIn('container_id', function ($query) use ($warehouseId, $containerId) {
+                return $query->from((new WarehousesStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
+                    ->where(function ($query) use ($containerId) {
+                        $query->where('container_id', $containerId)->orWhere('letter_container_id', $containerId);
+                    });
+            });
         }
 
         if ($queryDateRange) {
