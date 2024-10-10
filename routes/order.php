@@ -8,43 +8,40 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
 
 
     // 订单批量创建：小包、大宗创建 都走这里
-    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('outbound-orders.batch-store');
+    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
 
     // 批量确认
-    Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('outbound-orders.spread-batch-confirm');
+    Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
     // 批量删除
-    Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('outbound-orders.spread-batch-delete');
+    Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
 
     // 更改状态：小包确认/取消确认 也走这里
-    Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('outbound-orders.change-state');
+    Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('home.outbound-orders.change-state');
 
     // 保存备注：
-    Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('outbound-orders.remark-save');
+    Route::patch('outbound-orders/{id}/remark-save', 'OutboundOrdersController@remarkSave')->name('home.outbound-orders.remark-save');
 
     // 获得缺少label 的订单
-    Route::get('outbound-orders/lack-label-orders', 'OutboundOrdersController@lackLabelOrders')->name('outbound-orders.lack-label-orders');
+    Route::get('outbound-orders/lack-label-orders', 'OutboundOrdersController@lackLabelOrders')->name('home.outbound-orders.lack-label-orders');
     // 分页拿取大宗订单箱子数据
-    Route::get('outbound-orders/{id}/get-box-page-data', 'OutboundOrdersController@getBoxPageData')->name('outbound-orders.get-box-page-data');
+    Route::get('outbound-orders/{id}/get-box-page-data', 'OutboundOrdersController@getBoxPageData')->name('home.outbound-orders.get-box-page-data');
 
-    // whj-todo: 确认这里还用到了哪些方法； 还未处理
     // show
-    Route::resource('outbound-orders', 'OutboundOrdersController');
+    Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 
     // 导出分箱
-    Route::post('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('outbound-orders.export-sub-boxes');
-    Route::get('outbound-orders/{id}/get-packing-slip', 'OutboundOrdersController@getPackingSlip')->name('outbound-orders.get-packing-slip');
+    Route::post('outbound-orders/{id}/export-sub-boxes', 'OutboundOrdersController@exportSubBoxes')->name('home.outbound-orders.export-sub-boxes');
+    Route::get('outbound-orders/{id}/get-packing-slip', 'OutboundOrdersController@getPackingSlip')->name('home.outbound-orders.get-packing-slip');
 
-    Route::patch('outbound-order-deliveries/{id}/updateSlip', 'OutboundOrderDeliveriesController@updateSlip')->name('outbound-order-deliveries.update-slip');
-    Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('outbound-order-delivery.address-edit');
-    Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('outbound-order-delivery.address-save');
-    Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('outbound-order-deliveries.batch-edit-tracking');
-    Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('outbound-order-deliveries.batch-upload-tracking');
-    Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController');
+    Route::patch('outbound-order-deliveries/{id}/updateSlip', 'OutboundOrderDeliveriesController@updateSlip')->name('home.outbound-order-deliveries.update-slip');
+    Route::get('outbound-order-deliveries/{id}/address-edit', 'OutboundOrderDeliveriesController@addressEdit')->name('home.outbound-order-delivery.address-edit');
+    Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('home.outbound-order-delivery.address-save');
+    Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('home.outbound-order-deliveries.batch-edit-tracking');
+    Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('home.outbound-order-deliveries.batch-upload-tracking');
+    Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController', ['as' => 'home']);
 
-
-
-    Route::patch('outbound-order-delivery-boxes/batch-labels', 'OutboundOrderDeliveryBoxesController@batchLabels')->name('outbound-order-delivery-boxes.batch-labels');
-    Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController');
+    Route::patch('outbound-order-delivery-boxes/batch-labels', 'OutboundOrderDeliveryBoxesController@batchLabels')->name('home.outbound-order-delivery-boxes.batch-labels');
+    Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController', ['as' => 'home']);
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
 
     // 手动修改订单信息

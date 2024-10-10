@@ -50,7 +50,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->signIn($this->user)
-            ->get(route('bulk.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]))
+            ->get(route('home.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]))
             ->assertStatus(200)->assertSee($labelUrl);
     }
 
@@ -61,7 +61,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     {
         $this->withoutExceptionHandling();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'user_id' => $this->user->id
         ]);
         $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -73,8 +73,9 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'label_image_url' => $labelUrl,
             'meta' => ['ups_label' => true]
         ]);
-        $this->signIn($this->user)
-            ->get(route('bulk.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]))
+        $testResponse = $this->signIn($this->user)
+            ->get(route('home.outbound-orders.get-box-page-data', ['id' => $bulkOutboundOrder->id]));
+        $testResponse
             ->assertStatus(200)->assertDontSee($labelUrl);
     }
 }

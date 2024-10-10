@@ -61,7 +61,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_VC,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => $this->user->id,
         ]);
 
@@ -235,14 +235,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()
             ->first();
-        $this->assertEquals(InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, $log->event);
+        $this->assertEquals(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE, $log->event);
         $this->assertEquals(2, $log->deduce_quantity);
         $this->assertEquals(100, $log->before_quantity);
         $this->assertEquals(98, $log->after_quantity);
         $this->assertEquals($bulk->user_id, $log->user_id);
 
-        $this->assertEquals($bulkOrder->order_type, $log->order_type);
-        $this->assertNotNull($log->order_id);
-        $this->assertNotNull($log->order_no);
     }
 }

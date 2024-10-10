@@ -257,7 +257,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
             0 =>
-                array(),
+                array(
+                    'event' => 'confirm',
+                ),
         );
         foreach ($bodyList as $body) {
             /**
@@ -265,7 +267,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [[]]
              */
-            $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/confirm', $body);
+            $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', $body);
             $response->assertStatus(200);
         }
     }
@@ -297,7 +299,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
             0 =>
-                array(),
+                array(
+                    'event' => 'cancel_confirm',
+                ),
         );
         foreach ($bodyList as $body) {
             /**
@@ -305,7 +309,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [[]]
              */
-            $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/cancel-confirm', $body);
+            $response = $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', $body);
             $response->assertStatus(200);
         }
 
