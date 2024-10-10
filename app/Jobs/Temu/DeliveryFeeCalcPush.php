@@ -140,11 +140,11 @@ class DeliveryFeeCalcPush implements ShouldQueue
                     'batchId' => $batchId,
                     'canDelivery' => false,
                     'canNotDeliveryReason' => $e->getMessage(),
-                    'currency' => '',
+                    'currency' => TemuTools::getWarehouse($warehouseCode)->currency,            // 如果异常返回下单仓库币种
                     'cwWarehouseCode' => $warehouseCode,
                     'logisticsProductCode' => $logisticsProductCode,
                     'totalFee' => 0,
-                    'feeList' => []
+//                    'feeList' => []
                 ];
                 $item->price_list = $batchFeeList;
                 $item->can_delivery = false;
