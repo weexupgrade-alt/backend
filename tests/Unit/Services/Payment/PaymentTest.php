@@ -160,7 +160,7 @@ class PaymentTest extends \Tests\TestCase
     /**
      * 微信支付失败回调
      * @test
-     * @group test-payment
+     * @group test-payment23
      */
     public function testWxPayCallBackFailed()
     {
@@ -182,10 +182,12 @@ class PaymentTest extends \Tests\TestCase
             "r6_Status" => "101",
             "r8_BankOrderNo" => "201024072732248021",
             "rb_DealTime" => "2024-07-27+11%3A18%3A29",
-            "hmac" => "eb58d6a8aa8ba4b578c1dd89f0345d83"
+            "rc_BankCode" => "WEIXIN_NATIVE",
+            "hmac" => "61cec660881ef44fc399296f28d21183"
         ];
 
         $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+
         $response->assertOk();
         if (!config('payments.joinpay.wechat.enabled', true)) {
             $response->assertSee('false');
