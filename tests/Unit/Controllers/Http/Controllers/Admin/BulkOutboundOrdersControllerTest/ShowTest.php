@@ -17,11 +17,11 @@ class ShowTest extends UnitTestCase
     public function testShow()
     {
         $this->adminSignIn();
-        $baseUrl = 'admin.bulk-outbound-orders.show';
+        $baseUrl = 'admin.outbound-orders.show';
 
         foreach (GeneralParameterValidationParamsTest::validateSnowflakeIdError() as $value => $message) {
             $response = $this->get(route($baseUrl, [
-                'bulk_outbound_order' => $value
+                'outbound_order' => $value
             ]));
             $response->assertStatus(400);
             $content = json_decode($response->content(), true);
@@ -29,10 +29,11 @@ class ShowTest extends UnitTestCase
         }
 
         $response = $this->get(route($baseUrl, [
-            'bulk_outbound_order' => '1'
+            'outbound_order' => '1'
         ]));
-        $response->assertStatus(400);
+        $response->assertStatus(422);
+
         $content = json_decode($response->content(), true);
-        $this->assertEquals('对应订单不存在', $content['message']);
+        $this->assertEquals('Order not found.', $content['message']);
     }
 }

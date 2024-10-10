@@ -50,6 +50,7 @@ class OrderBacklogLockJobTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'data_type' => 'commodity',
+            'type' => null,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,

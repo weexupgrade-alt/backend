@@ -129,7 +129,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $bulkCommodity = factory(BulkCommodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'type' => 'transfer',
+            'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -152,7 +152,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         ]);
 
         // 查询大宗出库单
-        $url = '/admin/bulk-outbound-orders/' . $bulkOutbound->id;
+        $url = '/admin/outbound-orders/' . $bulkOutbound->id;
         $response = $this->adminSignIn()->get($url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
@@ -239,22 +239,22 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         // 登陆
         $this->adminSignIn();
         // 查询单个
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1',
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+                'queryRefNo' => 'reference_1',
             ]));
 
         $response->assertOk();
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
-        // 查询多个
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1,reference_2',
-            ]));
-
-        $response->assertOk();
-        $content = json_decode($response->content(), true);
-        $this->assertEquals(2, $content['data']['total']);
+        // 查询多个， note: 小包是只能查询单个，目前先按照小包来处理
+//        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+//                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1,reference_2',
+//            ]));
+//
+//        $response->assertOk();
+//        $content = json_decode($response->content(), true);
+//        $this->assertEquals(2, $content['data']['total']);
     }
 
     /**
@@ -309,30 +309,30 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $this->adminSignIn();
 
         // 查询一个sku
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询SKU
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
 
         // 查询一个barCode
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
-            ]));
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+            'SKU' => $arrData['commodity1']->barCode,
+        ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询barCode
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
-            ]));
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+            'SKU' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
+        ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
     }

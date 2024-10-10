@@ -221,14 +221,18 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
 
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-                'type' => BulkOutboundOrder::TYPE_VC,
-                'order_type' => BulkOutboundOrder::TYPE_VC,
+                'type' => BulkOutboundOrder::TYPE_TRANSFER,
+                'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
                 'warehouse_id' => 1,
                 'user_id' => 80000
             ]);
 
             $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id
+            ]);
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $bulkOutboundOrderDelivery->id,
+                'orderable_type' => BulkOutboundOrderDelivery::class,
             ]);
             $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
                 'delivery_id' => $bulkOutboundOrderDelivery->id,
@@ -242,6 +246,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
             $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
                 'delivery_id' => $bulkOutboundOrderDelivery->id,
+                'base_shipping_charge' =>  1,
             ]);
             $boxItem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
                 'box_id' => $box->id,
@@ -256,6 +261,28 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             $bulkOutboundOrder->save();
             $bulkOutboundOrders[] = $bulkOutboundOrder->id;
         }
+
+
+        $bulkOutboundOrder->price_table = [
+            'items' => [
+                [
+                    'name' => '处理费',
+                    'base' => 100,
+                    'operation' => [
+                        'discount' => [
+                            'value' => null,
+                            'operator' => '*'
+                        ]
+                    ],
+                    'addtion' => [],
+                    'logMeta' => [],
+                    'price' => 100.0
+                ]
+            ],
+            'sum' => 100.0
+        ];
+        $bulkOutboundOrder->save();
+
         $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-orders/' . $bulkOutboundOrders[0] . '/change-state', [
             'event' => 'confirm-ship',
         ]);
@@ -880,7 +907,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('POST', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/sub-box');
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '订单类型：' . $bulkOutboundOrder->order_type .  ' 不支持分箱',
+            'message' => '订单类型：' . $bulkOutboundOrder->order_type . ' 不支持分箱',
             'code' => 0
         ]);
     }
@@ -906,7 +933,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('POST', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/get-label');
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '订单类型：' . $bulkOutboundOrder->order_type .  ' 不支持该操作',
+            'message' => '订单类型：' . $bulkOutboundOrder->order_type . ' 不支持该操作',
             'code' => 0
         ]);
     }
@@ -932,7 +959,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/get-labels');
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '订单类型：' . $bulkOutboundOrder->order_type .  ' 不支持该操作',
+            'message' => '订单类型：' . $bulkOutboundOrder->order_type . ' 不支持该操作',
             'code' => 0
         ]);
     }
