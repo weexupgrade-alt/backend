@@ -12,6 +12,7 @@ use App\ModelLog;
 use App\ReturnPlanEntryBox;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
+use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 use Carbon\Carbon;
 
@@ -26,7 +27,7 @@ class ReturnPlanErrorManager extends InventoryManager
 
     public function saveInventories()
     {
-        $this->warehouseManager = new BulkWarehouseManager();
+        $this->warehouseManager = new WarehouseManager();
         $sourceId = isset($this->externalData['source_id']) ? $this->externalData['source_id'] : null;
         $storageBatch = $this->externalData['storageBatch'];
         $now = $this->externalData['now'];
