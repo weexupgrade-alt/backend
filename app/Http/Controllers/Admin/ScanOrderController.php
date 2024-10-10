@@ -76,16 +76,14 @@ class ScanOrderController extends BaseController
         ];
 
         foreach ($ids as $id) {
-            $order = OutboundOrder::query()
-                ->withoutGlobalScope(OutboundOrderTypeScope::class)
-                ->find($id);
+            $order = OutboundOrder::query()->find($id);
 
             if (empty($order)) { //扫描页面可能提交两个数据源的订单，如果找不到，跳过
                 $res['fail'] += 1;
                 continue;
             }
 
-            if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::query()->find($id);
                 try {
                     $this->bulkDoCharge($order);
@@ -98,10 +96,10 @@ class ScanOrderController extends BaseController
                 try {
                     $order->charge();
                     $res['success'] += 1;
-                    $res['fail'] -= 1;
                     // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
                     // $this->sendWeChatTpl($order);
                 } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
+                    $res['fail'] += 1;
                     Helper::WriteLog('batch_charge', "OutbountOrderId:{$order->id},{$e->getMessage()}");
                     continue;
                 }

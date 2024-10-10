@@ -2,13 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
-use AdminBulkOutboundOrderGetLabelsTest;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use App\OutboundOrder;
-use App\BatchOutboundOrder;
-use App\OrderItem;
 use Illuminate\Support\Facades\Queue;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\BackendTask;
@@ -34,7 +30,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         putenv("KAFKA_ENABLE=true");
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.print-labels", ['ids' => ''])
+            route("admin.outbound-orders.print-labels", ['ids' => ''])
         )->assertStatus(422)->assertSeeText('no ids found');
     }
 
@@ -49,7 +45,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         putenv("KAFKA_ENABLE=true");
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.print-labels", ['ids' => '123'])
+            route("admin.outbound-orders.print-labels", ['ids' => '123'])
         )->assertStatus(422)->assertSeeText('no orders found');
     }
 
@@ -68,9 +64,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
         $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
@@ -81,9 +76,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'meta' => ['ups_label' => true]
         ]);
 
-        $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
-        )->assertStatus(200);
+        $this->adminSignIn()->get(route("admin.outbound-orders.print-labels", [
+            'ids' => $bulkOutboundOrder->id,
+        ]))->assertStatus(200);
+
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderPrintLabels::class);
 
         $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderPrintLabels::TYPE . $bulkOutboundOrder->id);
@@ -102,7 +98,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $task->save();
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id, 'retry' => $task->id])
+            route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id, 'retry' => $task->id])
         )->assertStatus(200);
 
         $baskendTaskQuery = BackendTask::query();
@@ -122,8 +118,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         putenv("KAFKA_ENABLE=true");
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.get-labels", ['id' => 1])
-        )->assertStatus(400)->assertSeeText('no order found');
+            route("admin.outbound-orders.get-labels", ['id' => 1])
+        )->assertStatus(422)->assertSeeText('Order not found.');
     }
 
     /**
@@ -142,7 +138,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
+            route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
         )->assertStatus(400)->assertSeeText('no labels found');
     }
 
@@ -173,7 +169,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
+            route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id])
         )->assertStatus(200);
         Queue::assertPushedOn('file-service', AdminBulkOutboundOrderGetLabels::class);
 
@@ -193,7 +189,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $task->save();
 
         $this->adminSignIn()->get(
-            route("admin.bulk-outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id, 'retry' => $task->id])
+            route("admin.outbound-orders.get-labels", ['id' => $bulkOutboundOrder->id, 'retry' => $task->id])
         )->assertStatus(200);
 
         $baskendTaskQuery = BackendTask::query();
@@ -212,7 +208,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
         for ($i = 0; $i <= $concurrency; $i++) {
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-                'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
+                'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
             ]);
             $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id
@@ -224,7 +220,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             ]);
 
             $response =  $this->adminSignIn()->get(
-                route("admin.bulk-outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
+                route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
             );
         }
         $response->assertStatus(200)

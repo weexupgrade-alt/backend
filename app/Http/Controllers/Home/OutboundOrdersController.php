@@ -149,9 +149,6 @@ class OutboundOrdersController extends BaseController
         }
     }
 
-    /**
-     * @whj-notice
-     */
     public function batchRevert()
     {
         $ids = request()->input('ids');
@@ -163,6 +160,12 @@ class OutboundOrdersController extends BaseController
         ];
 
         foreach ($orders as $order) {
+            /**
+             * @var OutboundOrder $order
+             */
+            if ($order->isBulkOrder()){
+                $order = BulkOutboundOrder::find($order->id);
+            }
             if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT)) {
                 $order->runEvent('cancel_confirm');
                 $res['success']++;
@@ -443,9 +446,6 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    /**
-     * @whj-notice: 需要和大宗的批量确认一起合并， 或许由 gongziyan 处理，后续再看
-     */
     public function spreadBatchConfirm(Request $request)
     {
         $serviceClass = BTaskOutboundOrdersConfirm::class;
@@ -996,8 +996,6 @@ class OutboundOrdersController extends BaseController
         if ($withTashed) {
             $query = $query->withTrashed();
         }
-        OutboundOrder::tryResetOrderModel($query, $id);
-
         return $query->find($id);
     }
 

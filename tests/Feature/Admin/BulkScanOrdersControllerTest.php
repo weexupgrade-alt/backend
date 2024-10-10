@@ -55,7 +55,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         $robotTask->job->checkTaskScaned();
 
         $this->adminSignIn()->patchJson(
-            route('admin.bulk-scan-order.update', ['id' => $order->id]),
+            route('admin.scan-order.update', ['id' => $order->id]),
             [
                 'actual_weight' => $this->faker->numberBetween(10, 50),
                 'actual_length' => $this->faker->numberBetween(10, 50),

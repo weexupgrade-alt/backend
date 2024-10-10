@@ -104,6 +104,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
+                'type' => null,
             ]);
             // 构建箱子数据
             $box = factory(StorageBox::class)->create([

@@ -80,15 +80,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return OutboundOrder::class;
     }
 
-    public static function tryResetOrderModel(Builder $query, $id)
-    {
-        $row = \DB::table('outbound_orders')->where('id', $id)->first();
-
-        if ($row && $row->order_type == 'direct_order') {
-            $query->setModel((new DirectOrder()));
-        }
-    }
-
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
