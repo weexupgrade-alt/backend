@@ -8,9 +8,8 @@ use Illuminate\Http\Request;
 trait PrintAction
 {
     /**
-     * @deprecated
-     * 只有虚拟仓订单 才会调用这里
-     * 可以视为作废
+     * 对于出库单来说，只有虚拟仓订单 才会调用这里
+     * 是否有其他业务（如产品）用到这个 trait ，暂不太明确
      */
     public function print(PrintRequest $request)
     {
