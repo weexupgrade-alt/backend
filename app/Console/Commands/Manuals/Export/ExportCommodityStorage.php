@@ -18,7 +18,7 @@ class ExportCommodityStorage extends Command
      *
      * @var string
      */
-    protected $description = '导出小包产品所有库存';
+    protected $description = '导出产品所有库存';
 
     /**
      * Create a new command instance.
@@ -34,6 +34,7 @@ class ExportCommodityStorage extends Command
     {
         $line = [
             'ID',
+            'ContainerPID',
             'ContainerID',
             'WarehouseID',
             'MountedCount',
@@ -65,11 +66,14 @@ class ExportCommodityStorage extends Command
 
         $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
 
-        $commodityBatch = \App\WarehousesStorageCommodity::whereIn('commodity_id', $commodityIds)->whereNull('released_at')->get();
+        $commodityBatch = \App\WarehousesStorageCommodity::whereIn('commodity_id', $commodityIds)->where('mounted_count', '>', 0)->get();
         foreach ($commodityBatch as $key => $item) {
             if ($key == 0) {
                 $this->line($this->getHeader());
             }
+
+            $box = \App\StorageBox::where('id', $item->box_id)->first();
+            $container = \App\WarehousesStorage::find($box->container_id);
 
             $area = '未知区域';
             if ($item->storage_area == 'rack') {
@@ -82,14 +86,15 @@ class ExportCommodityStorage extends Command
 
             $out = [
                 $item->id,
-                $item->container_id,
-                $item->warehouse_id,
+                $container->id,
+                $container->join_container_id,
+                $container->warehouse_id,
                 $item->mounted_count,
                 $area,
                 $item->commodity_id,
                 $commodity->SKU,
                 $commodity->barCode,
-                $item->user_id,
+                $commodity->user_id,
             ];
 
             if ($this->option('agestart') != -1) {

@@ -119,7 +119,7 @@ class WarehouseStorageTaskController extends BaseController
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER
             ])) {
-                $order = OutboundOrder::find($task->source_id);
+                $order = OutboundOrder::withTrashed()->find($task->source_id);
                 if ($order->isSmallOrder()) {
                     $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
@@ -280,7 +280,7 @@ class WarehouseStorageTaskController extends BaseController
         /** @var OutboundOrder $orderClass */
         $orderClass = OutboundOrder::class;
         /** @var OutboundOrder $order */
-        $order = $orderClass::find($order_id);
+        $order = $orderClass::withTrashed()->find($order_id);
         /** @var OrderItem|BulkOutboundOrderDeliveryItem $itemClass */
         $itemClass = !$order->isSmallOrder() ? BulkOutboundOrderDeliveryItem::class : OrderItem::class;
         $sourceType = WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER;
