@@ -148,7 +148,7 @@ class IndexTest extends TestCase
         $response = $this->get($this->url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        $this->assertEquals(1, $content['data']['bulkOutboundCount']);
+        $this->assertEquals(1, $content['data']['outboundCount']);
     }
 
     /**
@@ -340,8 +340,7 @@ class IndexTest extends TestCase
         $response = $this->get($this->url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        $this->assertEquals(1, $content['data']['outboundCount']);
-        $this->assertEquals(1, $content['data']['bulkOutboundCount']);
+        $this->assertEquals(2, $content['data']['outboundCount']);
     }
 
     /**

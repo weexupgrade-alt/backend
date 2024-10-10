@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Cache;
 use App\Services\Logistics\Carrier;
 use App\Helper;
 
+/**
+ * @deprecated
+ */
 abstract class DirectOrder extends Carrier
 {
     protected static $accessTokenKey = null;

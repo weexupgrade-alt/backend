@@ -286,7 +286,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'ids' => $ids
+                    'ids' => $ids,
+                    'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
                 ),
         );
         foreach ($bodyList as $body) {
@@ -483,6 +484,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'type' => null,
         ]);
         $this->withoutEvents();
         // 如果触发事件，会触发补货，然后会报异常没有可用储位，因为此时 $container 还没设置最老批次
@@ -505,7 +507,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order->tryLockItems();
 
         $this->adminSignIn()->post('/admin/batch-outbound-orders', [
-            'ids' => [$order->id]
+            'ids' => [$order->id],
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
         ])->assertOk();
 
         // 断言 backlog 记录

@@ -211,8 +211,7 @@ class WarehouseInventoryLog extends InventoryLog
                 $changeMethod = $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
                 break;
             case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
-                $changeMethod = $isChinese ? '出库' : 'BULK OUTBOUND ORDER';
-                $changeMethod .= '(' . $this->order_type . ')';
+                $changeMethod = '订单出库';
                 break;
             case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
                 $changeMethod = $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';

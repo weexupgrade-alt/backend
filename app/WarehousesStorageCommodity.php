@@ -115,15 +115,6 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         return $this->box->container->currentHistory();
     }
 
-    public function getContainerIdAttribute()
-    {
-        if (!$this->box) { /** @phpstan-ignore-line */
-            return null;
-        }
-
-        return $this->box->container->container_id;
-    }
-
     public function getUserIdAttribute()
     {
         return $this->commodity->user_id;

@@ -1,12 +1,12 @@
 <?php
 
-namespace Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
+namespace Tests\Unit\Controllers\Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Http\Controllers\Traits\ImagesToPdfTest;
+use Tests\Unit\Controllers\Http\Controllers\Traits\ImagesToPdfTest;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -74,7 +74,7 @@ class StoreCustomerLabelTest extends TestCase
             'warehouse_id' => 1,
             'erp_name' => 'sishun',
             'erp_order_id' => mt_rand(100000, 999999),
-            'orderType' => 'customer_label',
+            'type' => 'customer_label',
             'formData' => [
                 'reference_1' => 'reference_1',
                 'reference_2' => 'reference_2',

@@ -40,7 +40,7 @@ class OrderLockJobTest extends FeatureTestCase
     {
         list($commodity, $batch, $orderUnsufficiency) = $this->prepareOrderData();
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity);
         $job->handle();
         $this->expectOutputString('');
 
@@ -302,6 +302,7 @@ class OrderLockJobTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'type' => WarehousesStorage::TYPE_BOX,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,

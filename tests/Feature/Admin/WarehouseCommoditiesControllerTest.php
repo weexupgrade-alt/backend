@@ -2,15 +2,24 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BackendTask;
+use App\BulkCommodity;
+use App\BulkCommodityWarehouse;
+use App\BulkStorageBox;
+use App\BulkStorageBoxItem;
+use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\StorageBox;
+use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Testing\TestResponse;
 use Tests\FeatureTestCase;
 
 class WarehouseCommoditiesControllerTest extends FeatureTestCase
@@ -22,6 +31,56 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
+
+        $user = User::query()->first();
+        $this->user = $user;
+        factory(Commodity::class)->createMany([
+            [
+                'user_id' => $user->id,
+                'barCode' => 'rem',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'et',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'ea',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'blanditiis',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'aliquam',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'mollitia',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'aut',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'fuga',
+                'state' => 'enabled',
+            ],
+            [
+                'user_id' => $user->id,
+                'barCode' => 'fuga1',
+                'state' => 'disabled',
+            ]
+        ]);
     }
 
     /**
@@ -122,5 +181,195 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             ->assertStatus(200)->json('data.data.0');
         // 断言need_count是所有未完成的出库单中的需求数量
         $this->assertEquals($item->count, $resp['need_count']);
+    }
+
+
+    /**
+     * 查询大宗库存 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testGetWarehouseCommoditiesSuccess()
+    {
+        $bulkCommodities = Commodity::query()->where(["barCode" => "fuga", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $params = [
+            'barCode' => $bulkCommodities->barCode,
+            //'categoryId' => 1,
+            'isEnabled' => 'true',
+            'warehouseId' => 1,
+            'userId' => $this->user->id,
+            'name' => $bulkCommodities->declareEnglishName
+        ];
+
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', $params)
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
+
+        //验证declareChineseName
+        $params['name'] = $bulkCommodities->declareChineseName;
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', $params)
+        );
+        $response->assertStatus(200);
+        $data = $response->json("data");
+        $this->assertEquals(1, $data["total"]);
+    }
+
+    /**
+     * 查询大宗库存 - 并校验各个类型的库存数量是否正确
+     * @test
+     * @group feature/admin1
+     */
+    public function testGetBulkWarehouseCommoditiesCheckCount()
+    {
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => date('ymdH') . rand(1000, 9999),
+        ]);
+
+        // 初始化非转运库存 100
+        $boxItem1 = factory(WarehousesStorageCommodity::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => factory(StorageBox::class)->create([
+                'container_id' => factory(WarehousesStorage::class)->create([
+                    'warehouse_id' => 1,
+                    'type' => WarehousesStorage::TYPE_BOX,
+                    'user_id' => $this->user->id,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'commodity_id' => $bulkCommodity->id,
+                    'is_transport' => false,
+                    'letter_container_id'=>'J100',
+                ]),
+            ]),
+            'mounted_count' => 88,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY,
+            'released_at' => null,
+        ]);
+
+        // 初始化转运库存 200
+        factory(WarehousesStorageCommodity::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => factory(StorageBox::class)->create([
+                'container_id' => factory(WarehousesStorage::class)->create([
+                    'warehouse_id' => 1,
+                    'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+                    'user_id' => $this->user->id,
+                    'commodity_id' => $bulkCommodity->id,
+                    'storage_area' => Warehouse::AREA_RACK,
+                    'is_transport' => true,
+                ]),
+            ]),
+            'mounted_count' => 99,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+            'released_at' => null,
+        ]);
+
+        // 初始化分拣锁定库存 10
+        CommodityWarehouse::updateOrCreate([
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => 1,
+        ], [
+            'sorting_count' => 10
+        ]);
+
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', [
+                'multiSkuOrBarCode' => $bulkCommodity->barCode,
+                'warehouseId' => 1,
+                'userId' => $this->user->id,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 数组储位编号查询
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', [
+                'container_id' => $boxItem1->box->container->container_id,
+                'warehouseId' => 1,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 字母储位编号查询
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', [
+                'container_id' => $boxItem1->box->container->letter_container_id,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 字母储位编号查询和发货区域同时查询
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', [
+                'container_id' => $boxItem1->box->container->letter_container_id,
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+
+        // 发货区域查询
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', [
+                'storage_area' => Warehouse::AREA_RACK,
+            ])
+        );
+        $response->assertStatus(200);
+        $this->assertStockCount($response);
+    }
+
+    private function assertStockCount(TestResponse $response)
+    {
+        $data = $response->json('data.data.0');
+
+        // 断言各个库存情况
+        $this->assertEquals(187, $data['in_stock_count']);
+        $this->assertEquals(88, $data['in_stock_count_detail']['bulk_warehouse_entry']);
+        $this->assertEquals(0, $data['in_stock_count_detail']['from_commodity']);
+        $this->assertEquals(99, $data['in_stock_count_detail']['return_plan_entry']);
+        $this->assertEquals(187, $data['in_stock_count_detail']['total']);
+        $this->assertEquals(10, $data['in_stock_count_detail']['sorting_count']);
+        $this->assertEquals(99, $data['in_stock_count_detail']['transport']);
+        $this->assertEquals(88, $data['in_stock_count_detail']['non_transport']);
+        $this->assertEquals(78, $data['in_stock_count_detail']['non_transport_available']);
+
+        // 断言是否存在新增的字段
+        $response->assertSee('has_container_rack');
+        $response->assertSee('container_rack');
+        $response->assertSee('has_container_stack');
+    }
+
+    /**
+     * 大宗库存 - 导出 - 成功
+     * @test
+     * @group feature/admin
+     * @group ExcelExport
+     */
+    public function testGetWarehouseCommoditiesExportSuccess()
+    {
+        $params = [
+            'warehouseId' => 1,
+            'userId' => $this->user->id,
+            'exportExcel' => true,
+        ];
+
+        $response = $this->adminSignIn()->get(
+            route('admin.warehouse-commodities.index', $params)
+        );
+        $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 }

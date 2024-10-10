@@ -8,6 +8,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -56,6 +57,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch1 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -66,6 +70,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now(),
+            'box_id' => $box->id,
         ]);
         $batch2 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -77,6 +82,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now()->subDay(1),
+            'box_id' => $box->id,
         ]);
         // 最老批次应该是 batch1 ，应当能检测出来
         $container->take_batch_id = $batch1->id;
@@ -162,6 +168,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch1 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -172,6 +181,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now(),
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch1->id;
         $container->take_batch_time = $batch1->put_on_at;
@@ -274,6 +284,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch1 = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -284,6 +297,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now(),
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = null;
         $container->take_batch_time = null;

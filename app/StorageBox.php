@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -80,11 +79,19 @@ class StorageBox extends Model implements Auditable
     }
 
     // 根据特殊格式的tracking（bulk_warehouse_entry-BA810842011100001）查找大宗入库单
+    // 根据特殊格式的tracking（warehouse-entry-A810842011100001）查找大宗入库单
     public function entry()
     {
         if (starts_with($this->tracking_no, 'bulk_warehouse_entry')) {
-            $entryList = explode(WarehouseEntry::joinKey(), $this->tracking_no);
+            $entryList = explode('-', $this->tracking_no);
             $entryId = $entryList[1];
+
+            if (starts_with($entryId, WarehouseEntry::orderIdPrefix())) {
+                return WarehouseEntry::where('entryId', $entryId)->first();
+            }
+        } elseif (starts_with($this->tracking_no, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY)) {
+            $entryList = explode('-', $this->tracking_no);
+            $entryId = array_pop($entryList);
 
             if (starts_with($entryId, WarehouseEntry::orderIdPrefix())) {
                 return WarehouseEntry::where('entryId', $entryId)->first();

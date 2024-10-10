@@ -12,6 +12,7 @@ use App\BulkWarehouseStorage;
 use App\Helper;
 use App\Services\Charge\Manager\BulkPutCommodityBatchManager;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\Services\Charge\Schedule\ScheduleBulkPutCommodityBatch;
 use App\User;
 use App\Warehouse;
@@ -83,7 +84,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
 
     public function testGetStorageCharge()
     {
-        $batchManager = new BulkPutCommodityBatchManager($this->putCommodityBatch);
+        $batchManager = new PutCommodityBatchManager($this->putCommodityBatch);
         $batchManager->setMeta(['warehouse_id' => 1]);
 
         $scheduleServer = \Mockery::mock(ScheduleBulkPutCommodityBatch::class);
@@ -96,7 +97,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
 
     private function getStorageCharge($commodity, $warehouse_id, $boxItem)
     {
-        $priceTable = BulkStorageBoxItem::getBulkPriceTable($commodity->user_id, $warehouse_id);
+        $priceTable = BulkStorageBoxItem::getPriceTable($commodity->user_id, $warehouse_id);
         $bulkDiscount = $commodity->user->getBulkStorageDiscount($warehouse_id);
         $chargeMoney = $this->getBoxItemCharge($boxItem, $commodity, $priceTable, $bulkDiscount);
         if ($chargeMoney > 0) {
@@ -136,7 +137,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
      */
     public function testExtraCharge()
     {
-        $batchManager = new BulkPutCommodityBatchManager($this->putCommodityBatch);
+        $batchManager = new PutCommodityBatchManager($this->putCommodityBatch);
         $batchManager->setMeta(['warehouse_id' => 1]);
 
         $scheduleServer = \Mockery::mock(ScheduleBulkPutCommodityBatch::class);
@@ -144,7 +145,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $batchManager->setScheduleService($scheduleServer);
 
         // 把 $batchManager 的 busyTime 属性改成 2022-01-01 到 2099-01-01
-        $busyTime = new ReflectionProperty(BulkPutCommodityBatchManager::class, 'busyTime');
+        $busyTime = new ReflectionProperty(PutCommodityBatchManager::class, 'busyTime');
         $busyTime->setAccessible(true);
         $busyTime->setValue($batchManager, ['2022-01-01 00:00:00', '2099-01-01 23:59:59']);
         $extra = $batchManager->extraCharge();
@@ -153,7 +154,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
 
     private function getExtraCharge($commodity)
     {
-        $priceTable = BulkStorageBoxItem::getBulkPriceTable($commodity->user_id, 1);
+        $priceTable = BulkStorageBoxItem::getPriceTable($commodity->user_id, 1);
         $originPrice =  $this->boxItem->getCurrentPrice($priceTable);
         //处于免租期内，无旺季附加费
         if ($originPrice <= 0) {

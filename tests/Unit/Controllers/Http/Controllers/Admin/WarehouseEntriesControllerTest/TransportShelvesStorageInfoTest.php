@@ -547,7 +547,7 @@ class TransportShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $response->assertOk();
         $containers = $response->json('data.data');
-        $this->assertCount(2, $containers);
+        $this->assertCount(1, $containers);
         //$this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
     }
 

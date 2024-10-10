@@ -2,20 +2,18 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
+use App\InventoryLog;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
 use App\StorageBox;
 use App\StorageHistory;
 use App\Warehouse;
+use App\WarehouseEntry;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
-use Illuminate\Support\Str;
 
 class BulkTransportStorageHistoryManager extends ChargeManager
 {
@@ -159,6 +157,10 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             $first = $currentBoxesCollect->first();
             if (starts_with($first, 'bulk_warehouse_entry-BA')) {
                 $warehouseEntryId = substr($first, 21);
+            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . WarehouseEntry::orderIdPrefix())) {
+                //大宗小包合并增加新的tracking格式：warehouse-entry-A810842011100001
+                $maxLen = strlen(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY) + 1;
+                $warehouseEntryId = substr($first, $maxLen);
             }
         }
 
@@ -212,7 +214,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         $charge = $this->chargeBusyPerBox * count($this->boxIds);
         Helper::WriteLog('bulk-storage-charge', "大宗储位: {$this->containerId} , 箱子数量:{count($this->boxIds)},旺季附加费:{$charge}");
 
-        $this->newMessage[] =  "旺季附加费:{$charge}";
+        $this->newMessage[] = "旺季附加费:{$charge}";
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL'), $charge, [
             'discount' => [
                 'value' => $this->chargeable->getStorageBusySeasonAddtionChargeDiscount(),

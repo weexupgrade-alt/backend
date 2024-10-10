@@ -106,7 +106,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
             // 构建箱子数据
-            factory(StorageBox::class)->create([
+            $box = factory(StorageBox::class)->create([
                 'container_id' => $container->id,
             ]);
             factory(StorageHistory::class)->create([
@@ -122,6 +122,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'warehouse_id' => $warehouseId,
                 'mounted_count' => $mountedCount,
                 'storage_area' => Warehouse::AREA_RACK,
+                'box_id' => $box->id,
             ]);
             $container->take_batch_id = $batch->id;
             $container->take_batch_time = $batch->put_on_at;

@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Traits;
+namespace Tests\Unit\Controllers\Http\Controllers\Traits;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;

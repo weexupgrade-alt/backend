@@ -5,18 +5,19 @@ namespace Http\Controllers\Admin\BatchOutboundOrdersControllerTest;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
-class CreateTest extends UnitTestCase
+class WaitSortTest extends UnitTestCase
 {
     /**
      * @test
      * @group api-params-validate-query
      * @group api-params-validate-query-2
      * @return void
+     * @whj-notice: 小包的待分拣列表，应当和 BulkWaitSortTest 合并起来
      */
-    public function testCreate()
+    public function testWaitSort()
     {
         $this->adminSignIn();
-        $baseUrl = 'admin.batch-outbound-orders.create';
+        $baseUrl = 'admin.batch-outbound-orders.wait-sort';
 
         $response = $this->get(route($baseUrl, [
             'queryIsMultiOrder' => 'asd',
@@ -45,6 +46,7 @@ class CreateTest extends UnitTestCase
         foreach (GeneralParameterValidationParamsTest::validateQueryUserIdSuccess() as $value) {
             $response = $this->get(route($baseUrl, [
                 'queryUserId' => $value,
+                'orderType' => 'customer_label'
             ]));
             $response->assertStatus(200);
         }
@@ -61,6 +63,7 @@ class CreateTest extends UnitTestCase
         foreach (GeneralParameterValidationParamsTest::validateWarehouseIdSuccess() as $value) {
             $response = $this->get(route($baseUrl, [
                 'warehouseId' => $value,
+                'orderType' => 'customer_label'
             ]));
             $response->assertStatus(200);
         }

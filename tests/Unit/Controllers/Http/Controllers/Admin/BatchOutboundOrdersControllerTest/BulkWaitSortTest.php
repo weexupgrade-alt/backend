@@ -21,21 +21,15 @@ class BulkWaitSortTest extends UnitTestCase
         $response = $this->get(route($baseUrl));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('type 字段必须填写', $content['message']);
+        $this->assertEquals('order type 字段必须填写', $content['message']);
 
         $response = $this->get(route($baseUrl, [
-            'type' => 'zpc'
+            'orderType' => 'zpc'
         ]));
         $response->assertStatus(400);
         $content = json_decode($response->content(), true);
-        $this->assertEquals('类型错误,请传入 customer_label 或 bill_to_third', $content['message']);
+        $this->assertEquals('类型错误,请传入 outbound_order,customer_label 或 bill_to_third', $content['message']);
 
-        $response = $this->get(route($baseUrl, [
-            'type' => 'zpc'
-        ]));
-        $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-        $this->assertEquals('类型错误,请传入 customer_label 或 bill_to_third', $content['message']);
 
         // 验证 QueryUserId
         foreach (GeneralParameterValidationParamsTest::validateQueryUserIdError() as $value => $message) {
@@ -49,7 +43,7 @@ class BulkWaitSortTest extends UnitTestCase
         foreach (GeneralParameterValidationParamsTest::validateQueryUserIdSuccess() as $value) {
             $response = $this->get(route($baseUrl, [
                 'queryUserId' => $value,
-                'type' => 'customer_label'
+                'orderType' => 'customer_label'
             ]));
             $response->assertStatus(200);
         }
