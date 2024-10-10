@@ -205,7 +205,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )
             ->assertStatus(422)
-            ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
+            ->assertSee('{"message":"Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26","code":0}'); // Line: 2 SKU 的最小长度为 5 字符;
     }
 
     /**

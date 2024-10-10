@@ -325,7 +325,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
 
         self::saved(function ($batch) {
             $container = $batch->container;
-            if (!$container->is_transport) {
+            if (empty($container->is_transport)) {
                 // 转运储位不进行这个判断
                 if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
                     $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,
