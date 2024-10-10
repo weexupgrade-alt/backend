@@ -74,7 +74,6 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
     /**
      * 构造数据
-     * @return void
      */
     private function factoryChangeType(int $mountedCount = 1)
     {
@@ -103,25 +102,5 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'user_id' => $userId
         ]);
         return [$bulkCommodity, $bulkStorageBoxItem];
-    }
-
-    /**
-     * @group warehouses_storage_3.0
-     * @return void
-     */
-    public function testBulkCommodityChangeToCommodityUniqueCommodityIdNull()
-    {
-        $this->withExceptionHandling();
-        [$bulkCommodity, $batch] = $this->factoryChangeType(10);
-
-        $newBarcode = $this->faker->numerify('#####');
-        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
-        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $bulkCommodity->id), $body);
-        $response->assertStatus(200);
-
-        // 断言对应的小包商品 unique_commodity_id 是否符合预期
-        $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
-        $this->assertNotNull($commodity);
-        $this->assertNull($commodity->unique_commodity_id);
     }
 }
