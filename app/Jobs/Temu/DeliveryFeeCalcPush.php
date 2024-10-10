@@ -143,7 +143,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
                     'currency' => TemuTools::getWarehouse($warehouseCode)->currency,            // 如果异常返回下单仓库币种
                     'cwWarehouseCode' => $warehouseCode,
                     'logisticsProductCode' => $logisticsProductCode,
-                    'totalFee' => 0,
+                    'totalFee' => "0",                                                          // 异常费用返回字符串
 //                    'feeList' => []
                 ];
                 $item->price_list = $batchFeeList;
