@@ -82,14 +82,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'preCheck' => false,
-                    'search-equals-state' => 'draft',
+                    'currentState' => 'draft',
                 ),
             1 =>
                 array(
                     'preCheck' => false,
                     'warehouseId' => '1',
                     'search-equals-type' => 'bill_to_third',
-                    'search-equals-state' => 'draft',
+                    'currentState' => 'draft',
                 ),
         );
         foreach ($bodyList as $k => $body) {
@@ -101,7 +101,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * method = DELETE
              * body = [{"preCheck":false,"search-equals-state":"draft"},{"preCheck":false,"warehouseId":"2","search-equals-type":"bill_to_third","search-equals-state":"draft"}]
              */
-            $response = $this->signIn($this->user)->json('DELETE', 'bulk-service/outbound-orders/spread-batch-delete', $body);
+            $response = $this->signIn($this->user)->json('DELETE', 'home/outbound-orders/spread-batch-delete', $body);
             $response->assertStatus(200);
         }
     }

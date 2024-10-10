@@ -9,6 +9,7 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
 
     // 订单批量创建：小包、大宗创建 都走这里
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
+    Route::patch('outbound-orders/batch-revert', 'OutboundOrdersController@batchRevert')->name('home.outbound-orders.batch-revert');
 
     // 批量确认
     Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
@@ -51,7 +52,7 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     // 出库单
     Route::get('outbound-orders/stock-out-index', 'OutboundOrdersController@index')->name('home.outbound-orders.stock-out-index');
     Route::get('outbound-orders/print', 'OutboundOrdersController@print')->name('home.outbound-orders.print');
-    Route::patch('outbound-orders/batch-revert', 'OutboundOrdersController@batchRevert')->name('home.outbound-orders.batch-revert');
+
 //    Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
     Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
     Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
