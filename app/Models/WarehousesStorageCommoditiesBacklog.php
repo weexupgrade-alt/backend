@@ -148,7 +148,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
         // 针对补货场景，更友好的信息提示：
         if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
-            $commodity = self::isBulkTask($source) ?  BulkCommodity::find($commodityId) : Commodity::find($commodityId);
+            $commodity = self::isBulkTask($source) ? BulkCommodity::find($commodityId) : Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
                 'commodity_id' => $commodityId,
