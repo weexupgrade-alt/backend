@@ -15,7 +15,7 @@ class OrderCreateRequest extends FormRequest
             'cwProviderCode' => 'required|string',
             'cwProviderName' => 'required|string',
             'cwCustomCode' => 'required|string',
-            'cwAppKey' => 'required|string',
+            'cwAppKey' => 'string',                                 // temu 实际非必传
             'cwAccessToken' => 'required|string',
             'platform' => 'required|string',
             'cwWarehouseCode' => 'required|string',

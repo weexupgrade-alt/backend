@@ -42,14 +42,14 @@ class TemuQueryBatchOrderListService extends TemuService
         $data['address'] = [
             'country' => $consignee['regionCode'],
             'contact_name' => $consignee['receiptName'],
-            'phone' => $consignee['mobile'],
+            'phone' => $consignee['mobile'] ?? '',
             'street1' => $consignee['addressLine1'],
-            'street2' => $consignee['addressLine2'],
-            'street3' => $consignee['houseNo'],
+            'street2' => $consignee['addressLine2'] ?? '',
+            'street3' => $consignee['houseNo'] ?? '',
             'city' => $consignee['cityName'],
             'state' => $consignee['stateName'],
             'postal_code' => $consignee['postCode'],
-            'email' => $consignee['email']
+            'email' => $consignee['email'] ?? '',
         ];
 
         $items = collect($model->split_order_list)->collapse()->groupBy('cwSkuCode')->map(function ($items) {
