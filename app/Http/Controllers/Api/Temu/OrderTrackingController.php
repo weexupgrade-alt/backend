@@ -66,7 +66,7 @@ class OrderTrackingController extends TemuController
             $origin = $warehouse->country . ',' . $warehouse->state . ',' . $warehouse->city;
             $address = $order->shipTo;                                                          /**@phpstan-ignore-line*/
             $destination = $address->country . ',' . $address->state . ',' . $address->city;
-            $company = $order->shipping_channel_key;
+            $company = config('temu.carrier_map')[$order->shipping_channel_key];
             $tracking = $order->tracking_no;
             $traceEventList = OrderLogistics::getFullOrderLogisticsForTemuByOrderId($order->id);
 

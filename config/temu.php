@@ -51,19 +51,19 @@ return [
             'DHL_EC_EXP',
             'ZIPTO_EXP',
             'ZIPTO_EXP_PLUS',
-            'DHL_EC_EXP_PLUS',
+            'DHL_EC_EXP_PLUS'
         ],
         'CA1' => [
             'FedEx_GRD_LARGE',
-            'UPS_GRD',
+            'UPS_GRD'
         ],
         'NC1' => [
             'FedEx_GRD_LARGE',
-            'UPS_GRD',
+            'UPS_GRD'
         ],
         'TX1' => [
             'FedEx_GRD_LARGE',
-            'UPS_GRD',
+            'UPS_GRD'
         ],
     ],
     'supported_warehouses' => [
@@ -71,5 +71,14 @@ return [
         'NC1',
         'IL1',
         'CA1'
+    ],
+    'carrier_map' => [
+        'ZIPTO_EXP' => 'USPS',
+        'ZIPTO_EXP_PLUS' => 'USPS',
+        'DHL_EC_EXP_PLUS' => 'USPS',
+        'DHL_EC_MAX' => 'USPS',
+        'DHL_EC_EXP' => 'USPS',
+        'UPS_GRD' => 'UPS',
+        'FedEx_GRD_LARGE' => 'FedEx'
     ]
 ];
