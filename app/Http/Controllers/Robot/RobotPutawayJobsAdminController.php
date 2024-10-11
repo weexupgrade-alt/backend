@@ -59,7 +59,7 @@ class RobotPutawayJobsAdminController extends Controller
     public function index(RobotPutawayJobRequest $request)
     {
         $searchList = [
-            'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id','order_sn'],
+            'equals' => ['id', 'state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id','order_sn'],
             'like' => [],
             'between' => ['job_date'],
         ];
@@ -73,10 +73,13 @@ class RobotPutawayJobsAdminController extends Controller
         // 商品编码
         if ($request->has('sku_or_barcode')) {
             $query->whereHas('tasks', function ($sub) use ($request) {
-                $sub->orWhere('item_no', $request->input('sku_or_barcode'));
-                $sub->orWhere('item_upc', $request->input('sku_or_barcode'));
+                $sub->where(function ($subQuery) use ($request) {
+                    $subQuery->orWhere('item_no', $request->input('sku_or_barcode'));
+                    $subQuery->orWhere('item_upc', $request->input('sku_or_barcode'));
+                });
             });
         }
+
         $res = $query->with(['tasks','tote'])
                 ->orderByDesc('created_at')
                 ->paginate(request('perPage', 20));
