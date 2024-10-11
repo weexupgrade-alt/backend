@@ -191,11 +191,21 @@ class TemuQueryBatchOrderList extends Model implements Auditable
         OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status');
     }
 
+    /**
+     * @desc 拣货完成
+     * @return void
+     * @throws LogicException
+     */
     public function afterSort(): void
     {
         $this->batchOrder->checkSubState(self::STATE_SORTED, 'sort');
     }
 
+    /**
+     * @desc 发货完成
+     * @return void
+     * @throws LogicException
+     */
     public function afterShip(): void
     {
         $this->batchOrder->checkSubState(self::STATE_SHIPPED, 'ship');
