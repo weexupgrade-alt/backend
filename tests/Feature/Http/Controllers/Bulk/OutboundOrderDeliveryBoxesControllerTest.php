@@ -84,7 +84,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [{"tracking_number":"1ZR726A70305652950","label":null}]
              */
-            $response = $this->json('PATCH', 'bulk-service/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id, $body);
+            $response = $this->json('PATCH', 'home/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id, $body);
             $response->assertStatus(200);
         }
     }

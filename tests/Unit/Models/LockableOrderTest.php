@@ -69,6 +69,7 @@ class LockableOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'type' => null,
         ]);
         $box = factory(StorageBox::class)->create([
             'container_id' => $containerRack->id,

@@ -40,10 +40,10 @@ trait CommoditiesController
     public function __construct()
     {
         parent::__construct();
-//        view()->share('routeNameSpace', $this->routeNameSpace());
-//        view()->share('model', $this->getResourceModel());
-//        view()->share('className', $this->getResourceModelName());
-//        view()->share('modelName', $this->getResourceModel()->modelName());
+        view()->share('routeNameSpace', $this->routeNameSpace());
+        view()->share('model', $this->getResourceModel());
+        view()->share('className', $this->getResourceModelName());
+        view()->share('modelName', $this->getResourceModel()->modelName());
     }
 
     /**

@@ -71,6 +71,7 @@ class BulkOutboundOrderTest extends TestCase
                 'credit' => 10,
                 'wallets' => [],
             ]);
+            $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('charge')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
@@ -143,7 +144,7 @@ class BulkOutboundOrderTest extends TestCase
         $user = factory(User::class)->create();
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => $user->id,
         ]);
 

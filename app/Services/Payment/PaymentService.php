@@ -30,6 +30,8 @@ class PaymentService
 
     private string|null $chargeAt;
     private float|null $reqPaymentAmount;
+    private float $currentExchangeRate = 0;
+    private string|null $paymentAmountCurrency = null;
 
     public function __construct($payment, $subPaymentName = null)
     {
@@ -61,16 +63,18 @@ class PaymentService
     public function saveUnpaidChargeData(int $userId, float $amount, string $currency)
     {
         $accountChargeOrder = new AccountChargeOrder([
-            'pay_state' => self::PAY_STATE_UNPAID,
-            'amount' => $amount,
-            'req_payment_amount' => $this->reqPaymentAmount ?? null,
-            'currency' => $currency,
-            'payment' => $this->payment,
-            'sub_payment_name' => $this->subPaymentName,
-            'user_id' => $userId,
-            'charge_order_id' => $this->chargeOrderId,
-            'charge_at' => $this->chargeAt ?? Carbon::now(),
-            'payment_id' => $this->chargeOrderId,
+            'pay_state' => self::PAY_STATE_UNPAID,                      //支付状态,unpaid未支付，paid已支付，paid_failed支付失败
+            'amount' => $amount,                                        //入账金额
+            'req_payment_amount' => $this->reqPaymentAmount ?? null,    //提交给支付平台支付的金额（汇聚提交为人民币）
+            'currency' => $currency,                                    //入账币种
+            'payment' => $this->payment,                                //支付平台标识
+            'sub_payment_name' => $this->subPaymentName,                //支付平台对应支付子产品名称，bank银行支付，wechat微信支付
+            'user_id' => $userId,                                       //用户ID
+            'charge_order_id' => $this->chargeOrderId,                  //系统充值唯一ID
+            'charge_at' => $this->chargeAt ?? Carbon::now(),            //发起支付时间
+            'payment_id' => $this->chargeOrderId,                       //支付平台充值唯一ID
+            'current_exchange_rate' => $this->currentExchangeRate,      //入账金额到支付金额转换汇率
+            'payment_amount_currency' => $this->paymentAmountCurrency,  //充值支付金额提交给支付平台对应币种（汇聚为人民币）
         ]);
         $accountChargeOrder->save();
         return $accountChargeOrder;
@@ -111,9 +115,11 @@ class PaymentService
 
             $orderCharge->pay_state = self::PAY_STATE_PAID;
             $orderCharge->paid_at = Carbon::now();
-            $orderCharge->exchange_rate = $orderCharge->getExchangeRate();
             $orderCharge->payment_id = $paymentId;
             $orderCharge->meta = $meta;
+            $orderCharge->service_fee_rate = $orderCharge->getServiceFeeRate();//服务费费率
+            $orderCharge->service_fee_amount = $orderCharge->getServiceFeeAmount($orderCharge->amount, $orderCharge->service_fee_rate);//服务费金额
+            $orderCharge->actual_deposit_amount = $orderCharge->getActualDepositAmount($orderCharge->amount, $orderCharge->service_fee_rate);//实际入账金额
             $orderCharge->save();
 
             $orderCharge->pay($payRemark);
@@ -178,6 +184,18 @@ class PaymentService
     public function setReqPaymentAmount($amount): void
     {
         $this->reqPaymentAmount = $amount;
+    }
+
+    /**
+     * 设置汇率和币种
+     * @param float $currentExchangeRate 入账金额到支付金额转换汇率
+     * @param string|null $paymentAmountCurrency 充值支付金额提交给支付平台对应币种（汇聚为人民币）
+     * @return void
+     */
+    public function setExchangeRateAndPaymentAmountCurrency(float $currentExchangeRate, ?string $paymentAmountCurrency): void
+    {
+        $this->currentExchangeRate = $currentExchangeRate;
+        $this->paymentAmountCurrency = $paymentAmountCurrency;
     }
 
     /**

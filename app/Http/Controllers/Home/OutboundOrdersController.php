@@ -567,9 +567,6 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum, 'specificMsg' => $specificMsg]);
     }
 
-    /**
-     * @whj-notice: 需要和大宗的批量删除一起合并， 或许由 gongziyan 处理，后续再看
-     */
     public function spreadBatchDelete(Request $request)
     {
         //只有某些状态的订单可以作废。
@@ -891,7 +888,7 @@ class OutboundOrdersController extends BaseController
                 $order->user_id = $userId;
                 $order->save();
 
-                    $address = new OrderAddress($addressData);
+                $address = new OrderAddress($addressData);
                 $order->shipTo()->save($address);
 
                 foreach ($items as $item) {
