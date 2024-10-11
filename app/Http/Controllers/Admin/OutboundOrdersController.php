@@ -63,6 +63,7 @@ class OutboundOrdersController extends BaseController
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
+        $query3 = $request->input('query3');
 
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
@@ -70,6 +71,8 @@ class OutboundOrdersController extends BaseController
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)
             ->orWhere('tracking_no', $query2)
+            ->orWhere('orderId', $query3)
+            ->orWhere('tracking_no', $query3)
             ->first();
 
         // 查不到小包订单，查大宗订单
