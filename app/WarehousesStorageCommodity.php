@@ -99,7 +99,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(Commodity::class, 'commodity_id');
+        return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
     }
 
     public function batch()
