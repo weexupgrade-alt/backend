@@ -327,14 +327,14 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
                         Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_STORAGE]);
                         throw new InventoryException("储位：{$container->container_id} 当前容量已超最大容量 ");
                     }
-                }
 
-                if ($container->total_mounted_count >= $container->maxcount) {
-                    $container->is_full = true;
-                } else {
-                    $container->is_full = false;
+                    if ($container->total_mounted_count >= $container->maxcount) {
+                        $container->is_full = true;
+                    } else {
+                        $container->is_full = false;
+                    }
+                    $container->save();
                 }
-                $container->save();
             }
         });
     }
