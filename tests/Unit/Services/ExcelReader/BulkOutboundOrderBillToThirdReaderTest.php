@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\ExcelReader;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
@@ -90,7 +91,7 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
     public function testCustomLabelImportSuccessWithoutMaterial()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
                 'file' => new UploadedFile(
@@ -110,7 +111,7 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
     public function testCustomLabelImportSuccessWithErrorMaterial()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
                 'file' => new UploadedFile(
@@ -130,7 +131,7 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
     public function testCustomLabelImportSuccessWithMaterial()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
                 'file' => new UploadedFile(
@@ -142,8 +143,11 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertJsonFragment(
             [
-                'message' => '成功上传5条订单信息'
+                'message' => '操作成功'
             ]
         );
+        $responseArray = json_decode($response->content(), true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 }

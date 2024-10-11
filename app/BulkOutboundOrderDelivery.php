@@ -397,7 +397,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     {
         $order = $this->current_order;
         if (!$order) {
-            $order = BulkOutboundOrder::find($this->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->order_id);
         }
         $channelKey = $this->getShippingChannelKey();
 

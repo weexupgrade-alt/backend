@@ -240,8 +240,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                         'end_at' => date('Y') . '-12-31 23:59:59',
                     ],
                     'busy_season_price' => [
-                        'large' => 47.2,
-                        'long_weight' => 4.1
+                        'large' => 100,
+                        'long_weight' => 9.15
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -428,8 +428,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                         'end_at' => date('Y') . '-12-31 23:59:59',
                     ],
                     'busy_season_price' => [
-                        'large' => 46.5,
-                        'long_weight' => 4.1
+                        'large' => 99.71,
+                        'long_weight' => 9.15
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -443,8 +443,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                         'end_at' => date('Y') . '-12-31 23:59:59',
                     ],
                     'busy_season_price' => [
-                        'large' => 12,
-                        'long_weight' => 1.2
+                        'large' => 50,
+                        'long_weight' => 4.6
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
