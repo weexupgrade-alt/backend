@@ -178,6 +178,11 @@ class BatchOutboundOrdersController extends BaseController
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
+
+        if (empty($ids)) {
+            throw new LogicException('no ids found');
+        }
+
         $count = count($ids);
 
         if (!$count || !$ids) {
@@ -188,6 +193,10 @@ class BatchOutboundOrdersController extends BaseController
         foreach ($ids as $id) {
             /** @var BatchOutboundOrder $batch */
             $batch = BatchOutboundOrder::withTrashed()->find($id);
+
+            if ($batch === null) {
+                throw new LogicException("分拣批次不存在");
+            }
 
             if ($type === null) {
                 $type = $batch->batchable_type;

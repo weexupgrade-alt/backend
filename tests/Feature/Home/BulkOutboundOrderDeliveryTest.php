@@ -15,8 +15,8 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
     {
         $this->hostUserLoginBefore();
 
-        $response = $this->postJson('/bulk-service/outbound-orders', [
-            'type' => 'transfer',
+        $response = $this->postJson('/home/outbound-orders', [
+            'orderType' => 'transfer',
             'isTransport' => false,
             'deliveries' => [
                 [
@@ -68,8 +68,8 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
 
-        $response = $this->patchJson('/bulk-service/outbound-orders/' . $order->id, [
-            'type' => 'transfer',
+        $response = $this->patchJson('/home/outbound-orders/' . $order->id, [
+            'orderType' => 'transfer',
             'isTransport' => false,
             'deliveries' => [
                 [
@@ -130,7 +130,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         $d1->shipTo()->create($address);
         $d2->shipTo()->create($address);
 
-        $response = $this->patch("/bulk-service/outbound-orders/{$order->id}/change-state", [
+        $response = $this->patch("/home/outbound-orders/{$order->id}/change-state", [
             'event' => 'confirm-packing-slip'
         ]);
         $response->assertSee("所有发货单需要统一渠道");

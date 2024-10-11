@@ -250,7 +250,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException | Exception $e) {
+                } catch (LogicException|Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -294,7 +294,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -406,8 +406,8 @@ trait WarehouseCommoditiesTrait
         }
 
 
-        // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
-        if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'from_commodity', 'return_plan_entry'])) {
+        // 如果 order_by 在 ['in_stock_count', 'bulk_warehouse_entry','warehouse_entry_total', 'from_commodity', 'return_plan_entry'] 中，则按照对应库存数量排序
+        if (in_array($orderBy, ['in_stock_count', 'bulk_warehouse_entry', 'warehouse_entry_total', 'from_commodity', 'return_plan_entry'])) {
             $commodityQuery = $commodityQuery
                 ->leftJoin($storageBoxCommodityTable, function ($join) use (
                     $orderBy,
@@ -419,7 +419,7 @@ trait WarehouseCommoditiesTrait
                 ) {
                     $whereSource = "";
                     if ($orderBy != 'in_stock_count') {
-                        if ($orderBy == 'bulk_warehouse_entry') {
+                        if ($orderBy == 'bulk_warehouse_entry' || $orderBy == 'warehouse_entry_total') {
                             //需要兼容原有小包的warehouse_entry
                             $warehouseEntry = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY;
                             $whereSource = "and {$storageBoxCommodityTable}.source in ('bulk_warehouse_entry','{$warehouseEntry}')";
@@ -579,7 +579,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException | Exception $e) {
+                } catch (LogicException|Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -625,7 +625,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(

@@ -64,10 +64,16 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     public function testPrintLabelsNoOrder()
     {
         putenv("KAFKA_ENABLE=true");
+        $response = $this->adminSignIn()->get(
+            route("admin.batch-outbound-orders.print-labels", [
+                'ids' => [123],
+            ])
+        );
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '分拣批次不存在',
+        ]);
 
-        $this->adminSignIn()->get(
-            route("admin.batch-outbound-orders.print-labels", ['ids' => [123]])
-        )->assertStatus(422)->assertSeeText('no orders found');
     }
 
     /**
@@ -165,7 +171,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             factory(OrderItem::class)->create([
                 'orderable_id' => $outboundOrder->id,
             ]);
-            $response =  $this->adminSignIn()->get(
+            $response = $this->adminSignIn()->get(
                 route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id]])
             );
         }
@@ -223,7 +229,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+            route("admin.batch-outbound-orders.store",
+                [
+                    'ids' => [$order1->id, $order2->id],
+                    'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+                ])
         )->assertStatus(422)->assertSeeText('PAC_SS \u81ea\u5b9a\u4e49\u6e20\u9053\u4e0d\u80fd\u548c\u5176\u5b83\u975e\u81ea\u5b9a\u4e49\u6e20\u9053\u8ba2\u5355\u4e00\u8d77\u5206\u62e3');
         // PAC_SS 自定义渠道不能和其它非自定义渠道订单一起分拣
     }
@@ -233,8 +243,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testPacSsMultiple()
     {
-
-
         $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
 
         $userId = 80000;
@@ -280,7 +288,11 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+            route("admin.batch-outbound-orders.store",
+                [
+                    'ids' => [$order1->id, $order2->id],
+                    'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+                ])
         )->assertStatus(200);
     }
 
@@ -336,7 +348,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+            route("admin.batch-outbound-orders.store", [
+                'ids' => [$order1->id, $order2->id],
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+            ])
         )->assertStatus(422)->assertSeeText('ZIPTO_HD_LTL \u6e20\u9053\u4e0d\u80fd\u548c\u5176\u5b83\u6e20\u9053\u8ba2\u5355\u4e00\u8d77\u5206\u62e3');
         // ZIPTO_HD_LTL 渠道不能和其它渠道订单一起分拣
     }
@@ -393,7 +408,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+            route("admin.batch-outbound-orders.store", [
+                'ids' => [$order1->id, $order2->id],
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+            ])
         )->assertStatus(200);
     }
 
@@ -450,7 +468,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store", ['ids' => [$order1->id, $order2->id]])
+            route("admin.batch-outbound-orders.store", [
+                'ids' => [$order1->id, $order2->id],
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+            ])
         )->assertStatus(200);
     }
 
@@ -470,7 +491,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
         ]);
-        $order->label_image_url = "/label-of-images/2023/10/label-image-of-3197-" . $order->orderId ; //未打水印
+        $order->label_image_url = "/label-of-images/2023/10/label-image-of-3197-" . $order->orderId; //未打水印
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -481,7 +502,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         \Queue::fake();
         $response = $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store", ['ids' => [$order->id]])
+            route("admin.batch-outbound-orders.store", [
+                'ids' => [$order->id],
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+            ])
         );
         $response->assertStatus(422);
         $this->assertEquals($response->json('message'), "批次创建失败，订单 $order->orderId 正在打水印，请稍后再试");
@@ -492,10 +516,14 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order->label_image_url = "/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf";
         $order->save();
         $response = $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store", ['ids' => [$order->id]])
+            route("admin.batch-outbound-orders.store", [
+                'ids' => [$order->id],
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+            ])
         );
         $response->assertStatus(200);
     }
+
     /**
      * 测试小包创建分拣出库失败 - 提交机器人拣货失败的订单
      */
@@ -517,8 +545,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             route("admin.batch-outbound-orders.bulk-store"),
             ['ids' => [$outboundOrder->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
         )->assertStatus(422)
-        //批次订单为机器人拣货失败订单 无法创建
-        ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
+            //批次订单为机器人拣货失败订单 无法创建
+            ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
     }
 
     /**
@@ -557,11 +585,12 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->post(
             route("admin.batch-outbound-orders.bulk-store", ['ids' => [$bulkOutbound->id]])
         )->assertStatus(200)
-        ->assertJsonFragment([
-            'state' => BulkOutboundOrder::STATE_SORTING,
-            'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL
-        ]);
+            ->assertJsonFragment([
+                'state' => BulkOutboundOrder::STATE_SORTING,
+                'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL
+            ]);
     }
+
     /**
      * 测试大宗创建分拣出库(机器人)
      */
@@ -616,11 +645,12 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             route("admin.batch-outbound-orders.bulk-store"),
             ['ids' => [$bulkOutbound->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
         )->assertStatus(200)
-        ->assertJsonFragment([
-            'state' => BulkOutboundOrder::STATE_SORTING,
-            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
-        ]);
+            ->assertJsonFragment([
+                'state' => BulkOutboundOrder::STATE_SORTING,
+                'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
+            ]);
     }
+
     /**
      * 测试大宗创建分拣出库失败
      */
@@ -642,7 +672,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             route("admin.batch-outbound-orders.bulk-store"),
             ['ids' => [$bulkOutbound->id], 'sortWith' => BatchOutboundOrder::SORT_WITH_ROBOT]
         )->assertStatus(422)
-        //批次订单为机器人拣货失败订单 无法创建
-        ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
+            //批次订单为机器人拣货失败订单 无法创建
+            ->assertSee('\u6279\u6b21\u8ba2\u5355\u4e3a\u673a\u5668\u4eba\u62e3\u8d27\u5931\u8d25\u8ba2\u5355 \u65e0\u6cd5\u521b\u5efa');
     }
 }

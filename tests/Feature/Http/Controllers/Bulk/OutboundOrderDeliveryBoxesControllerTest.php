@@ -50,7 +50,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [{"labels":[{"tracking":"396487062716","label_image_url":"label-of-pdfs\/2023\/04\/777659db-1b89-4ad1-afa3-9ec10e4b6606"},{"tracking":"396488645944","label_image_url":"label-of-pdfs\/2023\/04\/96e3deff-0327-4fae-b71d-7f04670ce229"},{"tracking":"396488646057","label_image_url":"label-of-pdfs\/2023\/04\/d1aeb123-b74d-411a-918b-b9a5c516e393"}]}]
              */
-            $response = $this->json('PATCH', 'bulk-service/outbound-order-delivery-boxes/batch-labels', $body);
+            $response = $this->json('PATCH', 'home/outbound-order-delivery-boxes/batch-labels', $body);
             $response->assertStatus(200);
         }
     }
