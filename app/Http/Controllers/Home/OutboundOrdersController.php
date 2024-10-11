@@ -284,7 +284,7 @@ class OutboundOrdersController extends BaseController
                             $__query->where('tracking_no', $qOrderId);
                         });
                 });
-                dd($ordersQuery->toSql(), $ordersQuery->getBindings());
+
             }
             $removeTime = true;
         }
