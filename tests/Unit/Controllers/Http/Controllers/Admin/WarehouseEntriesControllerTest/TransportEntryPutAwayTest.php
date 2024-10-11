@@ -650,16 +650,16 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'stocktake_id' => $stockTake->id,
             'shelves_data' => [
                 [
-                    "box_id" => $stockTakeBoxItem1->box_id . ',' . $stockTakeBoxItem2->box_id,
-                    "storage_area" => $storage1->storage_area,
-                    "container_id" => $storage1->container_id,
-                    "is_full" => false,
-                ],
-                [
                     "box_id" => $stockTakeBoxItem3->box_id . ',' . $stockTakeBoxItem4->box_id,
                     "storage_area" => $storage2->storage_area,
                     "container_id" => $storage2->container_id,
                     "is_full" => true,
+                ],
+                [
+                    "box_id" => $stockTakeBoxItem1->box_id . ',' . $stockTakeBoxItem2->box_id,
+                    "storage_area" => $storage1->storage_area,
+                    "container_id" => $storage1->container_id,
+                    "is_full" => false,
                 ],
             ],
         ];

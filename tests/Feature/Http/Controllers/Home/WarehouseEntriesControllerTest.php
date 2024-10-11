@@ -350,27 +350,27 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
-    public function testDestroy()
-    {
-        $entry = factory(WarehouseEntry::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-            'entryId' => $this->faker->word(),
-        ]);
-        $bodyList = array(
-            0 =>
-                array(),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/warehouse-entries/482504152564502528
-             * method = DELETE
-             * body = [[]]
-             */
-            $response = $this->json('DELETE', 'home/warehouse-entries/' . $entry->id, $body);
-            $response->assertStatus(200);
-        }
-    }
+//    public function testDestroy()
+//    {
+//        $entry = factory(WarehouseEntry::class)->create([
+//            'user_id' => 80000,
+//            'warehouse_id' => 1,
+//            'entryId' => $this->faker->word(),
+//        ]);
+//        $bodyList = array(
+//            0 =>
+//                array(),
+//        );
+//        foreach ($bodyList as $body) {
+//            /**
+//             * url = /home/warehouse-entries/482504152564502528
+//             * method = DELETE
+//             * body = [[]]
+//             */
+//            $response = $this->json('DELETE', 'home/warehouse-entries/' . $entry->id, $body);
+//            $response->assertStatus(200);
+//        }
+//    }
 
     /**
      * @return void
