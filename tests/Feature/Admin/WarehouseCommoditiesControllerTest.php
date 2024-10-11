@@ -221,7 +221,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
     /**
      * 查询大宗库存 - 并校验各个类型的库存数量是否正确
      * @test
-     * @group feature/admin1
+     * @group feature/admin112
      */
     public function testGetBulkWarehouseCommoditiesCheckCount()
     {
@@ -242,8 +242,10 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                     'commodity_id' => $bulkCommodity->id,
                     'is_transport' => false,
                     'letter_container_id'=>'J100',
+                    'container_id'=>108,
                 ]),
             ]),
+            'container_id'=>108,
             'mounted_count' => 88,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
@@ -262,8 +264,10 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                     'commodity_id' => $bulkCommodity->id,
                     'storage_area' => Warehouse::AREA_RACK,
                     'is_transport' => true,
+                    'container_id'=>209,
                 ]),
             ]),
+            'container_id'=>209,
             'mounted_count' => 99,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,

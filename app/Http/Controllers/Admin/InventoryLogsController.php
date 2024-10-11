@@ -6,12 +6,11 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
-use App\OldWarehouseInventoryLog;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 class InventoryLogsController extends BaseController
 {
@@ -53,7 +52,7 @@ class InventoryLogsController extends BaseController
                     if (count($multiSkuOrBarCode) > 1) {
                         $query->whereIn('barCode', $multiSkuOrBarCode)
                             ->orWhereIn('SKU', $multiSkuOrBarCode);
-                    }else{
+                    } else {
                         $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
                         $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
                             ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
@@ -67,22 +66,23 @@ class InventoryLogsController extends BaseController
             if (in_array($changeMethod, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $logsQuery->where('order_type', $changeMethod);
             } else {
-                $logsQuery->where('change_method', $changeMethod);
+                if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
+                    $logsQuery->whereIn('change_method', $newChangeMethod);
+                } else {
+                    $logsQuery->where('change_method', $changeMethod);
+                }
             }
         }
 
         if ($containerId) {
             // 储位编号转为储位id
-            $queryContainer = WarehousesStorage::query()
-                ->where(function (Builder $query) use ($containerId) {
-                    $query->where('container_id', $containerId)
-                        ->orWhere('letter_container_id', $containerId);
-                })
-                ->first();
-            $containerId = $queryContainer->id ?? null;
-            if ($containerId) {
-                $logsQuery->where('container_id', $containerId);
-            }
+            //$logsQuery->where('container_id', $containerId);
+            $logsQuery->whereIn('container_id', function ($query) use ($warehouseId, $containerId) {
+                return $query->from((new WarehousesStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
+                    ->where(function ($query) use ($containerId) {
+                        $query->where('container_id', $containerId)->orWhere('letter_container_id', $containerId);
+                    });
+            });
         }
 
         if ($queryDateRange) {
@@ -103,7 +103,7 @@ class InventoryLogsController extends BaseController
 
         $logs = $logsQuery->paginate(request('perPage', 20));
 
-        /** @psalm-suppress UndefinedInterfaceMethod  */
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $containerIds = $logs->pluck('container_id')->filter(function ($value) {
             // 过滤非 int 类型的记录
             return is_numeric($value);
@@ -117,7 +117,7 @@ class InventoryLogsController extends BaseController
         // 把 containers 变为以 id 为下标的数组
         $containers = collect($containers)->keyBy('id');
 
-        /** @psalm-suppress UndefinedInterfaceMethod  */
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $collect = $logs->getCollection()->transform(function ($log) use ($containers) {
             if ($log->commodity_id) {
                 $log['user_id'] = $log->user_id;
@@ -141,7 +141,7 @@ class InventoryLogsController extends BaseController
             return $log;
         });
 
-        /** @psalm-suppress UndefinedInterfaceMethod  */
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $logs->setCollection($collect->values());
 
         return $this->response($logs);

@@ -77,7 +77,11 @@ class InventoryLogsController extends BaseController
             if (in_array($changeMethod, array_column(BulkOutboundOrder::types(), 'type'))) {
                 $logsQuery->where('order_type', $changeMethod);
             } else {
-                $logsQuery->where('change_method', $changeMethod);
+                if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
+                    $logsQuery->whereIn('change_method', $newChangeMethod);
+                } else {
+                    $logsQuery->where('change_method', $changeMethod);
+                }
             }
         }
 
@@ -118,12 +122,12 @@ class InventoryLogsController extends BaseController
                     [SnowflakeService::getInstance()->snowflake->id()],
                     Auth::user(),
                     [
-                        'taskHash'    => [
-                            'queryType'         => $queryType,
-                            'changeMethod'      => $changeMethod,
-                            'queryDateRange'    => $queryDateRange,
-                            'exportExcel'       => $exportExcel,
-                            'warehouseId'       => $warehouseId,
+                        'taskHash' => [
+                            'queryType' => $queryType,
+                            'changeMethod' => $changeMethod,
+                            'queryDateRange' => $queryDateRange,
+                            'exportExcel' => $exportExcel,
+                            'warehouseId' => $warehouseId,
                             'multiSkuOrBarCode' => $multiSkuOrBarCode,
                         ],
                         'concurrency' => InventoryLogExcelWriter::$concurrency
@@ -152,7 +156,7 @@ class InventoryLogsController extends BaseController
 
         $logs = $logsQuery->paginate(request('perPage', 20));
 
-        /** @psalm-suppress UndefinedInterfaceMethod  */
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $containerIds = $logs->pluck('container_id')->filter(function ($value) {
             // 过滤非 int 类型的记录
             return is_numeric($value);
