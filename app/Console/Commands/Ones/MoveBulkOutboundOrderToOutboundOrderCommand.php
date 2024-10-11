@@ -63,6 +63,9 @@ class MoveBulkOutboundOrderToOutboundOrderCommand extends Command
 
     public function handle(): void
     {
+        // 不限制内存
+        ini_set('memory_limit', '-1');
+
         $this->infoAndLog('开始迁移数据...');
 
         $this->infoAndLog("开始修改自增id为雪花id...");
@@ -93,6 +96,37 @@ class MoveBulkOutboundOrderToOutboundOrderCommand extends Command
         });
 
         $this->infoAndLog('迁移数据完成！');
+
+        // item_count 处理
+        // 遍历 outbound_orders 表，更新 统计 delivery_item 的 count 总和 ，更新到 outbound_orders 表的 item_count 字段
+        DB::table('bulk_outbound_orders')
+            ->where('id', '>', 1000000000)
+            ->whereNull('deleted_at')
+            ->orderByDesc('id')
+            ->chunkById(1000, function ($bulkOrders) {
+                $bulkOrderIds = $bulkOrders->pluck('id')->toArray();
+
+                $deliveryItems = DB::table('bulk_outbound_order_deliveries')
+                    ->join('bulk_outbound_order_delivery_items', 'bulk_outbound_order_deliveries.id', '=', 'bulk_outbound_order_delivery_items.delivery_id')
+                    ->whereIn('bulk_outbound_order_deliveries.order_id', $bulkOrderIds)
+                    ->select('bulk_outbound_order_deliveries.order_id', DB::raw('SUM(bulk_outbound_order_delivery_items.count) as item_count'))
+                    ->groupBy('bulk_outbound_order_deliveries.order_id')
+                    ->get();
+
+                $map = $deliveryItems->pluck('item_count', 'order_id')->toArray();
+
+                $cases = [];
+                foreach ($map as $id => $itemCount) {
+                    $cases[] = "WHEN $id THEN $itemCount";
+                }
+
+                if (!empty($cases)) {
+                    DB::table('outbound_orders')->whereIn('id', array_keys($map))
+                        ->update(['item_count' => DB::raw("CASE id " . implode(' ', $cases) . " END")]);
+                }
+            });
+
+        $this->infoAndLog("更新 item_count 完成！");
     }
 
 

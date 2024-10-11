@@ -459,7 +459,6 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         parent::boot();
 
         self::creating(function ($model) {
-//            dd($model->order_id, $model->order()->toSql(), $model->order()->getBindings());
             if (!$model->reference_2) {
                 $model->reference_2 = self::calcRef2(
                     $model->order->user_id,
