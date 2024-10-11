@@ -16,6 +16,17 @@ use UnexpectedValueException;
 
 class TemuTools
 {
+
+    /**
+     * @desc 生成异步任务ID
+     * @return string
+     */
+    public static function makeUniqueJobId(): string
+    {
+        return uniqid(date('YmdHis'));
+    }
+
+
     /**
      * @desc 获取仓库配置的物流渠道
      * @param string $warehouseCode

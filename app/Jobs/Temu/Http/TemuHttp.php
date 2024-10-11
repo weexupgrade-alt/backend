@@ -3,7 +3,7 @@
 namespace App\Jobs\Temu\Http;
 
 use App\Services\Notify\TemuNotify;
-use App\Services\SnowflakeService;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\Http;
 
 trait TemuHttp
@@ -33,7 +33,7 @@ trait TemuHttp
                 // 如果请求失败 会抛出异常 不会执行下面的代码
                 $logResponse = [
                     'status' => $response->status(),
-                    'body' => $response->body()
+                    'body' => $response->json()
                 ];
                 // 记录下成功推送日志
                 $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
@@ -49,7 +49,7 @@ trait TemuHttp
                     'append' => $logAppend,
                     'request' => $request,
                     'response' => $res,
-                    'push_id' => SnowflakeService::getInstance()->getRequestId()
+                    'push_id' => TemuTools::makeUniqueJobId()
                 ];
                 TemuNotify::pushError(json_encode($message));
                 $this->saveLogicError($message);
@@ -65,7 +65,7 @@ trait TemuHttp
                 'append' => $logAppend,
                 'request' => $request,
                 'response' => ['error' => 'http链接错误: ' . $e->getMessage()],
-                'push_id' => SnowflakeService::getInstance()->getRequestId()
+                'push_id' => TemuTools::makeUniqueJobId()
             ];
             TemuNotify::pushError(json_encode($message));
             $this->saveErrorLog($message);
@@ -85,7 +85,7 @@ trait TemuHttp
                 'append' => $logAppend,
                 'request' => $request,
                 'response' => $logResponse,
-                'push_id' => SnowflakeService::getInstance()->getRequestId()
+                'push_id' => TemuTools::makeUniqueJobId()
             ];
             TemuNotify::pushError(json_encode($message));
             $this->saveFailLog($message);
@@ -101,7 +101,7 @@ trait TemuHttp
                 'append' => $logAppend,
                 'request' => $request,
                 'response' => ['error' => 'curl错误: ' . $e->getMessage()],
-                'push_id' => SnowflakeService::getInstance()->getRequestId()
+                'push_id' => TemuTools::makeUniqueJobId()
             ];
             TemuNotify::pushError(json_encode($message));
             $this->saveErrorLog($message);

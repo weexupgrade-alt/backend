@@ -5,7 +5,7 @@ namespace App\Jobs\Temu\Log;
 use App\Helper;
 use App\Models\Temu\TemuQueryPushErrorLog;
 use App\Models\Temu\TemuQueryPushSuccessLog;
-use App\Services\SnowflakeService;
+use App\Services\Temu\Tools\TemuTools;
 
 trait LogService
 {
@@ -20,7 +20,7 @@ trait LogService
      */
     public function saveSuccessLog(array $request, array $response, array $append, string $pushType, string $host, string $temuHost): void
     {
-        $pushId = SnowflakeService::getInstance()->getRequestId();
+        $pushId = TemuTools::makeUniqueJobId();
         Helper::writeLog('temu_zipto_push_success', [
             'push_type' => $pushType,
             'host' => $host,
