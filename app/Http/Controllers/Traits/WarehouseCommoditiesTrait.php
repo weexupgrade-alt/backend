@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
@@ -496,20 +497,41 @@ trait WarehouseCommoditiesTrait
                 return [$item->commodity_id => $item->shipping_count];
             })->toArray();
 
-        // 计算 need_count 取所有当前未完成订单里 对该货物的需求总数
-        //@todo  @whj-notice  缺货=小包出库单的缺货总和+现有大宗非转运出库单的缺货总和
+        // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
         $needCounts = DB::table('outbound_orders')
-            ->join('order_items', 'outbound_orders.id', '=', 'order_items.orderable_id')
-            ->whereNull('outbound_orders.deleted_at') // 联表查询需要排除已删除的数据
-            ->where('order_items.orderable_type', OutboundOrder::class)
+            ->leftJoin('order_items', function($join) {
+                $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
+                    ->where('order_items.orderable_type', OutboundOrder::class);
+            })
+            ->leftJoin('bulk_outbound_order_deliveries', 'outbound_orders.id', '=', 'bulk_outbound_order_deliveries.order_id')
+            ->leftJoin('bulk_outbound_order_delivery_items', 'bulk_outbound_order_deliveries.id', '=', 'bulk_outbound_order_delivery_items.delivery_id')
+            ->whereNull('outbound_orders.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
-            ->whereIn('outbound_orders.state', [OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
-            ->whereIn('order_items.commodity_id', $commodityIds)
-            ->select('order_items.commodity_id', DB::raw('sum(order_items.count) as need_count'))
-            ->groupBy('order_items.commodity_id')
-            ->get()->mapWithKeys(function ($item) {
+            ->whereIn('outbound_orders.state', [
+                OutboundOrder::STATE_WAITING_FOR_SORT,
+                OutboundOrder::STATE_SORTING,
+                OutboundOrder::STATE_SORTED,
+                OutboundOrder::STATE_UNCHARGED,
+                BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
+                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
+                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            ])
+            ->where('is_transport', false)
+            ->whereIn(DB::raw('COALESCE(order_items.commodity_id, bulk_outbound_order_delivery_items.commodity_id)'), $commodityIds)
+            ->select(
+                DB::raw('COALESCE(order_items.commodity_id, bulk_outbound_order_delivery_items.commodity_id) as commodity_id'),
+                DB::raw('SUM(COALESCE(order_items.count, 0) + COALESCE(bulk_outbound_order_delivery_items.count, 0)) as need_count')
+            )
+            ->groupBy(DB::raw('COALESCE(order_items.commodity_id, bulk_outbound_order_delivery_items.commodity_id)'))
+            ->get()
+            ->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->need_count];
-            })->toArray();
+            })
+            ->toArray();
+
         // 获取产品的流通区、密集区储位信息
         $rackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
             ->where('storage_area', Warehouse::AREA_RACK)
