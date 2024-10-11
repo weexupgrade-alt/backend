@@ -82,9 +82,9 @@ class ValidateSourceMiddleware
         'return-plan.commodities.print',
 
         // 批量创建
-        'bulk.commodities.batch-store',
-        'bulk.outbound-orders.batch-store',
-        'bulk.warehouse-entries.batch-store',
+//        'bulk.commodities.batch-store',
+//        'bulk.outbound-orders.batch-store',
+//        'bulk.warehouse-entries.batch-store',
         'home.commodities.batch-store',
         'home.outbound-orders.batch-store',
         'home.return-orders.batch-store',

@@ -35,6 +35,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group testBatchStore2
      */
     public function testBatchStore()
     {
@@ -60,7 +61,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * method = POST
              * body = [{"type":"customer_label","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwNDg0MDMyLCJleHAiOjE2ODA1NzA0MzIsIm5iZiI6MTY4MDQ4NDAzMiwianRpIjoiS1ppR3lPcnQ0UGJKUXZWTiIsInN1YiI6IjgyNzcwIiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.KzzHXVFZDWWG1y5ZfBOKPrVqnFERhiqRwuq5qAw5Ugw","language":"zh_CN","file":[]},{"type":"bill_to_third","token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwNDg1NDg1LCJleHAiOjE2ODA1NzE4ODUsIm5iZiI6MTY4MDQ4NTQ4NSwianRpIjoiZUdPcnpHRXNGMmpUVEZUYSIsInN1YiI6IjgxMTk3IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.YBQVL4pJOFh84jnJ_3OncYDSiG6_ER1YhpYn01Zhw3Q","language":"zh_CN","file":[]}]
              */
-            $response = $this->signIn($this->user)->json('POST', 'bulk-service/outbound-orders/batch-create', $body);
+            $response = $this->signIn($this->user)->json('POST', 'home/outbound-orders/batch-create', $body);
             $response->assertStatus(422);
         }
     }
@@ -415,9 +416,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * body = [{"boxes":[{"_id":"VV9WQb","items":[{"id":"388628328254410752","count":1}],"label_image_url":"https:\/\/cdn-assets.iannil.net\/label-of-pdfs\/2023\/04\/8c7d1ef3-f5c3-427e-8eb5-a95b174bd097","tracking_no":"3964 8526 9264"}],"type":"customer_label"},{"deliveries":[{"boxes":[{"_id":"H1gm0h","items":[{"id":"390078240930271232","count":1}],"label_image_url":null,"tracking_no":null}],"formData":{"ship_from":null,"reference_1":null,"reference_2":null,"shipping_channel_key":"UPS_GRD","billThirdParty":{"bill_third_party_account":"23A79F","bill_third_party_postal_code":"30339"},"ship_to":{"contact_name":"Roberta Jacksonaskew","street1":"10339 S.union","city":"CHICAGO","state":"IL","postal_code":"60628","country":"US"}}}],"billThirdParty":{"bill_third_party_account":"23A79F","bill_third_party_postal_code":"30339"},"type":"bill_to_third"},{"type":"vc","isTransport":false,"deliveries":[{"_id":"6ZNhlG","commodities":[{"count":1,"id":4563}],"boxes":[],"formData":{"consigneeAddress":{"company_name":"Amazon","street1":"500 S 48th Street","street2":null,"country":"US","state":"AZ","postal_code":"85034","city":"Phoenix"},"sub_box_type":false,"warehouse_code":"DPX1"}}]},{"type":"transfer","isTransport":false,"deliveries":[{"_id":"LHRyrh","commodities":[{"count":27,"id":"453924179520131072","newBarcode":"B0BVKJTFK9"}],"boxes":[],"formData":{"consigneeAddress":{"country":"US"},"sub_box_type":false}}]}]
              */
             $response = $this->signIn($this->user)->json('POST', 'home/outbound-orders', $body);
-            if (!$response->isOk()){
-                dd($response->content());
-            }
             $response->assertStatus(200);
         }
     }
@@ -653,6 +651,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * @return void
+     * @group testExportSubBoxes
+     * @group task-export
      */
     public function testExportSubBoxes()
     {
@@ -667,11 +667,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         );
         foreach ($bodyList as $body) {
             /**
-             * url = /bulk-service/outbound-orders/483836312877666304/export-sub-boxes
-             * method = GET
+             * url = /home/outbound-orders/483836312877666304/export-sub-boxes
+             * method = POST
              * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2xvZ2luIiwiaWF0IjoxNjgwNTc1NTc5LCJleHAiOjE2ODA2NjE5NzksIm5iZiI6MTY4MDU3NTU3OSwianRpIjoiamo3WDA4R3M1eTNSemE0SCIsInN1YiI6IjgyMTI0IiwicHJ2IjoiODdlMGFmMWVmOWZkMTU4MTJmZGVjOTcxNTNhMTRlMGIwNDc1NDZhYSJ9.O8f2wTMV2r9xn2IR8vFGMN4MIJ1pv8OqehD2-VwdeUU","language":"zh_CN"}]
              */
-            $response = $this->signIn($this->user)->json('GET', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/export-sub-boxes', $body);
+            $response = $this->signIn($this->user)
+                ->json('POST', 'home/outbound-orders/' . $bulkOutboundOrder->id . '/export-sub-boxes', $body);
             $response->assertStatus(200);
             $responseContent = $response->getContent();
             $responseArray = json_decode($responseContent, true);

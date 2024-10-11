@@ -163,7 +163,7 @@ class OutboundOrdersController extends BaseController
             /**
              * @var OutboundOrder $order
              */
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT)) {
@@ -964,9 +964,12 @@ class OutboundOrdersController extends BaseController
      */
     public function batchStore(Request $request): JsonResponse
     {
+        if (!$request->hasFile('file')) {
+            throw new LogicException("文件上传错误", 422);
+        }
         /** @var User|null $user */
         $user = \Auth::user();
-        $orderType = $request->post('orderType');
+        $orderType = $request->post('type');
         if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
             $orderReader = new OutboundOrderReader($user->id);
         } else {
