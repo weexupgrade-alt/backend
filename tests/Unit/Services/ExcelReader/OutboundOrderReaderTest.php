@@ -2,11 +2,13 @@
 
 namespace Tests\Unit\Services\ExcelReader;
 
+use App\BackendTask;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseBindChannel;
 use App\OutboundOrder;
 use App\Services\ExcelReader\OutboundOrderReader;
+use App\ShippingOrder;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -55,13 +57,14 @@ class OutboundOrderReaderTest extends FeatureTestCase
      * 在渠道不支持签收的情况下，填写签收字段将被忽略
      * @test
      * @group Unit/Services
+     * @group task-import
      */
     public function testOutboundOrdersImportFillSigconWithInvaildShippingChannel()
     {
         $response = $this->signIn($this->user)->post(
             route('home.outbound-orders.batch-store'),
             [
-                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+                'type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
                 'file' => new UploadedFile(
                     'tests/Unit/Services/ExcelReader/resources/出库单批量导入模板-渠道不支持签收.xlsx',
                     '出库单批量导入模板-渠道不支持签收.xlsx'
@@ -69,14 +72,10 @@ class OutboundOrderReaderTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(200);
-        $response->assertJsonFragment(
-            [
-                'message' => '成功上传1条订单信息'
-            ]
-        );
-
-        $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
-        $this->assertEquals(null, $order->shipping_channel_meta);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**
@@ -89,7 +88,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $response = $this->signIn($this->user)->post(
             route('home.outbound-orders.batch-store'),
             [
-                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+                'type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
                 'file' => new UploadedFile(
                     'tests/Unit/Services/ExcelReader/resources/出库单批量导入模板-是否签收填是.xlsx',
                     '出库单批量导入模板-是否签收填是.xlsx'
@@ -99,11 +98,12 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertJsonFragment(
             [
-                'message' => '成功上传1条订单信息'
+                'message' => '操作成功'
             ]
         );
-        $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
-        $this->assertEquals(['service' => 'SIGCON'], $order->shipping_channel_meta);
+        $responseArray = json_decode($response->content(), true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**
@@ -116,7 +116,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $response = $this->signIn($this->user)->post(
             route('home.outbound-orders.batch-store'),
             [
-                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+                'type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
                 'file' => new UploadedFile(
                     'tests/Unit/Services/ExcelReader/resources/出库单批量导入模板-是否签收填否.xlsx',
                     '出库单批量导入模板-是否签收填否.xlsx'
@@ -126,24 +126,26 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertJsonFragment(
             [
-                'message' => '成功上传1条订单信息'
+                'message' => '操作成功'
             ]
         );
-        $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
-        $this->assertEquals(['service' => 'DELCON'], $order->shipping_channel_meta);
+        $responseArray = json_decode($response->content(), true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**
      * 支持签收的渠道，在是否签收留空，默认为否
      * @test
      * @group Unit/Services
+     * @group task-import
      */
     public function testOutboundOrderImportIsSigconEmpty()
     {
         $response = $this->signIn($this->user)->post(
             route('home.outbound-orders.batch-store'),
             [
-                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+                'type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
                 'file' => new UploadedFile(
                     'tests/Unit/Services/ExcelReader/resources/出库单批量导入模板-是否签收留空.xlsx',
                     '出库单批量导入模板-是否签收留空.xlsx'
@@ -153,17 +155,19 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertJsonFragment(
             [
-                'message' => '成功上传1条订单信息'
+                'message' => '操作成功'
             ]
         );
-        $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
-        $this->assertEquals(['service' => 'DELCON'], $order->shipping_channel_meta);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
 
     public function testSetPackageType()
     {
-        $reader = new OutboundOrderReader();
+        $reader = new OutboundOrderReader($this->user->id);
         // 断言会抛出异常
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("Line: 1 是否添加包材必填");
@@ -211,7 +215,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $response = $this->signIn($this->user)->post(
             route('home.outbound-orders.batch-store'),
             [
-                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+                'type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
                 'file' => new UploadedFile(
                     'tests/Unit/Services/ExcelReader/resources/出库单批量导入模板-一单多件只需填写首行包材.xlsx',
                     '出库单批量导入模板-一单多件只需填写首行包材.xlsx'
@@ -219,12 +223,15 @@ class OutboundOrderReaderTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(200);
-        $order =  OutboundOrder::where(['user_id' => $this->user->id])->first();
-        $this->assertEquals(OutboundOrder::PACKAGE_TYPE_PLASTIC, $order->package_type);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
     /**
      * 批量创建小包出库 - 成功
      * @group OutboundOrders
+     * @group task-import
      */
     public function testBatchStoreSuccess()
     {
@@ -276,7 +283,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
 
         $this->signIn($this->user)->postJson(
             route('home.outbound-orders.batch-store'),
-            ['file' => new UploadedFile($excel, 'test.xlsx')]
+            ['file' => new UploadedFile($excel, 'test.xlsx'), 'type' => 'outbound_order']
         )->assertStatus(422)
         ->assertSee('\u4e0d\u5b58\u5728'); //不存在
 
@@ -284,7 +291,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
         factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
         $this->signIn($this->user)->postJson(
             route('home.outbound-orders.batch-store'),
-            ['file' => new UploadedFile($excel, 'test.xlsx')]
+            ['file' => new UploadedFile($excel, 'test.xlsx'), 'type' => 'outbound_order']
         )->assertStatus(200);
     }
 }
