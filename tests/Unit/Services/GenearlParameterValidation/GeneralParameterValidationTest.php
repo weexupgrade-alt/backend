@@ -554,7 +554,7 @@ class GeneralParameterValidationTest extends TestCase
             'reference_2' => '',
         ]);
 
-        $url = route('outbound-order-deliveries.batch-upload-tracking', [
+        $url = route('home.outbound-order-deliveries.batch-upload-tracking', [
             'id' => $delivery->id,
         ]);
         $success = self::$testDataList['success'];
