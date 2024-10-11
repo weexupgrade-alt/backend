@@ -46,6 +46,10 @@ class WarehouseInventoryLog extends InventoryLog
         'change_method'
     ];
 
+    protected $casts = [
+        'meta' => 'array',
+    ];
+
     public static function getFilters()
     {
         return [
