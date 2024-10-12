@@ -24,7 +24,8 @@ class IndexRequest extends FormRequest
                 Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'categoryId' => [
-                'integer'
+                'nullable',
+                'integer',
             ],
             'name' => [
                 'nullable',
