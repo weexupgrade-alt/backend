@@ -8,7 +8,6 @@ use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityMerge\DeleteDeadLockCommand;
 use App\Console\Commands\Manuals\CommodityMerge\RunCommodityPlanCommand;
-use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -403,7 +402,6 @@ class Kernel extends ConsoleKernel
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
-        AddTotalMountedCountedForCommodityCommand::class,
         CommodityTotalMountedCountCheck::class,
 
         CommodityTotalMountedCountCheck::class,

@@ -17,10 +17,13 @@ class CommodityTotalMountedCountCheck extends Command
         $dbLog = Helper::switchReadDatabase(true);
         Helper::writeLog('check_total_mounted_count', "switchReadDatabase finished . db_info:" . json_encode($dbLog));
 
-        $warehousesStorages = WarehousesStorage::select(['commodity_id', 'warehouse_id'])->whereNotNull('commodity_id')
+        $warehousesStorages = WarehousesStorage::select(['commodity_id', 'warehouse_id'])
+            ->whereNotNull('commodity_id')
             ->groupBy('commodity_id', 'warehouse_id')
             ->cursor();
+
         foreach ($warehousesStorages as $warehousesStorage) {
+
             $commodity = $warehousesStorage->commodity;
 
             // 储位里的总库存
