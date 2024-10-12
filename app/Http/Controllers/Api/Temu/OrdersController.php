@@ -51,6 +51,20 @@ class OrdersController extends TemuController
                 'success' => true
             ];
         }
+        // 检查相同订单号是不是已经被取消过
+        $canceledBatchOrder = TemuQueryBatchOrder::onlyTrashed()->where('batch_order_no', $preData['batchOrderNo'])->first();
+        if ($canceledBatchOrder) {
+            return [
+                'success' => false,
+                'errorCode' => self::ORDER_ALREADY_CANCELED['code'],
+                'errorMsg' => self::ORDER_ALREADY_CANCELED['msg'],
+                'result' => [
+                    'batchOrderNo' => $preData['batchOrderNo'],
+                    'orderStatus' => 99
+                ],
+                'serverTime' => time()
+            ];
+        }
         // 检查仓库是否支持
         if (!TemuTools::checkSupportWarehouseCode($preData['cwWarehouseCode'])) {
             return [

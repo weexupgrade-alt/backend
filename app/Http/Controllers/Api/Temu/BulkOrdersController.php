@@ -8,7 +8,6 @@ use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderService;
 use App\Services\Temu\Tools\TemuTools;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -35,6 +34,20 @@ class BulkOrdersController extends TemuController
                 'result' => [
                     'batchOrderNo' => $bulkBatchOrder->batch_order_no,
                     'orderStatus' => $bulkBatchOrder->status
+                ],
+                'serverTime' => time()
+            ];
+        }
+        // 检查相同订单号是不是已经被取消过
+        $canceledBulkBatchOrder = TemuQueryBulkBatchOrder::onlyTrashed()->where('batch_order_no', $preData['batchOrderNo'])->first();
+        if ($canceledBulkBatchOrder) {
+            return [
+                'success' => false,
+                'errorCode' => self::ORDER_ALREADY_CANCELED['code'],
+                'errorMsg' => self::ORDER_ALREADY_CANCELED['msg'],
+                'result' => [
+                    'batchOrderNo' => $preData['batchOrderNo'],
+                    'orderStatus' => 99
                 ],
                 'serverTime' => time()
             ];
