@@ -715,6 +715,26 @@ trait WarehouseEntriesController
         return $this->response($data);
     }
 
+    public function destroy($id, Request $request)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+
+        if ($warehouseEntry) {
+            $warehouseEntry->delete();
+
+            $warehouseEntryModelName = $this->getResourceModelName();
+            if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
+                $boxes = ReturnPlanEntryBox::where('entry_id', $id)->get();
+                foreach ($boxes as $box) {
+                    ReturnPlanEntryBoxItem::where('box_id', $box->id)->delete();
+                    $box->delete();
+                }
+            }
+        }
+
+        return $this->response();
+    }
+
     protected function chainResourceQuery($query)
     {
         return $query->where('user_id', Auth::user()->id);

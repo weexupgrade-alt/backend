@@ -101,7 +101,7 @@ class CommodityDiscardController extends BaseController
     public function update(Request $request, $id)
     {
         $this->validate($request, [
-            'count' => 'integer|required',
+            'count' => 'integer|required|min:1',
             'warehouseId' => 'integer',
         ]);
         $count = $request->input('count');
@@ -128,7 +128,7 @@ class CommodityDiscardController extends BaseController
     {
         $this->validate($request, [
             'commodityId' => 'integer|required',
-            'count' => 'integer',
+            'count' => 'integer|min:1',
         ]);
         $commodityId = $request->input('commodityId');
         /** @var Commodity $commodity */

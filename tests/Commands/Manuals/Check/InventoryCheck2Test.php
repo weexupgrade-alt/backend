@@ -117,7 +117,6 @@ class InventoryCheck2Test extends FeatureTestCase
         $debugPath = storage_path('logs/debug.log');
         $this->assertFileExists($debugPath);
         $debugContent = file_get_contents($debugPath);
-        $this->assertStringContainsString("小包商品，共：1 个商品库存变化, 其中当前库存与变动不匹配：1 条", $debugContent);
-        $this->assertStringContainsString("大宗商品，共：1 个商品库存变化, 其中当前库存与变动不匹配：1 条", $debugContent);
+        $this->assertStringContainsString("全部商品，共：2 个商品库存变化, 其中当前库存与变动不匹配：2 条", $debugContent);
     }
 }

@@ -29,6 +29,7 @@ use App\OrderItem;
 use App\RecommendWarehouseStorage;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\SnowflakeService;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktakeItem;
@@ -306,7 +307,20 @@ class UniqueMerge extends Command
                 // 记录产品在对应储位的累加数据
                 // 初始化存储数据
                 if (empty($inventoryQuantity[$warehouseId])) {
-                    $inventoryQuantity[$warehouseId] = [0];
+                    // 这里不能初始化为0，因为小包的数据处理在前，在处理大宗的时候，可能已经有出入库日志了，
+                    // 所以累加不能从0开始，要看在当前仓库，是否已经有出入库日志了
+                    $inventorLog = InventoryLog::query()
+                        ->where([
+                            'warehouse_id' => $warehouseId,
+                            'commodity_id' => $newCommodity->id,
+                        ])
+                        ->orderByDesc('id')
+                        ->first();
+                    if ($inventorLog) {
+                        $inventoryQuantity[$warehouseId] = [$inventorLog->total_quantity];
+                    } else {
+                        $inventoryQuantity[$warehouseId] = [0];
+                    }
                 }
                 // 获取上一次的数量
                 $lastQuantityIndex = count($inventoryQuantity[$warehouseId]) - 1;
@@ -344,6 +358,13 @@ class UniqueMerge extends Command
                 $log->save();
             }
         }
+
+        // 替换出入库日志老的产品id替换为新的产品id
+        InventoryLog::query()
+            ->where('commodity_id', $oldCommodityId)
+            ->update([
+                'commodity_id' => $newCommodity->id
+            ]);
     }
 
     private function smallWork($commodity, $newCommodity)
@@ -357,8 +378,8 @@ class UniqueMerge extends Command
 
         $this->handleInveotry($commodity, $newCommodity, InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, 'commodity');
 
-        Helper::writeLog('commodity-merge-end-command', "开始处理小包批量替换产品id，CommodityId：{$commodityId}，newBulkCommodity：{$newCommodity->id}");
-        $this->info("开始处理小包批量替换产品id，CommodityId：{$commodityId}，newBulkCommodity：{$newCommodity->id}");
+        Helper::writeLog('commodity-merge-end-command', "开始处理小包批量替换产品id，CommodityId：{$commodityId}，newCommodity：{$newCommodity->id}");
+        $this->info("开始处理小包批量替换产品id，CommodityId：{$commodityId}，newCommodity：{$newCommodity->id}");
 
         // 解除超时限制
         DB::statement("set statement_timeout=0;");
@@ -592,6 +613,15 @@ class UniqueMerge extends Command
         Helper::writeLog('commodity-merge-end-command', $sendStr);
         $query->update([
             'commodity_id' => $newCommodity->id,
+        ]);
+
+        // v2_warehouses_storage_boxes
+        $query = StorageBox::query()
+            ->where('tracking_no', 'commodity-' . $commodityId);
+        $sendStr = '开始处理表：v2_warehouses_storage_boxes，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
+        Helper::writeLog('commodity-merge-end-command', $sendStr);
+        $query->update([
+            'tracking_no' => 'commodity-' . $newCommodity->id,
         ]);
 
         Helper::writeLog('commodity-merge-end-command', 'v2产品：' . $commodityId . '；批量替换处理完毕');
@@ -862,6 +892,15 @@ class UniqueMerge extends Command
         Helper::writeLog('commodity-merge-end-command', $sendStr);
         $query->update([
             'auditable_id' => $newBulkCommodity->id,
+        ]);
+
+        // v2_warehouses_storage_boxes
+        $query = StorageBox::query()
+            ->where('tracking_no', 'commodity-' . $bulkCommodityId);
+        $sendStr = '开始处理表：v2_warehouses_storage_boxes，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+        Helper::writeLog('commodity-merge-end-command', $sendStr);
+        $query->update([
+            'tracking_no' => 'commodity-' . $newBulkCommodity->id,
         ]);
 
         Helper::writeLog('commodity-merge-end-command', 'v2产品：' . $bulkCommodity->id . '；批量替换处理完毕');

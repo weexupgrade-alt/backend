@@ -242,7 +242,7 @@ class InventoryCheck4Test extends FeatureTestCase
         $bulkOutboundOrder->changeState('finished');
         $this->artisan('inventory:check-4');
         $this->assertStringContainsString(
-            "大宗订单{$bulkOutboundOrder->orderId}不包含商品",
+            "订单{$bulkOutboundOrder->orderId}不包含商品",
             file_get_contents(storage_path('logs/inventory-check-4.log'))
         );
     }
@@ -259,9 +259,27 @@ class InventoryCheck4Test extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+            'id' => $this->faker->unique()->randomNumber(),
+            'source_id' => $bulkOutboundOrder->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'count' => 1,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => 1,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $backlog->saveQuietly();
+        $backlog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+        $backlog->saveQuietly();
+
         $this->artisan('inventory:check-4');
         $this->assertStringContainsString(
-            "大宗订单 {$bulkOutboundOrder->orderId} 中商品{$commodity->id} 没有对应的出库日志",
+            "订单{$bulkOutboundOrder->orderId} 商品{$commodity->id} 的下架方案{$backlog->id} 没有对应的出库日志",
             file_get_contents(storage_path('logs/inventory-check-4.log'))
         );
     }
@@ -278,6 +296,25 @@ class InventoryCheck4Test extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
+
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+            'id' => $this->faker->unique()->randomNumber(),
+            'source_id' => $bulkOutboundOrder->id,
+            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $bulkOutboundOrder->warehouse_id,
+            'count' => 1,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => 1,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $backlog->saveQuietly();
+        $backlog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+        $backlog->saveQuietly();
+
         factory(BulkWarehouseInventoryLog::class)->create([
             'event' => InventoryLog::EVENT_BULK_STORAGE_CHANGE,
             'warehouse_id' => $bulkOutboundOrder->warehouse_id,
@@ -285,7 +322,9 @@ class InventoryCheck4Test extends FeatureTestCase
             'deduce_quantity' => 1,
             'commodity_id' => $commodity->id,
             'order_id' => $bulkOutboundOrder->id,
+            'remark' => "出库单单号：{$bulkOutboundOrder->orderId}",
         ]);
+
         $this->artisan('inventory:check-4');
         $this->assertStringNotContainsString(
             "{$bulkOutboundOrder->orderId}",
