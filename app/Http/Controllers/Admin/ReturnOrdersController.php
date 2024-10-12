@@ -120,7 +120,8 @@ class ReturnOrdersController extends BaseController
                         });
                     break;
                 default: // 正常查询
-                    $orders_query->where('state', $queryState);
+                    $orders_query->where('state', $queryState)
+                        ->whereNull('deleted_at');
                     break;
             }
         }
