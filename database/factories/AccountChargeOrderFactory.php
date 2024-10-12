@@ -15,7 +15,6 @@ $factory->define(AccountChargeOrder::class, function (Faker $faker) {
         'amount' => $faker->numberBetween(1, 100),
         'req_payment_amount' => $faker->numberBetween(1, 100),
         'currency' => $faker->word(),
-        'exchange_rate' => $faker->word(),
         'payment_id' => $faker->word(),
         'charge_order_id' => $faker->word(),
         'meta' => $faker->words(),

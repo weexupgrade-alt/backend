@@ -63,6 +63,7 @@ class OutboundOrdersController extends BaseController
         $query1 = $request->input('query1');
         // 使用tracking规范自动调整的Tracking
         $query2 = $request->input('query2');
+        $query3 = $request->input('query3');
 
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
@@ -70,6 +71,10 @@ class OutboundOrdersController extends BaseController
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)
             ->orWhere('tracking_no', $query2)
+            ->when($query3, function ($query, $query3) {
+                return $query->where('orderId', $query3)
+                    ->orWhere('tracking_no', $query3);
+            })
             ->first();
 
         // 查不到小包订单，查大宗订单
@@ -91,7 +96,7 @@ class OutboundOrdersController extends BaseController
         if ($order && $order->isSmallOrder()) {
             if (is_null($request->input('skip-state-check')) && !$order->isState(OutboundOrder::STATE_SORTED)) {
                 $humanState = $order->humanState();
-                return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
+                return $this->response([], '订单状态不正确，该订单状态为：' . $humanState . $order->state . $order->orderId, 422);
             }
 
             // PAC_SS 渠道,未填写价格不允许执行扣费

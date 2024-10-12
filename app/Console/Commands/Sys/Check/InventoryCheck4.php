@@ -43,13 +43,11 @@ class InventoryCheck4 extends Command
         $this->commodityForUnique = $commodity->groupBy('unique_commodity_id');
 
         list($totalCount, $errCount) = $this->checkOrders();
-        list($totalBulkCount, $errBulkCount) = $this->checkBulkOrders();
 
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 订单与出入库日志一致性校验：\n";
-        $message .= "小包订单，共有：$totalCount 个订单出库, 其中：$errCount 条出入库日志异常\n";
-        $message .= "大宗订单，共有：$totalBulkCount 个订单出库, 其中：$errBulkCount 条出入库日志异常\n";
-        $level = $errBulkCount == 0 && $errCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
+        $message .= "出库单，共有：$totalCount 个订单出库, 其中：$errCount 条出入库日志异常\n";
+        $level = $errCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
         Feishu::sendNotifyText($message, $level, [
             Feishu::TAG_STORAGE,
         ]);
@@ -67,7 +65,7 @@ class InventoryCheck4 extends Command
         // note: 因为当前并没有记录准确的扣费时间。 所以以 更新时间在前一天 + 状态为完成 来筛选订单；
         // 这样可以筛选到所有 当天扣费的订单。
         // 这样可能会多查出一些不在当天扣费，但有某些更新的订单，但一定会查出当天扣费的订单。
-        OutboundOrder::with('items')->where('created_at', '>=', now()->subMonth()->startOfDay())
+        OutboundOrder::with(['items', 'deliveryItems'])->where('created_at', '>=', now()->subMonth()->startOfDay())
             ->where('state', OutboundOrder::STATE_FINISHED)
             ->where('updated_at', '>=', now()->subDay()->startOfDay())
             ->whereNull('delivered_time')
@@ -78,7 +76,6 @@ class InventoryCheck4 extends Command
 
                 // 一次性查出所有订单的下架方案，减少查询次数
                 $backlogs = WarehousesStorageCommoditiesBacklog::whereIn('source_id', $orders->pluck('id'))
-                    ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_ORDER)
                     ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM)
                     ->get()->groupBy('source_id');
 
@@ -99,12 +96,14 @@ class InventoryCheck4 extends Command
      */
     private function checkOneOrder(OutboundOrder $order, $backlogsByOrderId)
     {
+
         // 订单不包含商品，属于异常情况
-        if ($order->items->isEmpty()) {
+        if ($order->items->isEmpty() && $order->deliveryItems->isEmpty()) {
             Helper::writeLog('inventory-check-4', "订单{$order->orderId}不包含商品");
             return false;
         }
-        foreach ($order->items as $item) {
+        $items = $order->items->isNotEmpty() ? $order->items : $order->deliveryItems;
+        foreach ($items as $item) {
             $backlogs = $backlogsByOrderId->get($order->id) ?? collect([]);
 
             if ($backlogs->isEmpty()) {
@@ -123,7 +122,6 @@ class InventoryCheck4 extends Command
                 $exists = WarehouseInventoryLog::where('created_at', '>=', now()->subMonth()->startOfDay())
                     ->where([
                         'commodity_id' => $backlog->commodity_id,
-                        'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
                         'warehouse_id' => $order->warehouse_id,
                         'deduce_quantity' => $backlog->count,
                         'remark' => "出库单单号：{$order->orderId}",

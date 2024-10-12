@@ -163,7 +163,7 @@ class OutboundOrdersController extends BaseController
             /**
              * @var OutboundOrder $order
              */
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT)) {
@@ -269,16 +269,22 @@ class OutboundOrdersController extends BaseController
             $queryOrderIds = explode(',', $queryMultiOrderId);
             if (count($queryOrderIds) > 1) {
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
-                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds)
-                        ->whereHas('boxes', function ($__query) use ($queryOrderIds) {
+                    $_query->byMultiTrackings($queryOrderIds)
+                        ->orWhereIn('erp_order_id', $queryOrderIds)
+                        ->orWhereHas('boxes', function ($__query) use ($queryOrderIds) {
                             $__query->whereIn('tracking_no', $queryOrderIds);
                         });
                 });
             } else {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($_query) use ($qOrderId) {
-                    $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
+                    $_query->byTracking($qOrderId)
+                        ->orWhere('erp_order_id', $qOrderId)
+                        ->orWhereHas('boxes', function ($__query) use ($qOrderId) {
+                            $__query->where('tracking_no', $qOrderId);
+                        });
                 });
+
             }
             $removeTime = true;
         }
@@ -373,15 +379,15 @@ class OutboundOrdersController extends BaseController
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash'    => [
+                        'taskHash' => [
                             'queryMultiOrderId' => $request->input('queryMultiOrderId'),
-                            'queryState'        => $request->input('queryState'),
-                            'queryChannel'      => $request->input('queryChannel'),
-                            'queryShopName'     => $request->input('queryShopName'),
+                            'queryState' => $request->input('queryState'),
+                            'queryChannel' => $request->input('queryChannel'),
+                            'queryShopName' => $request->input('queryShopName'),
                             'queryIsMultiOrder' => $request->input('queryIsMultiOrder'),
-                            'queryDateRange'    => $request->input('queryDateRange'),
-                            'queryRefNo'        => $request->input('queryRefNo'),
-                            'SKU'               => $request->input('SKU'),
+                            'queryDateRange' => $request->input('queryDateRange'),
+                            'queryRefNo' => $request->input('queryRefNo'),
+                            'SKU' => $request->input('SKU'),
                         ],
                         'concurrency' => OutboundOrdersHomeExcelWriter::$concurrency,
                     ],
@@ -393,7 +399,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException|Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -958,9 +964,12 @@ class OutboundOrdersController extends BaseController
      */
     public function batchStore(Request $request): JsonResponse
     {
+        if (!$request->hasFile('file')) {
+            throw new LogicException("文件上传错误", 422);
+        }
         /** @var User|null $user */
         $user = \Auth::user();
-        $orderType = $request->post('orderType');
+        $orderType = $request->post('type');
         if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
             $orderReader = new OutboundOrderReader($user->id);
         } else {
@@ -1102,7 +1111,7 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
-        } catch (UserStatementException | LogicException | Exception $e) {
+        } catch (UserStatementException|LogicException|Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
 
@@ -1240,9 +1249,9 @@ class OutboundOrdersController extends BaseController
                 [SnowflakeService::getInstance()->snowflake->id()],
                 $user,
                 [
-                    'taskHash'    => [
-                        'orderId'   => $order->orderId,
-                        'id'                 => $id,
+                    'taskHash' => [
+                        'orderId' => $order->orderId,
+                        'id' => $id,
                     ],
                     'concurrency' => BulkOutboundOrderBoxExcelWriter::$concurrency,
                 ],
@@ -1256,7 +1265,7 @@ class OutboundOrdersController extends BaseController
                 'res' => $res,
                 'taskName' => $dataRedis['exportName'],
                 'id' => $makeData->getModelId()]);
-        } catch (LogicException | Exception $e) {
+        } catch (LogicException|Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(

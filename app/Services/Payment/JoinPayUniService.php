@@ -65,6 +65,8 @@ class JoinPayUniService
             'qj_DJPlan' => '',
         ];
         $paymentService->setReqPaymentAmount($amount);
+        //设置汇率和币种
+        $paymentService->setExchangeRateAndPaymentAmountCurrency(floatval($exchangeRate), 'CNY');
 
         return [$paymentService, $params];
     }

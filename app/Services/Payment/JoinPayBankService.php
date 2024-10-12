@@ -57,6 +57,7 @@ class JoinPayBankService
         ];
         $paymentService->setChargeAtTime($data['mch_req_time']);//设置支付时间
         $paymentService->setReqPaymentAmount($amount);//设置支付提交金额
+        $paymentService->setExchangeRateAndPaymentAmountCurrency(floatval($exchangeRate), 'CNY');//设置汇率和币种
 
         Helper::writeLog('payment', 'joinpay-request-bank-params: ' . json_encode($data));
 

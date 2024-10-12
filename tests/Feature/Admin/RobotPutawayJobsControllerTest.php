@@ -62,7 +62,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'job_id' => $job->id,
             'item_upc' => 'testupc123'
         ]);
-        $query_list = ['source_type','order_sn','warehouse_id','admin_id','robot_id','tote_id','stocktake_id'];
+        $query_list = ['id', 'source_type','order_sn','warehouse_id','admin_id','robot_id','tote_id','stocktake_id'];
         foreach ($query_list as $key) {
             $this->adminSignIn()->get(
                 route("admin.robot.robot-putaway-jobs.index", [$key => (string)$job->{$key}]),

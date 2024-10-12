@@ -165,7 +165,7 @@ return [
         ],
         BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
             'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => '大宗拣货出库创建批次',
+            'name'  => '三方订单拣货出库创建批次',
         ],
         BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
