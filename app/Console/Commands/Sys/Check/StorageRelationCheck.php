@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Sys\Check;
 
+use App\Commodity;
 use App\Helper;
 use App\Services\Notify\Feishu;
 use App\StorageBox;
@@ -30,6 +31,7 @@ class StorageRelationCheck extends Command
      */
     protected $description = '检查储位相关各表的关联关系是否有异常';
 
+    private const TABLE_COMMODITY_NAME = 'commodityTable';
     private const TABLE_WAREHOUSE_STORAGES_NAME = 'warehousesStoragesTable';
     private const TABLE_STORAGE_HISTORIES_NAME = 'storageHistoriesTable';
     private const TABLE_STORAGE_BOX_COMMODITIES_NAME = 'storageBoxCommoditiesTable';
@@ -100,6 +102,9 @@ class StorageRelationCheck extends Command
     private function checkDataTypeCommodity()
     {
         $allCheck = [];
+        //产品和储位表关联是否有异常
+        $check = $this->checkCommodityStorage();
+        $allCheck = array_merge($allCheck, $check);
         //储位表和储位历史关联是否有异常
         $check = $this->checkHistoryStorage();
         $allCheck = array_merge($allCheck, $check);
@@ -119,6 +124,27 @@ class StorageRelationCheck extends Command
         $check = $this->checkStorageBoxCommoditiesBatch();
         $allCheck = array_merge($allCheck, $check);
         return $allCheck;
+    }
+
+    /**
+     * 产品和储位表关联是否有异常
+     * @return array[]
+     */
+    private function checkCommodityStorage()
+    {
+        $warehousesStoragesTable = $this->tabels[self::TABLE_WAREHOUSE_STORAGES_NAME];
+        $commodityTable = $this->tabels[self::TABLE_COMMODITY_NAME];
+
+        //所有被占据的储位都有对应的产品存在
+        $sql = "select * from {$warehousesStoragesTable} as a
+                     left join {$commodityTable} as b on a.commodity_id = b.id and b.deleted_at is null
+                where a.commodity_id is not null and a.commodity_id > 0 and b.id is null;";
+        $tables = [
+            $warehousesStoragesTable,
+            $commodityTable
+        ];
+        $commodityCheck = $this->checkReturn(DB::select($sql), '检查产品和储位表的关联数据', $sql, $tables);
+        return [$commodityCheck];
     }
 
     /**
@@ -287,6 +313,7 @@ class StorageRelationCheck extends Command
     private function setTables()
     {
         if (empty($this->tabels)) {
+            $commodityTable = (new Commodity())->getTable();
             $warehousesStoragesTable = (new WarehousesStorage())->getTable();
             $storageHistoriesTable = (new StorageHistory())->getTable();
             $storageBoxCommoditiesTable = (new WarehousesStorageCommodity())->getTable();
@@ -300,6 +327,7 @@ class StorageRelationCheck extends Command
                 self::TABLE_STORAGE_BOX_NAME => $storageBoxTable,
                 self::TABLE_STORAGE_BATCHES_NAME => $storageBatchesTable,
                 self::TABLE_STORAGE_COMMODITIES_BATCHES_NAME => $storageCommoditiesBatchesTable,
+                self::TABLE_COMMODITY_NAME => $commodityTable,
             ];
         }
         return true;

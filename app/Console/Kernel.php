@@ -75,6 +75,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
 use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
@@ -494,6 +495,7 @@ class Kernel extends ConsoleKernel
         UniqueMerge::class,  // 产品最终合并脚本
         MoveBulkOutboundOrderToOutboundOrderCommand::class,
         StorageAreaFixCommand::class, // 处理发货区域的问题
+        MergeBulkOutboundOrdersToOutboundTable::class,//一次性检查 bulk_outbound_orders表数据合并到outbound_orders表数据和关联数据
     ];
 
     /**
