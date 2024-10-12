@@ -129,7 +129,7 @@ class OutboundOrdersController extends BaseController
                     $newItems[] = $item;
                 }
             }
-        } elseif ($deliveryBoxes) {
+        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes) {
             /** @phpstan-ignore-line */
             // 大宗订单
             $orderLists = [];
