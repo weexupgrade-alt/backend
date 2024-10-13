@@ -11,6 +11,7 @@ use App\BulkWarehouseBox;
 use App\Commodity;
 use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
+use App\StorageBox;
 use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
@@ -109,7 +110,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         $storageArea = $request->get('storage_area', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = BulkStorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
+        $query = StorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);
         });
 
@@ -125,11 +126,11 @@ class ReturnPlanEntryStoragesController extends BaseController
                     $query->where('storage_area', $storageArea);
                 }
             });
-            $trackings = $query->get();
+            $trackings = $query->paginate(request('perPage', 20));
         } else {
             $trackings = $query->paginate(request('perPage', 20));
         }
-        BulkStorageBox::appendOrderProps($trackings);
+        StorageBox::appendOrderProps($trackings);
 
         return $this->response($trackings);
     }

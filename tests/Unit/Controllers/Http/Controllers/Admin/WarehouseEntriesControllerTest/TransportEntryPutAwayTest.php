@@ -220,6 +220,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             ->where('warehouse_id', 1)
             ->orderBy('id')
             ->first();
+        $storage->commodity_id = $this->commodity1->id;
         $storage->is_full = true;
         $storage->save();
 
