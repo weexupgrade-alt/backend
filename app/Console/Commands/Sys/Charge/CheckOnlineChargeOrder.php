@@ -61,7 +61,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
             $query = AccountChargeOrder::query()->whereIn('charge_order_id', $this->identifiers)->where([
                 'payment' => 'joinpay',
             ])->whereNotNull('sub_payment_name');
-        } else if ($this->symbol) {
+        } elseif ($this->symbol) {
             //指定时间查询
             $query = AccountChargeOrder::query()->whereBetween('created_at', [$this->startAt, $this->endAt])->where([
                 'payment' => 'joinpay',
@@ -316,7 +316,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
                 if ($error['type'] == 'state') {
                     $checkMessage .= "db状态：" . $error['db_data']['pay_state'] . PHP_EOL;
                     $checkMessage .= "支付平台状态：" . $error['payment_data']['pay_state'] . PHP_EOL;
-                } else if ($error['type'] == 'amount') {
+                } elseif ($error['type'] == 'amount') {
                     $checkMessage .= "db支付金额：" . $error['db_data']['req_payment_amount'] . PHP_EOL;
                     $checkMessage .= "支付平台金额：" . $error['payment_data']['amount'] . PHP_EOL;
                 }

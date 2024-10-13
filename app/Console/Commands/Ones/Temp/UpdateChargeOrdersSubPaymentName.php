@@ -41,6 +41,11 @@ class UpdateChargeOrdersSubPaymentName extends Command
                         if (isset($val->meta['r3_Amount']) && $val->meta['r3_Amount'] > 0) {
                             $reqPaymentAmount = $val->meta['r3_Amount'];
                         }
+                    } elseif (isset($val->meta['rc_BankCode']) && $val->meta['rc_BankCode'] == 'ALIPAY_NATIVE') {
+                        $subPaymentName = PaymentService::JOINPAY_SUB_PAYMENT_ALIPAY;
+                        if (isset($val->meta['r3_Amount']) && $val->meta['r3_Amount'] > 0) {
+                            $reqPaymentAmount = $val->meta['r3_Amount'];
+                        }
                     } else {
                         $subPaymentName = PaymentService::JOINPAY_SUB_PAYMENT_BANK;
                         if (isset($val->meta['data']['order_amount']) && $val->meta['data']['order_amount'] > 0) {

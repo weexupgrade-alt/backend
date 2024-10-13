@@ -18,6 +18,7 @@ class PaymentService
     //汇聚平台支付方式
     const JOINPAY_SUB_PAYMENT_BANK = 'bank';          //网银支付
     const JOINPAY_SUB_PAYMENT_WECHAT = 'wechat';      //微信支付
+    const JOINPAY_SUB_PAYMENT_ALIPAY = 'alipay';      //支付宝支付
 
     //支付状态
     const PAY_STATE_UNPAID = "unpaid";
@@ -68,7 +69,7 @@ class PaymentService
             'req_payment_amount' => $this->reqPaymentAmount ?? null,    //提交给支付平台支付的金额（汇聚提交为人民币）
             'currency' => $currency,                                    //入账币种
             'payment' => $this->payment,                                //支付平台标识
-            'sub_payment_name' => $this->subPaymentName,                //支付平台对应支付子产品名称，bank银行支付，wechat微信支付
+            'sub_payment_name' => $this->subPaymentName,                //支付平台对应支付子产品名称，bank银行支付，wechat微信支付, alipay支付宝支付
             'user_id' => $userId,                                       //用户ID
             'charge_order_id' => $this->chargeOrderId,                  //系统充值唯一ID
             'charge_at' => $this->chargeAt ?? Carbon::now(),            //发起支付时间
@@ -276,6 +277,7 @@ class PaymentService
                             }
                         }
                         break;
+                    case PaymentService::JOINPAY_SUB_PAYMENT_ALIPAY:
                     case PaymentService::JOINPAY_SUB_PAYMENT_WECHAT:
                         $res = $apiResponse;
                         if (empty($apiResponse)) {
