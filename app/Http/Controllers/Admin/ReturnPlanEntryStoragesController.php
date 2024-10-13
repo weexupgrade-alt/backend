@@ -126,7 +126,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                     $query->where('storage_area', $storageArea);
                 }
             });
-            $trackings = $query->get();
+            $trackings = $query->paginate(request('perPage', 20));
         } else {
             $trackings = $query->paginate(request('perPage', 20));
         }

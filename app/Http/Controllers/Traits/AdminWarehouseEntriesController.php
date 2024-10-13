@@ -146,6 +146,9 @@ trait AdminWarehouseEntriesController
                             $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
                         });
                     break;
+                case 'user_shipping':
+                    $resourcesQuery = $resourcesQuery->shipping(); // 2022-12-29 21:12 导出优化 这个状态分支是化吉之前加的在此改动保留的下来
+                    break;
                 default:
                     $resourcesQuery = $resourcesQuery->where('state', $state);
                     break;
