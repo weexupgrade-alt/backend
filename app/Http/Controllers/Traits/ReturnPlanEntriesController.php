@@ -76,7 +76,10 @@ trait ReturnPlanEntriesController
 
             $data['user_id'] = \auth()->id();
             $warehouseEntry = new $warehouseEntryModelName($data);
-            $warehouseEntry->is_transport = !!$isTransport;
+
+            if ($warehouseEntryModelName == WarehouseEntry::class) {
+                $warehouseEntry->is_transport = !!$isTransport;
+            }
             $warehouseEntry->save();
 
             if ($type == 'direct_order') {
