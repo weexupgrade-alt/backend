@@ -177,7 +177,7 @@ class CheckMergeResult extends Command
                             $bulkAudits = DB::table('audits_2024')->where('auditable_id', $bulkCommodity->id)->orderBy('created_at')->first();
                             if ($bulkAudits) {
                                 $url = $bulkAudits->url;
-                                if (str_contains($url, 'change_type')) {
+                                if (str_contains($url, 'change-type')) {
                                     // 直接跳过
                                     return ;
                                 }
