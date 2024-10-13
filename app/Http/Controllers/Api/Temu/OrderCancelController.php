@@ -81,7 +81,7 @@ class OrderCancelController extends TemuController
      */
     private function cancel(string $batchOrderNo): void
     {
-        $orders = collect();
+//        $orders = collect();
         // 根据批次单号查询订单
         $temuQueryBatchOrder = TemuQueryBatchOrder::where('batch_order_no', $batchOrderNo)->first();
         $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('batch_order_no', $batchOrderNo)->first();

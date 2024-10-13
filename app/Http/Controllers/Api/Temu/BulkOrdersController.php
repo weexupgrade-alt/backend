@@ -66,7 +66,7 @@ class BulkOrdersController extends TemuController
             ];
         }
         // 检查物流渠道是否支持
-        if (!TemuTools::checkSupportLogisticsProduct($preData['cwWarehouseCode'], $preData['carrierName'])) {
+        if (!TemuTools::checkBulkSupportLogisticsProduct($preData['cwWarehouseCode'], $preData['carrierService'])) {
             return [
                 'success' => false,
                 'errorCode' => self::UN_SUPPORT_SHIPPING_CHANNEL['code'],

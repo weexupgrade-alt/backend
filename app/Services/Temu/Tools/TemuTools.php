@@ -215,6 +215,22 @@ class TemuTools
         $config = config('temu.supported_shipping_channels');
         return isset($config[$warehouseCode]) && in_array($logistic, $config[$warehouseCode]);
     }
+
+
+    /**
+     * @desc 检查大宗三方上传物流渠道是否支持
+     * @param string $warehouseCode
+     * @param string $logistic
+     * @return bool
+     */
+    public static function checkBulkSupportLogisticsProduct(string $warehouseCode, string $logistic): bool
+    {
+        $config = config('temu.supported_bulk_shipping_channels');
+        $lowercaseArray = array_map('strtolower', $config[$warehouseCode] ?? []);
+        return isset($config[$warehouseCode]) && in_array(strtolower($logistic), $lowercaseArray);
+    }
+
+
     /**
      * @desc 获取缓存时间
      * 只针对于商品信息接口

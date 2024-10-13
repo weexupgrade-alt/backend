@@ -43,7 +43,7 @@ return [
         'token-info-push' => 'bg.certified.warehouse.token.info.push',                                // 1.1 授权信息推送接口
         'cooperation-change-push' => 'bg.certified.warehouse.cooperation.change',                     // 10.1 合作意向推送接口
     ],
-    'supported_shipping_channels' => [
+    'supported_shipping_channels' => [                                                               // 小包仓库支持的物流产品
         'IL1' => [
             'FedEx_GRD_LARGE',
             'UPS_GRD',
@@ -64,6 +64,56 @@ return [
         'TX1' => [
             'FedEx_GRD_LARGE',
             'UPS_GRD'
+        ],
+    ],
+    'supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
+        'IL1' => [
+           'UPS Ground',
+           'UPS Next Day Air Early',
+           'UPS Next Day Air',
+           'UPS 2nd Day Air',
+           'UPS 3 Day Select',
+           'UPS Surepost',
+           'UPS Next Day Saver',
+           'FedEx',
+           'FedEx Ground',
+           'FedEx Ground Economy'
+        ],
+        'CA1' => [
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy'
+        ],
+        'NC1' => [
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy'
+        ],
+        'TX1' => [
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy'
         ],
     ],
     'supported_warehouses' => [

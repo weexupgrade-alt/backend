@@ -503,8 +503,8 @@ return [
                     'temu:warehouse-inventory-change',
                     'temu:warehouse-stock-apply-change-status',
                     'temu:order-shipping-info-push',
-                    'temu:order-status-change',
                     'temu:order-confirm-status',
+                    'temu:order-status-change',
                     'temu:bulk-order-status-change',
                     'temu:cooperation-change-push',
                     'temu:delivery-fee-calc'
