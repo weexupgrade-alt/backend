@@ -354,16 +354,18 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     public function testGetBusySeasonCharge()
     {
         $testList = [
-            ['charge_base' => 8.2,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 46.5,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 2.4,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 12.0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 8.2,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
-            ['charge_base' => 47.2,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
-            ['charge_base' => 110.8,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2],
+            ['charge_base' => 18.3,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+            ['charge_base' => 99.71,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+            ['charge_base' => 9.2,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+            ['charge_base' => 50.0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+            ['charge_base' => 18.3,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0],
+            ['charge_base' => 100,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1],
+            ['charge_base' => 236.6,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
+            $order->order_type = 'transfer';
+
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
             $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
             $manager->shouldReceive('isBusySeason')->andReturn(true);

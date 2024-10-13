@@ -4,6 +4,8 @@ namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\AdminUser;
 use App\Commodity;
+use App\CommodityWarehouse;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseEntry;
 use Tests\FeatureTestCase;
@@ -91,6 +93,13 @@ class ShelvesManagerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        factory(CommodityWarehouse::class)->create([
+            'warehouse_id' => $warehouseEntry->warehouse_id,
+            'commodity_id'=> $commodity->id,
+        ]);
         $wsCommodity = factory(WarehousesStorageCommodity::class)->create([
             'count' => $this->faker->numberBetween(1, 100),
             'mounted_count' => $this->faker->numberBetween(1, 100),
@@ -100,6 +109,7 @@ class ShelvesManagerTest extends FeatureTestCase
             'warehouse_id' => $warehouseEntry->warehouse_id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $shelveManager = new ShelvesManager(
             'commodity',
@@ -136,6 +146,10 @@ class ShelvesManagerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
+        factory(CommodityWarehouse::class)->create([
+            'warehouse_id' => $warehouseEntry->warehouse_id,
+            'commodity_id'=> $commodity->id,
+        ]);
         $availableCount = 0;
         for ($i = 0; $i < 3; $i++) {
             $area = $i == 0 ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
@@ -144,6 +158,9 @@ class ShelvesManagerTest extends FeatureTestCase
                 'warehouse_id' => $warehouseEntry->warehouse_id,
                 'storage_area' => $area,
                 'maxcount' => 100,
+            ]);
+            $box = factory(StorageBox::class)->create([
+                'container_id' => $storage->id,
             ]);
             $wsCommodity = factory(WarehousesStorageCommodity::class)->create([
                 'count' => $i == 0 ? 1 : $this->faker->numberBetween(10, 100),
@@ -154,6 +171,7 @@ class ShelvesManagerTest extends FeatureTestCase
                 'warehouse_id' => $warehouseEntry->warehouse_id,
                 'released_at' => null,
                 'storage_area' => $area,
+                'box_id' => $box->id,
             ]);
             if ($i > 0) {
                 // 取所有密集区可上架数量之和

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Home;
 
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
@@ -13,8 +12,8 @@ use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
-use Illuminate\Foundation\Testing\WithFaker;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 use Tests\Traits\MockData;
@@ -162,85 +161,25 @@ class CommoditiesControllerTest extends FeatureTestCase
     }
 
     /**
-     * note: 这个单元测试是想验证,如果一个小转大需要从多个批次中扣除,会生成多条出入库日志记录
-     * 每条出入库日志记录都有一个 request_id
-     */
-    public function testEveryInventoryLogHasRequestId()
-    {
-        factory(BulkWarehouseStorage::class, 50)->create([
-            'type' => 'box',
-            'warehouse_id' => 1,
-            'user_id' => null,
-            'source' => null,
-        ]);
-
-        $this->mockMessageServer();
-
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
-
-        $container = factory(WarehousesStorage::class)->create([
-            'commodity_id' => $commodity->id,
-            'storage_area' => Warehouse::AREA_RACK,
-            'warehouse_id' => 1,
-        ]);
-        factory(StorageBox::class)->create([
-            'container_id' => $container->id,
-        ]);
-        factory(StorageHistory::class)->create([
-            'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
-            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-            'container_id' => $container->id,
-        ]);
-        $batches = factory(WarehousesStorageCommodity::class, 2)->create([
-            'count' => 1,
-            'mounted_count' => 1,
-            'user_id' => $this->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $container->container_id,
-            'warehouse_id' => 1,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-        ]);
-        // $batches 按照 put_on_at 排序
-        $batches = $batches->sortBy('put_on_at');
-
-        $container->take_batch_id = $batches->first()->id;
-        $container->take_batch_time = $batches->first()->put_on_at;
-        $container->save();
-
-        $response = $this->signIn($this->user)->patchJson("home/commodities/{$commodity->id}/change-type", [
-            'newBarCode' => $this->faker->numerify('#####'),
-            'count' => 2,
-            'warehouseId' => 1,
-        ]);
-        $response->assertStatus(200);
-
-        $task = WarehouseStorageTask::latest()->first();
-        $this->assertEquals('draft', $task->status);
-    }
-    /**
      * SKU编码规则 商品创建失败
      * @return void
      */
     public function testFailSkuErrorCommoditiesBatchStore()
     {
         $header = [
-            'SKU' ,
-            '分类(必选)' ,
-            '申报中文名称' ,
-            '申报英文名称' ,
-            '描述' ,
-            '申报价值($)' ,
-            '重量(g)' ,
-            '长(cm)' ,
-            '宽(cm)' ,
-            '高(cm)' ,
-            '海关编码' ,
-            '是否带电池' ,
-            '平台SKU' ,
+            'SKU',
+            '分类(必选)',
+            '申报中文名称',
+            '申报英文名称',
+            '描述',
+            '申报价值($)',
+            '重量(g)',
+            '长(cm)',
+            '宽(cm)',
+            '高(cm)',
+            '海关编码',
+            '是否带电池',
+            '平台SKU',
         ];
         $data = [
             $header,
@@ -265,8 +204,11 @@ class CommoditiesControllerTest extends FeatureTestCase
             route('home.commodities.batch-store'),
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )
-        ->assertStatus(422)
-        ->assertSee('Line: 2 SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26;'); // Line: 2 SKU 的最小长度为 5 字符;
+            ->assertStatus(422)
+            ->assertJson([
+                'message' => 'Line: 2 SKU 的最小长度为 5 字符',
+                'code' => 0,
+            ]); // Line: 2 SKU 的最小长度为 5 字符;
     }
 
     /**
@@ -276,19 +218,19 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function testEmptyCommoditiesBatchStore()
     {
         $header = [
-            'SKU' ,
-            '分类(必选)' ,
-            '申报中文名称' ,
-            '申报英文名称' ,
-            '描述' ,
-            '申报价值($)' ,
-            '重量(g)' ,
-            '长(cm)' ,
-            '宽(cm)' ,
-            '高(cm)' ,
-            '海关编码' ,
-            '是否带电池' ,
-            '平台SKU' ,
+            'SKU',
+            '分类(必选)',
+            '申报中文名称',
+            '申报英文名称',
+            '描述',
+            '申报价值($)',
+            '重量(g)',
+            '长(cm)',
+            '宽(cm)',
+            '高(cm)',
+            '海关编码',
+            '是否带电池',
+            '平台SKU',
         ];
         $data = [
             $header,
@@ -298,7 +240,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             route('home.commodities.batch-store'),
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )
-        ->assertStatus(422)
-        ->assertSee('\u6ca1\u627e\u5230\u4ea7\u54c1\u4fe1\u606f\uff0c\u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u63d0\u4ea4'); // 没找到产品信息，请检查后重新提交
+            ->assertStatus(422)
+            ->assertSee('\u6ca1\u627e\u5230\u4ea7\u54c1\u4fe1\u606f\uff0c\u8bf7\u68c0\u67e5\u540e\u91cd\u65b0\u63d0\u4ea4'); // 没找到产品信息，请检查后重新提交
     }
 }

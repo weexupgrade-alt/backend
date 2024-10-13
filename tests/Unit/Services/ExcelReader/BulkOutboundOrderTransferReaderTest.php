@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Services\ExcelReader;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\User;
 use App\Warehouse;
@@ -89,7 +90,7 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
     public function testTransferImportSuccess()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => 'transfer',
                 'file' => new UploadedFile(
@@ -102,12 +103,12 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertJsonFragment(
             [
-                'message' => '成功上传2条订单信息'
+                'message' => '操作成功'
             ]
         );
-
-        // 断言新条码写入了新表，那么应该有17条数据
-        $this->assertDatabaseCount('bulk_outbound_order_delivery_item_new_barcodes', 14);
+        $responseArray = json_decode($response->content(), true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**
@@ -118,7 +119,7 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
     public function testTransferImportWarehouseNotFound()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => 'transfer',
                 'file' => new UploadedFile(
@@ -144,7 +145,7 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
     public function testTransferImportCommodityNotFound()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => 'transfer',
                 'file' => new UploadedFile(
@@ -170,7 +171,7 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
     public function testTransferImportCommodityDisabled()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => 'transfer',
                 'file' => new UploadedFile(
@@ -196,7 +197,7 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
     public function testTransferImportCountInvalid()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => 'transfer',
                 'file' => new UploadedFile(
@@ -217,7 +218,7 @@ class BulkOutboundOrderTransferReaderTest extends FeatureTestCase
     public function testTransferImportNewBarcodeError()
     {
         $response = $this->signIn($this->user)->post(
-            route('bulk.outbound-orders.batch-store'),
+            route('home.outbound-orders.batch-store'),
             [
                 'type' => 'transfer',
                 'file' => new UploadedFile(

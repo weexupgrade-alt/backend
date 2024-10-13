@@ -18,6 +18,7 @@ use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\ExcelWriter\UserReturnPlanEntryWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\User;
 use DB;
 use Excel;
 use App\BulkCommodity;
@@ -50,16 +51,26 @@ class ReturnPlanEntriesController extends BaseController
 
     public function batchStore(Request $request)
     {
+        /** @psalm-suppress NoInterfaceProperties */
+        /** @var User|null $user */
+        $user = \Auth::user();
+        $reader = new ReturnPlanEntryReader($user->id);
         try {
-            $returnPlanEntryReader = new ReturnPlanEntryReader();
-            $sheetsReader = new MutipleSheetReader($returnPlanEntryReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $returnPlanEntryReader->getRowCount();
+            $response = $reader->getCollection($request->file('file'));
+            return $this->response($response);
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException($message);
         } catch (Exception $e) {
-            throw new LogicException($e->getMessage());
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Feishu::sendNotifyText(
+                "异步退件导入异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_WARN
+            );
+            Helper::writeLog('async_excel_writer_log', $message);
+            throw new LogicException($message);
         }
-
-        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     public function create()

@@ -14,6 +14,7 @@ use App\Models\RobotUser;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -167,6 +168,10 @@ class RobotTestCase extends FeatureTestCase
             ]);
         }
 
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -176,6 +181,7 @@ class RobotTestCase extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'released_at' => null,
             'storage_area' => $storageArea,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;

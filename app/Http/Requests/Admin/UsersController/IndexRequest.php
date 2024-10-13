@@ -37,7 +37,7 @@ class IndexRequest extends FormRequest
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateUserIdBig['rule']
+            GeneralParameterValidationParams::$validateUserIdsBig['rule']
         );
     }
 }

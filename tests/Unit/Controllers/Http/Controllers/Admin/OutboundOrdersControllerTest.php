@@ -241,13 +241,18 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ],
         ];
 
-        foreach ($queryDatas as $queryData) {
+        foreach ($queryDatas as $key => $queryData) {
             $response = $this->adminSignIn()->postJson(
                 route('admin.outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
                 $queryData
             );
             Log::info(\json_decode($response->getContent(), true));
-            $response->assertStatus(400);
+
+            if (0 == $key) {
+                $response->assertStatus(422);
+            } else {
+                $response->assertStatus(400);
+            }
         }
     }
 }

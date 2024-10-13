@@ -13,7 +13,6 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -121,7 +120,8 @@ class ReturnOrdersController extends BaseController
                         });
                     break;
                 default: // 正常查询
-                    $orders_query->where('state', $queryState);
+                    $orders_query->where('state', $queryState)
+                        ->whereNull('deleted_at');
                     break;
             }
         }
@@ -203,6 +203,9 @@ class ReturnOrdersController extends BaseController
         return $this->response($order->toArray());
     }
 
+    /**
+     * @description 暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
+     */
     public function claim(Request $request)
     {
         Validator::make(

@@ -2,6 +2,7 @@
 
 namespace App\Services\BackendTask;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -51,17 +52,20 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
         $orderId = $targetId;
 
         //必须限定当前用户
-        $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
-        $order = $query->find($orderId);
+        /**
+         * @var OutboundOrder $order
+         */
+        $order = OutboundOrder::query()->where('user_id', $this->model->user_id)->find($orderId);
 
         if (!$order) {
             null;
         } elseif (!$order->canDelete()) {
             throw new LogicException('该订单的当前状态已不允许删除。');
         } else {
-            if ($order->canDelete()) {
-                $order->delete();
+            if ($order->isBulkOrder()) {
+                $order = BulkOutboundOrder::find($orderId);
             }
+            $order->delete();
         }
 
         return 1;

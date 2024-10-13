@@ -18,20 +18,16 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
-class BulkCommoditiesController extends BaseController
+class BulkCommoditiesController extends CommoditiesController
 {
     use AdminCommoditiesController;
 
-    protected function getResourceModelName()
-    {
-        return BulkCommodity::class;
-    }
-
-    protected function routeNameSpace()
-    {
-        return 'admin.bulk-commodities';
-    }
-
+    /**
+     * @deprecated 大小包合并大宗出入库控制方法已被废弃
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Illuminate\Validation\ValidationException
+     */
     public function storageRecords(Request $request)
     {
         $this->validate($request, [
@@ -159,54 +155,55 @@ class BulkCommoditiesController extends BaseController
         return $this->response($logs);
     }
 
-    public function discardRecords(Request $request)
-    {
-        $this->validate($request, [
-            'user_id' => 'integer',
-        ]);
-        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
-        $userId = $request->input('user_id', null);
-        $container = $request->input('container', null);
-        $tracking = $request->input('tracking', null);
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+    // 废弃
+    // public function discardRecords(Request $request)
+    // {
+    //     $this->validate($request, [
+    //         'user_id' => 'integer',
+    //     ]);
+    //     $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
+    //     $userId = $request->input('user_id', null);
+    //     $container = $request->input('container', null);
+    //     $tracking = $request->input('tracking', null);
+    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = BulkCommodityDiscardRecord::query()
-            ->with('storageContainer')
-            ->where('warehouse_id', $warehouseId);
+    //     $query = BulkCommodityDiscardRecord::query()
+    //         ->with('storageContainer')
+    //         ->where('warehouse_id', $warehouseId);
 
-        if ($multiSkuOrBarCode) {
-            $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
-            $query->whereIn('barCode', $multiSkuOrBarCode);
-        }
+    //     if ($multiSkuOrBarCode) {
+    //         $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
+    //         $query->whereIn('barCode', $multiSkuOrBarCode);
+    //     }
 
-        if ($userId) {
-            $query->where('user_id', $userId);
-        }
+    //     if ($userId) {
+    //         $query->where('user_id', $userId);
+    //     }
 
-        if ($container) {
-            $query->whereHas('storageContainer', function (Builder $query) use ($container) {
-                $query->where('container_id', $container)
-                    ->orWhere('letter_container_id', $container);
-            });
-        }
+    //     if ($container) {
+    //         $query->whereHas('storageContainer', function (Builder $query) use ($container) {
+    //             $query->where('container_id', $container)
+    //                 ->orWhere('letter_container_id', $container);
+    //         });
+    //     }
 
-        if ($tracking) {
-            $query->where('tracking', $tracking);
-        }
+    //     if ($tracking) {
+    //         $query->where('tracking', $tracking);
+    //     }
 
-        /** @psalm-suppress UndefinedInterfaceMethod */
-        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20))->toArray();
-        $data = $records['data'];
+    //     /** @psalm-suppress UndefinedInterfaceMethod */
+    //     $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20))->toArray();
+    //     $data = $records['data'];
 
-        // 把返回的 container 替换为 join_container_id
-        $formatData = [];
-        foreach ($data as $record) {
-            $record['container'] = $record['storage_container']['join_container_id'] ?? $record['container'];
-            unset($record['storage_container']);
-            $formatData[] = $record;
-        }
-        $records['data'] = $formatData;
+    //     // 把返回的 container 替换为 join_container_id
+    //     $formatData = [];
+    //     foreach ($data as $record) {
+    //         $record['container'] = $record['storage_container']['join_container_id'] ?? $record['container'];
+    //         unset($record['storage_container']);
+    //         $formatData[] = $record;
+    //     }
+    //     $records['data'] = $formatData;
 
-        return $this->response($records);
-    }
+    //     return $this->response($records);
+    // }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Manager;
 
 use App\BulkStorageBox;
 use App\Services\Inventory\BulkWarehouseManager;
+use App\Services\Inventory\WarehouseManager;
 
 class BulkReturnPlanDeleteManager extends InventoryManager
 {
@@ -22,7 +23,7 @@ class BulkReturnPlanDeleteManager extends InventoryManager
         /** @var BulkStorageBox $bulkStorageBox */
         $bulkStorageBox = $this->inventoryable;
 
-        $inventoryManager = new BulkWarehouseManager();
+        $inventoryManager = new WarehouseManager();
         return $inventoryManager->boxDelete($bulkStorageBox);
     }
 }

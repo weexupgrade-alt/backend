@@ -791,7 +791,7 @@ class UserPanelServiceTest extends TestCase
             80000,
             1,
             UserPanelService::NAME_STORAGE,
-            UserPanelService::TYPE_BULK_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
         );
         $this->assertEquals($mockDiscount, $result);

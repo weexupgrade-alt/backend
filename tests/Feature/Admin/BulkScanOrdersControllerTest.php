@@ -36,7 +36,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -55,7 +55,7 @@ class BulkScanOrdersControllerTest extends FeatureTestCase
         $robotTask->job->checkTaskScaned();
 
         $this->adminSignIn()->patchJson(
-            route('admin.bulk-scan-order.update', ['id' => $order->id]),
+            route('admin.scan-order.update', ['id' => $order->id]),
             [
                 'actual_weight' => $this->faker->numberBetween(10, 50),
                 'actual_length' => $this->faker->numberBetween(10, 50),

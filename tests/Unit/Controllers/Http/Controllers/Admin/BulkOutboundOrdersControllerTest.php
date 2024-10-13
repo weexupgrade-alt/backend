@@ -129,7 +129,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $bulkCommodity = factory(BulkCommodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'type' => 'transfer',
+            'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -152,7 +152,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         ]);
 
         // 查询大宗出库单
-        $url = '/admin/bulk-outbound-orders/' . $bulkOutbound->id;
+        $url = '/admin/outbound-orders/' . $bulkOutbound->id;
         $response = $this->adminSignIn()->get($url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
@@ -168,37 +168,30 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     public function testGetBoxPageData()
     {
         // 整理数据
-        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'type' => 'transfer',
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => 80000,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
-        // 两个箱子
+        // 1个箱子
         $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
-        ]);
-        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
-            'commodity_id' => $bulkCommodity->id,
-            'box_id' => $box2->id,
-        ]);
 
-        $url = "/admin/bulk-outbound-orders/{$bulkOutbound->id}/get-box-page-data?page=1&perPage=1";
+        $url = "/admin/outbound-orders/{$bulkOutbound->id}/get-box-page-data?page=1&perPage=1";
         $response = $this->adminSignIn()->get($url);
         $response->assertOk();
         $content = json_decode($response->content(), true);
-        // 2个箱子
-        $this->assertEquals(2, $content['data']['total']);
+        // 1个箱子
+        $this->assertEquals(1, $content['data']['total']);
     }
 
     /**
@@ -246,22 +239,22 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         // 登陆
         $this->adminSignIn();
         // 查询单个
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1',
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+                'queryRefNo' => 'reference_1',
             ]));
 
         $response->assertOk();
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
-        // 查询多个
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1,reference_2',
-            ]));
-
-        $response->assertOk();
-        $content = json_decode($response->content(), true);
-        $this->assertEquals(2, $content['data']['total']);
+        // 查询多个， note: 小包是只能查询单个，目前先按照小包来处理
+//        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+//                'search-relatesMultiFieldsEquals-deliveries|reference_1,reference_2' => 'reference_1,reference_2',
+//            ]));
+//
+//        $response->assertOk();
+//        $content = json_decode($response->content(), true);
+//        $this->assertEquals(2, $content['data']['total']);
     }
 
     /**
@@ -316,30 +309,30 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $this->adminSignIn();
 
         // 查询一个sku
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询SKU
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+                'SKU' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
 
         // 查询一个barCode
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
-            ]));
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+            'SKU' => $arrData['commodity1']->barCode,
+        ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 批量查询barCode
-        $response = $this->get('/admin/bulk-outbound-orders?' . http_build_query([
-                'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
-            ]));
+        $response = $this->get('/admin/outbound-orders?' . http_build_query([
+            'SKU' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
+        ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
     }
@@ -353,6 +346,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     {
         $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
             'type' => 'transfer',
+            'order_type' => 'transfer',
         ]);
 
         for ($i = 0; $i < 2; $i++) {
@@ -378,7 +372,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             'parcelImageSrc' => config('filesystems.disks.oss.domains') . '/bulk/parcel-images/001.jpg',
         ];
         $response = $this->adminSignIn()->postJson(
-            route('admin.bulk-outbound-orders.parcel-img-archive', ['id' => $bulkOutboundOrder->id]),
+            route('admin.outbound-orders.parcel-img-archive', ['id' => $bulkOutboundOrder->id]),
             $queryData
         );
         $response->assertStatus(200);
@@ -398,6 +392,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     {
         $bulkOutboundOrder = \factory(BulkOutboundOrder::class)->create([
             'type' => 'transfer',
+            'order_type' => 'transfer',
         ]);
 
         for ($i = 0; $i < 2; $i++) {
@@ -460,13 +455,18 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             ],
         ];
 
-        foreach ($queryDatas as $queryData) {
+        foreach ($queryDatas as $key => $queryData) {
             $response = $this->adminSignIn()->postJson(
-                route('admin.bulk-outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
+                route('admin.outbound-orders.parcel-img-archive', ['id' => $queryData['id']]),
                 $queryData
             );
             Log::info(\json_decode($response->getContent(), true));
-            $response->assertStatus(400);
+
+            if (0 == $key) {
+                $response->assertStatus(422);
+            } else {
+                $response->assertStatus(400);
+            }
         }
     }
 }

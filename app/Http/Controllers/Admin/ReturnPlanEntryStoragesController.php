@@ -8,8 +8,11 @@ use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
+use App\Commodity;
 use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
+use App\StorageBox;
+use App\WarehousesStorage;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\Inventory\Manager\BulkReturnPlanDeleteManager;
@@ -20,7 +23,7 @@ class ReturnPlanEntryStoragesController extends BaseController
     public function index(Request $request)
     {
         $this->validate($request, [
-            'user_id' => 'integer',
+            'user_id' => 'integer|nullable',
         ]);
         $items = [];
         // ‘客户ID’，‘条码/SKU’，‘跟踪号’，‘储位’，来进行查找。
@@ -29,7 +32,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
         $tracking = $request->input('tracking', null);
         $containerId = $request->input('container_id', null);
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $commodityTotal = 0;
         $groupByContainer = $request->input('groupByContainer');
         $commodityId = $request->input('commodityId', null);
@@ -39,7 +42,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 return $this->response([], '商品ID必传', 400);
             }
             // 获取储位信息
-            $containers = BulkWarehouseStorage::query()
+            $containers = WarehousesStorage::query()
                 ->where('commodity_id', $commodityId)
                 ->where('warehouse_id', $warehouseId)
                 ->get()->groupBy('storage_area');
@@ -51,7 +54,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         }
 
         if ($request->has('commit')) {
-            $query = BulkCommodity::query()
+            $query = Commodity::query()
                 ->whereHas('storageItems.box.container', function ($query) use ($warehouseId) {
                     return $query->whereNotNull('user_id')
                         ->where('warehouse_id', $warehouseId)
@@ -85,7 +88,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         }
 
         foreach ($items as $k => $item) {
-            $storageItems = BulkWarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
+            $storageItems = WarehousesStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
                 $rows[$key]['id'] = $val->box->container->id;
@@ -107,7 +110,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         $storageArea = $request->get('storage_area', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $query = BulkStorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
+        $query = StorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);
         });
 
@@ -127,7 +130,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         } else {
             $trackings = $query->paginate(request('perPage', 20));
         }
-        BulkStorageBox::appendOrderProps($trackings);
+        StorageBox::appendOrderProps($trackings);
 
         return $this->response($trackings);
     }
@@ -209,7 +212,7 @@ class ReturnPlanEntryStoragesController extends BaseController
     {
         $total = 0;
         if ($type == 'commodity') {
-            $commodIds = BulkCommodity::whereIn('SKU', $value)->orWhereIn('barCode', $value)->pluck('id')->toArray();
+            $commodIds = Commodity::whereIn('SKU', $value)->orWhereIn('barCode', $value)->pluck('id')->toArray();
 
             $total = BulkOutboundOrderDeliveryItem::whereIn('commodity_id', $commodIds)
                 ->whereHas('delivery.order', function ($query) {

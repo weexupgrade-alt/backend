@@ -12,7 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $id
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
- * @property \App\BulkCommodity $commodity
+ * @property \App\Commodity $commodity
  * @method   \App\BulkOutboundOrderDelivery delivery()
  * @method   \App\BulkOutboundOrderDeliveryBoxItem items()
  *
@@ -30,7 +30,7 @@ class BulkOutboundOrderDeliveryBoxItem extends Model implements Auditable
     public function commodity()
     {
         return $this->belongsTo(
-            BulkCommodity::class,
+            Commodity::class,
             'commodity_id'
         )->withTrashed();
     }

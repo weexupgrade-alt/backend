@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
 use App\WarehouseEntry;
@@ -15,11 +16,6 @@ class WarehouseEntriesController extends BaseController
     protected function getResourceQuery()
     {
         return $this->getResourceModel()->query()->where('user_id', \auth()->id());
-    }
-
-    protected function getCommodities()
-    {
-        return Auth::user()->commodities()->withoutDisabled()->get();
     }
 
     public function spreadBatchDelete(Request $request)

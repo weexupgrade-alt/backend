@@ -6,6 +6,9 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Services\SnowflakeService;
 
+/**
+ * @deprecated 大宗小包合并进行废弃大宗所有出入库文件。统一使用小包库日志记录类
+ */
 class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
 {
     public static self $instance;
@@ -100,7 +103,7 @@ class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
                 $params = array_merge([
                     'order_id' => $order->id,
                     'order_no' => $order->orderId,
-                    'order_type' => $order->type,
+                    'order_type' => $order->order_type,
                 ], $params);
             }
 

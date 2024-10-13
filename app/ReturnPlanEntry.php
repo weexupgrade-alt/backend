@@ -183,7 +183,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     protected static function commodityQuery()
     {
-        return BulkCommodity::query();
+        return Commodity::query();
     }
 
     public static function initState()
@@ -370,7 +370,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         } else {
             // $box typeof ReturnPlanEntryBox
             $trackingNo = $box->trackingNumber;
-            $container = BulkStorageBox::where('tracking_no', $trackingNo)->first();
+            $container = StorageBox::where('tracking_no', $trackingNo)->first();
             $containerId = $container ? $container->container->join_container_id : '';
 
             if ($box->entry->scan_order_at) {
@@ -485,7 +485,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
                 $userId = null;
 
                 foreach ($boxItems as $item) {
-                    $commodity = BulkCommodity::when(isset($item['barcode']), function ($query) use ($item) {
+                    $commodity = Commodity::when(isset($item['barcode']), function ($query) use ($item) {
                             $query->where('barCode', $item['barcode']);
                     })->when(isset($item['id']), function ($query) use ($item) {
                         $query->where('id', $item['id']);
@@ -527,7 +527,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         foreach ($this->items as $item) {
             WarehouseHandleItem::createWarehouseHandleItem(
                 $item->commodity_id,
-                BulkCommodity::class,
+                Commodity::class,
                 $this->warehouse_id,
                 'return-plan-entries'
             );
@@ -539,7 +539,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
+//        self::observe(CommodityMergeBuCreatedObserver::class);
 
         // 订单创建时，保存客户经理与订单初始状态到分成记录
         self::creating(function (ReturnPlanEntry $model) {

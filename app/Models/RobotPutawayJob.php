@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\Helper;
 use App\AdminUser;
-use App\BulkWarehouseEntry;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -419,7 +418,7 @@ class RobotPutawayJob extends Model implements Auditable
         $entry = $this->getTaskOrder();
         if (
             (!$entry instanceof WarehouseEntry && $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) ||
-            (!$entry instanceof BulkWarehouseEntry && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
+            (!$entry instanceof WarehouseEntry && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
         ) {
             throw new LogicException('头程订单不存在');
         }

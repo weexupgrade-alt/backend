@@ -49,8 +49,35 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [{"tracking_numbers":"B828372303040021"}]
              */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-outbound-order-deliveries/' . $bulkOutboundOrderDelivery->id . '/batch-upload-tracking', $body);
+            $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-deliveries/' . $bulkOutboundOrderDelivery->id . '/batch-upload-tracking', $body);
             $response->assertStatus(200);
         }
+    }
+
+    public function testAddressSaveSuccess()
+    {
+        $trackIngNumber = 'B828372303040021';
+        $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
+            'state' => BulkOutboundOrder::STATE_FINISHED
+        ]);
+        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'tracking_no' => $trackIngNumber,
+            'delivery_id' => $bulkOutboundOrderDelivery->id,
+        ]);
+
+        $response = $this->adminSignIn()->json('POST', 'admin/outbound-order-deliveries/' . $bulkOutboundOrderDelivery->id . '/address-save', [
+            'company_name' => 'IL',
+            'country' => '美国',
+            'state' => 'Chicago',
+            'city' => null,
+            'street1' => '1111 W 35th St',
+            'street2' => null,
+            'postal_code' => '60609',
+            'street3' => null,
+        ]);
+        $response->assertStatus(200);
     }
 }

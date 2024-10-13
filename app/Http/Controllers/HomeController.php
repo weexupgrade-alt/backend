@@ -19,6 +19,8 @@ class HomeController extends BaseController
 
         $balance = $user['balance'];
         $credit = $user['credit'];
+
+        /** @whj-notice 或许需要联合前端修改，放后面一点 */
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
         $bulkOutboundUncharged = CalculateUserUncharged::getUserBulkOutBoundUncharged($user['id']);
@@ -76,11 +78,11 @@ class HomeController extends BaseController
             [
                 'title' => '至美通芝加哥一号仓库收件地址更新通知',
                 'content' => '至美通芝加哥一号仓库收件地址更新通知<br><br>
- 
+
                 尊敬的至美通客户： <br><br>
-                 
+
                 感谢您长期以来对至美通海外仓的支持与信任！因仓库收货需要，芝加哥一号仓（系统代码US-IL1）的收件人和收件地址正式更新。新收件地址如下：<br><br>
-                 
+
                 收件人：ZIPTO+客户ID<br>
                 地址1：1111 W 35th St<br>
                 地址2：Dock 21<br>
@@ -88,13 +90,13 @@ class HomeController extends BaseController
                 州：IL<br>
                 邮编：60609<br>
                 联系电话：+01（773）940-2691<br><br>
-                 
+
                 请注意：即日起请使用最新收件人和收件地址发送货物。 <br><br>
-                 
+
                 需要了解更加详细的信息请咨询您的至美通销售经理。 <br><br>
-                 
+
                 顺颂商祺 <br><br>
-                 
+
                 至美通供应链 <br>
                 2024年03月27日 ',
             ],
@@ -255,5 +257,10 @@ class HomeController extends BaseController
         return $this->response([
             'message' => '邮箱验证失败'
         ], "");
+    }
+
+    public function amazonWarehouses()
+    {
+        return $this->response(config('amazon_warehouses'));
     }
 }

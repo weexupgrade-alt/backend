@@ -8,6 +8,7 @@ use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\OutboundOrder;
 use App\OrderAddress;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -60,6 +61,9 @@ class AutoOutboundForUsersTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -69,6 +73,7 @@ class AutoOutboundForUsersTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;

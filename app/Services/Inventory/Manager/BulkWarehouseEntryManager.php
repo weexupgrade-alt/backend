@@ -16,6 +16,9 @@ use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
 
+/**
+ * @deprecated 大宗小包合并。大宗头程上架Manager废弃，逻辑全部合并到小包Manager里
+ */
 class BulkWarehouseEntryManager extends InventoryManager
 {
     // 库存变更业务: 大宗产品 头程入库

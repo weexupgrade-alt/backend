@@ -126,6 +126,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
             [
                 'ids' => $orderIds,
                 'sortWith' => $sortWith,
+                'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]
         );
 

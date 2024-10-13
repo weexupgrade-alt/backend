@@ -6,21 +6,29 @@ use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
+use App\Rules\SnowflakeId;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\Services\WeChatService;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntry;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use App\WxUser;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 trait AdminWarehouseEntriesController
@@ -127,7 +135,6 @@ trait AdminWarehouseEntriesController
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request);
 
-
         if ($state) {
             switch ($state) {
                 case WarehouseEntry::SHOW_STATE_DELETED: // 已删除
@@ -148,12 +155,9 @@ trait AdminWarehouseEntriesController
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-//            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程.csv" : "大宗头程.csv";
             $exportName = WarehouseEntryExcelWriter::$name;
             $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
-            $entries = $this->getResourceModelName() == WarehouseEntry::class
-                ? WarehouseEntry::getFirstPutOnTimeBatch($entries)
-                : BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
             //创建任务
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
             $user = Auth::guard('admin')->user();
@@ -198,12 +202,7 @@ trait AdminWarehouseEntriesController
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         foreach ($resources as $info) {
-            $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
-
             $wrehouseEntry = new WarehouseEntry();
-            if ($name == "BulkWarehouseEntry") {
-                $wrehouseEntry = new BulkWarehouseEntry();
-            }
             // 获取上架情况
             $info['put_on_at'] = '';
 
@@ -303,13 +302,13 @@ trait AdminWarehouseEntriesController
                     $item['isFirstEntry'] = $isFirstEntryMap[$item->commodity_id] ?? true;
 
                     // 追溯合并前的 SKU
-                    $item->commodity->old_barCode = null;
-                    $item->commodity->old_SKU = null;
-                    if (!empty($plan = $item->commodity->commodityPlan)) {
-                        $item->commodity->old_barCode = $plan->from_barCode;
-                        $item->commodity->old_SKU = $plan->from_SKU;
-                        unset($plan, $item->commodity->commodityPlan);
-                    }
+                    $item->commodity->old_barCode = $item->commodity->platformBarCodes;
+                    $item->commodity->old_SKU = $item->commodity->platformSKUs;
+//                    if (!empty($plan = $item->commodity->commodityPlan)) {
+//                        $item->commodity->old_barCode = $plan->from_barCode;
+//                        $item->commodity->old_SKU = $plan->from_SKU;
+//                        unset($plan, $item->commodity->commodityPlan);
+//                    }
                 });
             });
         }
@@ -406,7 +405,7 @@ trait AdminWarehouseEntriesController
         $warehouseEntry = $this->findResourceById($id);
         $data = $request->input('data');
         // 大宗只有在清点之前，才可以修改 转运属性
-        if ($warehouseEntry instanceof BulkWarehouseEntry && isset($data['is_transport'])) {
+        if (isset($data['is_transport'])) {
             $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $id)->exists();
             if ($existStockTake) {
                 throw new LogicException("当前头程已经开始清点，不可修改转运属性");
@@ -467,5 +466,265 @@ trait AdminWarehouseEntriesController
         }
 
         return $this->response([], $message);
+    }
+
+    // 大宗入库单详情，询问张亮后，会给下面那个 entryDetail 两者合二为一
+    public function countDetail(Request $request, $id)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+        if (!$warehouseEntry) {
+            return $this->response([], '未找到对应的入库单，请核对', 400);
+        }
+
+        if ($warehouseEntry->is_transport) {
+            $items = $warehouseEntry->items()->with('commodity')->with('box.entry')->whereHas('box', function ($query) {
+                return $query;
+            })->whereHas('commodity', function ($query) {
+                return $query;
+            })->orderBy('id')->get();
+
+            return $this->response($items);
+        }
+
+        // 非转运产品整合显示，现在没有箱子的概念了，都是选择产品清点上架的
+        $data = [];
+
+        if (isset($warehouseEntry->items)) {
+            $items = $warehouseEntry->items;
+
+            foreach ($items as $item) {
+                if (isset($data[$item->barCode])) {
+                    $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
+                    $data[$item->barCode]['mounted_count'] =
+                        $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
+                    $data[$item->barCode]['unqualified_count'] =
+                        $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
+                } else {
+                    $row['count'] = $item->count;
+                    $row['mounted_count'] = $item->mounted_count;
+                    $row['real_count'] = $item->real_count;
+                    $row['unqualified_count'] = $item->unqualified_count;
+                    $row['put_on_at'] = '';
+                    $row['commodity'] = [
+                        'barCode' => $item->barCode,
+                        'SKU' => $item->SKU,
+                        'declareChineseName' => $item->declareChineseName,
+                        'declareEnglishName' => $item->declareEnglishName,
+                    ];
+
+                    // 获取上架情况
+                    $info = WarehousesStorageCommodity::query()
+                        ->where("warehouse_id", $warehouseEntry->warehouse_id ?? 0)
+                        ->where("user_id", $warehouseEntry->user_id ?? 0)
+                        ->where("commodity_id", $item->commodity_id)
+                        ->first();
+
+                    if ($info) {
+                        $row['put_on_at'] = $info->put_on_at;
+                    }
+
+                    $data[$item->barCode] = $row;
+                }
+            }
+        }
+        return $this->response(array_values($data));
+    }
+
+    // 小包入库单详情
+    public function entryDetail($id, EntryDetailRequest $request)
+    {
+        /** @var WarehouseEntry $res */
+        $res = WarehouseEntry::find($id);
+        $data = [];
+
+        if (isset($res->items)) {
+            $items = $res->items;
+
+            foreach ($items as $item) {
+                if (isset($data[$item->barCode])) {
+                    $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
+                    $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
+                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
+                    $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
+                } else {
+                    $row['barCode'] = $item->barCode;
+                    $row['SKU'] = $item->SKU;
+                    $row['declareChineseName'] = $item->declareChineseName;
+                    $row['declareEnglishName'] = $item->declareEnglishName;
+                    $row['count'] = $item->count;
+                    $row['mounted_count'] = $item->mounted_count;
+                    $row['real_count'] = $item->real_count;
+                    $row['unqualified_count'] = $item->unqualified_count;
+                    $row['put_on_at'] = '';
+
+                    // 获取上架情况
+                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user_id)
+                        ->where("commodity_id", $item->commodity_id)->first();
+
+                    if ($info) {
+                        $row['put_on_at'] = $info->put_on_at;
+                    }
+
+
+                    $data[$item->barCode] = $row;
+                }
+            }
+        }
+
+
+        return $this->response($data);
+    }
+
+    // 上架接口
+    public function doPutAway(Request $request)
+    {
+        $id = $request->input('id');
+        $res = null;
+
+        /** @var WarehouseEntry $entry */
+        $entry = $this->findResourceById($id);
+
+        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
+        /** @var bool|null $isTransport */
+        $isTransport = $entry->is_transport ?? null;
+        /**
+         * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
+         */
+        // 验证上架数据
+        Validator::make(
+            $request->all(),
+            $isTransport ? StorageManager::validateTransportShelvesArray() : array_merge(
+                StorageManager::validateShelvesArray(),
+                // 新增关于 stocktake_item_id 的验证，此验证只针对小包头程上架
+                [
+                    'shelves_data.*.stocktake_item_id' => [
+                        'required',
+                        'min:1',
+                        new SnowflakeId('清点详情'),
+                    ]
+                ]
+            ),
+            array_merge(
+                StorageManager::validateShelvesErrorMessageArray(),
+                ($isTransport ?
+                    [
+                        'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
+                    ] :
+                    [
+                        'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
+                    ])
+            )
+        )->validate();
+
+        // 上架数据
+        $shelvesData = $request->input('shelves_data', null);
+        if (empty($shelvesData) || !is_array($shelvesData)) {
+            return $this->response([], '上架数据不存在，或者格式错误', 400);
+        }
+        // 上架对应清点单id
+        $stockTakeId = $request->input('stocktake_id', null);
+        if (empty($stockTakeId)) {
+            return $this->response([], '对应清点单数据未传递', 400);
+        }
+
+        if (!$entry) {
+            return $this->response([], '未找到对应的入库单，请核对', 404);
+        }
+
+        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
+        $isTruck = $entry->is_truck ?? null;
+        $arrivedTruckCount = $entry->arrived_truck_count ?? null;
+
+        // 验证上架数据和清点数据是否一致
+        StorageManager::validateStockTakeAndPutAwayDataAgree(
+            $stockTakeId,
+            $shelvesData,
+            $isTransport,
+            $isTruck,
+            $arrivedTruckCount
+        );
+
+        /**
+         * 货柜规格相关的判断与录入放到了清点环节
+         */
+
+        /**
+         * 大宗货物独有逻辑，大宗货物不能上架流通区
+         */
+//        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+
+        // 执行上架操作之前，锁定准备上架的这批储位
+        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
+        $storageManager = new StorageManager();
+        // 查看 是否有其他管理员正在执行上架操作
+        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
+
+        try {
+            DB::transaction(function () use (
+                &$res,
+                $storageManager,
+                $storageNumberList,
+                $entry,
+                $shelvesData,
+                $stockTakeId,
+                $isTransport
+            ) {
+                // 进行尝试占用的判断，查看这批上架是否符合规范
+                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
+                // 储位排他锁
+                $storageManager->exclusiveBatchStorageLock(
+                    StorageManager::SOURCE_TYPE_PUTAWAY,
+                    $entry->id,
+                    WarehouseEntry::class,
+                    \auth()->id(),
+                    $entry->warehouse_id,
+                    $shelvesData,
+                    $isTransport,
+                );
+                $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
+
+                // 解除储位锁定
+                $storageManager->batchStorageDeleteLock(
+                    $storageNumberList,
+                    $entry->warehouse_id,
+                    StorageManager::SOURCE_TYPE_PUTAWAY
+                );
+            });
+        } catch (\Throwable $e) {
+            // 解除储位锁定
+            $storageManager->batchStorageDeleteLock(
+                $storageNumberList,
+                $entry->warehouse_id,
+                StorageManager::SOURCE_TYPE_PUTAWAY
+            );
+            // 记录下系统级异常错误信息
+            if ($e instanceof \Exception) {
+                Helper::writeLog(
+                    'warehouse_3_0_error_info',
+                    json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()])
+                );
+            }
+            throw $e;
+        }
+
+        try {
+            $wxUser = WxUser::where('user_id', $entry->user_id)->first();
+            if ($wxUser) {
+                $wechatService = new WeChatService();
+
+                $params = [
+                    'first' => ['value' => '头程：' . $entry->entryId . '已上架'],
+                    'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
+                    'keyword2' => ['value' => $entry->warehouse->getAddress()],
+                ];
+                $templateId = config('weixin.template.warehousing_notice');
+                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
+            }
+        } catch (\Exception $exception) {
+            Helper::WriteLog('send_error', 'Common:' . $exception->getMessage());
+        }
+
+        return $this->response($res);
     }
 }

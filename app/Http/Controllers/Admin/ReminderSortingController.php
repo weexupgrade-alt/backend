@@ -10,6 +10,10 @@ use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 
+
+/**
+ * @whj-notice
+ */
 class ReminderSortingController extends BaseController
 {
     public $warehouseUtcList = [
@@ -138,18 +142,7 @@ class ReminderSortingController extends BaseController
                 ->where('created_at', '<', $utcNoonDate)
                 ->count();
 
-            // 开始查询大宗订单
-            $bulkOutboundCount = BulkOutboundOrder::query()
-                ->where([
-                    'warehouse_id' => $adminWarehouseId,
-                    'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
-                    'stock_sufficiency' => true,
-                ])
-                ->where('created_at', '<', $utcNoonDate)
-                ->count();
-
             $returnData['outboundCount'] = $outboundCount;
-            $returnData['bulkOutboundCount'] = $bulkOutboundCount;
 
             return $returnData;
         });

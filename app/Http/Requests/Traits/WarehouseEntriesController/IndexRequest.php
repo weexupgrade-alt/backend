@@ -17,6 +17,7 @@ class IndexRequest extends FormRequest
                 Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'state' => [
+                'nullable',
                 Rule::in([
                     WarehouseEntry::SHOW_STATE_DELETED,
                     WarehouseEntry::SHOW_STATE_STOCKING,

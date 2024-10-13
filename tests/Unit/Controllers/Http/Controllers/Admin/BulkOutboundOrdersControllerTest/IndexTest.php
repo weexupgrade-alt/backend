@@ -16,7 +16,7 @@ class IndexTest extends UnitTestCase
     public function testIndex()
     {
         $this->adminSignIn();
-        $baseUrl = 'admin.bulk-outbound-orders.index';
+        $baseUrl = 'admin.outbound-orders.index';
 
         foreach (GeneralParameterValidationParamsTest::validateIntegerArrayError() as $value => $message) {
             $response = $this->get(route($baseUrl, [

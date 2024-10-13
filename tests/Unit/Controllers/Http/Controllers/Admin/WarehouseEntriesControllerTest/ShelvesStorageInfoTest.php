@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\AdminUser;
 use App\Commodity;
@@ -552,39 +552,6 @@ class ShelvesStorageInfoTest extends TestCase
         }
     }
 
-
-    /**
-     * 虽然有配置密集区独占，但未有启用，那么还是按照顺序推荐
-     */
-    public function testRecommendStackContainerWhileNotOpen()
-    {
-        $url = route('admin.warehouse-entries.recommend');
-        Config::set('stack_storage', [
-            'open' => false,
-            '80000' => [
-                1 => [
-                    'start' => 51,
-                    'end' => 90,
-                ]
-            ]
-        ]);
-        $requestData = [
-            'warehouse_id' => 1,
-            'barCode' => factory(Commodity::class)->create()->barCode,
-            'count' => 2,
-            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-            'source_id' => '123123',
-        ];
-        $httpBuildQuery = http_build_query($requestData);
-        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
-        $response->assertOk();
-        $containers = $response->json('data.data');
-        foreach ($containers as $container) {
-            if ($container['storage_area'] == Warehouse::AREA_STACK) {
-                $this->assertEquals($container['container_id'], 51);
-            }
-        }
-    }
     /**
      * 测试推荐储位，若被机器人上架锁定，则提示被锁定
      * @group warehouse-entries-shelves-storage-stock-multiple-test

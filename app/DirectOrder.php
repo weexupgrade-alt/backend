@@ -5,6 +5,9 @@ namespace App;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Exceptions\LogicException;
 
+/**
+ * @deprecated
+ */
 class DirectOrder extends OutboundOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

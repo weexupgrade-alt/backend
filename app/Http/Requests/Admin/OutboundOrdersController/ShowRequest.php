@@ -13,7 +13,6 @@ class ShowRequest extends FormRequest
             'id' => [
                 'required',
                 'integer',
-                'min:1',
                 new SnowflakeId('id'),
                 'bail',
             ],

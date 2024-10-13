@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Traits;
+namespace Tests\Unit\Controllers\Http\Controllers\Traits;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
@@ -103,7 +103,7 @@ class ImagesToPdfTest extends TestCase
 
             $order->warehouse_id = $warehouseId;
             $order->user_id = 80000;
-            $order->type = $type;
+            $order->order_type = $type;
             $order->save();
 
             $order->createCustomerLabelOrderFromData($boxes);

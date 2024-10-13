@@ -101,7 +101,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_VC,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -164,7 +164,7 @@ class GeneralParameterValidationTest extends TestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $url = route('admin.bulk-outbound-order-delivery-boxes.upload-tracking', [
+        $url = route('admin.outbound-order-delivery-boxes.upload-tracking', [
             'id' => $box->id,
         ]);
         foreach (self::$testDataList['success'] as $trackingNo) {
@@ -201,7 +201,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_VC
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -248,7 +248,7 @@ class GeneralParameterValidationTest extends TestCase
         $user = User::query()->find(80000);
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
-            'type' => 'customer_label',
+            'order_type' => 'customer_label',
             'warehouse_id' => 1,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -262,7 +262,7 @@ class GeneralParameterValidationTest extends TestCase
             'user_id' => 80000,
         ]);
 
-        $url = route('bulk.outbound-orders.update', [
+        $url = route('home.outbound-orders.update', [
             'outbound_order' => $order->id,
         ]);
         $success = self::$testDataList['success'];
@@ -295,7 +295,7 @@ class GeneralParameterValidationTest extends TestCase
         foreach (self::$testDataList['fails'] as $trackingNo) {
             $request = [
                 'warehouse_id' => 1,
-                'type' => 'customer_label',
+                'orderType' => 'customer_label',
                 'boxes' => [
                     [
                         'tracking_no' => $trackingNo,
@@ -331,7 +331,7 @@ class GeneralParameterValidationTest extends TestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_VC,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -465,7 +465,7 @@ class GeneralParameterValidationTest extends TestCase
             'reference_2' => '',
         ]);
 
-        $url = route('admin.bulk-outbound-order-deliveries.batch-upload-tracking', [
+        $url = route('admin.outbound-order-deliveries.batch-upload-tracking', [
             'id' => $delivery->id,
         ]);
         $success = self::$testDataList['success'];
@@ -554,7 +554,7 @@ class GeneralParameterValidationTest extends TestCase
             'reference_2' => '',
         ]);
 
-        $url = route('bulk.outbound-order-deliveries.batch-upload-tracking', [
+        $url = route('home.outbound-order-deliveries.batch-upload-tracking', [
             'id' => $delivery->id,
         ]);
         $success = self::$testDataList['success'];
@@ -604,7 +604,7 @@ class GeneralParameterValidationTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
 
-        $url = "/bulk-service/outbound-order-delivery-boxes/{$bulkOutboundOrderDeliveryBox->id}";
+        $url = "/home/outbound-order-delivery-boxes/{$bulkOutboundOrderDeliveryBox->id}";
         $success = self::$testDataList['success'];
         foreach ($success as $trackingNo) {
             $response = $this->signIn($user)->patchJson(

@@ -302,6 +302,11 @@ class ImportController extends BaseController
         return $this->response();
     }
 
+    /**
+     * @deprecated
+     * 该用户22年之后，已经没有通过这里的逻辑来导入订单了
+     * 可以视为已废弃，日后有必要再来处理
+     */
     public function importBulkOutboundOrders(Request $request)
     {
         set_time_limit(0);
@@ -342,7 +347,7 @@ class ImportController extends BaseController
                     $order->is_transport = static::IS_TRANSPORT;
                     $order->warehouse_id = static::WAREHOUSE_ID;
                     $order->user_id = static::USER_ID;
-                    $order->type = static::ORDER_TYPE;
+                    $order->order_type = static::ORDER_TYPE;
                     $order->meta = ["tray_count" => static::TRAY_COUNT];
                     $order->save();
 

@@ -14,6 +14,7 @@ use App\BulkStorageBox;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\OrderItem\PutAwayShelvesRequest;
@@ -27,10 +28,13 @@ use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\StorageBox;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
+use App\WarehousesPutCommodityBatch;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Exception;
@@ -57,7 +61,7 @@ class ReturnPlanEntriesController extends BaseController
         $queryState = $request->input('state');
         $queryDateRange = $request->input('queryDateRange');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
@@ -180,7 +184,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         // box所属退仓入库单是否属于当前仓库
-        $warehouseId = BulkCommodity::currentWarehouse();
+        $warehouseId = Commodity::currentWarehouse();
         if ($warehouseId != $box->entry->warehouse_id) {
             return $this->response([], '退仓计划属于仓库: ' . $box->entry->warehouse_id . ', 当前仓库为：' . $warehouseId, 422);
         }
@@ -206,10 +210,6 @@ class ReturnPlanEntriesController extends BaseController
             'return-plan-batch-putaway',
             '开始准备进行批量上架，清点id：' . $stockTakeId . '，上架数据' . json_encode($shelvesData)
         );
-        /**
-         * 大宗的货物独有逻辑，大宗的货物不能上架流通区
-         */
-        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
 
         // 验证上架数据和清点数据是否一致
         // 首先拿取所有的清点数据
@@ -370,10 +370,10 @@ class ReturnPlanEntriesController extends BaseController
                             );
 
                             // 大宗小包合并tag，在这里创建批次记录
-                            $storageBatch = new BulkWarehousesPutStorageBatch();
+                            $storageBatch = new WarehousesPutStorageBatch();
                             $storageBatch->user_id = $userId;
                             $storageBatch->warehouse_id = $warehouseId;
-                            $storageBatch->source = BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+                            $storageBatch->source = WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
                             $storageBatch->source_id = $entry->id;
                             $storageBatch->put_at = $now;
                             $storageBatch->save();
@@ -388,8 +388,8 @@ class ReturnPlanEntriesController extends BaseController
                                     $maxcount = $shelves['maxcount'];
                                     $containerId = $shelves['container_id'];
 
-                                    /** @var BulkCommodity|null $commodity */
-                                    $commodity = BulkCommodity::query()
+                                    /** @var Commodity|null $commodity */
+                                    $commodity = Commodity::query()
                                         ->find($commodityId);
                                     if (empty($commodity)) {
                                         throw new LogicException($commodityId . '，商品不存在');
@@ -498,11 +498,6 @@ class ReturnPlanEntriesController extends BaseController
         $entry = $returnBox->entry;
         $warehouseId = $entry->warehouse_id;
 
-        /**
-         * 大宗货物独有逻辑，大宗货物不能上架流通区
-         */
-        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
-
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
         $storageManager = new StorageManager();
@@ -534,10 +529,10 @@ class ReturnPlanEntriesController extends BaseController
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch = new WarehousesPutStorageBatch();
             $storageBatch->user_id = $userId;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
+            $storageBatch->source = WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
             $storageBatch->source_id = $entry->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
@@ -552,8 +547,8 @@ class ReturnPlanEntriesController extends BaseController
                     $maxcount = $shelves['maxcount'];
                     $containerId = $shelves['container_id'];
 
-                    /** @var BulkCommodity|null $commodity */
-                    $commodity = BulkCommodity::query()
+                    /** @var Commodity|null $commodity */
+                    $commodity = Commodity::query()
                         ->find($commodityId);
                     if (empty($commodity)) {
                         throw new LogicException($commodityId . '，商品不存在');
@@ -618,19 +613,19 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response($res);
     }
 
-    protected function createStorageBatch(BulkWarehouseBox $warehouseBox, $entry = null)
-    {
-        //创建上架批次记录
-        $storageBatch = new BulkWarehousesPutStorageBatch();
-        $storageBatch->user_id = $warehouseBox->userId();
-        $storageBatch->warehouse_id = $warehouseBox->warehouseId();
-        //$storageBatch->type = $warehouseBox->storageType();
-        $storageBatch->source = $warehouseBox->sourceFrom();
-        $storageBatch->source_id = $entry ? $entry->id : null;
-        $storageBatch->put_at = Carbon::now();
-        $storageBatch->save();
-        return $storageBatch;
-    }
+//    protected function createStorageBatch(BulkWarehouseBox $warehouseBox, $entry = null)
+//    {
+//        //创建上架批次记录
+//        $storageBatch = new WarehousesPutStorageBatch();
+//        $storageBatch->user_id = $warehouseBox->userId();
+//        $storageBatch->warehouse_id = $warehouseBox->warehouseId();
+//        //$storageBatch->type = $warehouseBox->storageType();
+//        $storageBatch->source = $warehouseBox->sourceFrom();
+//        $storageBatch->source_id = $entry ? $entry->id : null;
+//        $storageBatch->put_at = Carbon::now();
+//        $storageBatch->save();
+//        return $storageBatch;
+//    }
 
     public function showBox($boxId)
     {
@@ -674,7 +669,7 @@ class ReturnPlanEntriesController extends BaseController
                 $imageUrls = array_merge($imageUrls, $order->getSortImage($box));
             }
         } else {
-            $box = BulkStorageBox::where('tracking_no', $id)->first();
+            $box = StorageBox::where('tracking_no', $id)->first();
             $imageUrls = $box->entryBox->entry->getSortImage($box, true);
         }
 

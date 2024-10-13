@@ -14,7 +14,6 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\SortedSetTimeService;
-use App\Traits\DataTypeSwitchModelTrait;
 use App\Warehouse;
 use App\WarehousesStorage;
 use Illuminate\Support\Collection;
@@ -32,8 +31,6 @@ use Illuminate\Support\Facades\Redis;
  */
 class ShelvesManager
 {
-    use DataTypeSwitchModelTrait;
-
     public int $commodityId;
     public $commodity;
     public int $warehouseId;
@@ -87,10 +84,9 @@ class ShelvesManager
 
     public function __construct(string $dataType, int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $isTransport = false)
     {
-        $this->setDataType($dataType);
         if ($sourceType != self::SOURCE_TYPE_BULK_COMMODITY) {
             // 查看商品是否存在
-            $commodity = $this->modelCommodityQuery()
+            $commodity = Commodity::query()
                 ->where('id', $commodityId)
                 ->first();
             if (empty($commodity)) {
@@ -113,7 +109,6 @@ class ShelvesManager
         $this->isTransport = $isTransport;
         // 实例化仓储管理类
         $this->storageManage = new StorageManager();
-        $this->storageManage->setDataType($dataType);
 
         // 创建redis缓存key
         $this->redisCacheKey = vsprintf(self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [
@@ -206,7 +201,7 @@ class ShelvesManager
             // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
             $storageIds = collect($redisCacheData)->pluck('id')->toArray();
             /** @var WarehousesStorage[]|BulkWarehouseStorage[] $storageList */
-            $storageList = $this->modelWarehousesStorageQuery()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
+            $storageList = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
             foreach ($storageList as $item) {
                 // 如果储位被占据，并且占据的不是当前商品，那么重新拿取数据
                 if ($item->commodity_id && $item->commodity_id != $this->commodityId) {
@@ -278,7 +273,7 @@ class ShelvesManager
         if ($isNewOrRefreshCache) {
             $storageIds = collect($returnData)->pluck('id')->toArray();
             /** @var WarehousesStorage[]|BulkWarehouseStorage[] $storageList */
-            $storageList = $this->modelWarehousesStorageQuery()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
+            $storageList = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
             foreach ($storageList as $data) {
                 // 初始化有序集合工具
                 $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -342,8 +337,7 @@ class ShelvesManager
         } else {
             $return = [];
             //转运只推荐密集区和卡板区储位
-            //大宗暂都不推荐流通区储位
-            if ($this->switchDataType == $this->getCommodityDataType()) {
+            if (!$this->isTransport) {
                 $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [DataTypeScope::class], false);
                 if ($newAreaRack) {
                     $return[] = $this->handleContainerData($newAreaRack);
@@ -462,7 +456,7 @@ class ShelvesManager
     {
         if (!$this->isTransport) {
             /** @var Commodity|BulkCommodity|null $commodity */
-            $commodity = $this->modelCommodityQuery()->find($this->commodityId);
+            $commodity = Commodity::query()->find($this->commodityId);
             if (empty($commodity)) { //大转小，这里还拿不到 $commodity , 所以从任务中取用户
                 /** @var WarehouseStorageTask $task */
                 $task = WarehouseStorageTask::query()->find($this->sourceId);

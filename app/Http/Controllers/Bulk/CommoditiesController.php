@@ -38,108 +38,97 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
-use function now;
-
-class CommoditiesController extends BaseController
+class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesController
 {
     use \App\Http\Controllers\Traits\CommoditiesController;
 
-    protected function getResourceModelName()
-    {
-        return BulkCommodity::class;
-    }
-
-    protected function routeNameSpace()
-    {
-        return 'bulk.commodities';
-    }
-
     // 大转小
-    public function changeType($id, Request $request)
-    {
-        Validator::make(
-            $request->all(),
-            [
-                'count' => [
-                    'required',
-                    'numeric',
-                    'min:1',
-                    'max:100000'
-                ],
-            ],
-            [
-                'count.required' => '转移数量必须填写',
-                'count.numeric' => '转移数量格式错误，请重新检查',
-                'count.min' => '最少转移一个商品',
-                'count.max' => '商品最多不能超过10万个',
-            ]
-        )->validate();
-
-        $changeCount = $request->input('count');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $type = WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE;
-        if (!in_array($type, WarehouseStorageTask::putAwayCommoditySource())) {
-            return $this->response([], '请传入转换类型', 400);
-        }
-
-        $bulkCommodity = $this->findResourceById($id);
-
-        // 如果产品正处于合并期间，则不允许操作小转大
-        CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
-
-        if (!$changeCount) {
-            return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
-        }
-
-        $commodityTotalCount = $bulkCommodity->availableCount($warehouseId);
-        if ($changeCount > $commodityTotalCount) {
-            throw new LogicException("非转运储位中未锁定库存数量不足（{$commodityTotalCount}），转换失败", 422);
-        }
-
-        // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
-        $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
-
-        if ($commonCommodity && $commonCommodity->user_id != auth()->id()) {
-            throw new LogicException("SKU is exists, please choose new one.");
-        }
-
-        // 如果小包商品不存在，在此新建
-        if (!$commonCommodity) {
-            if (
-                CommodityPlan::query()
-                    ->where('from_commodity_id', $bulkCommodity->id)
-                    ->whereIn('state', [
-                        CommodityPlan::STATE_DRAFT,
-                        CommodityPlan::STATE_PROCESSING,
-                        CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
-                    ])
-                    ->exists()
-            ) {
-                throw new LogicException("不能进行转换，大宗商品有进行中的产品处理计划", 422);
-            }
-
-            $data = $bulkCommodity->toArray();
-            $attributes = BulkCommodity::changeAbleColumns();
-
-            // 筛选能够作为转化参数的数据
-            $data = array_filter($data, function ($v, $key) use ($attributes) {
-                return in_array($key, $attributes);
-            }, ARRAY_FILTER_USE_BOTH);
-            $data['barCode'] = $bulkCommodity->barCode;
-
-            $commonCommodity = new Commodity($data);
-            // 后期通过 unique_commodity_id 关联关系来进行最终合并
-            $commonCommodity->unique_commodity_id = $bulkCommodity->unique_commodity_id;
-            $commonCommodity->save();
-        }
-
-        // 到这里就行，创建一个任务就结束
-        // 2. 找一个地方，任务开始执行，给个推荐储位，去查找商品，如果能找到商品，那么走后续上架的推荐， 如果是新商品，那么走新商品首次上架的推荐，在这一步创建商品
-        // 2. 在这里要再次判断库存是否充足。
-        $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, $type, false);
-        MessageHelper::notifyCreateCommodityChangeType(WarehouseStorageTask::getChangeTypeName($type), $bulkCommodity->user_id, $warehouseId);
-        return $this->response($task);
-    }
+    // @update 20240915 关闭大小转换入口
+//    public function changeType($id, Request $request)
+//    {
+//        Validator::make(
+//            $request->all(),
+//            [
+//                'count' => [
+//                    'required',
+//                    'numeric',
+//                    'min:1',
+//                    'max:100000'
+//                ],
+//            ],
+//            [
+//                'count.required' => '转移数量必须填写',
+//                'count.numeric' => '转移数量格式错误，请重新检查',
+//                'count.min' => '最少转移一个商品',
+//                'count.max' => '商品最多不能超过10万个',
+//            ]
+//        )->validate();
+//
+//        $changeCount = $request->input('count');
+//        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+//        $type = $request->input('type', null);
+//        if (!in_array($type, WarehouseStorageTask::putAwayCommoditySource())) {
+//            return $this->response([], '请传入转换类型', 400);
+//        }
+//
+//        $bulkCommodity = $this->findResourceById($id);
+//
+//        // 如果产品正处于合并期间，则不允许操作小转大
+//        CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
+//
+//        if (!$changeCount) {
+//            return $this->response([], '转换失败, 转换数量必须大于0. ', 400);
+//        }
+//
+//        $commodityTotalCount = $bulkCommodity->availableCount($warehouseId);
+//        if ($changeCount > $commodityTotalCount) {
+//            throw new LogicException("非转运储位中未锁定库存数量不足（{$commodityTotalCount}），转换失败", 422);
+//        }
+//
+//        // 如果同样的 SKU有商品，那么看下现有小包商品的归属是否正确
+//        $commonCommodity = Commodity::where('SKU', $bulkCommodity->SKU)->first();
+//
+//        if ($commonCommodity && $commonCommodity->user_id != auth()->id()) {
+//            throw new LogicException("SKU is exists, please choose new one.");
+//        }
+//
+//        // 如果小包商品不存在，在此新建
+//        if (!$commonCommodity) {
+//            if (
+//                CommodityPlan::query()
+//                    ->where('from_commodity_id', $bulkCommodity->id)
+//                    ->whereIn('state', [
+//                        CommodityPlan::STATE_DRAFT,
+//                        CommodityPlan::STATE_PROCESSING,
+//                        CommodityPlan::STATE_WAITING_FOR_BUSINESS_END,
+//                    ])
+//                    ->exists()
+//            ) {
+//                throw new LogicException("不能进行转换，大宗商品有进行中的产品处理计划", 422);
+//            }
+//
+//            $data = $bulkCommodity->toArray();
+//            $attributes = BulkCommodity::changeAbleColumns();
+//
+//            // 筛选能够作为转化参数的数据
+//            $data = array_filter($data, function ($v, $key) use ($attributes) {
+//                return in_array($key, $attributes);
+//            }, ARRAY_FILTER_USE_BOTH);
+//            $data['barCode'] = $bulkCommodity->barCode;
+//
+//            $commonCommodity = new Commodity($data);
+//            // 后期通过 unique_commodity_id 关联关系来进行最终合并
+//            $commonCommodity->unique_commodity_id = $bulkCommodity->unique_commodity_id;
+//            $commonCommodity->save();
+//        }
+//
+//        // 到这里就行，创建一个任务就结束
+//        // 2. 找一个地方，任务开始执行，给个推荐储位，去查找商品，如果能找到商品，那么走后续上架的推荐， 如果是新商品，那么走新商品首次上架的推荐，在这一步创建商品
+//        // 2. 在这里要再次判断库存是否充足。
+//        $task = WarehouseStorageTask::generate($id, $changeCount, $warehouseId, $id, $type, false);
+//        MessageHelper::notifyCreateCommodityChangeType(WarehouseStorageTask::getChangeTypeName($type), $bulkCommodity->user_id, $warehouseId);
+//        return $this->response($task);
+//    }
 
     public function addBarcodes(Request $request)
     {
@@ -171,6 +160,7 @@ class CommoditiesController extends BaseController
     }
 
     /**
+     * @deprecated 大宗小包合并，大宗出入库日志方法废弃。
      * 大宗商品出入库记录
      * @throws LogicException
      */

@@ -71,6 +71,11 @@ class GeneralParameterValidationParams
             'userId' => 'nullable|integer|min:80000|max:90000',
         ],
     ];
+    public static array $validateUserIdsBig = [
+        'rule' => [
+            'userIds' => 'nullable|integer|min:80000|max:90000',
+        ],
+    ];
 
     // 验证前端传递过来的 boolean相关的规则
     public static array $validateBoolean = [

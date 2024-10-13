@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\BulkWarehouseEntryBox;
 use App\Models\WarehouseEntriesStockTakeBox;
+use App\WarehouseEntryBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -14,6 +15,6 @@ $factory->define(WarehouseEntriesStockTakeBox::class, function (Faker $faker) {
         'updated_at' => Carbon::now(),
         'stocktake_id' => $this->faker->randomNumber(),
         'user_id' => $this->faker->randomNumber(),
-        'box_id' => factory(BulkWarehouseEntryBox::class)->create(),
+        'box_id' => factory(WarehouseEntryBox::class)->create(),
     ];
 });

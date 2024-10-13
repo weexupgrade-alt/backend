@@ -95,7 +95,6 @@ class BoxItem extends Model
                     $model->user_id,
                     $model->warehouse_id,
                     $model->commodity_id,
-                    $model instanceof WarehousesStorageCommodity ? OutboundOrder::class : BulkOutboundOrder::class,
                     $model->avaiInventoryIncreaseJobDelay
                 );
             }
@@ -112,7 +111,6 @@ class BoxItem extends Model
                     $batch->user_id,
                     $batch->warehouse_id,
                     $batch->commodity_id,
-                    $batch instanceof WarehousesStorageCommodity ? OutboundOrder::class : BulkOutboundOrder::class,
                     $batch->avaiInventoryIncreaseJobDelay
                 );
             }
