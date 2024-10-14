@@ -4,11 +4,9 @@ namespace App\Jobs\Temu;
 
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
-use App\LockableOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
-use App\Warehouse;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -71,6 +69,20 @@ class OrderShippingInfoPush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 加一个判定, 如果在推送之前这个单被取消了, 那么就不推送了发运信息了
+        if (OutboundOrder::onlyTrashed()->find($this->outboundOrder->id)) {
+            $this->saveUnPushedLog([
+                'push_type' => config('temu.common_uri.order-shipping-info-push'),
+                'un_pushed_reason' => '订单已取消',
+                'user_id' => $this->outboundOrder->user_id,
+                'outbound_order_id' => $this->outboundOrder->id,
+                'tracking_no' => $this->outboundOrder->tracking_no,
+                'fromState' => $this->fromState,
+                'toState' => $this->toState
+            ]);
+            return;
+        }
+
         // 测试环境临时调整 UPS_GRD 的追踪号
         if (config('temu.env') !== 'production' && $this->outboundOrder->shipping_channel_key == 'UPS_GRD') {
             $trackingNumber = intval(microtime(true) * 10000);

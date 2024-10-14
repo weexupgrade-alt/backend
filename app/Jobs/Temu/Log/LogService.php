@@ -67,6 +67,16 @@ trait LogService
 
 
     /**
+     * @desc 保存未推送日志
+     * @param array $message
+     */
+    public function saveUnPushedLog(array $message): void
+    {
+        Helper::writeLog('temu_zipto_un_pushed_log', $message);
+    }
+
+
+    /**
      * @desc 保存推送错误日志到数据库
      * @param array $message
      * @param string $level
