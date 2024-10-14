@@ -84,7 +84,12 @@ class OutboundOrdersController extends BaseController
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
             })
-            ->whereHas('delivery.order')
+            ->orWhereHas('delivery.order', function ($query) use ($query1, $query2) {
+                $query->where('orderId', $query1)
+                    ->orWhere('tracking_no', $query1)
+                    ->orWhere('orderId', $query2)
+                    ->orWhere('tracking_no', $query2);
+            })
             ->get();
 
         if (!$order && !$deliveryBoxes) {
