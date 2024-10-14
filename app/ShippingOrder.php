@@ -479,6 +479,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function canExportSubox()
     {
+        if ($this->isSmallOrder()){
+            return false;
+        }
         return !in_array(
             $this->state,
             [

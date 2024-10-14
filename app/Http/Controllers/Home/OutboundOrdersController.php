@@ -190,6 +190,7 @@ class OutboundOrdersController extends BaseController
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
         $orderType = $request->input('orderType');
+        $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         // 导出Excel时设置的参数
@@ -209,6 +210,10 @@ class OutboundOrdersController extends BaseController
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
+
+        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport);
+        });
 
         if ($ids && $exportExcel) {
             $ordersQuery->whereIn('id', explode(',', $ids));
@@ -246,7 +251,12 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryChannel) {
-            $ordersQuery->where('shipping_channel_key', $queryChannel);
+            $ordersQuery->where(function ($_query) use ($queryChannel) {
+                $_query->where('shipping_channel_key', $queryChannel)
+                    ->orWhereHas('deliveries', function ($__query) use ($queryChannel) {
+                        $__query->where('shipping_channel_key', $queryChannel);
+                    });
+            });
         }
 
         // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
@@ -290,14 +300,26 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryRefNo) {
-            $ordersQuery->where('ref_no', $queryRefNo);
-            $removeTime = true;
+            $ordersQuery->where(function ($query) use ($queryRefNo) {
+                $query->where('ref_no', $queryRefNo)
+                    ->orWhereHas('deliveries', function ($q) use ($queryRefNo) {
+                        $q->where('reference_1', $queryRefNo)
+                            ->orWhere('reference_2', $queryRefNo);
+                    });
+            });
         }
 
         if ($queryContactName) {
-            $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
-                $query->where('contact_name', $queryContactName);
+            $ordersQuery->where(function ($query) use ($queryContactName) {
+                $query->whereHas('shipTo', function ($query) use ($queryContactName) {
+                    $query->where('contact_name', $queryContactName);
+                })->orWhereHas('deliveries', function ($query) use ($queryContactName) {
+                    $query->whereHas('shipTo', function ($query) use ($queryContactName) {
+                        $query->where('company_name', $queryContactName);
+                    });
+                });
             });
+
             $removeTime = true;
         }
 
@@ -445,7 +467,10 @@ class OutboundOrdersController extends BaseController
             }
             $order->has_custom_channel = $has_custom_channel;
             $order->references = $references;
-            unset($order->deliveries);
+            if ($order->isBulkOrder()) {
+                $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
+                $order->ship_to = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->ship_to : '';
+            }
         }
         $pagination->setCollection($orders);
         return $this->response($pagination);

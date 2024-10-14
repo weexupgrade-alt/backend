@@ -129,7 +129,7 @@ class OutboundOrdersController extends BaseController
                     $newItems[] = $item;
                 }
             }
-        } elseif ($deliveryBoxes) {
+        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes) {
             /** @phpstan-ignore-line */
             // 大宗订单
             $orderLists = [];
@@ -277,7 +277,6 @@ class OutboundOrdersController extends BaseController
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
-            $order = json_encode($order);
             $order = json_decode($order, true);
             // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
             foreach ($order['deliveries'] as $key => $delivery) {
@@ -309,6 +308,7 @@ class OutboundOrdersController extends BaseController
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
         $SKU = $request->input('SKU');
         $orderType = $request->input('orderType');
+        $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $isOutOfStock = $request->input('isOutOfStock', null);
@@ -322,6 +322,10 @@ class OutboundOrdersController extends BaseController
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
+
+        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport);
+        });
 
         if ($orderType) {
             $ordersQuery->where('order_type', $orderType);
@@ -372,15 +376,20 @@ class OutboundOrdersController extends BaseController
 
             if (count($queryOrderIds) > 1) {
                 $ordersQuery->where(function ($_query) use ($queryOrderIds) {
-                    $_query->byMultiTrackings($queryOrderIds)->orWhereIn('erp_order_id', $queryOrderIds)
-                        ->whereHas('boxes', function ($__query) use ($queryOrderIds) {
+                    $_query->byMultiTrackings($queryOrderIds)
+                        ->orWhereIn('erp_order_id', $queryOrderIds)
+                        ->orWhereHas('boxes', function ($__query) use ($queryOrderIds) {
                             $__query->whereIn('tracking_no', $queryOrderIds);
                         });
                 });
             } else {
                 $qOrderId = array_pop($queryOrderIds);
                 $ordersQuery->where(function ($_query) use ($qOrderId) {
-                    $_query->byTracking($qOrderId)->orWhere('erp_order_id', $qOrderId);
+                    $_query->byTracking($qOrderId)
+                        ->orWhere('erp_order_id', $qOrderId)
+                        ->orWhereHas('boxes', function ($__query) use ($qOrderId) {
+                            $__query->where('tracking_no', $qOrderId);
+                        });
                 });
             }
         }
@@ -404,7 +413,12 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryChannel) {
-            $ordersQuery->where('shipping_channel_key', $queryChannel);
+            $ordersQuery->where(function ($_query) use ($queryChannel) {
+                $_query->where('shipping_channel_key', $queryChannel)
+                    ->orWhereHas('deliveries', function ($__query) use ($queryChannel) {
+                        $__query->where('shipping_channel_key', $queryChannel);
+                    });
+            });
         }
 
         if ($queryIsMultiOrder != null) {
@@ -558,7 +572,11 @@ class OutboundOrdersController extends BaseController
             }
             $order->has_custom_channel = $has_custom_channel;
             $order->references = $references;
-            unset($order->deliveries);
+            if ($order->isBulkOrder()) {
+                $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
+                $order->ship_to = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->ship_to : '';
+            }
+//            unset($order->deliveries);
         }
         $pagination->setCollection($orders);
         return $this->response($pagination);
