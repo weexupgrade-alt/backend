@@ -76,7 +76,7 @@ trait TemuHttp
             // 4xx 或 5xx 响应码 重试也失败
             $logResponse = [
                 'status' => $e->response->status(),
-                'body' => $e->response->body()
+                'body' => $e->response->json()
             ];
             $message = [
                 'push_type' => $pushType,
