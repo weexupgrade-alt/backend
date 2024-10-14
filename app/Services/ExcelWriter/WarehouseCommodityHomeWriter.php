@@ -81,7 +81,6 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                 // 计算库龄
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
                 $batch->storage_age =  $batch->putOnDays(); /** @phpstan-ignore-line */
-
                 $res[] = [
                     $this->data['warehouseCode'],
                     $item->barCode,
@@ -92,7 +91,8 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count,
                     $item->shipping_count,
                     $item->out_of_sotck_count,
-                    $item->in_stock_count_detail['warehouse_entry_total'],
+                    $item->in_stock_count_detail['warehouse_entry_total']
+                    ?? $item->in_stock_count_detail['bulk_warehouse_entry'],
                     $item->in_stock_count_detail['from_commodity'],
                     $item->in_stock_count_detail['return_plan_entry'],
                     $batch->put_on_at,
