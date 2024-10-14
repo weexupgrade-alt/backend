@@ -15,14 +15,14 @@ class CommodityDiscardController extends BaseController
     private function getQueries(Request $request)
     {
         $this->validate($request, [
-            'state' => 'integer',
-            'multiSkuOrBarCode' => 'string',
+            'state' => 'integer|nullable',
+            'multiSkuOrBarCode' => 'string|nullable',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $query = CommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)->where('user_id', auth()->id());
 
-        if ($request->has('state')) {
+        if (null !== $request->input('state')) {
             $query->where('state', $request->get('state'));
         }
         if ($multiSkuOrBarCode) {
