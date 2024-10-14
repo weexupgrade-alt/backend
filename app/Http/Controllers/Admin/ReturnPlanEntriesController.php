@@ -167,6 +167,14 @@ class ReturnPlanEntriesController extends BaseController
         $query2 = $request->input('query2');
         $query3 = $request->input('query3');
 
+        if (strlen($query1) < 1 || strlen($query2) < 1) {
+            return $this->response([], 'tracking不能为空', 422);
+        }
+        //$query1长度大于34的时候$query3必填
+        if (strlen($query1) >= 34 && strlen($query3) < 1) {
+            return $this->response([], 'query3不能为空', 422);
+        }
+
         $box = ReturnPlanEntryBox::with([
             'entry',
             'items.commodity'
@@ -174,8 +182,10 @@ class ReturnPlanEntriesController extends BaseController
             ->whereHas('entry')
             ->where(function ($query) use ($query1, $query2, $query3) {
                 $query->where('trackingNumber', $query1)
-                    ->orWhere('trackingNumber', $query2)
-                    ->orWhere('trackingNumber', $query3);
+                    ->orWhere('trackingNumber', $query2);
+                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
+                    $query->orWhere('trackingNumber', $query3);
+                }
             })
             ->first();
 

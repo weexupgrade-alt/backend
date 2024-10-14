@@ -36,6 +36,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $this->mockUserPanel($user->getAttributes());
     }
 
+    /**
+     * User: Yan
+     * DateTime: 2024/10/10
+     * @return
+     * @group testSearchQuery3
+     */
     public function testSearch()
     {
         $this->mockUserPanel([
@@ -48,6 +54,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         ]);
         $query1 = "9632085000654902070400396439357919";
         $query2 = "396439357919";
+        $query3 = "396439357919";
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -79,6 +86,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
                 array(
                     'query1' => $query1,
                     'query2' => $query2,
+                    'query3' => $query3,
                 ),
         );
         foreach ($bodyList as $body) {
@@ -260,6 +268,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         ]);
         $query1 = "9632085000654902070400396439357919";
         $query2 = "396439357919";
+        $query3 = "396439357919";
         $order = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
@@ -297,6 +306,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/search', [
             'query1' => $query1,
             'query2' => $query2,
+            'query3' => $query3,
         ]);
         $response->assertStatus(200);
         $order = $response->json('data');
