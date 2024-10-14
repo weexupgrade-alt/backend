@@ -328,8 +328,8 @@ class OutboundOrdersController extends BaseController
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
 
-        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
-            return $query->where('is_transport', $isTransport);
+        $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport ? true : false);
         });
 
         if ($orderType) {

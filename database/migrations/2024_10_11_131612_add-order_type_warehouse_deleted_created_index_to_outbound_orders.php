@@ -13,6 +13,7 @@ return new class extends Migration {
         Schema::table('outbound_orders', function (Blueprint $table) {
             $table->index(['order_type', 'warehouse_id', 'deleted_at', 'created_at']);
             $table->index(['warehouse_id', 'stock_sufficiency', 'user_id'], 'outbound_orders_warehouse_id_stock_sufficiency_index');
+            $table->index(['is_transport']);
         });
     }
 
@@ -23,6 +24,7 @@ return new class extends Migration {
         Schema::table('outbound_orders', function (Blueprint $table) {
             $table->dropIndex(['order_type', 'warehouse_id', 'deleted_at', 'created_at']);
             $table->index(['warehouse_id', 'stock_sufficiency'], 'outbound_orders_warehouse_id_stock_sufficiency_index');
+            $table->dropIndex(['is_transport']);
         });
     }
 };
