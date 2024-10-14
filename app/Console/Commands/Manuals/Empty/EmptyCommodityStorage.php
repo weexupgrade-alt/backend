@@ -52,7 +52,7 @@ class EmptyCommodityStorage extends Command
         try {
             $warehouseIds = $warehouseIds ?: Warehouse::columnList('id');
 
-            // 废弃草稿和等待分拣状态的订单
+            // 废弃草稿状态的订单
             foreach ($warehouseIds as $warehouseId) {
                 $orders = \App\OutboundOrder::query()
                     ->whereIn('state', [OutboundOrder::STATE_DRAFT])
