@@ -40,13 +40,13 @@ class OrderFeeLogic
 
     // 总费用 = 库内费用 + 尾程退货费 + 尾程派送费 + 尾程其它费
     public const TOTAL_FEE = [
-        'SHIPPING','HANDLE','PACKING','SERVICE', 'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE',
-        'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON', 'SIGCON', 'CALSUR'
+        'SHIPPING', 'HANDLE', 'PACKING', 'SERVICE', 'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE',
+        'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE', 'BUSY_SEASON', 'SIGCON', 'CALSUR'
     ];
 
     // 库内费用
     public const INNER_WAREHOUSE_FEE = [
-        'SHIPPING','HANDLE','PACKING','SERVICE'
+        'HANDLE', 'PACKING', 'SERVICE'
     ];
 
     // 尾程退货费
@@ -54,7 +54,7 @@ class OrderFeeLogic
 
     // 尾程派送费
     public const TAIL_DELIVERY_FEE = [
-        'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON'
+        'SHIPPING', 'FUEL', 'RESIDENCE', 'ADDRESS_REMOTE', 'OVER_LONG', 'OVER_WEIGHT', 'OVER_LARGE','BUSY_SEASON'
     ];
 
     // 尾程其它费
