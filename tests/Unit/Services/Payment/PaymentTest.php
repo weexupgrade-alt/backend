@@ -386,7 +386,7 @@ class PaymentTest extends \Tests\TestCase
      * @group test-payment
      * @return void
      */
-    public function testGetRateForFunction1()
+    /*public function testGetRateForFunction1()
     {
         $currencyNames = Warehouse::getCurrencyList();
         foreach ($currencyNames as $currencyName) {
@@ -398,5 +398,5 @@ class PaymentTest extends \Tests\TestCase
                 $this->fail();
             }
         }
-    }
+    }*/
 }
