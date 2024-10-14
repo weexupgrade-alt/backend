@@ -190,6 +190,7 @@ class OutboundOrdersController extends BaseController
         $queryContactName = $request->input('queryContactName');
         $SKU = $request->input('SKU');
         $orderType = $request->input('orderType');
+        $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         // 导出Excel时设置的参数
@@ -209,6 +210,10 @@ class OutboundOrdersController extends BaseController
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc');
+
+        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport);
+        });
 
         if ($ids && $exportExcel) {
             $ordersQuery->whereIn('id', explode(',', $ids));

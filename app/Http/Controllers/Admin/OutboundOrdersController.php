@@ -308,6 +308,7 @@ class OutboundOrdersController extends BaseController
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
         $SKU = $request->input('SKU');
         $orderType = $request->input('orderType');
+        $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $isOutOfStock = $request->input('isOutOfStock', null);
@@ -321,6 +322,10 @@ class OutboundOrdersController extends BaseController
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
+
+        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport);
+        });
 
         if ($orderType) {
             $ordersQuery->where('order_type', $orderType);
