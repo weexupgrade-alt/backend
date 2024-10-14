@@ -3,6 +3,7 @@
 namespace App\Services\Payment;
 
 use App\Helper;
+use App\Http\Controllers\Home\OnlineChargeController;
 use App\Services\ExchangeRate;
 use App\Warehouse;
 use Exception;
@@ -16,11 +17,21 @@ class JoinPayUniService
     public const URL_PAY_ENDPOINT = 'https://www.joinpay.com/trade/uniPayApi.action';
 
     public const FRP_CODE_WEIXIN = 'WEIXIN_NATIVE';
+    public const FRP_CODE_ALIPAY = 'ALIPAY_NATIVE';
 
-    public static function params($amount, $userId, $currency = Warehouse::CURRENCY_USD)
+    /**
+     * @throws Exception
+     */
+    public static function params($amount, $userId, $type, $currency = Warehouse::CURRENCY_USD)
     {
         $originAmount = $amount;
-        $paymentService = self::paymentServiceClass();
+        # 支付类型
+        $frpCode = match ($type) {
+            OnlineChargeController::JOINPAY_WECHAT => self::FRP_CODE_WEIXIN,
+            OnlineChargeController::JOINPAY_ALIPAY => self::FRP_CODE_ALIPAY,
+            default => throw new Exception('支付类型错误'),
+        };
+        $paymentService = self::paymentServiceClass($frpCode);
 
         # 获取汇率
         $rateTimeBefore = microtime(true);
@@ -40,7 +51,6 @@ class JoinPayUniService
         }
         # amount 必须有两位小数
         $amount = number_format($amount, 2, '.', '');
-
         $params = [
             'p0_Version' => self::$apiVersion,
             'p1_MerchantNo' => config('payments.joinpay.MERCHANT_NO'),
@@ -51,7 +61,7 @@ class JoinPayUniService
             'p6_ProductDesc' => '',
             'p7_Mp' => $originAmount . '|' . $userId . '|' . $currency,
             'p9_NotifyUrl' => route('home.online-charge.joinpay-callback'),
-            'q1_FrpCode' => self::FRP_CODE_WEIXIN,
+            'q1_FrpCode' => $frpCode,
             'q2_MerchantBankCode' => '',
             'q3_SubMerchantNo' => '',
             'q4_IsShowPic' => '1',
@@ -59,7 +69,7 @@ class JoinPayUniService
             'q6_AuthCode' => '',
             'q7_AppId' => '',
             'q8_TerminalNo' => '',
-            'q9_TransactionModel' => '',
+            'q9_TransactionModel' => '',//默认空有应答参数返回，rc_Result中返回html，需进行重定向跳转
             'qa_TradeMerchantNo' => config('payments.joinpay.TRADER_MERCHANT_NO'),
             'qb_buyerId' => '',
             'qj_DJPlan' => '',
@@ -84,20 +94,31 @@ class JoinPayUniService
      * @param float $amount 支付金额
      * @param int $userId 用户id
      * @param string $currency 币种类型
+     * @param string $type 支付类型
      * @return array
      * @throws Exception
      */
-    public static function paramsWithSign($amount, $userId, $currency = Warehouse::CURRENCY_USD)
+    public static function paramsWithSign($amount, $userId, string $type, $currency = Warehouse::CURRENCY_USD)
     {
-        list($paymentService, $params) = JoinPayUniService::params($amount, $userId, $currency);
+        list($paymentService, $params) = JoinPayUniService::params($amount, $userId, $type, $currency);
         $sign = JoinPayUniService::sign($params);
         $params['hmac'] = $sign;
         return [$paymentService, $params];
     }
 
-    private static function paymentServiceClass()
+    /**
+     * @throws Exception
+     */
+    private static function paymentServiceClass($frpCode): PaymentService
     {
-        return new PaymentService(PaymentService::JOINPAY_NAME, PaymentService::JOINPAY_SUB_PAYMENT_WECHAT);
+        switch ($frpCode) {
+            case self::FRP_CODE_ALIPAY:
+                return new PaymentService(PaymentService::JOINPAY_NAME, PaymentService::JOINPAY_SUB_PAYMENT_ALIPAY);
+            case self::FRP_CODE_WEIXIN:
+                return new PaymentService(PaymentService::JOINPAY_NAME, PaymentService::JOINPAY_SUB_PAYMENT_WECHAT);
+            default:
+                throw new Exception('支付类型错误');
+        }
     }
 
     /**

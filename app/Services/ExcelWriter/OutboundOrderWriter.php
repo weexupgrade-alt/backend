@@ -198,7 +198,7 @@ class OutboundOrderWriter extends DefaultWriter
             list($sum, $priceList) = $this->getPriceList($item);
             $row = array_merge([
                 $item->warehouse->code,
-                $item->type,
+                $item->order_type,
                 $item->orderId,
                 $item->ref_no . "\t",
                 $item->shipping_channel_key,

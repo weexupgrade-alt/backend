@@ -6,12 +6,12 @@ use App\Commodity;
 use App\OutboundOrder;
 use App\Providers\AppServiceProvider;
 use App\ReturnPlanEntryError;
+use App\Services\UserPanel\UserPanelService;
 use App\StorageBox;
+use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Illuminate\Console\Command;
-use App\Warehouse;
-use App\Services\UserPanel\UserPanelService;
 
 class EmptyCommodityStorage extends Command
 {
@@ -52,10 +52,10 @@ class EmptyCommodityStorage extends Command
         try {
             $warehouseIds = $warehouseIds ?: Warehouse::columnList('id');
 
-            // 废弃草稿和等待分拣状态的订单
+            // 废弃草稿状态的订单
             foreach ($warehouseIds as $warehouseId) {
                 $orders = \App\OutboundOrder::query()
-                    ->whereIn('state', [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
+                    ->whereIn('state', [OutboundOrder::STATE_DRAFT])
                     ->where('warehouse_id', $warehouseId)
                     ->whereIn('user_id', $userIds)
                     ->get();
@@ -71,7 +71,8 @@ class EmptyCommodityStorage extends Command
                 }
             }
 
-            //清空脚本合并时也要记得自动作废锁库存订单
+
+            //清空脚本合并时也要记得自动作废有锁库存订单
             foreach ($warehouseIds as $warehouseId) {
                 $orders = \App\OutboundOrder::query()
                     ->where('warehouse_id', $warehouseId)
@@ -79,15 +80,25 @@ class EmptyCommodityStorage extends Command
                     ->whereIn('user_id', $userIds)
                     ->get();
                 foreach ($orders as $order) {
-                    $this->line("Delete stock sufficiency order: " . json_encode([
-                            "id" => $order->id,
-                            "orderId" => $order->orderId,
-                            "user_id" => $order->user_id,
-                            "state" => $order->state,
-                            "warehouse_id" => $order->warehouse_id,
-                        ]));
-                    //删除订单会有事件触发到有释放时造势锁定库存
-                    $order->delete();
+                    if ($this->option('save') == 1) {
+                        $this->line("Delete stock sufficiency order: " . json_encode([
+                                "id" => $order->id,
+                                "orderId" => $order->orderId,
+                                "user_id" => $order->user_id,
+                                "state" => $order->state,
+                                "warehouse_id" => $order->warehouse_id,
+                            ]));
+                        //删除订单会有事件触发到有释放时锁定的库存
+                        $order->delete();
+                    } else {
+                        $this->line("Found stock sufficiency order: " . json_encode([
+                                "id" => $order->id,
+                                "orderId" => $order->orderId,
+                                "user_id" => $order->user_id,
+                                "state" => $order->state,
+                                "warehouse_id" => $order->warehouse_id,
+                            ]));
+                    }
                 }
             }
 
@@ -110,7 +121,7 @@ class EmptyCommodityStorage extends Command
                     $storages = WarehousesStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
 
                     if (count($storages) > 0) {
-                        $this->line('==> ' . $userId . ' Found bulk storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+                        $this->line('==> ' . $userId . ' Found storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
                     }
 
                     if ($this->option('save') != 0) {

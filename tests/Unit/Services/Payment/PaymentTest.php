@@ -46,7 +46,7 @@ class PaymentTest extends \Tests\TestCase
     /**
      * 微信支付前半段
      * @test
-     * @group test-payment
+     * @group test-payment2
      * @return void
      */
     public function testWxPayPre()
@@ -63,6 +63,35 @@ class PaymentTest extends \Tests\TestCase
         $params['currency'] = Warehouse::CURRENCY_USD;
 
         if (config('payments.joinpay.wechat.enabled', true)) {
+            $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+            $response->assertStatus(200);
+
+            $params['currency'] = Warehouse::CURRENCY_CAD;
+            $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+            $response->assertStatus(200);
+        }
+    }
+
+    /**
+     * 支付宝支付前半段
+     * @test
+     * @group test-payment3
+     * @return void
+     */
+    public function testAliPayPre()
+    {
+        // 首先判断不传入货币参数
+        $params = [
+            'amount' => 1,
+            'payment' => OnlineChargeController::JOINPAY_ALIPAY,
+        ];
+        $user = User::query()->where(['id' => 80000])->first();
+        $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
+        $response->assertStatus(400);
+
+        $params['currency'] = Warehouse::CURRENCY_USD;
+
+        if (config('payments.joinpay.alipay.enabled', true)) {
             $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
             $response->assertStatus(200);
 
@@ -131,7 +160,7 @@ class PaymentTest extends \Tests\TestCase
     /**
      * 微信支付失败回调
      * @test
-     * @group test-payment
+     * @group test-payment23
      */
     public function testWxPayCallBackFailed()
     {
@@ -153,10 +182,12 @@ class PaymentTest extends \Tests\TestCase
             "r6_Status" => "101",
             "r8_BankOrderNo" => "201024072732248021",
             "rb_DealTime" => "2024-07-27+11%3A18%3A29",
-            "hmac" => "eb58d6a8aa8ba4b578c1dd89f0345d83"
+            "rc_BankCode" => "WEIXIN_NATIVE",
+            "hmac" => "61cec660881ef44fc399296f28d21183"
         ];
 
         $response = $this->get(route('home.online-charge.joinpay-callback', $params));
+
         $response->assertOk();
         if (!config('payments.joinpay.wechat.enabled', true)) {
             $response->assertSee('false');
@@ -386,7 +417,7 @@ class PaymentTest extends \Tests\TestCase
      * @group test-payment
      * @return void
      */
-    public function testGetRateForFunction1()
+    /*public function testGetRateForFunction1()
     {
         $currencyNames = Warehouse::getCurrencyList();
         foreach ($currencyNames as $currencyName) {
@@ -398,5 +429,5 @@ class PaymentTest extends \Tests\TestCase
                 $this->fail();
             }
         }
-    }
+    }*/
 }

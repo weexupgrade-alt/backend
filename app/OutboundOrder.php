@@ -67,6 +67,7 @@ use Psr\Container\ContainerExceptionInterface;
  * @property mixed|null $dhl_packing_request_id
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
+ * @property MorphMany|HasManyThrough $deliveryItems
  * @protected int $item_count
  * @property      string|null $scan_order_at
  * @package App

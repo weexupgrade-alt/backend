@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkWarehouseStorage;
 use App\Helper;
+use App\InventoryLog;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
@@ -96,6 +97,7 @@ class WarehouseInventoryLogger extends Logger
     {
         return $this->afterMaxCount;
     }
+
     /**
      * @return string
      */
@@ -189,6 +191,29 @@ class WarehouseInventoryLogger extends Logger
         return $this->getBeforeQuantity() + $this->getAddQuantity() - $this->getDeduceQuantity();
     }
 
+
+    /**
+     * 部分上架操作往出入库日志内传的是 source，但是出入库日志要保存change-method
+     * 所以在此处做下映射转换
+     * @param $source
+     * @return mixed
+     */
+    public function sourceForChangeMethod($source)
+    {
+        $changeMethod = [
+            // 大宗头程上架
+            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+            // 小转大
+            BulkWarehouseStorage::SOURCE_FROM_COMMODITY => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            // 退仓上架
+            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+        ];
+        if (in_array($source, array_keys($changeMethod))) {
+            return $changeMethod[$source];
+        }
+        return $source;
+    }
+
     public function buildLog()
     {
         return [
@@ -199,7 +224,7 @@ class WarehouseInventoryLogger extends Logger
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
-            'change_method' => $this->getChangeMethod(),
+            'change_method' => $this->sourceForChangeMethod($this->getChangeMethod()),
             'before_quantity' => $this->getBeforeQuantity(),
             'after_quantity' => $this->getAfterQuantity(),
             'add_quantity' => $this->getAddQuantity(),
@@ -246,7 +271,7 @@ class WarehouseInventoryLogger extends Logger
         $this->orderId = $orderId;
     }
 
-        /**
+    /**
      * @return mixed
      */
     public function getOrderType()
@@ -262,7 +287,7 @@ class WarehouseInventoryLogger extends Logger
         $this->orderType = $orderType;
     }
 
-        /**
+    /**
      * @return mixed
      */
     public function getOrderNo()

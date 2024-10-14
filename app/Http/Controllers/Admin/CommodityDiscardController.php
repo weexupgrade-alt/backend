@@ -45,9 +45,9 @@ class CommodityDiscardController extends BaseController
     public function index(Request $request)
     {
         $this->validate($request, [
-            'state' => 'integer',
+            'state' => 'integer|nullable',
             'multiSkuOrBarCode' => 'nullable|string',
-            'userId' => 'integer',
+            'userId' => 'integer|nullable',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $userId = $request->input('userId', null);
@@ -57,7 +57,7 @@ class CommodityDiscardController extends BaseController
             ->with('commodity')
             ->with('backlogs');
 
-        if ($request->has('state')) {
+        if (null !== $request->input('state')) {
             if ($request->get('state') == CommodityDiscard::STATE_DELETED) {
                 // 只搜索已作废的弃置单
                 $query->onlyTrashed();

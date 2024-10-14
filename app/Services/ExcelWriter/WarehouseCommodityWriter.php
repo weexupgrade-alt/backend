@@ -56,6 +56,7 @@ class WarehouseCommodityWriter extends DefaultWriter
     {
         $res = [];
         foreach ($this->data['resources'] as $item) {
+            $item->warehouse_id = $this->data['warehouseId'];
             $stackContainers = $this->getStackContainerAndCount($item);
             // 没有或只有一个密集区储位的情况
             $res[] = [
@@ -72,7 +73,7 @@ class WarehouseCommodityWriter extends DefaultWriter
                 $item->has_container_rack ? $item->container_rack['total_mounted_count'] : '-',
                 isset($stackContainers[0]) ? $stackContainers[0]->container_id : '-',
                 isset($stackContainers[0]) ? $stackContainers[0]->total_mounted_count : '-',
-                $item->in_stock_count_detail['bulk_warehouse_entry'],
+                $item->in_stock_count_detail['warehouse_entry_total'],
                 $item->in_stock_count_detail['from_commodity'],
                 $item->in_stock_count_detail['return_plan_entry'],
             ];
