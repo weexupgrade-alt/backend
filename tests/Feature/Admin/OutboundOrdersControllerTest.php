@@ -30,7 +30,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
     /**
      * 小包出库搜索 - 成功
-     * @group OutboundOrders
+     * @group OutboundOrders3
      */
     public function testOutboundOrdersSearchSuccess()
     {
@@ -50,6 +50,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.search', [
                 'query1' => $order->orderId,
+                'query2' => $order->orderId,
+                'query3' => $order->orderId,
             ])
         );
         $response->assertOk();
@@ -62,7 +64,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确
-     * @group OutboundOrders
+     * @group OutboundOrders4
      */
     public function testOutboundOrdersSearchWithWrongStateFail()
     {
@@ -74,6 +76,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->get(
             route('admin.outbound-orders.search', [
                 'query1' => $order->orderId,
+                'query2' => $order->orderId,
+                'query3' => $order->orderId,
             ])
         )->assertStatus(422)
         ->assertSeeText('订单状态不正确，该订单状态为');
@@ -301,7 +305,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     /**
      * 小包出库搜索 - 条码已修改 - 成功
-     * @group OutboundOrders
+     * @group OutboundOrders2
      */
     public function testOutboundOrdersSearchBarCodeChangedSuccess()
     {
@@ -330,9 +334,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.search', [
                 'query1' => $order->orderId,
+                'query2' => $order->orderId,
+                'query3' => $order->orderId,
             ])
         );
-
         $response->assertOk();
         $data = $response->json();
         $this->assertEquals($data['data']['width'], $order->width);

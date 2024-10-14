@@ -6,7 +6,7 @@ return [
     'MERCHANT_NO' => "888106900005727",
 
     /*** 报备商户号 */
-    "TRADER_MERCHANT_NO" => "777106500239472",
+    "TRADER_MERCHANT_NO" => "777124800773521",
 
     /*** 商户密钥， md5 加密时使用到 */
     'MERCHANT_KEY' => '3f5e41e478f648f1a3bc5333080f3d3a',
@@ -55,6 +55,11 @@ MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDYiDGOdMzIQOB95nq4905VNNPnk5CtRU2Z+7zSx9eK
     //微信支付相关配置
     'wechat' => [
         //是否启用微信支付
-        'enabled' => false,
+        'enabled' => true,
+    ],
+    //支付宝支付相关配置
+    'alipay' => [
+        //是否支付宝微信支付
+        'enabled' => true,
     ],
 ];

@@ -65,17 +65,26 @@ class OutboundOrdersController extends BaseController
         $query2 = $request->input('query2');
         $query3 = $request->input('query3');
 
+        if (strlen($query1) < 1 || strlen($query2) < 1) {
+            return $this->response([], 'tracking不能为空', 422);
+        }
+        //$query1长度大于34的时候$query3必填
+        if (strlen($query1) >= 34 && strlen($query3) < 1) {
+            return $this->response([], 'query3不能为空', 422);
+        }
+
         $order = OutboundOrder::decideTrashed()
             ->with('items.commodity')
             ->where('orderId', $query1)
             ->orWhere('tracking_no', $query1)
             ->orWhere('orderId', $query2)
-            ->orWhere('tracking_no', $query2)
-            ->when($query3, function ($query, $query3) {
-                return $query->where('orderId', $query3)
-                    ->orWhere('tracking_no', $query3);
-            })
-            ->first();
+            ->orWhere('tracking_no', $query2);
+
+        if (strlen($query1) >= 34 && strlen($query3) >= 1) {
+            $order->orWhere('orderId', $query3)
+                ->orWhere('tracking_no', $query3);
+        }
+        $order = $order->first();
 
         // 查不到小包订单，查大宗订单
         $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
