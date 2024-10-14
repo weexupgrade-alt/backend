@@ -16,7 +16,7 @@ class CommoditiesController extends BaseController
     public function discardRecords(Request $request)
     {
         $this->validate($request, [
-            'user_id' => 'integer',
+            'user_id' => 'integer|nullable',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
         $userId = $request->input('user_id', null);

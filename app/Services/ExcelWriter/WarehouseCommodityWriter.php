@@ -56,6 +56,7 @@ class WarehouseCommodityWriter extends DefaultWriter
     {
         $res = [];
         foreach ($this->data['resources'] as $item) {
+            $item->warehouse_id = $this->data['warehouseId'];
             $stackContainers = $this->getStackContainerAndCount($item);
             // 没有或只有一个密集区储位的情况
             $res[] = [
