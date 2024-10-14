@@ -118,12 +118,19 @@ class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnE
             UniqueCommodity::query()
                 ->where('SKU', $row['SKU'])
                 ->exists()
-            || UniqueCommodity::query()
-                ->where('barCode', $row['barCode'])
-                ->exists()
         ) {
             throw  new LogicException(
-                "Line: $rowIndex 产品SKU - " . $row['SKU'] . " - 或 barCode -  " . $row['barCode'] . " 已存在不能创建唯一产品",
+                "Line: $rowIndex 产品SKU - " . $row['SKU'] . " 已存在不能创建唯一产品",
+                422
+            );
+        }
+        if (
+            isset($row['barCode']) && UniqueCommodity::query()
+            ->where('barCode', $row['barCode'])
+            ->exists()
+        ) {
+            throw  new LogicException(
+                "Line: $rowIndex barCode -  " . $row['barCode'] . " 已存在不能创建唯一产品",
                 422
             );
         }
@@ -162,7 +169,7 @@ class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnE
         $rules = Commodity::$rules;
         // 添加唯一性校验
         $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
-        $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+//        $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
 
         // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
         unset($rules['category_id']);
