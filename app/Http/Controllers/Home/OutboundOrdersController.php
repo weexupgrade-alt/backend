@@ -294,7 +294,6 @@ class OutboundOrdersController extends BaseController
                             $__query->where('tracking_no', $qOrderId);
                         });
                 });
-
             }
             $removeTime = true;
         }
@@ -307,6 +306,7 @@ class OutboundOrdersController extends BaseController
                             ->orWhere('reference_2', $queryRefNo);
                     });
             });
+            $removeTime = true;
         }
 
         if ($queryContactName) {
@@ -319,7 +319,6 @@ class OutboundOrdersController extends BaseController
                     });
                 });
             });
-
             $removeTime = true;
         }
 

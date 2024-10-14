@@ -261,7 +261,8 @@ class OutboundOrderTest extends FeatureTestCase
             'state' => 'draft',
             'shipping_channel_key' => 'PAC_SS',
             'warehouse_id' => $warehouseId,
-            'label_image_url' => ''
+            'label_image_url' => '',
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -279,7 +280,8 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'storage_area' => $area,
             'release_at' => null,
-            'container_id' => $this->faker->numerify('#####')
+            'container_id' => $this->faker->numberBetween(1,99999),
+            'type' => null,
         ]);
         return $container;
     }
