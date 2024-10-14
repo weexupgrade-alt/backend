@@ -251,7 +251,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException|Exception $e) {
+                } catch (LogicException | Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -295,7 +295,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -500,7 +500,7 @@ trait WarehouseCommoditiesTrait
 
         // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
         $needCounts = DB::table('outbound_orders')
-            ->leftJoin('order_items', function($join) {
+            ->leftJoin('order_items', function ($join) {
                 $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
                     ->where('order_items.orderable_type', OutboundOrder::class);
             })
@@ -602,7 +602,7 @@ trait WarehouseCommoditiesTrait
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
                         'id' => $makeData->getModelId()]);
-                } catch (LogicException|Exception $e) {
+                } catch (LogicException | Exception $e) {
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
@@ -648,7 +648,7 @@ trait WarehouseCommoditiesTrait
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(

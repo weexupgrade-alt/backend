@@ -200,6 +200,7 @@ class CommodityReader extends DefaultValueBinder implements WithColumnLimit, OnE
             $row['hasBattery'] = $row['hasBattery'] == '是';
             $row['user_id'] = $userId;
             $row['SKU'] = trim($row['SKU']);
+            $row['state'] = 'enabled';
 
             $validator = Validator::make($row, $this->rules());
 

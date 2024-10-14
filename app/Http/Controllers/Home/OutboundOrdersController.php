@@ -294,7 +294,6 @@ class OutboundOrdersController extends BaseController
                             $__query->where('tracking_no', $qOrderId);
                         });
                 });
-
             }
             $removeTime = true;
         }
@@ -421,7 +420,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -1136,7 +1135,7 @@ class OutboundOrdersController extends BaseController
                     throw new LogicException('请确认所有箱子tracking已上传');
                 }
             }
-        } catch (UserStatementException|LogicException|Exception $e) {
+        } catch (UserStatementException | LogicException | Exception $e) {
             return $this->response([], $e->getMessage(), 400);
         }
 
@@ -1290,7 +1289,7 @@ class OutboundOrdersController extends BaseController
                 'res' => $res,
                 'taskName' => $dataRedis['exportName'],
                 'id' => $makeData->getModelId()]);
-        } catch (LogicException|Exception $e) {
+        } catch (LogicException | Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
