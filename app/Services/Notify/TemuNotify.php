@@ -80,7 +80,7 @@ class TemuNotify extends NotifyServer
     public static function saveConfirmWarn(string $content): void
     {
         Helper::writeLog('temu_zipto_confirm_warn', [
-            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => 'confirm_fail_outbound_order_status_change_push'],
+            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => 'confirm.fail.outbound.order.status.change.push'],
             'content' => $content,
         ], 'warning');
     }

@@ -97,6 +97,6 @@ class BulkOrderStatusChange implements ShouldQueue
             'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], 'bulk' . $uri);              // 日志标记区分大宗订单状态变更
+        ], 'bulk.' . $uri);              // 日志标记区分大宗订单状态变更
     }
 }

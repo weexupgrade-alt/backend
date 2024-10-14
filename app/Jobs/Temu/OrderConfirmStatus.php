@@ -89,7 +89,7 @@ class OrderConfirmStatus implements ShouldQueue
                 'temu_query_order_lists_id' => $temuOrderList->id,
                 'outbound_orders_id' => $outboundOrder->id,
                 'error_msg' => $errorMessage,
-            ], 'confirm_fail_outbound_order_status_change_push');  // 特殊标记
+            ], 'confirm.fail.outbound.order.status.change.push');  // 特殊标记
         }
     }
 }
