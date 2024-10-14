@@ -354,6 +354,7 @@ trait WarehouseCommoditiesTrait
                 "{$commodityTable}.declareEnglishName",
                 "{$commodityTable}.barCode",
                 "{$commodityTable}.user_id",
+                "{$commodityTable}.weight",
                 "{$commodityWarehousesTable}.sorting_count"
             ]);
 
