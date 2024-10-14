@@ -95,7 +95,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count_detail['bulk_warehouse_entry'],
                     $item->in_stock_count_detail['from_commodity'],
                     $item->in_stock_count_detail['return_plan_entry'],
-                    $batch->put_on_at,
+                    $batch->warehouse_entry_total,
                     $batch->mounted_count,
                     $batch->storage_age,
                 ];
