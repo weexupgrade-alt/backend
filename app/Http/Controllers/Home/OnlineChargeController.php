@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Log;
 use PayPal\Api\Amount;
 use PayPal\Api\Item;
 use PayPal\Api\ItemList;
@@ -32,11 +33,14 @@ use PayPal\Api\PaymentExecution;
 use PayPal\Api\RedirectUrls;
 use PayPal\Api\Transaction;
 use PayPal\Exception\PayPalConnectionException;
+use phpDocumentor\Reflection\Types\Self_;
+use Throwable;
 
 class OnlineChargeController extends Controller
 {
     public const JOINPAY_UNION = "joinpay-union"; // 网银支付
     public const JOINPAY_WECHAT = "joinpay-wechat";
+    public const JOINPAY_ALIPAY = "joinpay-alipay";
     public const PAYPAL = "paypal";
 
     public function index()
@@ -49,7 +53,7 @@ class OnlineChargeController extends Controller
         $this->validate($request, [
             'amount' => 'required|numeric|min:1|max:1000000',
             'payment' => [
-                Rule::in([self::PAYPAL, self::JOINPAY_UNION, self::JOINPAY_WECHAT])
+                Rule::in([self::PAYPAL, self::JOINPAY_UNION, self::JOINPAY_WECHAT, self::JOINPAY_ALIPAY])
             ],
             'currency' => [ // 验证币种
                 'required',
@@ -70,11 +74,14 @@ class OnlineChargeController extends Controller
 
         if ($payment == self::PAYPAL) {
             return $this->requestPaypalPayment($amount, $currency);
-        } elseif ($payment == self::JOINPAY_WECHAT) {
-            if (!config('payments.joinpay.wechat.enabled', true)) {
+        } elseif ($payment == self::JOINPAY_WECHAT || $payment == self::JOINPAY_ALIPAY) {
+            if (!config('payments.joinpay.wechat.enabled', true) && $payment == self::JOINPAY_WECHAT) {
                 return $this->response([], '接口维护中. ', 400);
             }
-            return $this->requestJoinpayWechat($amount, $currency);
+            if (!config('payments.joinpay.alipay.enabled', true) && $payment == self::JOINPAY_ALIPAY) {
+                return $this->response([], '接口维护中. ', 400);
+            }
+            return $this->requestJoinpay($amount, $currency, $payment);
         } else {
             return $this->requestJoinpayBank($amount, $bank, $currency);
         }
@@ -112,20 +119,20 @@ class OnlineChargeController extends Controller
     }
 
     /**
-     * 微信支付的回调
+     * 微信/支付宝 支付的回调
      * @param Request $request
      * @return Application|ResponseFactory|RedirectResponse|Response|string
      */
     public function joinpayCallback(Request $request)
     {
-        if (!config('payments.joinpay.wechat.enabled', true)) {
+        if (!config('payments.joinpay.wechat.enabled', true) && !config('payments.joinpay.alipay.enabled', true)) {
             return response('false');
         }
 
         $url = Helper::frontendUrl();
         $params = $request->all();
 
-        Helper::writeLog('payment', 'joinpay-callback-wechat: ' . json_encode($params));
+        Helper::writeLog('payment', $params['rc_BankCode'] . '-callback: ' . json_encode($params));
 
         $hmac = $params['hmac'];
 
@@ -143,37 +150,45 @@ class OnlineChargeController extends Controller
             NotifyServer::sendError('joinpayCallback sign exception, sign: ' . $sign . ', hmac: ' . $hmac, [
                 Feishu::TAG_RECHARGE
             ], Feishu::LEVEL_ERROR);
-            Helper::writeLog('payment', 'joinpay-callback-wechat-sign-error: ' . $sign . ', hmac: ' . $hmac);
+            Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-sign-error: ' . $sign . ', hmac: ' . $hmac);
             return response('false');
         }
 
         // 没有status返回false，不返回success 汇聚会持续回调
         if (!isset($params['r6_Status'])) {
-            Helper::writeLog('payment', 'joinpay-callback-wechat-no-r6_Status : ' . json_encode($params));
+            Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-no-r6_Status : ' . json_encode($params));
             return response('false');
         }
-
+        $messageCode = '错误支付';
+        switch ($params['rc_BankCode']) {
+            case JoinPayUniService::FRP_CODE_WEIXIN:
+                $messageCode = '微信支付';
+                break;
+            case JoinPayUniService::FRP_CODE_ALIPAY:
+                $messageCode = '支付宝支付';
+                break;
+        }
         // 非100状态码也会返回success
         // 官方文档地址：https://www.joinpay.com/open-platform/pages/document.html?apiName=%E8%81%9A%E5%90%88%E6%94%AF%E4%BB%98&id=6
         if ($params['r6_Status'] == '100') {
             //r6_Status=100才为支付成功
             try {
                 $orderNumber = $params['r2_OrderNo'];
-                $remark = "joinpay: 微信支付，订单号: " . $orderNumber;
+                $remark = "joinpay: " . $messageCode . "，订单号: " . $orderNumber;
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
                 $paymentService->callbackChargeSuccess($orderNumber, $orderNumber, $params, $remark);
                 if ($request->method() == 'GET' && \Auth::user()) {
                     return redirect()->to($url . route('home.online-charge.index', [], false));
                 }
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 $message = $exception->getMessage();
                 $level = Feishu::LEVEL_CRITICAL;
                 //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
                 if ($exception instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
-                Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+                Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
                 ], $level);
@@ -181,20 +196,20 @@ class OnlineChargeController extends Controller
             }
         } else {
             //非100状态直接标识充值记录状态为失败
-            Helper::writeLog('payment', 'joinpay-callback-wechat-r6_Status : ' . json_encode($params) . ',r6_Status!=100');
+            Helper::writeLog('payment', $params['rc_BankCode'] . '-callback-r6_Status : ' . json_encode($params) . ',r6_Status!=100');
             try {
                 $orderNumber = $params['r2_OrderNo'];
                 $paymentService = new PaymentService(PaymentService::JOINPAY_NAME);
                 $paymentService->callbackChargeFailed($orderNumber, $orderNumber, $params);
-            } catch (\Throwable $exception) {
+            } catch (Throwable $exception) {
                 $message = $exception->getMessage();
                 $level = Feishu::LEVEL_CRITICAL;
                 //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
                 if ($exception instanceof ExistPaidException) {
                     $level = Feishu::LEVEL_INFO;
                 }
-                \Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
-                Helper::writeLog('payment', 'joinpay-callback-wechat-error: ' . json_encode($params) . ' message : ' . $message);
+                Log::error('joinpay exception: ' . json_encode($params) . ' message : ' . $message);
+                Helper::writeLog('payment', $params['rc_BankCode'] . '--callback-error: ' . json_encode($params) . ' message : ' . $message);
                 NotifyServer::sendError('joinpay callback exception: ' . json_encode($params) . ' message : ' . $message, [
                     Feishu::TAG_RECHARGE
                 ], $level);
@@ -250,7 +265,7 @@ class OnlineChargeController extends Controller
             }
 
             return redirect()->to($url . route('home.online-charge.index', ['message' => '充值成功'], false));
-        } catch (PayPalConnectionException | \Throwable $exception) {
+        } catch (PayPalConnectionException | Throwable $exception) {
             $message = $exception->getMessage();
             $level = Feishu::LEVEL_CRITICAL;
             //如果重复回调的 如果是有记录 但是已经支付成功或已支付失败的就推info
@@ -268,19 +283,20 @@ class OnlineChargeController extends Controller
     }
 
     /**
-     * 微信支付的逻辑,
+     * 微信/支付宝 支付的逻辑,
      * 新增币种参数，根据币种来拿取汇率
      * @param $amount
      * @param string $currency 币种参数
+     * @param string $type 支付类型
      * @return \Illuminate\Http\JsonResponse
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
-    protected function requestJoinpayWechat($amount, $currency)
+    protected function requestJoinpay($amount, $currency, string $type)
     {
         /** @var User $user */
         $user = Auth::user();
-        list($paymentService, $params) = JoinPayUniService::paramsWithSign($amount, $user->id, $currency);
-        Helper::writeLog('payment', 'joinpay-wechat-param: ' . json_encode($params));
+        list($paymentService, $params) = JoinPayUniService::paramsWithSign($amount, $user->id, $type, $currency);
+        Helper::writeLog('payment', $type . '-param: ' . json_encode($params));
 
         try {
             $client = new Client();
@@ -289,8 +305,7 @@ class OnlineChargeController extends Controller
             ]);
 
             $params = json_decode((string)$response->getBody(), true);
-
-            Helper::writeLog('payment', 'joinpay-wechat-response: ' . $response->getBody());
+            Helper::writeLog('payment', $type . '-response: ' . $response->getBody());
 
             $hmac = $params['hmac'];
             unset($params['hmac']);
@@ -301,7 +316,7 @@ class OnlineChargeController extends Controller
                 NotifyServer::sendError('requestJoinpayPayment sign exception, sign: ' . $sign . ', hmac: ' . $hmac, [
                     Feishu::TAG_RECHARGE
                 ], Feishu::LEVEL_CRITICAL);
-                Helper::writeLog('payment', 'joinpay-wechat-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
+                Helper::writeLog('payment', $type . '-response-sign-err, sign:' . $sign . ', hmac: ' . $hmac);
                 return response()->json(['message' => '签名验证失败，请重新提交'], 400);
             }
 
@@ -313,10 +328,10 @@ class OnlineChargeController extends Controller
                 'message' => '请求成功'
             ]);
         } catch (ClientException  $exception) {
-            NotifyServer::sendError('joinpay WEIXIN_NATIVE exception: ' . $exception->getMessage(), [
+            NotifyServer::sendError($type . ' NATIVE exception: ' . $exception->getMessage(), [
                 Feishu::TAG_RECHARGE
             ], Feishu::LEVEL_CRITICAL);
-            Helper::writeLog('payment', 'joinpay-wechat-exception' . $exception->getMessage());
+            Helper::writeLog('payment', $type . '-exception' . $exception->getMessage());
             return response()->json(['message' => $exception->getMessage()], 400);
         }
     }

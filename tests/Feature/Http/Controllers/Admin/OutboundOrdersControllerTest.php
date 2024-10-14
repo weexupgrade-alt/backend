@@ -42,6 +42,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 array(
                     'query1' => $outboundOrder->orderId,
                     'query2' => $outboundOrder->orderId,
+                    'query3' => $outboundOrder->orderId,
                 ),
         );
         foreach ($bodyList as $body) {
