@@ -28,8 +28,8 @@ trait TemuHttp
                 ->post($host, $request);
 
             $res = $response->json();
-            // 判断响应结果
-            if ($res['success'] && $res['result']['success']) {
+            // 特殊处理一下 bg.certified.warehouse.token.info.push 接口 只用判断外层的success
+            if ($pushType === config('temu.common_uri.token-info-push') && $res['success']) {
                 // 如果请求失败 会抛出异常 不会执行下面的代码
                 $logResponse = [
                     'status' => $response->status(),
@@ -37,9 +37,15 @@ trait TemuHttp
                 ];
                 // 记录下成功推送日志
                 $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
-                if ($pushType === config('temu.common_uri.token-info-push')) {
-                    return ['success' => true, 'message' => 'success'];
-                }
+                return ['success' => true, 'message' => 'success'];
+            } elseif ($res['success'] && $res['result']['success']) {
+                // 如果请求失败 会抛出异常 不会执行下面的代码
+                $logResponse = [
+                    'status' => $response->status(),
+                    'body' => $response->json()
+                ];
+                // 记录下成功推送日志
+                $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $temuHost);
             } else {
                 // 记录logic异常
                 $message = [
