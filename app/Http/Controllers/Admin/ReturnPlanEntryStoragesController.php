@@ -13,6 +13,7 @@ use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
 use App\StorageBox;
 use App\WarehousesStorage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\Inventory\Manager\BulkReturnPlanDeleteManager;
@@ -67,7 +68,10 @@ class ReturnPlanEntryStoragesController extends BaseController
 
             if ($multiSkuOrBarCode) {
                 $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
-                $query->whereIn('SKU', $multiSkuOrBarCode)->orWhereIn('barCode', $multiSkuOrBarCode);
+                $query = $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                    $query->whereIn('SKU', $multiSkuOrBarCode)
+                        ->orWhereIn('barCode', $multiSkuOrBarCode);
+                });
                 $commodityTotal = $this->orderCommodityCount($multiSkuOrBarCode, 'commodity');
             }
 

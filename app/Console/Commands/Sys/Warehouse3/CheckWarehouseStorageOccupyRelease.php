@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Warehouse3;
 
-use App\BulkStorageBoxItem;
 use App\Commodity;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
@@ -62,21 +61,14 @@ class CheckWarehouseStorageOccupyRelease extends Command
             ->chunkById($this->chunkNum, function ($rows) {
                 // 去查询对应的储位是否绑定的有此商品
                 foreach ($rows as $row) {
-                    $exist = WarehousesStorage::query()
+                    $storage = WarehousesStorage::query()
                         ->withoutGlobalScope(DataTypeScope::class)
                         ->where('warehouse_id', $row->warehouse_id)
-                        ->where('commodity_id', $row->commodity_id)
                         ->where('container_id', $row->container_id)
-                        ->exists();
-                    if (!$exist) {
-                        // 要判断下，如果是大宗转运储位，因为没有批次里面填充 container_id / warehouse_id 等字段，前面读不到储位是正常的，跳过
-                        if ($row->data_type == 'bulk_commodity') {
-                            /** @var BulkStorageBoxItem $item */
-                            $item = BulkStorageBoxItem::find($row->id);
-                            if ($item && $item->box && $item->box->container && $item->box->container->is_transport) { /** @phpstan-ignore-line */
-                                continue;
-                            }
-                        }
+                        ->where('storage_area', $row->storage_area)
+                        ->first();
+                    // 如果查不到，或者查到的储位不是当前商品，并且不是转运，则报错
+                    if (is_null($storage) || ($storage->commodity_id != $row->commodity_id && !$storage->is_transport)) {
                         /** @var Commodity $commodity */
                         $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($row->commodity_id);
                         if ($commodity->state === 'disabled') {
