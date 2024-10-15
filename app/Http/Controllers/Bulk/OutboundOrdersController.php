@@ -11,6 +11,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\ChainQuerySearch;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
@@ -438,6 +439,10 @@ class OutboundOrdersController extends BaseController
     {
         $order = $this->orderQuery()->find($id);
         if ($order) {
+            // 包含TEMU订单不能删除
+            if ($order->temuBulkBatchOrder) {
+                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+            }
             if ($order->canDelete()) {
                 $order->delete();
             } else {
@@ -605,6 +610,11 @@ class OutboundOrdersController extends BaseController
 
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
+                // 检查是不是temu订单
+                $temuOrder = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $order->id)->exists();
+                if ($temuOrder) {
+                    throw new LogicException('大宗订单已经提交给TEMU，无法撤为草稿，请核对');
+                }
                 $order->runEvent('cancel_confirm');
                 $message = '退回成功';
             }
