@@ -92,7 +92,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     //  ---- 以下还未整理
     Route::post('batch-outbound-orders/bulk_store', 'BatchOutboundOrdersController@bulkStore', ['as' => 'admin'])->name('admin.batch-outbound-orders.bulk-store'); //大宗创建分拣
-    Route::get('batch-outbound-orders/print-state', 'BatchOutboundOrdersController@printState')->name('admin.batch-outbound-orders.bulk-print-state'); // 大宗打印状态查询
+    Route::get('batch-outbound-orders/print-state', 'BatchOutboundOrdersController@printState')->name('admin.batch-outbound-orders.print-state'); // 大宗打印状态查询
     Route::get('batch-outbound-orders/print-labels', 'BatchOutboundOrdersController@printLabels')->name('admin.batch-outbound-orders.print-labels');
 //    Route::get('batch-outbound-orders/bulk-print-labels', 'BatchOutboundOrdersController@bulkPrintLabels')->name('admin.batch-outbound-orders.bulk-print-labels');
     Route::patch('batch-outbound-orders/{id}/finish', 'BatchOutboundOrdersController@finish')->name('admin.batch-outbound-orders.finish');
