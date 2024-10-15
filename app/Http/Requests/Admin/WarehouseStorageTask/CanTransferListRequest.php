@@ -12,6 +12,7 @@ class CanTransferListRequest extends FormRequest
     {
         $rules = [
             'status' => [
+                'nullable',
                 Rule::in(['draft', 'starting', 'unstart', 'picking', 'stocking', 'on_shelf']),
             ],
             'barCode' => [
