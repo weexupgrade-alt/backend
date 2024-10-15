@@ -65,13 +65,13 @@ class RobotPutawayJobsAdminController extends Controller
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
         // 料箱编码
-        if ($request->has('tote_sn')) {
+        if (null != $request->input('tote_sn')) {
             $query->whereHas('tote', function ($sub) use ($request) {
                 $sub->where('tote_sn', $request->input('tote_sn'));
             });
         }
         // 商品编码
-        if ($request->has('sku_or_barcode')) {
+        if (null != $request->input('sku_or_barcode')) {
             $query->whereHas('tasks', function ($sub) use ($request) {
                 $sub->where(function ($subQuery) use ($request) {
                     $subQuery->orWhere('item_no', $request->input('sku_or_barcode'));

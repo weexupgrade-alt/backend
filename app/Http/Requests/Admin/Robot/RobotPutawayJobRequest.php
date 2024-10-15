@@ -17,9 +17,11 @@ class RobotPutawayJobRequest extends FormRequest
     {
         return [
             'state' => [
+                'nullable',
                 Rule::in(RobotPutawayJob::getStateLists())
             ],
             'source_type' => [
+                'nullable',
                 Rule::in(RobotPutawayJob::getSourceLists())
             ],
             'id' => 'numeric|gt:0|nullable',
@@ -31,7 +33,7 @@ class RobotPutawayJobRequest extends FormRequest
             'robot_sn' => 'alpha_num|nullable',
             'tote_sn' => 'alpha_num|nullable',
             'sku_or_barcode' => 'alpha_num|nullable',
-            'job_date' => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
+            'job_date' => 'nullable|regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }
 }
