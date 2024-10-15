@@ -100,13 +100,13 @@ trait TemuHttp
                 'origin_host' => $temuHost,
                 'append' => $logAppend,
                 'request' => $request,
-                'response' => ['error' => 'curl错误: ' . $e->getMessage()],
+                'response' => ['error' => 'curl错误or代码异常: ' . $e->getTraceAsString()],
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
             TemuNotify::pushError(json_encode($message));
             $this->saveErrorLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
-                return ['success' => false, 'message' => $e->getMessage()];
+                return ['success' => false, 'message' => $e->getTraceAsString()];
             }
         }
 
