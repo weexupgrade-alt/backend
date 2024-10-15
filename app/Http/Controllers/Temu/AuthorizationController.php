@@ -39,9 +39,14 @@ class AuthorizationController extends Controller
             $temuSkuMap = TemuSkuMap::where('user_id', $userId)->first();
 
             if ($temuSkuMap) {
+                // 如果已经建联过，直接推送货主token
+                $secondPush = $this->pushUserToken($temuSkuMap->cw_access_token, $userId, $ticket);
+                if (!$secondPush['success']) {
+                    throw new \Exception('once more push error:' . $secondPush['message']);
+                }
                 $response = [
                     'success' => true,
-                    'message' => 'success'
+                    'message' => 'once more push success'
                 ];
                 $this->saveOriginResponse($request, $response);
                 return $response;
