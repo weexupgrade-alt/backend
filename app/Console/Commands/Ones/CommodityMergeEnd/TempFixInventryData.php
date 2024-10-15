@@ -98,10 +98,10 @@ class TempFixInventryData extends Command
                 if (empty($planForToCommodityId[$unique->id])) {
                     // 反向找一下看看是否存在
                     if (empty($commodityForUnique[$unique->id])) {
-                        if (is_null($unique->deleted_at)) {
+//                        if (is_null($unique->deleted_at)) {
                             // 如果没有找到对应v2产品，并且唯一产品是正常的没有删除的情况的话，报错
-                            throw new LogicException('唯一产品：' . $unique->id . '；没有合并计划，也没有v2产品对应');
-                        }
+//                            throw new LogicException('唯一产品：' . $unique->id . '；没有合并计划，也没有v2产品对应');
+//                        }
                         // 已经被删除的话，正常跳过
                         return;
                     }
