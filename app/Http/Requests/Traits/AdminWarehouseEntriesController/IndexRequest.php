@@ -22,6 +22,9 @@ class IndexRequest extends FormRequest
                 'nullable',
                 'string',
             ],
+            'isTransport' => [
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
+            ],
             'isOfficialShipper' => [
                 Rule::in(GeneralParameterValidationParams::$validateBoolean),
             ],

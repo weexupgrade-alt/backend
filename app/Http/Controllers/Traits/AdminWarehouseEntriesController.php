@@ -56,6 +56,7 @@ trait AdminWarehouseEntriesController
     {
         $entryId = $request->input('entryId', null);
         $userId = $request->input('userId', null);
+        $isTransport = $request->input('isTransport');
         $isOfficialShipper = $request->input('isOfficialShipper');
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
@@ -69,6 +70,8 @@ trait AdminWarehouseEntriesController
                 'reservation:id,start_at,reservable_id,reservable_type',
                 'items:count,real_count,mounted_count'
             ]);
+
+        $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, false);
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
@@ -729,5 +732,19 @@ trait AdminWarehouseEntriesController
         }
 
         return $this->response($res);
+    }
+
+    protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
+    {
+//        $resourcesQuery->where('entryId', 'like', 'BA%');
+        if ($isTransport) {
+            $resourcesQuery->where('is_transport', $isTransport);
+            if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
+                $resourcesQuery->whereHas('boxes', function ($q) {
+                    $q->whereDoesntHave('order');
+                });
+            }
+        }
+        return $resourcesQuery;
     }
 }
