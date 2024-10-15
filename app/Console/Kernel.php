@@ -102,6 +102,7 @@ use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergeEnd\Check\CheckMergeEndCommodityId;
 use App\Console\Commands\Ones\CommodityMergeEnd\StorageAreaFixCommand;
 use App\Console\Commands\Ones\CommodityMergeEnd\TempFixInventryData;
 use App\Console\Commands\Ones\CommodityMergeEnd\UniqueMerge;
@@ -496,6 +497,7 @@ class Kernel extends ConsoleKernel
         StorageAreaFixCommand::class, // 处理发货区域的问题
         MergeBulkOutboundOrdersToOutboundTable::class,//一次性检查 bulk_outbound_orders表数据合并到outbound_orders表数据和关联数据
         TempFixInventryData::class, // 临时修复灰度出入库日志脏数据，此脚本正式发布之前或者之后就可以删除
+        CheckMergeEndCommodityId::class,
     ];
 
     /**

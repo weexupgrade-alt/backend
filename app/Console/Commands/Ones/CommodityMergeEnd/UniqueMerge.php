@@ -186,8 +186,8 @@ class UniqueMerge extends Command
                     }
                 });
 
-                $barCode = implode(',', collect($nowBarCode)->unique()->toArray());
-                $sku = implode(',', collect($nowSku)->unique()->toArray());
+                $barCode = implode(',', collect($nowBarCode)->filter()->unique()->toArray());
+                $sku = implode(',', collect($nowSku)->filter()->unique()->toArray());
                 // 修复部分唯一产品表缺失的 合并前SKU和barCode记录
                 DB::table('unique_commodities')
                     ->where('id', $unique->id)
@@ -310,7 +310,7 @@ class UniqueMerge extends Command
                 if (empty($inventoryQuantity[$warehouseId])) {
                     // 这里不能初始化为0，因为小包的数据处理在前，在处理大宗的时候，可能已经有出入库日志了，
                     // 所以累加不能从0开始，要看在当前仓库，是否已经有出入库日志了
-                    $inventorLog = InventoryLog::query()
+                    $inventorLog = WarehouseInventoryLog::query()
                         ->where([
                             'warehouse_id' => $warehouseId,
                             'commodity_id' => $newCommodity->id,
@@ -329,7 +329,7 @@ class UniqueMerge extends Command
                 $nowQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex] + intval($commodityItem->mounted_count);
                 $inventoryQuantity[$warehouseId][] = $nowQuantity;
 
-                $beforeQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex];
+                $beforeQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex] ?? 0;
                 $afterQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex + 1];
 
                 // 对应的下架之后，要在进行上架，使用新产品上架，
