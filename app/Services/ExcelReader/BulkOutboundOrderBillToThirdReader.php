@@ -380,7 +380,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
      */
     public function setRow(array $data, int $userId, int $id): bool
     {
-//        try {
+        try {
             DB::beginTransaction();
             $row = [];
             array_walk($data, function ($value, $key) use (&$row) {
@@ -421,12 +421,12 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
             }
             DB::commit();
             return true;
-//        } catch (Exception $e) {
-//            $message = $e->getMessage();
-//            $traceText = $e->getTraceAsString();
-//            Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
-//            DB::rollBack();
-//            throw new Exception($e->getMessage());
-//        }
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
+            DB::rollBack();
+            throw new Exception($e->getMessage());
+        }
     }
 }

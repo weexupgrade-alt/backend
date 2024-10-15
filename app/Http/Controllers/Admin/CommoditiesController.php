@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityDiscardRecord;
+use App\Helper;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -54,18 +55,13 @@ class CommoditiesController extends BaseController
         }
 
         /** @psalm-suppress UndefinedInterfaceMethod */
-        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20))->toArray();
-        $data = $records['data'];
-
-        // 把返回的 container 替换为 join_container_id
-        $formatData = [];
-        foreach ($data as $record) {
-            $record['container'] = $record['storage_container']['join_container_id'] ?? $record['container'];
-            unset($record['storage_container']);
-            $formatData[] = $record;
+        $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
+        $recordes = $records->getCollection();
+        foreach ($recordes as $record) {
+            $record->container = $record->storage_container->join_container_id ?? $record->container;
+            unset($record->storage_container);
         }
-        $records['data'] = $formatData;
-
+        $records->setCollection($recordes);
         return $this->response($records);
     }
 }

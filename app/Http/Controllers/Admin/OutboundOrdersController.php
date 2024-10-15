@@ -93,7 +93,12 @@ class OutboundOrdersController extends BaseController
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
             })
-            ->whereHas('delivery.order')
+            ->orWhereHas('delivery.order', function ($query) use ($query1, $query2) {
+                $query->where('orderId', $query1)
+                    ->orWhere('tracking_no', $query1)
+                    ->orWhere('orderId', $query2)
+                    ->orWhere('tracking_no', $query2);
+            })
             ->get();
 
         if (!$order && !$deliveryBoxes) {
@@ -332,8 +337,8 @@ class OutboundOrdersController extends BaseController
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
 
-        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
-            return $query->where('is_transport', $isTransport);
+        $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport ? true : false);
         });
 
         if ($orderType) {

@@ -361,6 +361,9 @@ class WarehouseManager
                 //注意箱子在container->tryRelease()同时会释放掉箱子。所以此处不需要提前释放
                 //因为流通区储位释放时如果是存在密集区储位则不会释放流通区的
                 //$batch->box->tryRelease();
+                if (!$batch->container){
+                    dd($batch->toArray(), $backLog->container->toArray(), WarehousesStorage::find($backLog->warehouses_storages_id)->toArray());
+                }
                 $batch->container->tryRelease();
 
                 $log = WarehouseOutboundLogBuilder::getInstance();

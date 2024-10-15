@@ -35,6 +35,7 @@ use App\WarehouseCommoditiesArea;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseHandleItem;
+use App\WarehouseInventoryLog;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -360,7 +361,7 @@ class UniqueMerge extends Command
         }
 
         // 替换出入库日志老的产品id替换为新的产品id
-        InventoryLog::query()
+        WarehouseInventoryLog::query()
             ->where('commodity_id', $oldCommodityId)
             ->update([
                 'commodity_id' => $newCommodity->id

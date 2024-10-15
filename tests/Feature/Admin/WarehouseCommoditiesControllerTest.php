@@ -357,7 +357,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
      * 大宗库存 - 导出 - 成功
      * @test
      * @group feature/admin
-     * @group ExcelExport
+     * @group ExcelExport222
      */
     public function testGetWarehouseCommoditiesExportSuccess()
     {
