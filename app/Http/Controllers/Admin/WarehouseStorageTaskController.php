@@ -33,8 +33,9 @@ class WarehouseStorageTaskController extends BaseController
         Validator::make(
             $request->all(),
             [
-                'queryUserIds' => [new IntegerArray("queryUserIds", 80000, 90000)],
+                'queryUserIds' => ['nullable', new IntegerArray("queryUserIds", 80000, 90000)],
                 'queryDateRange' => [
+                    'nullable',
                     'string',
                 ],
             ],
