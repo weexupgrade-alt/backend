@@ -959,7 +959,7 @@ return [
             ],
             [
                 'key' => 'return-plan-entries-commodities-access',
-                'name' => '仓库大宗产品数据访问',
+                'name' => '仓库产品数据访问',
                 'values' => [
                     'admin.return-plan-entries.commodities-access'
                 ],
