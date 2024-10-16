@@ -196,7 +196,6 @@ class OutboundOrderWriter extends DefaultWriter
             }
             $trackingsArr = $item->makeCachedTrackings(true);
             // 转化为前端使用的格式
-            $trackings = $item->trackings(true, 2, $trackingsArr);
             $item->skus = $item->getCachedSkus(true, 2);
 
             $references = '';
@@ -220,8 +219,6 @@ class OutboundOrderWriter extends DefaultWriter
                 $tracking = $item->trackings(true, 2, $trackingsArr);
             }
 
-            //转为对象
-            $item = $item->toCollection();
             $commodityProps = $this->getCommodityProps($item);
             list($sum, $priceList) = $this->getPriceList($item);
 
@@ -231,7 +228,7 @@ class OutboundOrderWriter extends DefaultWriter
                 $item->orderId,
                 $item->ref_no ?? $references . "\t",
                 $shipping_channel_key,
-                $weight . "\t",
+                $tracking . "\t",
                 $item->humanState(),
                 $item->shipTo ? $item->shipTo->country : "",
                 $item->shipTo ? $item->shipTo->state : "",
@@ -248,7 +245,7 @@ class OutboundOrderWriter extends DefaultWriter
                 $commodityProps['barCodes'],
                 $item->shop_name,
                 $item->remark,
-                $tracking,
+                $weight,
                 $sum,
             ], $priceList);
             /*foreach ($row as &$v) {
