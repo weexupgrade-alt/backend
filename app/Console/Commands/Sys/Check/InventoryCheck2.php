@@ -126,7 +126,7 @@ class InventoryCheck2 extends Command
 
             /** @var Commodity $commodity */
             $commodity = Commodity::withTrashed()->find($item->commodity_id);
-            $currentCount = $commodity->totalCountByWarehouse($item->warehouse_id);
+            $currentCount = $commodity->warehouseMountedCountRealTime($item->warehouse_id);
 
             // 今天之前的库存
             $beforeCount = $this->getLatestBeforeToday($item);

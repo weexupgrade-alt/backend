@@ -263,7 +263,9 @@ class ScanOrderController extends BaseController
             });
         }
 
-        return $this->response($order);
+        return $this->response([
+            'data' => $order
+        ]);
     }
 
     public function applyPackingMaterial($id, Request $request)
