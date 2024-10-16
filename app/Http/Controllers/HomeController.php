@@ -20,9 +20,11 @@ class HomeController extends BaseController
         $balance = $user['balance'];
         $credit = $user['credit'];
 
-        /** @whj-notice 或许需要联合前端修改，放后面一点 */
+
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
+
+        /** 已经用不到了， 后续删掉 */
         $bulkOutboundUncharged = CalculateUserUncharged::getUserBulkOutBoundUncharged($user['id']);
         $bulkOutboundCADUncharged = CalculateUserUncharged::getUserBulkOutBoundCADUncharged($user['id']);
 
@@ -48,13 +50,13 @@ class HomeController extends BaseController
 客服工作日正常值班(北京时间9:00-17:00) ，晚班客服暂停。<br><br>
 
 请您根据放假时间提前做好发货安排。 <br><br>
- 
+
 若贵司对此有任何疑问，请联系您的至美通销售经理。 <br><br>
- 
+
 衷心感谢您的理解与支持！ <br><br>
- 
+
 顺颂商祺 <br><br>
- 
+
 至美通供应链 <br>
 2024年9月20日 ',
                 'end_at' => '2024-10-15'
