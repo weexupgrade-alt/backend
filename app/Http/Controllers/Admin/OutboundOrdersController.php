@@ -514,7 +514,7 @@ class OutboundOrdersController extends BaseController
             }
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')
+            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with(['warehouse','items'])
                 ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
@@ -579,7 +579,7 @@ class OutboundOrdersController extends BaseController
             $references = [];
             $has_custom_channel = false;
             foreach ($order->deliveries as $info) {
-                $references = $info->reference_1 . ',' . $info->reference_2;
+                $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
                 if ($info->custom_channel == 1) {
                     $has_custom_channel = true;
                 }
