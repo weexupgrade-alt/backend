@@ -229,7 +229,7 @@ class OutboundOrderWriter extends DefaultWriter
                 $item->ref_no ?? $references . "\t",
                 $shipping_channel_key,
                 $tracking . "\t",
-                $item->humanState(),
+                $item->humanState() ?? $item->state,
                 $item->shipTo ? $item->shipTo->country : "",
                 $item->shipTo ? $item->shipTo->state : "",
                 $item->shipTo ? $item->shipTo->city : "",
