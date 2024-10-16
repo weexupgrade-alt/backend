@@ -15,8 +15,8 @@ use App\WarehouseEntry;
 class StateAfterListener
 {
     public const HANDLER_MAP = [
-        WarehouseEntry::class => WarehouseEntryEventHandler::class,
-        ReturnOrder::class => ReturnOrderEventHandler::class,
+//        WarehouseEntry::class => WarehouseEntryEventHandler::class,
+//        ReturnOrder::class => ReturnOrderEventHandler::class,
         OutboundOrder::class => OutboundOrderEventHandler::class,
         BulkOutboundOrder::class => BulkOutboundOrderEventHandler::class,
     ];
