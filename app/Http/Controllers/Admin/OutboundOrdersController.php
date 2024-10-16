@@ -334,7 +334,7 @@ class OutboundOrdersController extends BaseController
             $isOutOfStock = false;
         }
 
-        $idIn = [1]; //放一个1占位
+        $idIn = [0]; //放一个1占位
         $useIdIn = false;
 
 
@@ -415,6 +415,7 @@ class OutboundOrdersController extends BaseController
                 ->pipe(function ($deliveryIds) {
                     return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
                 })->toArray(), $idIn);
+
 
             $useIdIn = true;
         }

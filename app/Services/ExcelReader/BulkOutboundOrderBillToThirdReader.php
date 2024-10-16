@@ -120,7 +120,9 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
 
         /** @var User|null $user */
         $user = \Auth::user();
-
+        if ($rowIndex == 2 && empty($row['shipto|street1'])) {
+            throw new LogicException("Line: $rowIndex 必须填写收货地址1");
+        }
         if (!empty($row['shipto|street1'])) {
             ++$this->rowsCount;
 
