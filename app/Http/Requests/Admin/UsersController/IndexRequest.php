@@ -25,6 +25,7 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'currency' => [
+                'nullable',
                 Rule::in(Warehouse::getCurrencyList()),
             ],
             'queryDateRange' => [
