@@ -13,13 +13,6 @@ return [
                     'admin.admin-users.user-manager',
                 ],
             ],
-            // [
-            //     'key' => 'admin-users-show',
-            //     'name' => '管理员详情',
-            //     'values' => [
-            //         'admin.admin-users.show',
-            //     ],
-            // ],
             [
                 'key' => 'admin-users-create',
                 'name' => '新建管理员',
@@ -59,13 +52,6 @@ return [
                     'admin.admin-roles.index',
                 ],
             ],
-            // [
-            //     'key' => 'admin-roles-show',
-            //     'name' => '管理员角色详情',
-            //     'values' => [
-            //         'admin.admin-roles.show'
-            //     ],
-            // ],
             [
                 'key' => 'admin-roles-create',
                 'name' => '新建管理员角色',
@@ -152,7 +138,7 @@ return [
     ],
     [
         'key' => 'commodities',
-        'name' => '小包产品',
+        'name' => '产品',
         'children' => [
             [
                 'key' => 'commodities-full-access',
@@ -163,51 +149,80 @@ return [
             ],
             [
                 'key' => 'commodities-index',
-                'name' => '小包产品列表',
+                'name' => '产品列表',
                 'values' => [
                     'admin.commodities.index'
                 ],
             ],
             [
                 'key' => 'commodities-index-export-excel',
-                'name' => '小包产品导出',
+                'name' => '产品导出',
                 'values' => [
                     'admin.commodities.index.export-excel'
                 ],
             ],
             [
                 'key' => 'commodities-show',
-                'name' => '小包产品详情',
+                'name' => '产品详情',
                 'values' => [
                     'admin.commodities.show'
                 ],
             ],
             [
                 'key' => 'commodities-edit',
-                'name' => '修改小包产品',
+                'name' => '修改产品',
                 'values' => [
-                    'admin.commodities.edit',
                     'admin.commodities.update'
                 ],
             ],
         ]
     ],
     [
+        'key' => 'commodity-discard',
+        'name' => '弃置管理',
+        'children' => [
+            [
+                'key' => 'commodity-discard-index',
+                'name' => '弃置订单管理',
+                'values' => [
+                    'admin.commodity-discard.index',
+                    'admin.commodity-discard.finish',
+                    'admin.commodity-discard.batch-finish',
+                    'admin.commodity-discard.cancel',
+                    'admin.commodity-discard.batch-cancel',
+                ],
+            ],
+            [
+                'key' => 'commodities-discard-records',
+                'name' => '产品弃置记录',
+                'values' => [
+                    'admin.commodities.discard-records'
+                ],
+            ]
+        ],
+    ],
+    [
+        'key' => 'inventory-logs',
+        'name' => '出入库记录',
+        'children' => [
+            [
+                'key' => 'inventory-logs-index',
+                'name' => '产品出入库记录',
+                'values' => [
+                    'admin.inventory-logs.index',
+                ],
+            ],
+        ],
+    ],
+    [
         'key' => 'warehouse-storages',
-        'name' => '小包储位',
+        'name' => '储位',
         'children' => [
             [
                 'key' => 'warehouse-storages-full-access',
                 'name' => '完整数据访问',
                 'values' => [
                     'admin.warehouse-storages.full-access'
-                ],
-            ],
-            [
-                'key' => 'inventory-logs-index',
-                'name' => '小包出入库记录',
-                'values' => [
-                    'admin.inventory-logs.index'
                 ],
             ],
             [
@@ -218,6 +233,48 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-storage-container',
+                'name' => '获取储位信息',
+                'values' => [
+                    'admin.warehouse-storage.container'
+                ],
+            ],
+            [
+                'key' => 'warehouse-commodities-containers',
+                'name' => '获得商品占据储位',
+                'values' => [
+                    'admin.warehouse-commodities.containers'
+                ],
+            ],
+            [
+                'key' => 'warehouse-commodities-update-container',
+                'name' => '修改储位最大容量',
+                'values' => [
+                    'admin.warehouse-commodities.update-container'
+                ],
+            ],
+            [
+                'key' => 'return-plan-entry-storage',
+                'name' => '储位查询',
+                'values' => [
+                    'admin.return-plan-entry-storage',
+                ],
+            ],
+            [
+                'key' => 'warehouse-commodities-index',
+                'name' => '库存查询',
+                'values' => [
+                    'admin.warehouse-commodities.index'
+                ],
+            ],
+            [
+                'key' => 'warehouse-commodities-index-export-excel',
+                'name' => '库存导出',
+                'values' => [
+                    'admin.warehouse-commodities.index.export-excel'
+                ],
+            ],
+            [
                 'key' => 'scattered-put-away-shelves',
                 'name' => '零星上架',
                 'values' => [
@@ -225,10 +282,18 @@ return [
                 ],
             ],
             [
-                'key' => 'arehouse-storage-container',
-                'name' => '获取储位信息',
+                'key' => 'storage-task-create-scatterd-deduce',
+                'name' => '创建零星下架任务',
                 'values' => [
-                    'admin.warehouse-storage.container'
+                    'admin.storage-task.create-scatterd-deduce'
+                ],
+            ],
+            [
+                'key' => 'scattered-put-away-index',
+                'name' => '零星上下架',
+                'values' => [
+                    'admin.scattered-put-away.index',
+                    'admin.scattered-put-away.update'
                 ],
             ],
             [
@@ -261,77 +326,61 @@ return [
             ],
             [
                 'key' => 'storage-task-list',
-                'name' => '下架任务列表',
+                'name' => '储位任务列表',
                 'values' => [
                     'admin.storage-task.list'
                 ],
-            ],[
-                'key' => 'storage-task-create-outbound-transfer',
-                'name' => '订单补货',
-                'values' => [
-                    'admin.storage-task.create-outbound-transfer'
-                ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-finish',
-                'name' => '下架任务完成',
+                'name' => '储位任务完成',
                 'values' => [
                     'admin.storage-task.finish'
                 ],
-            ],[
-                'key' => 'storage-task-finish-bulk-commodity',
-                'name' => '大转小/大转小完成',
-                'values' => [
-                    'admin.storage-task.finish-bulk-commodity'
-                ],
-            ],[
-                'key' => 'storage-task-finish-commodity',
-                'name' => '小转大/小转大完成',
-                'values' => [
-                    'admin.storage-task.finish-commodity'
-                ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-show',
-                'name' => '下架任务详情',
+                'name' => '储位任务详情',
                 'values' => [
                     'admin.storage-task.show'
                 ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-cancel',
-                'name' => '下架任务取消',
+                'name' => '储位任务取消',
                 'values' => [
                     'admin.storage-task.cancel'
                 ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-start',
-                'name' => '下架任务开始',
+                'name' => '储位任务开始',
                 'values' => [
                     'admin.storage-task.start'
                 ],
-            ],[
-                'key' => 'storage-task-reject',
-                'name' => '下架任务拒绝',
-                'values' => [
-                    'admin.storage-task.reject'
-                ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-can-transfer-list',
                 'name' => '储位可补货列表',
                 'values' => [
                     'admin.storage-task.can-transfer-list'
                 ],
-            ],[
+            ],
+            [
+                'key' => 'storage-task-create-outbound-transfer',
+                'name' => '订单补货',
+                'values' => [
+                    'admin.storage-task.create-outbound-transfer'
+                ],
+            ],
+            [
                 'key' => 'storage-task-create-transfer',
                 'name' => '创建手动补货任务',
                 'values' => [
                     'admin.storage-task.create-transfer'
                 ],
-            ],[
-                'key' => 'storage-task-create-scatterd-deduce',
-                'name' => '创建零星下架任务',
-                'values' => [
-                    'admin.storage-task.create-scatterd-deduce'
-                ],
-            ],[
+            ],
+            [
                 'key' => 'storage-task-commodity-transfer-search',
                 'name' => '商品转移搜索',
                 'values' => [
@@ -348,18 +397,6 @@ return [
                 'name' => '商品转移完成',
                 'values' => [
                     'admin.storage-task.commodity-transfer-finish'
-                ],
-            ],[
-                'key' => 'warehouse-commodities-containers',
-                'name' => '获得商品占据储位',
-                'values' => [
-                    'admin.warehouse-commodities.containers'
-                ],
-            ],[
-                'key' => 'warehouse-commodities-update-container',
-                'name' => '修改储位最大容量',
-                'values' => [
-                    'admin.warehouse-commodities.update-container'
                 ],
             ],
 
@@ -386,28 +423,6 @@ return [
             //     ],
             // ],
             [
-                'key' => 'warehouse-commodities-index',
-                'name' => '小包储位查询',
-                'values' => [
-                    'admin.warehouse-commodities.index'
-                ],
-            ],
-            [
-                'key' => 'warehouse-commodities-transfer',
-                'name' => '小包库存转移',
-                'values' => [
-                    'admin.warehouse-commodities.transfer'
-                ],
-            ],
-            [
-                'key' => 'scattered-put-away-index',
-                'name' => '零星上下架',
-                'values' => [
-                    'admin.scattered-put-away.index',
-                    'admin.scattered-put-away.update'
-                ],
-            ],
-            [
                 'key' => 'robot-robot-create-transfer',
                 'name' => '机器人补货',
                 'values' => [
@@ -418,18 +433,11 @@ return [
                     'admin.robot.robot-transfer-cancel-put-away-job',
                 ],
             ],
-            [
-                'key' => 'warehouse-commodities-index-export-excel',
-                'name' => '小包储位导出',
-                'values' => [
-                    'admin.warehouse-commodities.index.export-excel'
-                ],
-            ],
         ],
     ],
     [
         'key' => 'warehouse-entries',
-        'name' => '小包头程单',
+        'name' => '头程单',
         'children' => [
             [
                 'key' => 'warehouse-entries-full-access',
@@ -440,38 +448,45 @@ return [
             ],
             [
                 'key' => 'warehouse-entries-users-access',
-                'name' => '仓库客户数据访问', //
+                'name' => '仓库客户数据访问',
                 'values' => [
                     'admin.warehouse-entries.users-access'
                 ],
             ],
             [
                 'key' => 'warehouse-entries-commodities-access',
-                'name' => '仓库小包产品数据访问',
+                'name' => '仓库产品数据访问',
                 'values' => [
                     'admin.warehouse-entries.commodities-access'
                 ],
             ],
             [
                 'key' => 'warehouse-entries-index',
-                'name' => '小包头程单列表',
+                'name' => '头程单列表',
                 'values' => [
                     'admin.warehouse-entries.index'
                 ],
             ],
             [
                 'key' => 'warehouse-entries-index-export-excel',
-                'name' => '小包头程单导出',
+                'name' => '头程单导出',
                 'values' => [
                     'admin.warehouse-entries.index.export-excel'
                 ],
             ],
             [
                 'key' => 'warehouse-entries-show',
-                'name' => '小包头程单详情',
+                'name' => '头程单详情',
                 'values' => [
                     'admin.warehouse-entries.show',
                     'admin.warehouse-entry-box-items.show'
+                ],
+            ],
+            [
+                'key' => 'warehouse-entries-update',
+                'name' => '修改头程单',
+                'values' => [
+                    'admin.warehouse-entries.update',
                 ],
             ],
             [
@@ -483,7 +498,7 @@ return [
             ],
             [
                 'key' => 'warehouse-entries.put-away',
-                'name' => '小包头程单上架',
+                'name' => '头程单上架',
                 'values' => [
                     'admin.warehouse-entries.put-away',
                     'admin.warehouse-entries.do-put-away',
@@ -492,15 +507,22 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-entries-items-check',
+                'name' => '清点头程单货物',
+                'values' => [
+                    'admin.warehouse-entries.items-check'
+                ],
+            ],
+            [
                 'key' => 'warehouse-entries-print',
-                'name' => '打印小包头程单',
+                'name' => '打印头程单',
                 'values' => [
                     'admin.warehouse-entries.print'
                 ],
             ],
             [
                 'key' => 'warehouse-entries-destroy',
-                'name' => '删除小包头程单',
+                'name' => '删除头程单',
                 'values' => [
                     'admin.warehouse-entries.destroy'
                 ],
@@ -545,7 +567,7 @@ return [
     ],
     [
         'key' => 'outbound-orders',
-        'name' => '一件代发',
+        'name' => '出库单',
         'children' => [
             [
                 'key' => 'outbound-orders.full-access',
@@ -563,44 +585,48 @@ return [
             ],
             [
                 'key' => 'outbound-orders-commodities-access',
-                'name' => '仓库小包产品数据访问',
+                'name' => '仓库产品数据访问',
                 'values' => [
                     'admin.outbound-orders.commodities-access'
                 ],
             ],
             [
                 'key' => 'outbound-orders-index',
-                'name' => '一件代发订单列表',
+                'name' => '出库订单列表',
                 'values' => [
                     'admin.outbound-orders.index',
-                    'admin.direct-orders.index'
                 ],
             ],
             [
                 'key' => 'outbound-orders-index.export-excel',
-                'name' => '一件代发订单导出',
+                'name' => '出库订单导出',
                 'values' => [
                     'admin.outbound-orders.index.export-excel',
-                    'admin.direct-orders.index.export-excel'
                 ],
             ],
             [
                 'key' => 'outbound-orders-show',
-                'name' => '一件代发订单详情',
+                'name' => '出库订单详情',
                 'values' => [
                     'admin.outbound-orders.show',
-                    'admin.direct-orders.show',
+                ],
+            ],
+            [
+                'key' => 'outbound-orders-update',
+                'name' => '出库订单修改',
+                'values' => [
+                    'admin.outbound-orders.update',
+                    'admin.outbound-orders.change-state',
+                    'admin.shipping-orders.edit-order-manually',
+                    'admin.shipping-orders.update-order-manually',
                 ],
             ],
             [
                 'key' => 'outbound-orders-destroy',
-                'name' => '删除一件代发订单',
+                'name' => '删除出库订单',
                 'values' => [
                     'admin.outbound-orders.destroy',
                     'admin.outbound-orders.spread-batch-delete',
-                    'admin.direct-orders.destroy',
-                    'admin.shipping-orders.edit-order-manually',
-                    'admin.shipping-orders.update-order-manually'
                 ],
             ],
             [
@@ -615,8 +641,84 @@ return [
                 ],
             ],
             [
+                'key' => 'outbound-orders-change-shipping-channel',
+                'name' => '变更运输方式',
+                'values' => [
+                    'admin.outbound-orders.change-shipping-channel',
+                    'admin.outbound-orders.change-order-shipping-channel'
+                ],
+            ],
+            [
+                'key' => 'outbound-orders-print-labels',
+                'name' => '出库订单批量打印',
+                'values' => [
+                    'admin.outbound-orders.print-labels',
+                    'admin.outbound-orders.check-inventories',
+                    'admin.outbound-orders.last-printed-at'
+                ],
+            ],
+            [
+                'key' => 'outbound-orders-create-addtion-price',
+                'name' => '出库订单附加费调整',
+                'values' => [
+                    'admin.outbound-orders.create-addtion-price',
+                    'admin.outbound-orders.store-addtion-price',
+                    'admin.outbound-orders.destroy-addtion-price'
+                ],
+            ],
+            [
+                'key' => 'outbound-orders-edit-tracking',
+                'name' => '获取出库订单Tracking',
+                'values' => [
+                    'admin.outbound-orders.edit-tracking',
+                    'admin.outbound-orders.get-label',
+                    'admin.outbound-orders.get-labels',
+                    'admin.outbound-order-delivery-boxes.get-label',
+                ],
+            ],
+            [
+                'key' => 'outbound-order-deliveries-batch-edit-tracking',
+                'name' => '修改出库订单Tracking',
+                'values' => [
+                    'admin.outbound-order-deliveries.batch-edit-tracking',
+                    'admin.outbound-order-deliveries.batch-upload-tracking',
+                    'admin.outbound-order-delivery-boxes.edit-tracking',
+                    'admin.outbound-order-delivery-boxes.upload-tracking'
+                ],
+            ],
+            [
+                'key' => 'outbound-orders-print-subbox-list',
+                'name' => '打印分箱单',
+                'values' => [
+                    'admin.outbound-orders.print-subbox-list'
+                ],
+            ],
+            [
+                'key' => 'outbound-orders-subBox',
+                'name' => '出库订单新建分箱',
+                'values' => [
+                    'admin.outbound-orders.subBox',
+                    'admin.delivery-boxes.store'
+                ],
+            ],
+            [
+                'key' => 'delivery-boxes-edit',
+                'name' => '出库订单修改分箱',
+                'values' => [
+                    'admin.delivery-boxes.update',
+                ],
+            ],
+            [
+                'key' => 'delivery-boxes-destroy',
+                'name' => '出库订单删除分箱',
+                'values' => [
+                    'admin.delivery-boxes.destroy',
+                    'admin.outbound-order-delivery-boxes.delete-all',
+                ],
+            ],
+            [
                 'key' => 'outbound-orders-parcel-img-archive',
-                'name' => '小包订单包裹照片存档',
+                'name' => '出库订单包裹照片存档',
                 'values' => [
                     'admin.outbound-orders.parcel-img-archive'
                 ],
@@ -624,56 +726,8 @@ return [
         ],
     ],
     [
-        'key' => 'commodity-discard',
-        'name' => '一件代发弃置订单管理',
-        'children' => [
-            [
-                'key' => 'commodity-discard-index',
-                'name' => '列表',
-                'values' => [
-                    'admin.commodity-discard.index'
-                ],
-            ],
-            [
-                'key' => 'commodity-discard-finish',
-                'name' => '完成',
-                'values' => [
-                    'admin.commodity-discard.finish'
-                ],
-            ],
-            [
-                'key' => 'commodity-discard-batch-finish',
-                'name' => '批量完成',
-                'values' => [
-                    'admin.commodity-discard.batch-finish'
-                ],
-            ],
-            [
-                'key' => 'commodity-discard-cancel',
-                'name' => '作废',
-                'values' => [
-                    'admin.commodity-discard.cancel'
-                ],
-            ],
-            [
-                'key' => 'commodity-discard-batch-cancel',
-                'name' => '批量作废',
-                'values' => [
-                    'admin.commodity-discard.batch-cancel'
-                ],
-            ],
-            [
-                'key' => 'commodities-discard-records',
-                'name' => '弃置记录',
-                'values' => [
-                    'admin.commodities.discard-records'
-                ],
-            ]
-        ],
-    ],
-    [
         'key' => 'outbound-orders-scan',
-        'name' => '小包拣货出库',
+        'name' => '产品拣货出库',
         'children' => [
             [
                 'key' => 'batch-outbound-orders-index',
@@ -683,19 +737,38 @@ return [
                 ],
             ],
             [
+                'key' => 'batch-outbound-orders-wait-sort',
+                'name' => '待分拣列表',
+                'values' => [
+                    'admin.batch-outbound-orders.wait-sort'
+                ],
+            ],
+            [
                 'key' => 'batch-outbound-orders-create',
                 'name' => '新建拣货批次',
                 'values' => [
-                    'admin.batch-outbound-orders.create',
                     'admin.batch-outbound-orders.store'
                 ],
             ],
             [
+                'key' => 'batch-outbound-orders-print-state',
+                'name' => '打印状态',
+                'values' => [
+                    'admin.batch-outbound-orders.print-state'
+                ],
+            ],
+            [
+                'key' => 'batch-outbound-orders-print-pick-list',
+                'name' => '打印拣货单',
+                'values' => [
+                    'admin.batch-outbound-orders.print-pick-list',
+                ],
+            ],
+            [
                 'key' => 'batch-outbound-orders-print-labels',
-                'name' => '打印拣货批次Label',
+                'name' => '批量打印标签',
                 'values' => [
                     'admin.batch-outbound-orders.print-labels',
-                    'admin.batch-outbound-orders.print-pick-list'
                 ],
             ],
             [
@@ -724,14 +797,6 @@ return [
                 'name' => '出库单完成分拣',
                 'values' => [
                     'admin.outbound-orders.finishSort'
-                ],
-            ],
-            [
-                'key' => 'outbound-orders-change-shipping-channel',
-                'name' => '变更运输方式',
-                'values' => [
-                    'admin.outbound-orders.change-shipping-channel',
-                    'admin.outbound-orders.change-order-shipping-channel'
                 ],
             ],
             [
@@ -817,103 +882,6 @@ return [
         ]
     ],
     [
-        'key' => 'bulk-order-batch',
-        'name' => '大宗分拣出库',
-        'children' => [
-            [
-                'key' => 'batch-outbound-orders-index',
-                'name' => '大宗分拣中/已分拣列表',
-                'values' => [
-                    'admin.batch-outbound-orders.index'
-                ],
-            ],
-            [
-                'key' => 'batch-outbound-orders-wait-sort',
-                'name' => '大宗待分拣列表',
-                'values' => [
-                    'admin.batch-outbound-orders.wait-sort'
-                ],
-            ],
-            [
-                'key' => 'batch-outbound-orders-bulk-store',
-                'name' => '大宗创建分拣批次',
-                'values' => [
-                    'admin.batch-outbound-orders.bulk-store'
-                ],
-            ],
-            [
-                'key' => 'batch-outbound-orders-bulk-print-state',
-                'name' => '打印状态',
-                'values' => [
-                    'admin.batch-outbound-orders.bulk-print-state'
-                ],
-            ],
-            [
-                'key' => 'batch-outbound-orders-bulk-print-labels',
-                'name' => '批量打印标签',
-                'values' => [
-                    'admin.batch-outbound-orders.bulk-print-labels'
-                ],
-            ],
-            [
-                'key' => 'batch-outbound-orders-show',
-                'name' => '拣货批次详情',
-                'values' => [
-                    'admin.batch-outbound-orders.show'
-                ],
-            ],
-            [
-                'key' => 'batch-outbound-orders-cancel',
-                'name' => '取消拣货批次',
-                'values' => [
-                    'admin.batch-outbound-orders.cancel'
-                ],
-            ],
-            [
-                'key' => 'batch-outbound-orders-finish',
-                'name' => '完成拣货批次',
-                'values' => [
-                    'admin.batch-outbound-orders.finish'
-                ],
-            ],
-            [
-                'key' => 'batch-bulk-outbound-orders-batch-sort-with-robot',
-                'name' => '批量提交机器人分拣',
-                'values' => ['admin.batch-outbound-orders.batch-sort-with-robot'],
-            ],
-            [
-                'key' => 'batch-bulk-outbound-orders-sort-with-robot',
-                'name' => '提交机器人分拣',
-                'values' => ['admin.batch-outbound-orders.sort-with-robot'],
-            ],
-            [
-                'key' => 'batch-bulk-outbound-orders-resend-robot-sort',
-                'name' => '重新推送拣货作业到机器人',
-                'values' => ['admin.batch-outbound-orders.resend-robot-sort'],
-            ],
-            [
-                'key' => 'batch-bulk-outbound-orders-cancel-robot-sort',
-                'name' => '取消机器人分拣（终止拣货）',
-                'values' => ['admin.batch-outbound-orders.cancel-robot-sort'],
-            ],
-            [
-                'key' => 'batch-bulk-outbound-orders-remove-order-from-robot-sort',
-                'name' => '从机器人分拣移除订单',
-                'values' => ['admin.batch-outbound-orders.remove-order-from-robot-sort'],
-            ],
-            [
-                'key' => 'batch-bulk-outbound-orders-get-robot-sort-status',
-                'name' => '查询机器人分拣状态',
-                'values' => ['admin.batch-outbound-orders.get-robot-sort-status'],
-            ],
-            [
-                'key' => 'robot-robot-bulk-scan-order',
-                'name' => '扫描机器人出库单',
-                'values' => ['admin.robot.robot-bulk-scan-order'],
-            ],
-        ]
-    ],
-    [
         'key' => 'return-orders',
         'name' => '退件订单',
         'children' => [
@@ -972,467 +940,6 @@ return [
         ],
     ],
     [
-        'key' => 'bulk-commodities',
-        'name' => '大宗产品',
-        'children' => [
-            [
-                'key' => 'bulk-commodities-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.bulk-commodities.full-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-commodities-index',
-                'name' => '大宗产品列表',
-                'values' => [
-                    'admin.bulk-commodities.index'
-                ],
-            ],
-            [
-                'key' => 'bulk-commodities-index.export-excel',
-                'name' => '大宗产品导出',
-                'values' => [
-                    'admin.bulk-commodities.index.export-excel'
-                ],
-            ],
-            [
-                'key' => 'bulk-commodities-show',
-                'name' => '大宗产品详情',
-                'values' => [
-                    'admin.bulk-commodities.show'
-                ],
-            ],
-            [
-                'key' => 'bulk-commodities-edit',
-                'name' => '修改大宗产品',
-                'values' => [
-                    'admin.bulk-commodities.edit',
-                    'admin.bulk-commodities.update',
-                ],
-            ],
-            [
-                'key' => 'bulk-commodities-discard-records',
-                'name' => '大宗产品弃置记录',
-                'values' => [
-                    'admin.bulk-commodities.discard-records'
-                ],
-            ],[
-                'key' => 'bulk-commodity-discard.index',
-                'name' => '大宗弃置订单',
-                'values' => [
-                    'admin.bulk-commodity-discard.index',
-                    'admin.bulk-commodity-discard.finish',
-                    'admin.bulk-commodity-discard.cancel',
-                    'admin.bulk-commodity-discard.batch-cancel',
-                    'admin.bulk-commodity-discard.batch-finish',
-                ],
-            ],
-            [
-                'key' => 'bulk-commodities-storage-records',
-                'name' => '大宗产品出入库记录',
-                'values' => [
-                    'admin.bulk-commodities.storage-records'
-                ],
-            ],
-        ],
-    ],
-    [
-        'key' => 'bulk-warehouse-storages',
-        'name' => '大宗储位',
-        'children' => [
-            [
-                'key' => 'bulk-warehouse-storages-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.bulk-warehouse-storages.full-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-recommend',
-                'name' => '获取推荐储位',
-                'values' => [
-                    'admin.bulk-warehouse-entries.recommend'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-storage-stock-take',
-                'name' => '提交清点商品数据',
-                'values' => [
-                    'admin.warehouse-storage.stock-take'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-storage-get-stock-take',
-                'name' => '获取对应订单商品清点数据',
-                'values' => [
-                    'admin.warehouse-storage.get-stock-take'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-storage-stock-take-print',
-                'name' => '修改清点单打印',
-                'values' => [
-                    'admin.warehouse-storage.stock-take-print'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-storage-delete',
-                'name' => '删除清点单',
-                'values' => [
-                    'admin.warehouse-storage.delete'
-                ],
-            ],
-            [
-                'key' => 'return-plan-entry-storage',
-                'name' => '大宗储位查询',
-                'values' => [
-                    'admin.return-plan-entry-storage',
-                    'admin.bulk-warehouse-commodities'
-                ],
-            ],
-            [
-                'key' => 'bulk-scattered-query',
-                'name' => '大宗零星上下架',
-                'values' => [
-                    'admin.bulk-scattered.query',
-                    'admin.bulk-scattered.change',
-                    'admin.bulk-scattered-put-away.shelves',
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-commodities',
-                'name' => '大宗库存列表',
-                'values' => [
-                    'admin.bulk-warehouse-commodities',
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-commodities-export-excel',
-                'name' => '大宗库存导出',
-                'values' => [
-                    'admin.bulk-warehouse-commodities.export-excel',
-                ],
-            ],
-            [
-                'key' => 'bulk-storage-task-commodity-transfer',
-                'name' => '大宗库内转移',
-                'values' => [
-                    'admin.bulk-storage-task.commodity-transfer-search',
-                    'admin.bulk-storage-task.commodity-transfer-create',
-                    'admin.bulk-storage-task.commodity-transfer-finish',
-                ],
-            ],
-            [
-                'key' => 'bulk-storage-task-create-commodity-transfer',
-                'name' => '大宗库存补货',
-                'values' => [
-                    'admin.bulk-storage-task.can-transfer-list',
-                    'admin.bulk-storage-task.create-transfer',
-                    'admin.bulk-storage-task.create-outbound-transfer',
-                ],
-            ],
-        ],
-    ],
-    [
-        'key' => 'bulk-warehouse-entries',
-        'name' => '大宗头程单',
-        'children' => [
-            [
-                'key' => 'bulk-warehouse-entries-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.bulk-warehouse-entries.full-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-users-access',
-                'name' => '仓库客户数据访问', //
-                'values' => [
-                    'admin.bulk-warehouse-entries.users-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-bulk-commodities-access',
-                'name' => '仓库大宗产品数据访问',
-                'values' => [
-                    'admin.bulk-warehouse-entries.bulk-commodities-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-index',
-                'name' => '大宗头程单列表',
-                'values' => [
-                    'admin.bulk-warehouse-entries.index'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-index.export-excel',
-                'name' => '大宗头程单导出',
-                'values' => [
-                    'admin.bulk-warehouse-entries.index.export-excel'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-show',
-                'name' => '大宗头程单详情',
-                'values' => [
-                    'admin.bulk-warehouse-entries.show',
-                    'admin.bulk-warehouse-entry-box-items.show'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-update',
-                'name' => '修改大宗头程单',
-                'values' => [
-                    'admin.bulk-warehouse-entries.update',
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries.count-tail',
-                'name' => '查看头程产品',
-                'values' => [
-                    'admin.bulk-warehouse-entries.count-tail'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-search',
-                'name' => '大宗头程单上架',
-                'values' => [
-                    'admin.bulk-warehouse-entries.search',
-                    'admin.bulk-warehouse-entries.do-put-away',
-                    'admin.bulk-warehouse-entries.change-state',
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-items-check',
-                'name' => '清点大宗头程单货物',
-                'values' => [
-                    'admin.bulk-warehouse-entries.items-check'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-print',
-                'name' => '打印大宗头程单',
-                'values' => [
-                    'admin.bulk-warehouse-entries.print'
-                ],
-            ],
-            [
-                'key' => 'bulk-warehouse-entries-destroy',
-                'name' => '删除大宗头程单',
-                'values' => [
-                    'admin.bulk-warehouse-entries.destroy'
-                ],
-            ],
-            [
-                'key' => 'robot-robot-bulk-warehouse-entries-search',
-                'name' => '机器人上架搜索头程单',
-                'values' => [
-                    'admin.robot.robot-bulk-warehouse-entry-search',
-                ],
-            ],
-            [
-                'key' => 'robot-robot-bulk-warehouse-entries-stocktake',
-                'name' => '机器人头程清点',
-                'values' => [
-                    'admin.robot.robot-warehouse-entry-stocktake',
-                    'admin.robot.robot-warehouse-entry-get-stock-take',
-                ],
-            ],
-            [
-                'key' => 'robot-robot-bulk-warehouse-entries-do-put-away-job',
-                'name' => '机器人提交上架作业',
-                'values' => [
-                    'admin.robot.robot-warehouse-entry-do-put-away-job',
-                ],
-            ],
-            [
-                'key' => 'robot-robot-bulk-warehouse-entries-cancel-put-away-job',
-                'name' => '机器人取消上架作业',
-                'values' => [
-                    'admin.robot.robot-warehouse-entry-cancel-put-away-job',
-                ],
-            ],
-            [
-                'key' => 'robot-robot-bulk-warehouse-entries-retry-put-away-job',
-                'name' => '机器人重试上架作业',
-                'values' => [
-                    'admin.robot.robot-warehouse-entry-retry-put-away-job',
-                ],
-            ],
-        ],
-    ],
-    [
-        'key' => 'bulk-outbound-orders',
-        'name' => '大宗出库单',
-        'children' => [
-            [
-                'key' => 'bulk-outbound-orders-full-access',
-                'name' => '完整数据访问',
-                'values' => [
-                    'admin.bulk-outbound-orders.full-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-users-access',
-                'name' => '仓库客户数据访问', //
-                'values' => [
-                    'admin.bulk-outbound-orders.users-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-bulk-commodities-access',
-                'name' => '仓库大宗产品数据访问',
-                'values' => [
-                    'admin.bulk-outbound-orders.bulk-commodities-access'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-index',
-                'name' => '大宗订单列表',
-                'values' => [
-                    'admin.bulk-outbound-orders.index'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-index.export-excel',
-                'name' => '大宗订单列表导出',
-                'values' => [
-                    'admin.bulk-outbound-orders.index.export-excel'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-show',
-                'name' => '大宗订单详情',
-                'values' => [
-                    'admin.bulk-outbound-orders.show',
-                    'admin.bulk-outbound-orders.get-box-page-data'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-edit',
-                'name' => '修改订单状态',
-                'values' => [
-                    'admin.bulk-outbound-orders.edit',
-                    'admin.bulk-outbound-orders.update',
-                    'admin.bulk-outbound-orders.change-state',
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-destroy',
-                'name' => '删除大宗订单',
-                'values' => [
-                    'admin.bulk-outbound-orders.destroy',
-                    'admin.bulk-outbound-orders.spread-batch-delete'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-print-labels',
-                'name' => '大宗订单批量打印',
-                'values' => [
-                    'admin.bulk-outbound-orders.print-labels',
-                    'admin.bulk-outbound-orders.check-inventories',
-                    'admin.bulk-outbound-orders.last-printed-at'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-charge',
-                'name' => '大宗订单扣费',
-                'values' => [
-                    'admin.bulk-outbound-orders.charge'
-                ],
-            ],
-            [
-                'key' => 'bulk-scan-order-search',
-                'name' => '大宗扫描出库',
-                'values' => [
-                    'admin.bulk-scan-order.search',
-                    'admin.bulk-scan-order.charge',
-                    'admin.bulk-outbound-orders.charge',
-                    'admin.bulk-scan-order.batch-charge',
-                    'admin.bulk-scan-order.update',
-                    'admin.bulk-scan-order.revert'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-create-addtion-price',
-                'name' => '大宗订单附加费调整',
-                'values' => [
-                    'admin.bulk-outbound-orders.create-addtion-price',
-                    'admin.bulk-outbound-orders.store-addtion-price',
-                    'admin.bulk-outbound-orders.destroy-addtion-price'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-edit-tracking',
-                'name' => '获取订单Tracking',
-                'values' => [
-                    'admin.bulk-outbound-orders.edit-tracking',
-                    'admin.bulk-outbound-orders.get-label',
-                    'admin.bulk-outbound-orders.get-labels',
-                    'admin.bulk-outbound-order-delivery-boxes.get-label',
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-print-pick-list',
-                'name' => '打印拣货单',
-                'values' => [
-                    'admin.bulk-outbound-orders.print-pick-list'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-print-subbox-list',
-                'name' => '打印分箱单',
-                'values' => [
-                    'admin.bulk-outbound-orders.print-subbox-list'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-subBox',
-                'name' => '大宗订单新建分箱',
-                'values' => [
-                    'admin.bulk-outbound-orders.subBox',
-                    'admin.bulk-delivery-boxes.create',
-                    'admin.bulk-delivery-boxes.store'
-                ],
-            ],
-            [
-                'key' => 'bulk-delivery-boxes-edit',
-                'name' => '大宗订单修改分箱',
-                'values' => [
-                    'admin.bulk-delivery-boxes.edit',
-                    'admin.bulk-delivery-boxes.update',
-                ],
-            ],
-            [
-                'key' => 'bulk-delivery-boxes-destroy',
-                'name' => '大宗订单删除分箱',
-                'values' => [
-                    'admin.bulk-delivery-boxes.destroy',
-                    'admin.bulk-outbound-order-delivery-boxes.delete-all',
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-order-deliveries-batch-edit-tracking',
-                'name' => '大宗订单修改Tracking',
-                'values' => [
-                    'admin.bulk-outbound-order-deliveries.batch-edit-tracking',
-                    'admin.bulk-outbound-order-deliveries.batch-upload-tracking',
-                    'admin.bulk-outbound-order-delivery-boxes.edit-tracking',
-                    'admin.bulk-outbound-order-delivery-boxes.upload-tracking'
-                ],
-            ],
-            [
-                'key' => 'bulk-outbound-orders-parcel-img-archive',
-                'name' => '大宗订单包裹照片存档',
-                'values' => [
-                    'admin.bulk-outbound-orders.parcel-img-archive'
-                ],
-            ]
-        ],
-    ],
-    [
         'key' => 'return-plan-entries',
         'name' => '退仓订单',
         'children' => [
@@ -1451,10 +958,10 @@ return [
                 ],
             ],
             [
-                'key' => 'return-plan-entries-bulk-commodities-access',
+                'key' => 'return-plan-entries-commodities-access',
                 'name' => '仓库大宗产品数据访问',
                 'values' => [
-                    'admin.return-plan-entries.bulk-commodities-access'
+                    'admin.return-plan-entries.commodities-access'
                 ],
             ],
             [
@@ -1925,16 +1432,9 @@ return [
             ],
             [
                 'key' => 'statistical-data-outbound-orders',
-                'name' => '一件代发订单统计',
+                'name' => '出库订单统计',
                 'values' => [
                     'admin.statistical-data.outbound-orders'
-                ],
-            ],
-            [
-                'key' => 'statistical-data-bulk-outbound-orders',
-                'name' => '大宗订单统计',
-                'values' => [
-                    'admin.statistical-data.bulk-outbound-orders'
                 ],
             ],
             [
@@ -2128,7 +1628,6 @@ return [
                     'admin.reservations.destroy',
                     'admin.reservations.update',
                     'admin.warehouse-entries.change-state',
-                    'admin.bulk-warehouse-entries.change-state',
                 ],
             ],
             [
