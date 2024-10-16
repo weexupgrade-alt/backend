@@ -222,9 +222,6 @@ class OutboundOrderWriter extends DefaultWriter
                 $item->charged_meta['weight'] ?? '0',
                 $sum,
             ], $priceList);
-            /*foreach ($row as &$v) {
-                $v = (string)$v;
-            }*/
             $res[] = $row;
         }
 
