@@ -194,6 +194,8 @@ class OutboundOrderWriter extends DefaultWriter
             if ($item->deleted_at && !$this->hasDeleted) {
                 continue;
             }
+            $commodityProps = $this->getCommodityProps($item);
+            list($sum, $priceList) = $this->getPriceList($item);
 
             $trackingsArr = $item->makeCachedTrackings(true);
             // 转化为前端使用的格式
@@ -215,10 +217,6 @@ class OutboundOrderWriter extends DefaultWriter
                     ? $item->deliveries->first()->shipping_channel_key : '';
                 $item->ship_to = $item->deliveries->isNotEmpty() ? $item->deliveries->first()->ship_to : '';
             }
-
-            $commodityProps = $this->getCommodityProps($item);
-            list($sum, $priceList) = $this->getPriceList($item);
-
             $row = array_merge([
                 $item->warehouse->code,
                 $item->order_type,
