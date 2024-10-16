@@ -194,15 +194,38 @@ class OutboundOrderWriter extends DefaultWriter
             if ($item->deleted_at && !$this->hasDeleted) {
                 continue;
             }
+
+            $trackingsArr = $item->makeCachedTrackings(true);
+            // 转化为前端使用的格式
+            $item->tracking_no = $item->trackings(true, 2, $trackingsArr);
+            $item->skus = $item->getCachedSkus(true, 2);
+
+            $references = [];
+            $has_custom_channel = false;
+            foreach ($item->deliveries as $info) {
+                $references = $info->reference_1 . ',' . $info->reference_2;
+                if ($info->custom_channel == 1) {
+                    $has_custom_channel = true;
+                }
+            }
+            $item->has_custom_channel = $has_custom_channel;
+            $item->references = $references;
+            if ($item->isBulkOrder()) {
+                $item->shipping_channel_key = $item->deliveries->isNotEmpty()
+                    ? $item->deliveries->first()->shipping_channel_key : '';
+                $item->ship_to = $item->deliveries->isNotEmpty() ? $item->deliveries->first()->ship_to : '';
+            }
+
             $commodityProps = $this->getCommodityProps($item);
             list($sum, $priceList) = $this->getPriceList($item);
+
             $row = array_merge([
                 $item->warehouse->code,
                 $item->order_type,
                 $item->orderId,
                 $item->references . "\t",
                 $item->shipping_channel_key,
-                $item->tracking_no ?? $item->trackings . "\t",
+                $item->tracking_no . "\t",
                 $item->humanState(),
                 $item->shipTo ? $item->shipTo->country : "",
                 $item->shipTo ? $item->shipTo->state : "",
