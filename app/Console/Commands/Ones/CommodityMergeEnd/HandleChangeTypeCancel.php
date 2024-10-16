@@ -16,7 +16,8 @@ class HandleChangeTypeCancel extends Command
     public function handle()
     {
         DB::transaction(function () {
-            WarehouseStorageTask::query()
+            $this->info('开始陆续关闭所有的大小转换的任务');
+            $query = WarehouseStorageTask::query()
                 ->whereIn('source_type', [
                     WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
                     WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
@@ -25,12 +26,21 @@ class HandleChangeTypeCancel extends Command
                     WarehouseStorageTask::STATUS_DRAFT,
                     WarehouseStorageTask::STATUS_STARTING,
                 ])
-                ->get()
-                ->each(function ($item) {
-                    Helper::writeLog('change-type-cancel-log', "任务id：{$item->id}，开始取消，产品id：{$item->commodity_id}");
-                    $item->status = 'rejected';
-                    $item->save();
-                });
+                ->get();
+
+            $count = $query->count();
+            $bar = $this->output->createProgressBar($count);
+
+            $query->each(function ($item) use (&$bar) {
+                $bar->advance();
+                Helper::writeLog('change-type-cancel-log', "任务id：{$item->id}，开始取消，产品id：{$item->commodity_id}");
+                $item->status = 'rejected';
+                $item->save();
+            });
+            $bar->finish();
+
+            echo PHP_EOL;
+            $this->info('处理完毕');
         });
     }
 }
