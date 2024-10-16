@@ -107,4 +107,11 @@ return [
     'in-confirmation-wait' => 'Orders in confirmation, please wait...',
     'in-revert-wait' => 'Reverting, please wait...',
     'in-delete-wait' => 'Orders is deleting, please wait...',
+    'accounting_inventory' => 'Accounting Inventory',
+    'waiting_for_sort' => 'Waiting for Sort',
+    'waiting_for_ship' => 'Waiting for Ship',
+    'waiting_for_sub_box' => 'Waiting for Sub Box',
+    'waiting_for_confirm_sub_box' => 'Waiting for Confirm Sub Box',
+    'waiting_for_tracking' => 'Waiting for Tracking',
+    'waiting_for_packing_slip' => 'Waiting for Packing Slip',
 ];
