@@ -38,18 +38,18 @@ class OutboundOrderEventHandler
 
         switch ($toState) {
             case OutboundOrder::STATE_WAITING_FOR_SORT:
-                OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push');
+                OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push')->afterCommit();
                 break;
             case OutboundOrder::STATE_SORTED:
                 // 仅在从拣货完成状态切换到打包完成状态时触发
                 if ($fromState == OutboundOrder::STATE_SORTING) {
                     $temuOrder->runEvent('sort');
-                    OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change');
+                    OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change')->afterCommit();
                 }
                 break;
             case OutboundOrder::STATE_FINISHED:
                 $temuOrder->runEvent('ship');
-                OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change');
+                OrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:order-status-change')->afterCommit();
                 break;
             default:
                 break;

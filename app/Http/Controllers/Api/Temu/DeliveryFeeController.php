@@ -49,7 +49,7 @@ class DeliveryFeeController extends TemuController
             /** @var TemuQueryDeliveryFeeCalcService $service */
             $service = TemuService::getService(TemuQueryDeliveryFeeCalc::class);
             $feeCalc = $service->store($requestData);
-            DeliveryFeeCalcPush::dispatch($feeCalc)->onQueue('temu:delivery-fee-calc');
+            DeliveryFeeCalcPush::dispatch($feeCalc)->onQueue('temu:delivery-fee-calc')->afterCommit();
             DB::commit();
             return [
                 'success' => true,

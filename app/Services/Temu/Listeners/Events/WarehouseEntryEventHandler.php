@@ -24,6 +24,7 @@ class WarehouseEntryEventHandler
             $fromState = json_encode($fromState);
         }
         /** @var TemuQueryEntries $temuEntry */
+        /** @var WarehouseEntry $model */
         $temuEntry = $model->temuEntry;
         // 若不是关联的Temu订单，不触发事件
         if (!$temuEntry) {

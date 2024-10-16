@@ -188,7 +188,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
      */
     public function confirmOutboundOrder(): void
     {
-        OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status');
+        OrderConfirmStatus::dispatch($this)->onQueue('temu:order-confirm-status')->afterCommit();
     }
 
     /**
