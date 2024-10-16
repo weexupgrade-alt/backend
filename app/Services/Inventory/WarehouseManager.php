@@ -394,6 +394,12 @@ class WarehouseManager
     {
         $container = $box->container;
         foreach ($box->items as $item) {
+
+            // 如果已经没有库存了， 跳过
+            if ($item->mounted_count == 0) {
+                continue;
+            }
+
             $beforeQuantity = $item->commodity->warehouseMountedCountRealTime($container->warehouse_id);
 
             if (!$item->warehouse_id) { // 避免转运批次，没有填充warehouse_id，而报错。 暂时过度方案，可能有更好解法
@@ -435,7 +441,6 @@ class WarehouseManager
                 // 意味着删除该批次，不会影响到最老批次，不用处理
             }
         }
-        $box->tryRelease();
         $container->tryRelease();
 
         return true;

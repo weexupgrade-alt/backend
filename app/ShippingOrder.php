@@ -728,6 +728,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             }
         }
 
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            if ($backendTaskMark['action'] === 'confirm') {
+                return 'confirming';
+            }
+            return $this->state;
+        }
+
         if ($this->isUserConfirmedState()) {
             $showState = 'confirmed';
         }

@@ -549,6 +549,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * @param $area
      * @return int
      * 如果不传 $area，则是获取总库存；否则是获取特定区域的库存
+     * note: 因为转运储位上架 不填写 储位表的 commodity_id 字段，所以这里不会统计到转运储位的库存
      */
     public function totalCountByWarehouse($warehouseId, $area = "")
     {
