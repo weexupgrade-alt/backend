@@ -220,8 +220,6 @@ class OutboundOrderWriter extends DefaultWriter
                 $tracking = $item->trackings(true, 2, $trackingsArr);
             }
 
-            //转为对象
-            $item = $item->toCollection();
             $commodityProps = $this->getCommodityProps($item);
             list($sum, $priceList) = $this->getPriceList($item);
 
