@@ -15,7 +15,7 @@ class BulkPrintStateTest extends UnitTestCase
     public function bulkprintStateTest()
     {
         $this->adminSignIn();
-        $baseUrl = 'admin.batch-outbound-orders.bulk-print-state';
+        $baseUrl = 'admin.batch-outbound-orders.print-state';
 
         $response = $this->get(route($baseUrl));
         $response->assertStatus(400);

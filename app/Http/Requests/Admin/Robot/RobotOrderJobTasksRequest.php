@@ -17,18 +17,20 @@ class RobotOrderJobTasksRequest extends FormRequest
     {
         return [
             'state' => [
+                'nullable',
                 Rule::in(RobotOrderJobTask::getStateLists())
             ],
             'task_type' => [
+                'nullable',
                 Rule::in(RobotOrderJobTask::getTaskTypes())
             ],
             'job_id' => 'numeric|gt:0|nullable',
             'tote_id' => 'numeric|gt:0|nullable',
             'container_id' => 'numeric|gt:0|nullable',
-            'storage_area' => 'in:stack,rack',
+            'storage_area' => 'in:stack,rack|nullable',
             'item_no' => 'alpha_num|nullable',
             'item_upc' => 'alpha_num|nullable',
-            'created_at' => 'regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
+            'created_at' => 'nullable|regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }
 }
