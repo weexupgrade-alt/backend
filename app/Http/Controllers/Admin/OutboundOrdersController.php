@@ -519,6 +519,28 @@ class OutboundOrdersController extends BaseController
             $user = Auth::guard('admin')->user();
             //转对象
             $orders = $ordersQuery->with('warehouse')->get();
+            foreach ($orders as $order) {
+                $trackingsArr = $order->makeCachedTrackings(true);
+                // 转化为前端使用的格式
+                $order->trackings = $order->trackings(true, 2, $trackingsArr);
+                $order->skus = $order->getCachedSkus(true, 2);
+
+                $references = [];
+                $has_custom_channel = false;
+                foreach ($order->deliveries as $info) {
+                    $references = $info->reference_1 . ',' . $info->reference_2;
+                    if ($info->custom_channel == 1) {
+                        $has_custom_channel = true;
+                    }
+                }
+                $order->has_custom_channel = $has_custom_channel;
+                $order->references = $references;
+                if ($order->isBulkOrder()) {
+                    $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
+                    $order->ship_to = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->ship_to : '';
+                }
+//            unset($order->deliveries);
+            }
             $dataRedis['list'] = (new OutboundOrderWriter($orders, OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
