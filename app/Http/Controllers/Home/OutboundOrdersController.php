@@ -206,7 +206,7 @@ class OutboundOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
-        $idIn = [1]; //放一个1占位
+        $idIn = [0]; //放一个1占位
         $useIdIn = false;
 
         $ordersQuery = $this->baseQuery
