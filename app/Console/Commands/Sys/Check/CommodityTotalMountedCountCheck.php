@@ -27,7 +27,10 @@ class CommodityTotalMountedCountCheck extends Command
             $commodity = $warehousesStorage->commodity;
 
             // 储位里的总库存
-            $total = $commodity->totalCountByWarehouse($warehousesStorage->warehouse_id);
+            if (!$commodity) {
+                continue;
+            }
+            $total = $commodity->warehouseMountedCountRealTime($warehousesStorage->warehouse_id);
             $commodityWarehouse = $commodity->commodityWarehouse($warehousesStorage->warehouse_id, false);
 
             if ($total != $commodityWarehouse->total_mounted_count) {
