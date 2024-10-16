@@ -111,7 +111,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 
         /** @var User|null $user */
         $user = \Auth::user();
-        if ($rowIndex == 2 && empty($row['shipto|street1'])) {
+        if ($rowIndex == 2 && empty($row['tracking_no'])) {
             throw new LogicException("Line: $rowIndex 必须填写运单号");
         }
         // 如果运单号存在，则新创建订单
