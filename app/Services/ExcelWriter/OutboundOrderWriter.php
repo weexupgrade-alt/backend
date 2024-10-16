@@ -200,9 +200,9 @@ class OutboundOrderWriter extends DefaultWriter
                 $item->warehouse->code,
                 $item->order_type,
                 $item->orderId,
-                $item->ref_no . "\t",
+                $item->references . "\t",
                 $item->shipping_channel_key,
-                $item->tracking_no . "\t",
+                $item->tracking_no ?? $item->trackings . "\t",
                 $item->humanState(),
                 $item->shipTo ? $item->shipTo->country : "",
                 $item->shipTo ? $item->shipTo->state : "",
@@ -219,7 +219,7 @@ class OutboundOrderWriter extends DefaultWriter
                 $commodityProps['barCodes'],
                 $item->shop_name,
                 $item->remark,
-                $item->state == OutboundOrder::STATE_FINISHED ? ($item->charged_meta['weight'] ?? '0') : '0',
+                $item->state == $item->charged_meta['weight'] ?: '0',
                 $sum,
             ], $priceList);
             /*foreach ($row as &$v) {

@@ -511,14 +511,36 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->with(['items.commodity', 'shipTo']);
 
         if ($exportExcel) {
+            $orders = $ordersQuery->with('warehouse')->get();
+            foreach ($orders as $order) {
+                $trackingsArr = $order->makeCachedTrackings(true);
+                // 转化为前端使用的格式
+                $order->trackings = $order->trackings(true, 2, $trackingsArr);
+                $order->skus = $order->getCachedSkus(true, 2);
+
+                $references = [];
+                $has_custom_channel = false;
+                foreach ($order->deliveries as $info) {
+                    $references = $info->reference_1 . ',' . $info->reference_2;
+                    if ($info->custom_channel == 1) {
+                        $has_custom_channel = true;
+                    }
+                }
+                $order->has_custom_channel = $has_custom_channel;
+                $order->references = $references;
+                if ($order->isBulkOrder()) {
+                    $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
+                    $order->ship_to = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->ship_to : '';
+                }
+//            unset($order->deliveries);
+            }
             $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with('warehouse')
-                ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
+            $dataRedis['list'] = (new OutboundOrderWriter($orders, OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -550,7 +572,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -582,7 +604,7 @@ class OutboundOrdersController extends BaseController
             $references = [];
             $has_custom_channel = false;
             foreach ($order->deliveries as $info) {
-                $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                $references = $info->reference_1 . ',' . $info->reference_2;
                 if ($info->custom_channel == 1) {
                     $has_custom_channel = true;
                 }
@@ -610,7 +632,6 @@ class OutboundOrdersController extends BaseController
         } else {
             return $this->spreadBatchCommonDeal($request, BTaskAdminOutboundOrdersDelete::class);
         }
-
     }
 
     /**
@@ -921,7 +942,7 @@ class OutboundOrdersController extends BaseController
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
-            } catch (UserStatementException|Exception $e) {
+            } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');

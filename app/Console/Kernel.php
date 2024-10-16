@@ -75,6 +75,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
+use App\Console\Commands\Ones\BulkSmallMerge\PermissionsMerge\MergePermissionInHandleItemsCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
@@ -367,6 +368,9 @@ class Kernel extends ConsoleKernel
         CommodityDiscardRecordsAddContainerIdCommand::class,
         MergeBulkToCommodityDiscardTable::class,
 
+        // 权限合并
+        MergePermissionInHandleItemsCommand::class,
+
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         AddAdminPermissions1222::class,  // 临时处理新增菜单的权限
@@ -576,7 +580,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(UnpaidOrderSchedules::class)->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
 
         // 未扣费订单定期扣费 北京时间9点执行一次，防止用户面板出账后给用户解禁
-        $schedule->command(UnpaidOrderSchedules::class )->dailyAt('09:00')->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class)->dailyAt('09:00')->onOneServer();
 
 
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
