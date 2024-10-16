@@ -435,7 +435,6 @@ class WarehouseManager
                 // 意味着删除该批次，不会影响到最老批次，不用处理
             }
         }
-        $box->tryRelease();
         $container->tryRelease();
 
         return true;
