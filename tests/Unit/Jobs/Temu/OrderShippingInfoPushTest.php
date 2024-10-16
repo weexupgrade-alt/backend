@@ -67,7 +67,8 @@ class OrderShippingInfoPushTest extends FeatureTestCase
     public function testOrderShippingInfoPushSuccess()
     {
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+        $shippingChannel = $this->faker->randomElement(array_keys(config('temu.carrier_map')));
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();

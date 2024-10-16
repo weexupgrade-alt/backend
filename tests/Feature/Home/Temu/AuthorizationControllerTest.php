@@ -9,6 +9,7 @@ use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Http;
 
 class AuthorizationControllerTest extends FeatureTestCase
 {
@@ -21,11 +22,6 @@ class AuthorizationControllerTest extends FeatureTestCase
         $this->mockUserPanel();
         $this->seed(TestingSeeder::class);
         $this->user = User::first();
-        $temuMap = factory(TemuSkuMap::class)->create(
-            ['user_id' => $this->user->id]
-        );
-        $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
-        $temuMap->save();
     }
 
     /**
@@ -34,8 +30,13 @@ class AuthorizationControllerTest extends FeatureTestCase
      */
     public function testTokenInfoPushSuccess()
     {
+        // 模拟响应
+        Http::fake([
+            '*' => Http::response(json_encode(['success' => true]), 200),
+        ]);
         $this->signIn($this->user)->postJson(route('temu.warehouse-token-info-push'), ['ticket' => $this->faker->word()])
-            ->assertStatus(200);
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true]);
 
         // 保存货主信息
         $this->assertNotNull(TemuSkuMap::where('user_id', $this->user->id)->first());
