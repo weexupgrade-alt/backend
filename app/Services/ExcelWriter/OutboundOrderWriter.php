@@ -219,7 +219,7 @@ class OutboundOrderWriter extends DefaultWriter
                 $commodityProps['barCodes'],
                 $item->shop_name,
                 $item->remark,
-                $item->state == OutboundOrder::STATE_FINISHED ? ($item->charged_meta['weight'] ?? '0') : '0',
+                $item->state == $item->charged_meta['weight'] ?: '0',
                 $sum,
             ], $priceList);
             /*foreach ($row as &$v) {

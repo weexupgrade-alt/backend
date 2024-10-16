@@ -518,7 +518,7 @@ class OutboundOrdersController extends BaseController
                 $references = [];
                 $has_custom_channel = false;
                 foreach ($order->deliveries as $info) {
-                    $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                    $references = $info->reference_1 . ',' . $info->reference_2;
                     if ($info->custom_channel == 1) {
                         $has_custom_channel = true;
                     }
