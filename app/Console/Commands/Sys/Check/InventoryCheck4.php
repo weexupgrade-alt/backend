@@ -19,9 +19,6 @@ use Illuminate\Console\Command;
  * 检查当天扣费的订单所包含的货物数和出入库日志是否总数一致
  * 思路：读出当天所有扣费的订单，找到其 items , 再找到其 backlogs , 确定每条 backlogs 都有对应的出入库日志
  */
-/**
- * whj-notice: 需要根据大宗小包的合并情况来处理，放到后面
- */
 class InventoryCheck4 extends Command
 {
     protected $signature = 'inventory:check-4';
@@ -65,9 +62,9 @@ class InventoryCheck4 extends Command
         // note: 因为当前并没有记录准确的扣费时间。 所以以 更新时间在前一天 + 状态为完成 来筛选订单；
         // 这样可以筛选到所有 当天扣费的订单。
         // 这样可能会多查出一些不在当天扣费，但有某些更新的订单，但一定会查出当天扣费的订单。
-        OutboundOrder::with(['items', 'deliveryItems'])->where('created_at', '>=', now()->subMonth()->startOfDay())
+        OutboundOrder::with(['items', 'deliveryItems'])->where('created_at', '>=', now()->subDay()->startOfDay())
             ->where('state', OutboundOrder::STATE_FINISHED)
-            ->where('updated_at', '>=', now()->subDay()->startOfDay())
+//            ->where('updated_at', '>=', now()->subDay()->startOfDay())
             ->whereNull('delivered_time')
             ->orderBy('id')
             ->chunkById(300, function ($orders) use (&$totalCount, &$errCount) {
@@ -119,15 +116,22 @@ class InventoryCheck4 extends Command
                 return false;
             }
             foreach ($backlogs as $backlog) {
-                $exists = WarehouseInventoryLog::where('created_at', '>=', now()->subMonth()->startOfDay())
+                $warehouseInventoryLog = WarehouseInventoryLog::where('created_at', '>=', now()->subDay()->startOfDay())
                     ->where([
                         'commodity_id' => $backlog->commodity_id,
                         'warehouse_id' => $order->warehouse_id,
                         'deduce_quantity' => $backlog->count,
-                        'remark' => "出库单单号：{$order->orderId}",
-                    ])->exists();
+                    ])->where(function ($q) use ($order) {
+                        $q->where('remark', "出库单单号：{$order->orderId}")
+                            ->orWhere('remark', "订单号：{$order->orderId}");
+                    });
+                $exists = $warehouseInventoryLog
+                    ->exists();
                 if (!$exists) {
+
                     Helper::writeLog('inventory-check-4', "订单{$order->orderId} 商品{$item->commodity_id} 的下架方案{$backlog->id} 没有对应的出库日志");
+                    Helper::writeLog('inventory-check-4', $warehouseInventoryLog->getBindings());
+                    Helper::writeLog('inventory-check-4', $warehouseInventoryLog->toSql());
                 }
                 return $exists;
             }

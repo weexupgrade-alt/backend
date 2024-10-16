@@ -804,9 +804,6 @@ class OutboundOrdersController extends BaseController
             $request->merge($request->all());
             $data = $request->all();
 
-            /**
-             * @whj-notice: 大宗是下面这样处理的
-             */
             DB::transaction(function () use ($data) {
                 /** @var BulkOutboundOrderDeliveryBox $box */
                 $box = $data['box'];

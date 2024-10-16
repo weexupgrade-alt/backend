@@ -1413,7 +1413,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     /**
      * @return void
      * @throws LogicException
-     * @whj-notice 权限处理时需要注意
      */
     public function performWarehouseHandleItems()
     {
@@ -1667,7 +1666,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         $this->meta = null;
         $array = parent::toArray();
-        // @whj-notice items 属性
         $array['items'] = $this->isBulkOrder() ? $this->deliveryItems->toArray() : $this->items->toArray();
         $array['ship_to'] = $this->isBulkOrder() ? ($this->deliveries && $this->deliveries()->first() ? $this->deliveries()->first()->shipTo : null) : $this->shipTo;
 

@@ -293,7 +293,6 @@ class WarehouseManager
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
         /** @var Commodity|null $commodity */
-        /** @whj-notice 此方法小包大宗扣减库存 都会走，需要测试 Commodity 能查询到原大宗的商品 */
         $commodity = Commodity::find($commodityId);
 
         if (!$commodity) {
@@ -327,7 +326,6 @@ class WarehouseManager
 
         \DB::transaction(function () use ($meta, $needCount, $sortingCount, $warehouseId, $commodity, $backLogs, $changeMethod, $remark) {
 
-            // @whj-notice 需要检测这里能否读到大宗的库存
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
             $beforeQuantity = $commodityWarehouse->total_mounted_count;
             $availableCount = $beforeQuantity - $sortingCount;

@@ -35,6 +35,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * @deprecated 已于小包接口合并
+ */
 class OutboundOrdersController extends BaseController
 {
     use ChainQuerySearch;
@@ -52,6 +55,7 @@ class OutboundOrdersController extends BaseController
     protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
     {
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');    //指定订单号/跟踪号
@@ -250,9 +254,6 @@ class OutboundOrdersController extends BaseController
         return $this->response($orders);
     }
 
-    /**
-     * @whj-notice: 需要和小包的批量确认一起合并， 或许由 gongziyan 处理，后续再看
-     */
     public function spreadBatchConfirm(Request $request)
     {
         $serviceClass = BTaskBulkOutboundOrdersConfirm::class;
@@ -280,9 +281,7 @@ class OutboundOrdersController extends BaseController
         }
     }
 
-    /**
-     * @whj-notice: 需要和小包的批量删除一起合并， 或许由 gongziyan 处理，后续再看
-     */
+
     public function spreadBatchDelete(Request $request)
     {
         //只有某些状态的订单可以作废。

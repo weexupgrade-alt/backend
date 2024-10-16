@@ -62,8 +62,7 @@ class InventoryCheck extends Command
     {
         $totalCount = 0;
         $errorCount = 0;
-        // @whj-notice: 需要确认能读取到大宗和小包的所有日志
-        $query = WarehouseInventoryLog::query()->where('created_at', '>', now()->subDay()->startOfDay())
+        WarehouseInventoryLog::query()->where('created_at', '>', now()->subDay()->startOfDay())
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
