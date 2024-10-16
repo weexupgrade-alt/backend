@@ -50,14 +50,6 @@ class CheckMergeEndCommodityId extends Command
     public function handle()
     {
         $error = [];
-        // 拿取现在的唯一产品表数据
-//        $uniques = collect();
-//        DB::table('unique_commodities')
-//            ->orderBy('id')
-//            ->chunkById(5000, function ($chunk) use (&$uniques) {
-//                $uniques = $uniques->merge($chunk);
-//            });
-//        $uniqueIds = $uniques->pluck('id');
 
         // 挨着去所有表里面去检查
         $this->info('开始检查表：warehouses_storage_commodities_backlogs');
@@ -428,7 +420,7 @@ class CheckMergeEndCommodityId extends Command
         }
 
         if (count($error) > 0) {
-//            Feishu::sendNotifyText(implode(PHP_EOL, $error), Feishu::LEVEL_ERROR);
+            Feishu::sendNotifyText(implode(PHP_EOL, $error), Feishu::LEVEL_ERROR);
         }
     }
 }
