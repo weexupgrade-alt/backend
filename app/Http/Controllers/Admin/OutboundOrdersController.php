@@ -508,6 +508,13 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->with(['items.commodity', 'shipTo']);
 
         if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
+            if ($ids) {
+                $ordersQuery->whereIn('id', explode(',', $ids));
+            }
+            //创建任务
+            $user = Auth::guard('admin')->user();
+            //转对象
             $orders = $ordersQuery->with('warehouse')->get();
             foreach ($orders as $order) {
                 $trackingsArr = $order->makeCachedTrackings(true);
@@ -531,12 +538,6 @@ class OutboundOrdersController extends BaseController
                 }
 //            unset($order->deliveries);
             }
-            $startTime = date('Y-m-d H:i:s', time());
-            if ($ids) {
-                $ordersQuery->whereIn('id', explode(',', $ids));
-            }
-            //创建任务
-            $user = Auth::guard('admin')->user();
             $dataRedis['list'] = (new OutboundOrderWriter($orders, OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
