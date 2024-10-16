@@ -181,7 +181,6 @@ class OutboundOrdersController extends BaseController
     {
         $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
-        $queryShopName = $request->input('queryShopName');
         $queryChannel = $request->input('queryChannel');
         $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
@@ -192,6 +191,7 @@ class OutboundOrdersController extends BaseController
         $orderType = $request->input('orderType');
         $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+        $customChannel = $request->input('custom_channel', null);
 
         // 导出Excel时设置的参数
         $exportExcel = $request->input('exportExcel', false);
@@ -206,6 +206,9 @@ class OutboundOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
+        $idIn = [1]; //放一个1占位
+        $useIdIn = false;
+
         $ordersQuery = $this->baseQuery
             ->with(['items', 'shipTo'])
             ->orderBy('created_at', $createdAtOrder)
@@ -213,6 +216,15 @@ class OutboundOrdersController extends BaseController
 
         $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport);
+        });
+
+        // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
+        $ordersQuery->when($customChannel !== null , function ($query) use ($customChannel) {
+            return $customChannel == 0 ? $query->whereDoesntHave('deliveries', function ($q) {
+                $q->where('custom_channel', 1);
+            }) : $query->whereHas('deliveries', function ($q) {
+                $q->where('custom_channel', 1);
+            });
         });
 
         if ($ids && $exportExcel) {
@@ -234,20 +246,21 @@ class OutboundOrdersController extends BaseController
                 ->whereIn('SKU', $querySkus)
                 ->orWhereIn('barCode', $querySkus)
                 ->get();
-            if ($commodities->isNotEmpty()) {
-                $commodityIds = $commodities->pluck("id");
-                $ordersQuery->where(function ($query) use ($commodityIds) {
-                    $query->whereHas('items', function ($query) use ($commodityIds) {
-                        $query->whereIn('commodity_id', $commodityIds);
-                    })->orWhereHas('deliveries.items', function ($query) use ($commodityIds) {
-                        $query->whereIn('commodity_id', $commodityIds);
-                    });
-                });
-            }
-        }
+            $useIdIn = true;
 
-        if ($queryShopName) {
-            $ordersQuery->where('shop_name', $queryShopName);
+            if ($commodities->isNotEmpty()) {
+                $idIn = array_merge(OutboundOrder::whereIn('user_id', $commodities->pluck('user_id'))
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereHas('items', function ($query) use ($commodities) {
+                        $query->whereIn('commodity_id', $commodities->pluck('id'));
+                    })->pluck('id')->toArray(), $idIn);
+
+                $idIn = array_merge(OutboundOrder::whereIn('user_id', $commodities->pluck('user_id'))
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereHas('deliveryItems', function ($query) use ($commodities) {
+                        $query->whereIn('commodity_id', $commodities->pluck('id'));
+                    })->pluck('id')->toArray(), $idIn);
+            }
         }
 
         if ($queryChannel) {
@@ -277,48 +290,43 @@ class OutboundOrdersController extends BaseController
 
         if ($queryMultiOrderId) {
             $queryOrderIds = explode(',', $queryMultiOrderId);
-            if (count($queryOrderIds) > 1) {
-                $ordersQuery->where(function ($_query) use ($queryOrderIds) {
-                    $_query->byMultiTrackings($queryOrderIds)
-                        ->orWhereIn('erp_order_id', $queryOrderIds)
-                        ->orWhereHas('boxes', function ($__query) use ($queryOrderIds) {
-                            $__query->whereIn('tracking_no', $queryOrderIds);
-                        });
-                });
-            } else {
-                $qOrderId = array_pop($queryOrderIds);
-                $ordersQuery->where(function ($_query) use ($qOrderId) {
-                    $_query->byTracking($qOrderId)
-                        ->orWhere('erp_order_id', $qOrderId)
-                        ->orWhereHas('boxes', function ($__query) use ($qOrderId) {
-                            $__query->where('tracking_no', $qOrderId);
-                        });
-                });
-            }
-            $removeTime = true;
+            // 先提前找出订单，避免复杂的查询；
+            $idIn = array_merge(OutboundOrder::where('user_id', $this->user->id)
+                ->whereIn('orderId', $queryOrderIds)
+                ->orWhereIn('tracking_no', $queryOrderIds)
+                ->orWhereIn('erp_order_id', $queryOrderIds)
+                ->pluck('id')->toArray(), $idIn);
+
+            $idIn = array_merge(BulkOutboundOrderDeliveryBox::where('tracking_no', $queryMultiOrderId)
+                ->pluck('delivery_id')
+                ->pipe(function ($deliveryIds) {
+                    return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
+                })->toArray(), $idIn);
+
+            $useIdIn = true;
         }
 
         if ($queryRefNo) {
-            $ordersQuery->where(function ($query) use ($queryRefNo) {
-                $query->where('ref_no', $queryRefNo)
-                    ->orWhereHas('deliveries', function ($q) use ($queryRefNo) {
-                        $q->where('reference_1', $queryRefNo)
-                            ->orWhere('reference_2', $queryRefNo);
-                    });
-            });
+            $idIn = array_merge(OutboundOrder::where('ref_no', $queryRefNo)->pluck('id')->toArray(), $idIn);
+            $idIn = array_merge(OutboundOrder::whereHas('deliveries', function ($query) use ($queryRefNo) {
+                $query->where('reference_1', $queryRefNo)
+                    ->orWhere('reference_2', $queryRefNo);
+            })->pluck('id')->toArray(), $idIn);
+            $useIdIn = true;
+
             $removeTime = true;
         }
 
         if ($queryContactName) {
-            $ordersQuery->where(function ($query) use ($queryContactName) {
-                $query->whereHas('shipTo', function ($query) use ($queryContactName) {
+            $useIdIn = true;
+
+            $idIn = array_merge(OutboundOrder::where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
+                $query->where('contact_name', $queryContactName);
+            })->pluck('id')->toArray(), $idIn);
+
+            $idIn = array_merge(BulkOutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
                     $query->where('contact_name', $queryContactName);
-                })->orWhereHas('deliveries', function ($query) use ($queryContactName) {
-                    $query->whereHas('shipTo', function ($query) use ($queryContactName) {
-                        $query->where('company_name', $queryContactName);
-                    });
-                });
-            });
+                })->pluck('order_id')->toArray(), $idIn);
             $removeTime = true;
         }
 
@@ -354,6 +362,11 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('stock_sufficiency', true);
         }
 
+        $ordersQuery->when( $useIdIn , function ($query) use ($idIn) {
+            return $query->whereIn('id', $idIn);
+        });
+
+
         $returnParams = [
             'startDate' => $startDate,
             'endDate' => $endDate,
@@ -369,7 +382,6 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
-        $customChannel = $request->input('custom_channel', null); //是否自提
 
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
@@ -377,13 +389,6 @@ class OutboundOrdersController extends BaseController
         }
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
         $ordersQuery->with(['items.commodity', 'shipTo', 'deliveryItems.commodity']);
-
-        if ($customChannel !== null) {
-            $ordersQuery->whereHas('deliveries', function ($q) use ($customChannel) {
-                $q->where('custom_channel', $customChannel);
-            });
-            $ordersQuery->where('order_type', '!=', BulkOutboundOrder::TYPE_VC);
-        }
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
