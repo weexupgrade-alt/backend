@@ -86,7 +86,7 @@ class OrderShippingInfoPush implements ShouldQueue
         // 测试环境临时调整 UPS_GRD 的追踪号
         if (config('temu.env') !== 'production' && $this->outboundOrder->shipping_channel_key == 'UPS_GRD') {
             $trackingNumber = intval(microtime(true) * 10000);
-            $this->outboundOrder->tracking_no = $trackingNumber;
+            $this->outboundOrder->tracking_no = (string) $trackingNumber;
             $this->outboundOrder->save();
         }
         $trackingNumber = $this->outboundOrder->tracking_no;    // 在确认小包单的时候会判断物流单号是否存在，那个时候如果没物流单号会推 99 状态 后续如果有新加物流渠道，需要在这里加判断
