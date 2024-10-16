@@ -885,41 +885,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         );
     }
 
-    // 虚拟仓运费折扣
-    public function getDirectOrderShippingChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->getWarehouseId(),
-            UserPanelService::NAME_SHIPPING,
-            UserPanelService::TYPE_VIRTUAL_COMMODITY,
-            UserPanelService::MODE_BY_VENDOR,
-            $this->shipping_channel_key
-        );
-    }
-
-    // 虚拟仓处理费折扣
-    public function getDirectOrderProcessingChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->getWarehouseId(),
-            UserPanelService::NAME_HANDLE,
-            UserPanelService::TYPE_VIRTUAL_COMMODITY,
-            UserPanelService::MODE_DEFAULT,
-            $this->shipping_channel_key
-        );
-    }
-
-    // 虚拟仓包材费折扣
-    public function getDirectOrderPackageChargeDiscount()
-    {
-        return $this->user->getDiscount(
-            $this->getWarehouseId(),
-            UserPanelService::NAME_PACKING,
-            UserPanelService::TYPE_VIRTUAL_COMMODITY,
-            UserPanelService::MODE_DEFAULT,
-            $this->shipping_channel_key
-        );
-    }
 
     public function getServiceChargeRate()
     {
