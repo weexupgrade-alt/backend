@@ -19,8 +19,6 @@ class CommodityWarehouse extends AppModel implements Auditable
 
     protected $table = 'v2_commodity_warehouses';
 
-    public const CACHE_STOCK_COUNT_NAME = 'cache-commodity-stock-count-hash';
-
     protected $fillable = [
         'id',
         'commodity_id',
