@@ -107,6 +107,7 @@ class ReturnOrdersController extends BaseController
                     break;
                 case 'stocking': // 清点中
                     $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereNull('deleted_at')
                         ->whereHas('items', function ($query) {
                             $query->whereHas('stockTake', function ($query2) {
                                 $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
@@ -115,6 +116,7 @@ class ReturnOrdersController extends BaseController
                     break;
                 case 'confirmed': // 已完成要排除清点中的状态
                     $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereNull('deleted_at')
                         ->whereHas('items', function ($query) {
                             $query->whereDoesntHave('stockTake');
                         });
