@@ -213,6 +213,8 @@ class OutboundOrdersController extends BaseController
                     }
                 }
             }
+            // 大宗的包材，是在箱子里面的。 而小包的包材是在订单里面的。
+            $data['package_type'] = $boxes->first()->package_type;
         }
 
         $data['items'] = $newItems;
