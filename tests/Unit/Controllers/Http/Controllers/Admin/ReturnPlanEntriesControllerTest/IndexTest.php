@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
 use App\BackendTask;
 use App\ReturnPlanEntry;

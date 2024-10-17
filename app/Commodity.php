@@ -10,7 +10,6 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
@@ -21,6 +20,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +28,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property mixed $declareChineseName
+ * @property mixed $declareEnglishName
+ * @property mixed $category_id
+ * @property mixed $need_measure
+ * @property mixed $return_scan
+ * @property mixed $weight
+ * @property mixed $height
+ * @property mixed $length
+ * @property mixed $width
+ * @property mixed $SKU
+ * @property mixed $user_id
+ * @property mixed $platformBarCodes
+ * @property mixed $platformSKUs
+ * @package App
+ */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -35,10 +51,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use CurrentWarehouse;
     use HasSnowflakePrimary;
 
-    protected $table = 'v2_commodities';
+//    protected $table = 'v2_commodities';
+    protected $table = 'unique_commodities';
 
-    private $chargeManager = null;
-    private $inventoryManager = null;
+    protected $chargeManager = null;
+    protected $inventoryManager = null;
 
     public $transferCount = 0;
     public $currency = null;
@@ -75,6 +92,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
     protected $auditDriver = CommodityAuditor::class;
 
     public static $rules = [
+        /**
+         * app/Http/Controllers/Traits/CommoditiesController.php
+         * app/Services/ExcelReader/BulkCommodityReader.php
+         * 中对 barCode 的校验添加了唯一性检查
+         */
+        //'barCode' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
          * app/Services/ExcelReader/CommodityReader.php
@@ -204,7 +227,21 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function warehouses()
     {
-        return $this->hasMany(CommodityWarehouse::class);
+        return $this->hasMany(CommodityWarehouse::class, "commodity_id");
+    }
+
+    public function returnBoxItem()
+    {
+        return $this->hasMany(ReturnPlanEntryBoxItem::class, 'commodity_id');
+    }
+
+    /**
+     * $storageItems
+     * @return HasMany
+     */
+    public function storageItems()
+    {
+        return $this->hasMany(WarehousesStorageCommodity::class, 'commodity_id');
     }
 
 
@@ -221,6 +258,30 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function warehouseStorage()
     {
         return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
+    }
+
+    public function getBarCodeAttribute()
+    {
+        return trim($this->attributes['barCode'] ?? '');
+    }
+
+    public function setBarCodeAttribute($value)
+    {
+        $this->attributes['barCode'] = trim($value);
+    }
+
+    public function fixWidthLengthHeightWeight($length, $height, $width, $weight)
+    {
+        if ($this->return_scan != 0) {
+            return;
+        }
+
+        $this->length = $length;
+        $this->height = $height;
+        $this->width = $width;
+        $this->weight = $weight;
+        $this->return_scan = 1;
+        $this->save();
     }
 
     public function getImageUrlAttribute()
@@ -241,6 +302,105 @@ class Commodity extends AppModel implements PrintAble, Auditable
         } else {
             return null;
         }
+    }
+
+    /**
+     * @deprecated 注意：此函数为已过时函数，没有考虑到下架方案，现可以替换为 canDeduce 函数。暂时先保留，需要把所有依赖地方全部改为调用canDeduce 函数再删除掉此函数
+     * 非转运储位可用数量：
+     * 非转运储位数量 - 分拣中数量
+     */
+    public function availableCount($warehouseId)
+    {
+        $warehouse = $this->commodityWarehouse($warehouseId);
+        return $this->warehouseNotTransportMountedCountRealTime($warehouseId) - $warehouse->sorting_count;
+    }
+
+    /**
+     * 统计非转运储位的实时库存
+     * @param $warehouseId
+     * @return int
+     * 可以传入 $area 参数，统计指定区域（流通区、密集区）的库存
+     */
+    public function warehouseNotTransportMountedCountRealTime($warehouseId, $area = null)
+    {
+        return $this->warehouseMountedCountRealTimeByType($warehouseId, false, $area);
+    }
+
+    /**
+     * @param $warehouseId
+     * @return int
+     * 通过 $isTransport 参数，统计转运 或 非转运的库存
+     * 可以传入 $area 参数，统计指定区域（流通区、密集区）的库存
+     */
+    public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false, $area = null)
+    {
+
+        return WarehousesStorageCommodity::query()
+            ->whereHas('box', function ($query) {
+                return $query->whereNotNull('container_id');
+            })
+            ->whereHas('box.container', function ($query) use ($isTransport, $warehouseId, $area) {
+                return $query->where('warehouse_id', $warehouseId)
+                    ->where('is_transport', $isTransport)
+                    ->when($area, function ($query) use ($area) {
+                        return $query->where('storage_area', $area);
+                    });
+            })
+            ->where('commodity_id', $this->id)
+            ->where('mounted_count', '>', 0)
+            ->sum('mounted_count');
+    }
+
+    /**
+     * 统计转运储位的实时库存
+     * @param $warehouseId
+     * @return int
+     */
+    public function warehouseTransportMountedCountRealTime($warehouseId)
+    {
+        return $this->warehouseMountedCountRealTimeByType($warehouseId, true);
+    }
+
+    // 占用的储位ID
+    public function warehouseStorageId($warehouseId)
+    {
+        $item = WarehousesStorageCommodity::query()
+            ->whereHas('box', function ($query) {
+                return $query->whereNotNull('container_id');
+            })
+            ->whereHas('box.container', function ($query) use ($warehouseId) {
+                return $query->where('warehouse_id', $warehouseId);
+            })
+            ->where('commodity_id', $this->id)
+            ->where('mounted_count', '>', 0)
+            ->first();
+
+        $box = StorageBox::find($item->box_id);
+        return $box->container_id;
+    }
+
+    public function fetchReturnPlanEntryError()
+    {
+        DB::transaction(function () {
+            $entryErrors = ReturnPlanEntryError::query()
+                ->where('barcode', $this->barCode)
+                ->whereNull('new_barcode')
+                ->get();
+
+            if (!$entryErrors) {
+                return;
+            }
+
+            foreach ($entryErrors as $entryError) {
+                $errorCommodity = static::query()->where('barCode', $this->barCode)->first();
+                if (!$errorCommodity) {
+                    continue;
+                }
+
+                $entryError->claim_state = ReturnPlanEntryError::CLAIM_STATE_NEW_CLAIM;
+                $entryError->save();
+            }
+        });
     }
 
     public function getDeclareNameAttribute()
@@ -389,6 +549,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * @param $area
      * @return int
      * 如果不传 $area，则是获取总库存；否则是获取特定区域的库存
+     * note: 因为转运储位上架 不填写 储位表的 commodity_id 字段，所以这里不会统计到转运储位的库存
      */
     public function totalCountByWarehouse($warehouseId, $area = "")
     {
@@ -456,7 +617,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function sortingCountByWarehouse($warehouseId)
     {
-        $warehouse = $this->warehouses()->where('warehouse_id', $warehouseId)->first();
+        $warehouse = $this->commodityWarehouse($warehouseId);
 
         return $warehouse->sorting_count ?? 0;
     }
@@ -643,11 +804,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
     protected function inventoryTypesMap()
     {
         return [
-            InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager($this),
+            //InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY => new Services\Inventory\Manager\CommodityManager($this),
+            //头程
             InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY => new Services\Inventory\Manager\WarehouseEntryManager($this),
+            //退件
             InventoryLog::CHANGE_METHOD_RETURN_ORDER => new Services\Inventory\Manager\ReturnOrderManager($this),
+            //认领
             InventoryLog::CHANGE_METHOD_RETURN_CLAIM => new Services\Inventory\Manager\ReturnOrderClaimManager($this),
+            //零星上架
             InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => new ScatteredShelvesManager($this),
+            //异常货物上架
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => new Services\Inventory\Manager\ReturnPlanErrorManager($this),
+            //退仓
+            InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => new Services\Inventory\Manager\ReturnPlanEntryManager($this),
         ];
     }
 
@@ -666,6 +835,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function getOrderId()
     {
         return null;
+    }
+
+    public function toArray()
+    {
+        $data = parent::toArray();
+        $data['barCode'] = $this->barCode;
+        return $data;
     }
 
     public function hasFullDataAccess($currentWarehouse = null)
@@ -695,101 +871,100 @@ class Commodity extends AppModel implements PrintAble, Auditable
         });
 
         // 控制一下是否启用同步更新
-        if (static::$shouldListenToUpdated === true) {
-            // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据
-            static::updated(function ($model) {
-                if (static::$shouldListenToUpdated === true) {
-                    // 定义要排除的字段
-                    $excludedFields = [
-                        'id',
-                        'SKU',
-                        'barCode',
-                        'data_type',
-                        'created_at',
-                        'updated_at',
-                        'deleted_at',
-                        'platformSKUs',
-                        'sorting_count',
-                        'deprecated_storage_count',
-                        'return_scan',
-                        'platformBarCodes',
-                        'unique_commodity_id',
-                        'merged_at',
-                        'merged_commodity_id',
-                        'imageUrl',
-                        'user_id',
-                        'need_measure',
-                    ];
+//        if (static::$shouldListenToUpdated === true) {
+//            // 产品数据更新完毕之后，同步修改对应大宗的数据和唯一产品表的数据
+//            static::updated(function ($model) {
+//                if (static::$shouldListenToUpdated === true) {
+//                    // 定义要排除的字段
+//                    $excludedFields = [
+//                        'id',
+//                        'SKU',
+//                        'barCode',
+//                        'data_type',
+//                        'created_at',
+//                        'updated_at',
+//                        'deleted_at',
+//                        'platformSKUs',
+//                        'sorting_count',
+//                        'deprecated_storage_count',
+//                        'return_scan',
+//                        'platformBarCodes',
+//                        'unique_commodity_id',
+//                        'merged_at',
+//                        'merged_commodity_id',
+//                        'imageUrl',
+//                        'user_id',
+//                        'need_measure',
+//                    ];
+//
+//                    if (!is_null($model->unique_commodity_id) && get_class($model) == Commodity::class) {
+//                        // 获取原始数据和当前数据
+//                        $original = collect($model->getOriginal())->except($excludedFields);
+//                        $changes = collect($model->getChanges())->except($excludedFields);
+//
+//                        // 检查是否有变化的字段
+//                        if ($changes->isNotEmpty() && $original->diffAssoc($changes)->isNotEmpty()) {
+//                            // 同步更新对应大宗产品，以及唯一产品
+//                            /** @var UniqueCommodity|null $uniqueCommodity */
+//                            $uniqueCommodity = UniqueCommodity::query()->where([
+//                                'id' => $model->unique_commodity_id,
+//                                'user_id' => $model->user_id,
+//                            ])
+//                                ->first();
+//                            // 如果能拿取到唯一产品，那么就进行修改
+//                            if ($uniqueCommodity) {
+//                                // 这里要看下，如果值没有变动就不更新了
+//                                $changesToApply = $changes->filter(function ($value, $key) use ($uniqueCommodity) {
+//                                    return $uniqueCommodity->$key != $value;
+//                                });
+//                                if ($changesToApply->isNotEmpty()) {
+//                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改唯一产品表：%s, 变动字段：%s", [
+//                                        $model->id,
+//                                        $uniqueCommodity->id,
+//                                        json_encode($changesToApply->toArray())
+//                                    ]));
+//                                    $uniqueCommodity->forceFill($changesToApply->toArray());
+//                                    $uniqueCommodity->save();
+//                                }
+//                            }
+//
+//                            // 查看能否找到对应大宗产品
+//                            /** @var BulkCommodity|null $bulkCommodity */
+//                            $bulkCommodity = BulkCommodity::query()
+//                                ->where([
+//                                    'unique_commodity_id' => $model->unique_commodity_id,
+//                                    'user_id' => $model->user_id,
+//                                ])
+//                                ->first();
+//                            if ($bulkCommodity) {
+//                                // 这里要看下，如果值没有变动就不更新了
+//                                $changesToApply = $changes->filter(function ($value, $key) use ($bulkCommodity) {
+//                                    return $bulkCommodity->$key != $value;
+//                                });
+//                                if ($changesToApply->isNotEmpty()) {
+//                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改大宗产品表：%s, 变动字段：%s", [
+//                                        $model->id,
+//                                        $bulkCommodity->id,
+//                                        json_encode($changesToApply->toArray())
+//                                    ]));
+//                                    $bulkCommodity->forceFill($changesToApply->toArray());
+//                                    $bulkCommodity->save();
+//                                }
+//                            }
+//                        }
+//                    }
+//                }
+//            });
+//        }
 
-                    if (!is_null($model->unique_commodity_id) && get_class($model) == Commodity::class) {
-                        // 获取原始数据和当前数据
-                        $original = collect($model->getOriginal())->except($excludedFields);
-                        $changes = collect($model->getChanges())->except($excludedFields);
-
-                        // 检查是否有变化的字段
-                        if ($changes->isNotEmpty() && $original->diffAssoc($changes)->isNotEmpty()) {
-                            // 同步更新对应大宗产品，以及唯一产品
-                            /** @var UniqueCommodity|null $uniqueCommodity */
-                            $uniqueCommodity = UniqueCommodity::query()->where([
-                                'id' => $model->unique_commodity_id,
-                                'user_id' => $model->user_id,
-                            ])
-                                ->first();
-                            // 如果能拿取到唯一产品，那么就进行修改
-                            if ($uniqueCommodity) {
-                                // 这里要看下，如果值没有变动就不更新了
-                                $changesToApply = $changes->filter(function ($value, $key) use ($uniqueCommodity) {
-                                    return $uniqueCommodity->$key != $value;
-                                });
-                                if ($changesToApply->isNotEmpty()) {
-                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改唯一产品表：%s, 变动字段：%s", [
-                                        $model->id,
-                                        $uniqueCommodity->id,
-                                        json_encode($changesToApply->toArray())
-                                    ]));
-                                    $uniqueCommodity->forceFill($changesToApply->toArray());
-                                    $uniqueCommodity->save();
-                                }
-                            }
-
-                            // 查看能否找到对应大宗产品
-                            /** @var BulkCommodity|null $bulkCommodity */
-                            $bulkCommodity = BulkCommodity::query()
-                                ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
-                                ->where([
-                                    'unique_commodity_id' => $model->unique_commodity_id,
-                                    'user_id' => $model->user_id,
-                                ])
-                                ->first();
-                            if ($bulkCommodity) {
-                                // 这里要看下，如果值没有变动就不更新了
-                                $changesToApply = $changes->filter(function ($value, $key) use ($bulkCommodity) {
-                                    return $bulkCommodity->$key != $value;
-                                });
-                                if ($changesToApply->isNotEmpty()) {
-                                    Helper::writeLog('commodity-merge-model-change', vsprintf("小包产品：%s，属性变动，同步修改大宗产品表：%s, 变动字段：%s", [
-                                        $model->id,
-                                        $bulkCommodity->id,
-                                        json_encode($changesToApply->toArray())
-                                    ]));
-                                    $bulkCommodity->forceFill($changesToApply->toArray());
-                                    $bulkCommodity->save();
-                                }
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        self::observe(CreateDataTypeObserver::class);
+//        self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);
     }
 
-    protected static function booted()
-    {
-        static::addGlobalScope(new DataTypeScope());
-    }
+//    protected static function booted()
+//    {
+//        static::addGlobalScope(new DataTypeScope());
+//    }
 
     /**
      * 通过长宽高重量来获取当前货物类型
@@ -925,11 +1100,11 @@ class Commodity extends AppModel implements PrintAble, Auditable
     }
 
     /**
-     * 判断一个商品能否下架对应库存数
-     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量（例如：零星下架、大小转换）
-     * @return bool
+     * 返回 [可用库存,实际库存,锁定库存]
+     * @param $warehouseId
+     * @return array
      */
-    public function canDeduceCount($count, $warehouseId, $throw = true)
+    public function getAvailableCount($warehouseId): array
     {
         $total = $this->totalCountByWarehouse($warehouseId);
 
@@ -947,11 +1122,28 @@ class Commodity extends AppModel implements PrintAble, Auditable
                     WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                     WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+                    //大宗source平移过来
+                    WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
+                    WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
                 ])
                 ->sum('count');
         }
 
-        $availableCount = $total - $lockCount;
+        $availableCount = max($total - $lockCount, 0);
+        return [$availableCount, $total, $lockCount];
+    }
+
+    /**
+     * 判断一个商品能否下架对应库存数
+     * 总锁定数量 = 订单的 sorting_count + 非订单、非补货的锁定数量（例如：零星下架、大小转换）
+     * @return bool
+     */
+    public function canDeduceCount($count, $warehouseId, $throw = true)
+    {
+        list($availableCount, $total, $lockCount) = $this->getAvailableCount($warehouseId);
         if ($count > $availableCount) {
             $message = "商品 {$this->barCode} 总库存为：$total, 锁定库存为 $lockCount, 需要下架: $count, 无法下架";
             Helper::writeLog('backlog', $message);
@@ -973,7 +1165,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $this->user->getDiscount(
             $warehouseId,
             UserPanelService::NAME_CHANGE_BARCODE,
-            UserPanelService::TYPE_COMMODITY,
+            UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
         );
     }
@@ -989,13 +1181,27 @@ class Commodity extends AppModel implements PrintAble, Auditable
         $itemTableName = (new WarehouseEntryBoxItem())->getTable();
         $boxTableName = (new WarehouseEntryBox())->getTable();
         $entryTableName = (new WarehouseEntry())->getTable();
-        return DB::table($itemTableName)
-                ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
-                ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
-                ->where($itemTableName . '.commodity_id', $this->id)
-                ->where($entryTableName . '.warehouse_id', $warehouseId)
-                ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
-                ->count() < 1;
+        $entryBoxItemCount = DB::table($itemTableName)
+            ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
+            ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
+            ->where($itemTableName . '.commodity_id', $this->id)
+            ->where($entryTableName . '.warehouse_id', $warehouseId)
+            ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+            ->where($entryTableName . '.is_transport', false)
+            ->count();
+        if ($entryBoxItemCount > 0) {
+            return false;
+        }
+        // 如果储位里面没有此商品，那么去查清点表里面是否有
+        // 去查询清点详情表是否有关于此商品的数据，
+        $stockTakeCount = WarehouseEntriesStocktakeItem::query()->where([
+            'commodity_id' => $this->id,
+            'warehouse_id' => $warehouseId,
+        ])->count();
+        if ($stockTakeCount > 0) {
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -1098,19 +1304,24 @@ class Commodity extends AppModel implements PrintAble, Auditable
      * commodityPlan
      * @return HasOne
      */
-    public function commodityPlan()
-    {
-        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
-    }
+//    public function commodityPlan()
+//    {
+//        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
+//    }
     /**
      * 从占据储位的storageCommodity实时累加出来的库存总数
      */
     public function warehouseMountedCountRealTime($warehouseId)
     {
         return WarehousesStorageCommodity::query()
-            ->whereNull('released_at')
-            ->where('warehouse_id', $warehouseId)
+            ->whereHas('box', function ($query) {
+                return $query->whereNotNull('container_id');
+            })
+            ->whereHas('box.container', function ($query) use ($warehouseId) {
+                return $query->where('warehouse_id', $warehouseId);
+            })
             ->where('commodity_id', $this->id)
+            ->where('mounted_count', '>', 0)
             ->sum('mounted_count');
     }
 }

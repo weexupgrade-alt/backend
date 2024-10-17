@@ -78,13 +78,16 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
         self::updated(function (BulkCommodityWarehouse $model) {
             if ($model->total_mounted_count > $model->getOriginal('total_mounted_count')) {
                 Helper::writeLog('inventory', 'dispatch by BulkCommodityWarehouse update:' . $model->id . '|' . $model->commodity_id);
-                BusinessEventsInventory::availableIncreaseEvent($model->commodity->user_id, $model->warehouse_id, $model->commodity_id, BulkOutboundOrder::class);
+                BusinessEventsInventory::availableIncreaseEvent(
+                    $model->commodity->user_id,
+                    $model->warehouse_id,
+                    $model->commodity_id );
             }
         });
     }
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new DataTypeScope());
+//        static::addGlobalScope(new DataTypeScope());
     }
 }

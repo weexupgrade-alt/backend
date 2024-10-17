@@ -4,6 +4,7 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\BackendTask;
 use App\Commodity;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -57,17 +58,26 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box1 = factory(StorageBox::class)->create([
+            'container_id' => $container1->id,
+        ]);
         $container2 = factory(WarehousesStorage::class)->create([
             'commodity_id' => $arrData['commodity1']->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box2 = factory(StorageBox::class)->create([
+            'container_id' => $container2->id,
+        ]);
         $container2 = factory(WarehousesStorage::class)->create([
             'commodity_id' => $arrData['commodity2']->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $box3 = factory(StorageBox::class)->create([
+            'container_id' => $container2->id,
         ]);
 
         $arrWarehouseData = [
@@ -79,6 +89,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
                 'mounted_count' => 1,
                 'released_at' => null,
+                'box_id' => $box1->id,
             ]),
             'ware2' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
@@ -88,6 +99,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
                 'mounted_count' => 2,
                 'released_at' => null,
+                'box_id' => $box2->id,
             ]),
             'ware3' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
@@ -97,6 +109,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
                 'mounted_count' => 3,
                 'released_at' => null,
+                'box_id' => $box3->id,
             ]),
         ];
 
@@ -145,12 +158,16 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box1 = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $warehousesStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
             'user_id' => 80000,
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => $container->container_id,
+            'box_id' => $box1->id,
         ]);
         $bodyList = array(
             0 =>

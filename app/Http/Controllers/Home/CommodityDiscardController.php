@@ -15,14 +15,14 @@ class CommodityDiscardController extends BaseController
     private function getQueries(Request $request)
     {
         $this->validate($request, [
-            'state' => 'integer',
-            'multiSkuOrBarCode' => 'string',
+            'state' => 'integer|nullable',
+            'multiSkuOrBarCode' => 'string|nullable',
         ]);
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $query = CommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)->where('user_id', auth()->id());
 
-        if ($request->has('state')) {
+        if (null !== $request->input('state')) {
             $query->where('state', $request->get('state'));
         }
         if ($multiSkuOrBarCode) {
@@ -92,7 +92,6 @@ class CommodityDiscardController extends BaseController
         if (!$commodityDiscard || $commodityDiscard->state != CommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != auth()->id()) { /** @phpstan-ignore-line */
             return $this->response([], '当前状态不能确认', 400);
         }
-        $commodityDiscard->checkAvailableCount();
         $commodityDiscard->confirm();
 
         return $this->response();
@@ -102,7 +101,7 @@ class CommodityDiscardController extends BaseController
     public function update(Request $request, $id)
     {
         $this->validate($request, [
-            'count' => 'integer|required',
+            'count' => 'integer|required|min:1',
             'warehouseId' => 'integer',
         ]);
         $count = $request->input('count');
@@ -112,9 +111,10 @@ class CommodityDiscardController extends BaseController
         if (!$commodityDiscard || $commodityDiscard->state != CommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != auth()->id()) { /** @phpstan-ignore-line */
             return $this->response([], '当前状态不能修改', 400);
         }
-        $commodity = Commodity::find($commodityDiscard->commodity_id);
-        $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
-        if ($count > $warehouseMountedCount) {
+
+        /** @var Commodity $commodity */
+        $commodity = Commodity::query()->find($commodityDiscard->commodity_id);
+        if (!$commodity->canDeduceCount($count, $warehouseId, false)) {
             return $this->response([], '商品库存不足', 400);
         }
         $commodityDiscard->count = $count;
@@ -124,22 +124,21 @@ class CommodityDiscardController extends BaseController
     }
 
     // 创建弃置订单
-    public function create(Request $request)
+    public function store(Request $request)
     {
         $this->validate($request, [
             'commodityId' => 'integer|required',
-            'count' => 'integer',
+            'count' => 'integer|min:1',
         ]);
         $commodityId = $request->input('commodityId');
         /** @var Commodity $commodity */
         /** @psalm-var  Commodity $commodity */
-        $commodity = Commodity::find($commodityId);
+        $commodity = Commodity::query()->find($commodityId);
         $count = $request->get('count', 0);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        $warehouseMountedCount = $commodity->totalCountByWarehouse($warehouseId);
-        Helper::writeLog('commodity-discard', 'start: comId=' . $commodityId . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);
-        if ($count > $warehouseMountedCount) {
+        Helper::writeLog('commodity-discard', 'start: comId=' . $commodityId . '| count=' . $count . '| wId=' . $warehouseId);
+        if (!$commodity->canDeduceCount($count, $warehouseId, false)) {
             return $this->response([], '商品库存不足', 400);
         }
 

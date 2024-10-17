@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Services\UserPanel\UserPanelService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,7 +27,7 @@ class TakeDiscountTestsTransferRequest extends FormRequest
             ],
             'product_type' => [
                 'string',
-                Rule::in(["commodity", "bulk_commodity", "virtual_commodity"]),
+                Rule::in(UserPanelService::getUserPanelProductTypeList()),
             ],
         ];
     }

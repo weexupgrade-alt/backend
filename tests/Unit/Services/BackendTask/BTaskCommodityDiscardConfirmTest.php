@@ -118,7 +118,7 @@ class BTaskCommodityDiscardConfirmTest extends FeatureTestCase
         $target = null;
         $btask = BTaskCommodityDiscardConfirm::makeNew([$targetId], $commodity->user);
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('商品库存不足');
+        $this->expectExceptionMessage("商品：{$commodity->barCode} 可用库存不足（0）");
         $this->invokePrivateMethod($btask, 'doJob', [$targetId, &$target]);
     }
 

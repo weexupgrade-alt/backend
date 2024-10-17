@@ -261,7 +261,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     {
         $this->withoutExceptionHandling();
         list($commodity, $order) = $this->createOrder();
-        $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create');
+        $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
+        ]);
         $response->assertOk();
         $response->assertSee($order->id);
         $this->assertArrayHasKey('status', $response->json('data.data.0.items.0'));
@@ -284,7 +286,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $bodyList = array(
             0 =>
                 array(
-                    'ids' => $ids
+                    'ids' => $ids,
+                    'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
                 ),
         );
         foreach ($bodyList as $body) {
@@ -330,9 +333,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     {
         $response = $this->adminSignIn()->json(
             'GET',
-            'admin/batch-outbound-orders/bulk_wait_sort',
+            'admin/batch-outbound-orders/wait_sort',
             [
-                'type' => 'customer_label'
+                'orderType' => 'customer_label'
             ]
         );
 
@@ -350,7 +353,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
         $delivery = \factory(BulkOutboundOrderDelivery::class)->create([
@@ -363,19 +366,19 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         // 测试按照barcode筛选
         $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'orderType' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'barCode' => $commodity->barCode
         ]))->assertOk()->assertSee($bulkOrder->id);
 
         // 测试按照sku筛选
         $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'orderType' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'barCode' => $commodity->SKU
         ]))->assertOk()->assertSee($bulkOrder->id);
 
         // 筛选一个不存在的barcode 或者 sku
         $this->adminSignIn()->get(route('admin.batch-outbound-orders.wait-sort', [
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'orderType' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'barCode' => now()->timestamp
         ]))->assertOk()->assertDontSee($bulkOrder->id);
     }
@@ -388,63 +391,77 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     {
         list($commodity, $order) = $this->createOrder();
         // 测试按照barcode筛选
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'barCode' => $commodity->barCode
         ])->assertOk()->assertSee($order->id);
 
         // 测试按照sku筛选
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'barCode' => $commodity->SKU
         ])->assertOk()->assertSee($order->id);
 
         $order->sort_area = OutboundOrder::SORT_AREA_RACK;
         $order->save();
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'sortArea' => $order->sort_area
         ])->assertOk()->assertSee($order->id);
 
         // 筛选一个不存在的barcode 或者 sku
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'barCode' => now()->timestamp
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照 orderId 筛选
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryOrderId' => $order->order_id
         ])->assertOk()->assertSee($order->id);
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryOrderId' => now()->timestamp
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照 客户id 筛选
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryUserId' => $order->user_id
         ])->assertOk()->assertSee($order->id);
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryUserId' => 88888
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照 物流渠道 筛选
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryShippingChannel' => $order->shipping_channel_key
         ])->assertOk()->assertSee($order->id);
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryShippingChannel' => now()->timestamp
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照是否多单筛选
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryIsMultiOrder' => 'true'
         ])->assertOk()->assertSee($order->id);
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryIsMultiOrder' => 'false'
         ])->assertOk()->assertDontSee($order->id);
 
         // 按照是否有包材筛选
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryHasPackage' => 'true'
         ])->assertOk()->assertSee($order->id);
-        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/create', [
+        $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'queryHasPackage' => 'false'
         ])->assertOk()->assertDontSee($order->id);
     }
@@ -467,6 +484,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'type' => null,
         ]);
         $this->withoutEvents();
         // 如果触发事件，会触发补货，然后会报异常没有可用储位，因为此时 $container 还没设置最老批次
@@ -489,7 +507,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order->tryLockItems();
 
         $this->adminSignIn()->post('/admin/batch-outbound-orders', [
-            'ids' => [$order->id]
+            'ids' => [$order->id],
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
         ])->assertOk();
 
         // 断言 backlog 记录

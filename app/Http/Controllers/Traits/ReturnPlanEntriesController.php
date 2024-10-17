@@ -44,9 +44,8 @@ trait ReturnPlanEntriesController
                 'boxes.items.commodity'
             ])
             ->find($id);
-        $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
-        return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
+        return view('home.warehouse-entries.print', compact('warehouse_entry'));
     }
 
     public function store(Request $request)
@@ -78,10 +77,9 @@ trait ReturnPlanEntriesController
             $data['user_id'] = \auth()->id();
             $warehouseEntry = new $warehouseEntryModelName($data);
 
-            if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
+            if ($warehouseEntryModelName == WarehouseEntry::class) {
                 $warehouseEntry->is_transport = !!$isTransport;
             }
-
             $warehouseEntry->save();
 
             if ($type == 'direct_order') {
@@ -146,12 +144,12 @@ trait ReturnPlanEntriesController
 
     protected function getCommodities()
     {
-        return \Auth::user()->bulkCommodities;  /** @phpstan-ignore-line */
+        return \Auth::user()->commodities;  /** @phpstan-ignore-line */
     }
 
     protected function getCommodityModelName()
     {
-        return BulkCommodity::class;
+        return Commodity::class;
     }
 
     protected function getWarehouseEntryBoxModelName()

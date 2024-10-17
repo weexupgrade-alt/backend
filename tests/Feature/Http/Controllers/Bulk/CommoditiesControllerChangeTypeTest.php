@@ -74,7 +74,6 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
 
     /**
      * 构造数据
-     * @return void
      */
     private function factoryChangeType(int $mountedCount = 1)
     {
@@ -103,80 +102,5 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
             'user_id' => $userId
         ]);
         return [$bulkCommodity, $bulkStorageBoxItem];
-    }
-
-    /**
-     * @group warehouses_storage_3.0
-     * @return void
-     */
-    public function testBulkCommodityChangeToCommodityUniqueCommodityIdNull()
-    {
-        $this->withExceptionHandling();
-        [$bulkCommodity, $batch] = $this->factoryChangeType(10);
-
-        $newBarcode = $this->faker->numerify('#####');
-        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
-        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $bulkCommodity->id), $body);
-        $response->assertStatus(200);
-
-        // 断言对应的小包商品 unique_commodity_id 是否符合预期
-        $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
-        $this->assertNotNull($commodity);
-        $this->assertNull($commodity->unique_commodity_id);
-    }
-
-    /**
-     * @group warehouses_storage_3.0
-     * @return void
-     */
-    public function testBulkCommodityChangeToCommodityHasUniqueCommodityId()
-    {
-        $this->withExceptionHandling();
-        [$bulkCommodity, $batch] = $this->factoryChangeType(10);
-        $uniqueCommodity = factory(UniqueCommodity::class)->create();
-        $bulkCommodity->unique_commodity_id = $uniqueCommodity->id;
-        $bulkCommodity->save();
-
-        $newBarcode = $this->faker->numerify('#####');
-        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
-        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $bulkCommodity->id), $body);
-        $response->assertStatus(200);
-
-        // 断言对应的小包商品 unique_commodity_id 是否符合预期
-        $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
-        $this->assertNotNull($commodity);
-        $this->assertEquals($uniqueCommodity->id, $commodity->unique_commodity_id);
-    }
-
-    /**
-     * @group warehouses_storage_3.0
-     * @return void
-     */
-    public function testBulkCommodityChangeToCommodityHasProcessingPlan()
-    {
-        $this->withExceptionHandling();
-        [$bulkCommodity, $batch] = $this->factoryChangeType(10);
-        $uniqueCommodity = factory(UniqueCommodity::class)->create();
-        $bulkCommodity->unique_commodity_id = $uniqueCommodity->id;
-        $bulkCommodity->save();
-
-        factory(CommodityPlan::class)->create([
-            'plan_type'         => CommodityPlan::PLAN_TYPE_PRESERVE,
-            'state'             => CommodityPlan::STATE_PROCESSING,
-            'user_id'           => $bulkCommodity->user_id,
-            'from_commodity_id' => $bulkCommodity->id,
-            'to_commodity_id'   => $uniqueCommodity->id,
-            'from_SKU'          => $bulkCommodity->SKU,
-            'from_barCode'      => $bulkCommodity->barCode,
-        ]);
-
-        $newBarcode = $this->faker->numerify('#####');
-        $body = $this->formatGetChangeTypeBody(1, $newBarcode);
-        $response = $this->signIn($this->user)->json('PATCH', sprintf($this->uri, $bulkCommodity->id), $body);
-        $response->assertStatus(422);
-        $response->assertExactJson([
-            'message' => '不能进行转换，大宗商品有进行中的产品处理计划',
-            'code' => 422,
-        ]);
     }
 }

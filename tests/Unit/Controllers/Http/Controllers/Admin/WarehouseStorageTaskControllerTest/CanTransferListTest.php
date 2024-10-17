@@ -4,6 +4,7 @@ namespace Http\Controllers\Admin\WarehouseStorageTaskControllerTest;
 
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -82,6 +83,9 @@ class CanTransferListTest extends TestCase
             $storageRack->is_full = false;
             $storageRack->save();
 
+            $boxRack = factory(StorageBox::class)->create([
+                'container_id' => $storageRack->id,
+            ]);
             // 流通区创建一个批次数据
             factory(WarehousesStorageCommodity::class)->create([
                 'container_id' => $storageRack->container_id,
@@ -91,6 +95,7 @@ class CanTransferListTest extends TestCase
                 'commodity_id' => $commodity->id,
                 'user_id' => 80000,
                 'storage_area' => Warehouse::AREA_RACK,
+                'box_id' => $boxRack->id,
             ]);
 
             // 查看是否能拿到商品剩余数量
@@ -107,6 +112,9 @@ class CanTransferListTest extends TestCase
             $storageStack->maxcount = 100;
             $storageStack->save();
 
+            $boxStack = factory(StorageBox::class)->create([
+                'container_id' => $storageStack->id,
+            ]);
             // 密集区配套个批次数据
             $batch = factory(WarehousesStorageCommodity::class)->create([
                 'container_id' => $storageStack->container_id,
@@ -116,6 +124,7 @@ class CanTransferListTest extends TestCase
                 'commodity_id' => $commodity->id,
                 'user_id' => 80000,
                 'storage_area' => Warehouse::AREA_STACK,
+                'box_id' => $boxStack->id,
             ]);
 
             $storageStack->take_batch_id = $batch->id;

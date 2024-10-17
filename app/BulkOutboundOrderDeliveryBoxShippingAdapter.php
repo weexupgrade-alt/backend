@@ -134,7 +134,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
         $order = $this->order;
 
         if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
-            if ($order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+            if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 throw new LogicException('bill third party account required.');
             }
             return [];

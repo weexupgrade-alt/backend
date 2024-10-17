@@ -31,24 +31,25 @@ class OrderLockJob implements ShouldQueue
     public $timeout = 90;
     public array $orderIds;
     private mixed $commodity;
-    private $type;
 
     private $errorCount = 0;
     public $orderResults = [];
 
-    public function __construct($orderIds, $commodity, $type)
+    public function __construct($orderIds, $commodity)
     {
         $this->orderIds = $orderIds;
         $this->commodity = $commodity;
-        $this->type = $type;
-        Helper::writeLog('inventory', 'OrderLockJob construct: ' . json_encode($this->orderIds) . ' ' . $this->commodity->id . ' ' . $this->type);
+        Helper::writeLog('inventory', 'OrderLockJob construct: ' . json_encode($this->orderIds) . ' ' . $this->commodity->id);
     }
 
     public function handle(): void
     {
         foreach ($this->orderIds as $orderId) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
-            $order = $this->type == OutboundOrder::class ? OutboundOrder::findOrFail($orderId) : BulkOutboundOrder::findOrFail($orderId);
+            $order = OutboundOrder::findOrFail($orderId);
+            if ($order->isBulkOrder()){
+                $order = BulkOutboundOrder::findOrFail($orderId);
+            }
 
             Helper::WriteLog('inventory', 'try to relock' . $order->id . ' ' . $order->orderId);
             try {

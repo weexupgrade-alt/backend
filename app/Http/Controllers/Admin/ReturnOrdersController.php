@@ -13,7 +13,6 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
@@ -108,6 +107,7 @@ class ReturnOrdersController extends BaseController
                     break;
                 case 'stocking': // 清点中
                     $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereNull('deleted_at')
                         ->whereHas('items', function ($query) {
                             $query->whereHas('stockTake', function ($query2) {
                                 $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
@@ -116,12 +116,14 @@ class ReturnOrdersController extends BaseController
                     break;
                 case 'confirmed': // 已完成要排除清点中的状态
                     $orders_query->where('state', ReturnOrder::STATE_CONFIRMED)
+                        ->whereNull('deleted_at')
                         ->whereHas('items', function ($query) {
                             $query->whereDoesntHave('stockTake');
                         });
                     break;
                 default: // 正常查询
-                    $orders_query->where('state', $queryState);
+                    $orders_query->where('state', $queryState)
+                        ->whereNull('deleted_at');
                     break;
             }
         }
@@ -203,6 +205,9 @@ class ReturnOrdersController extends BaseController
         return $this->response($order->toArray());
     }
 
+    /**
+     * @description 暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
+     */
     public function claim(Request $request)
     {
         Validator::make(

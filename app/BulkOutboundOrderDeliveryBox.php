@@ -74,7 +74,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         self::creating(function (BulkOutboundOrderDeliveryBox $model) {
             $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
-            if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if ($order->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
                 }
@@ -112,7 +112,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         self::updating(function (BulkOutboundOrderDeliveryBox $model) {
             $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
-            if (in_array($order->type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
                     $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
                         ->where('id', '!=', $model->id)
@@ -269,7 +269,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
         // 三方支付
         if ($delivery->isBillThirdParty()) {
-            $api->setBillThirdPartyInApi($delivery->order->type);
+            $api->setBillThirdPartyInApi($delivery->order->order_type);
         }
 
         try {
@@ -299,20 +299,6 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         return $weight;
-    }
-
-    public function calculateTotalVolume()
-    {
-        $volume = 0;
-
-        foreach ($this->items as $item) {
-            if (!$item->commodity) { /** @phpstan-ignore-line */
-                throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
-            }
-            $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
-        }
-
-        return $volume;
     }
 
     public function setLabelImageUrlAttribute($value)

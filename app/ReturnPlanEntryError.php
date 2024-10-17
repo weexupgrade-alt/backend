@@ -125,7 +125,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function storageBox()
     {
         return $this->belongsTo(
-            BulkStorageBox::class,
+            StorageBox::class,
             'tracking',
             'tracking_no'
         )->withTrashed();
@@ -154,7 +154,7 @@ class ReturnPlanEntryError extends Model implements Auditable
         DB::transaction(function () use ($newBarcode) {
             try {
                 // 旧条码必须不存在于产品列表
-                $commodity = BulkCommodity::query()
+                $commodity = Commodity::query()
                     ->where('barCode', $this->barcode)
                     ->where('user_id', $this->user_id)
                     ->first();
@@ -165,7 +165,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 }
 
                 // 新条码必须存在于产品列表
-                $newCommodity = BulkCommodity::query()
+                $newCommodity = Commodity::query()
                     ->where('barCode', $newBarcode)
                     ->where('user_id', $this->user_id)
                     ->first();
@@ -176,7 +176,7 @@ class ReturnPlanEntryError extends Model implements Auditable
                 }
 
                 // 产品合并锁定期间不允许换标
-                CommodityMergeBuCreatedObserver::isCommodityExits($newCommodity->id);
+//                CommodityMergeBuCreatedObserver::isCommodityExits($newCommodity->id);
 
                 $this->state = static::STATE_WAITING_FOR_BARCODE_CHANGE;
                 $this->new_barcode = $newBarcode;
@@ -192,7 +192,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     {
         DB::transaction(function () {
             try {
-                $commodity = BulkCommodity::where('barCode', $this->barcode)->where('user_id', $this->user_id)->first();
+                $commodity = Commodity::where('barCode', $this->barcode)->where('user_id', $this->user_id)->first();
 
                 if (!is_null($commodity)) {
                     throw new LogicException($this->barcode . " 正常产品，无法弃置");
@@ -280,16 +280,16 @@ class ReturnPlanEntryError extends Model implements Auditable
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         // 业务删除时，标明业务结束
-        self::observe(CommodityMergeBuCreatedObserver::class);
+//        self::observe(CommodityMergeBuCreatedObserver::class);
         self::observe(UserDisableObserver::class);
 
         self::updated(function ($model) {
             // 开始进行换标的时候，查看要换标的产品是否正在处于合并当中
-            if ($model->state == ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
+//            if ($model->state == ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
                 // 拿到对应换标的产品ID
-                $bulkCommodity = BulkCommodity::query()->where('barCode', $model->new_barcode)->first();
-                CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
-            }
+//                $bulkCommodity = BulkCommodity::query()->where('barCode', $model->new_barcode)->first();
+//                CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
+//            }
             // 在状态变动之后注册一个事件来进行一些相对于的控制
             // 监控下状态的变动
             event(new StateMachineAfterEvent($model, static::class, '', $model->state));

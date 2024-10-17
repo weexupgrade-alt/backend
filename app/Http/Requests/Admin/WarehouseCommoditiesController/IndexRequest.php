@@ -42,6 +42,7 @@ class IndexRequest extends FormRequest
                 'integer',
             ],
             'storage_area' => [
+                'nullable',
                 Rule::in([Warehouse::AREA_RACK,Warehouse::AREA_STACK]),
             ],
         ];

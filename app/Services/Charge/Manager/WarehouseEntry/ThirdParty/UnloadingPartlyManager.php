@@ -34,17 +34,28 @@ class UnloadingPartlyManager extends UnloadingFullManager
     public function getUnloadingCharge()
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING');
-//        $perBoxCharge = Helper::getCurrencyData([
-//            Warehouse::CURRENCY_USD => 0,
-//            Warehouse::CURRENCY_CAD => 5,
-//        ], $this->chargeable->currency);
+        $perBoxCharge = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => 0,
+            Warehouse::CURRENCY_CAD => 5,
+        ], $this->chargeable->currency);
 
-        // 小包头程 没有卡板字段，但是散托的费用里面有这个逻辑，所以写在了这里，正常来说小包是收不到这个费用的。
-        // 所以此处直接返回 0，后续如果小包 新增了 卡板字段，那么这段逻辑应对要启用，前提是沟通好
-//        $arrivedTruckCount = !empty($this->chargeable->arrivedTruckCount) ? intval($this->chargeable->arrivedTruckCount) : 0;
-//        $charge = $perBoxCharge * $arrivedTruckCount;
-        $charge = 0;
-
+        // 查看头程是否有卡板数量, 如果有卡板数量，那么加币收取 5c 一托，美元不收取费用
+        // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
+        $arrivedTruckCount = 0;
+        // 第一次上架才收取
+        if ($this->chargeable->is_truck == true && $this->chargeable->state != WarehouseEntry::STATE_ON_SHELVES) {
+            $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
+        }
+        $charge = $perBoxCharge * $arrivedTruckCount;
+        if ($charge > 0) {
+            // 如果收取了这个费用， 记录下具体的箱数，以及订单id
+            Helper::writeLog('warehouse-entry-charge', json_encode([
+                'type' => 'unloading-charge',
+                'order_id' => $this->chargeable->id,
+                'arrivedTruckCount' => $arrivedTruckCount,
+                'perBoxCharge' => $perBoxCharge,
+            ]));
+        }
         return new ChargeItem($name, $charge);
     }
 

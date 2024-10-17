@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodity;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
@@ -15,7 +16,6 @@ use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\StorageManager\TransportShelvesManager;
 use App\Services\WeChatService;
-use App\Traits\DataTypeSwitchModelTrait;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
@@ -31,125 +31,10 @@ use Illuminate\Support\Facades\Validator;
 class WarehouseEntriesController extends BaseController
 {
     use AdminWarehouseEntriesController;
-    use DataTypeSwitchModelTrait;
 
     protected function currentUser()
     {
         return \Auth::guard('admin')->user();
-    }
-
-    public function doPutAway(Request $request)
-    {
-        $id = $request->input('id');
-        $res = null;
-
-        /** @var WarehouseEntry $entry */
-        $entry = $this->findResourceById($id);
-
-        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
-        $isTransport = $entry->is_transport ?? null;
-        /**
-         * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
-         */
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            $isTransport ? StorageManager::validateTransportShelvesArray() : array_merge(
-                StorageManager::validateShelvesArray(),
-                // 新增关于 stocktake_item_id 的验证，此验证只针对小包头程上架
-                [
-                    'shelves_data.*.stocktake_item_id' => [
-                        'required',
-                        'min:1',
-                        new SnowflakeId('清点详情'),
-                    ]
-                ]
-            ),
-            array_merge(
-                StorageManager::validateShelvesErrorMessageArray(),
-                [
-                    'shelves_data.*.stocktake_item_id.required' => '清点详情字段必须填写',
-                ]
-            )
-        )->validate();
-        // 上架数据
-        $shelvesData = $request->input('shelves_data', null);
-        if (empty($shelvesData) || !is_array($shelvesData)) {
-            return $this->response([], '上架数据不存在，或者格式错误', 400);
-        }
-        // 上架对应清点单id
-        $stockTakeId = $request->input('stocktake_id', null);
-        if (empty($stockTakeId)) {
-            return $this->response([], '对应清点单数据未传递', 400);
-        }
-
-        if (!$entry) {
-            return $this->response([], '未找到对应的入库单，请核对', 404);
-        }
-
-        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
-        $isTruck = $entry->is_truck ?? null;
-        $arrivedTruckCount = $entry->arrived_truck_count ?? null;
-
-        // 验证上架数据和清点数据是否一致
-        StorageManager::validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport, $isTruck, $arrivedTruckCount);
-
-        /**
-         * 货柜规格相关的判断与录入放到了清点环节
-         */
-
-        // 执行上架操作之前，锁定准备上架的这批储位
-        $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
-        $storageManager = new StorageManager();
-        // 查看 是否有其他管理员正在执行上架操作
-        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
-
-        try {
-            DB::transaction(function () use (&$res, $storageManager, $storageNumberList, $entry, $shelvesData, $stockTakeId, $isTransport) {
-                // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
-                // 储位排他锁
-                $storageManager->exclusiveBatchStorageLock(
-                    StorageManager::SOURCE_TYPE_PUTAWAY,
-                    $entry->id,
-                    WarehouseEntry::class,
-                    \auth()->id(),
-                    $entry->warehouse_id,
-                    $shelvesData
-                );
-                $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
-
-                // 解除储位锁定
-                $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
-            });
-        } catch (\Throwable $e) {
-            // 解除储位锁定
-            $storageManager->batchStorageDeleteLock($storageNumberList, $entry->warehouse_id, StorageManager::SOURCE_TYPE_PUTAWAY);
-            // 记录下系统级异常错误信息
-            if ($e instanceof \Exception) {
-                Helper::writeLog('warehouse_3_0_error_info', json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()]));
-            }
-            throw $e;
-        }
-
-        try {
-            $wxUser = WxUser::where('user_id', $entry->user_id)->first();
-            if ($wxUser) {
-                $wechatService = new WeChatService();
-
-                $params = [
-                    'first' => ['value' => '头程：' . $entry->entryId . '已上架'],
-                    'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
-                    'keyword2' => ['value' => $entry->warehouse->getAddress()],
-                ];
-                $templateId = config('weixin.template.warehousing_notice');
-                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
-            }
-        } catch (\Exception $exception) {
-            Helper::WriteLog('send_error', 'Common:' . $exception->getMessage());
-        }
-
-        return $this->response($res);
     }
 
     public function spreadBatchDelete(Request $request)
@@ -162,51 +47,6 @@ class WarehouseEntriesController extends BaseController
             return $this->spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);
         }
     }
-
-    public function entryDetail($id, EntryDetailRequest $request)
-    {
-        /** @var WarehouseEntry $res */
-        $res = WarehouseEntry::find($id);
-        $data = [];
-
-        if (isset($res->items)) {
-            $items = $res->items;
-
-            foreach ($items as $item) {
-                if (isset($data[$item->barCode])) {
-                    $data[$item->barCode]['count'] = $data[$item->barCode]['count'] + $item->count;
-                    $data[$item->barCode]['mounted_count'] = $data[$item->barCode]['mounted_count'] + $item->mounted_count;
-                    $data[$item->barCode]['real_count'] = $data[$item->barCode]['real_count'] + $item->real_count;
-                    $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
-                } else {
-                    $row['barCode'] = $item->barCode;
-                    $row['SKU'] = $item->SKU;
-                    $row['declareChineseName'] = $item->declareChineseName;
-                    $row['declareEnglishName'] = $item->declareEnglishName;
-                    $row['count'] = $item->count;
-                    $row['mounted_count'] = $item->mounted_count;
-                    $row['real_count'] = $item->real_count;
-                    $row['unqualified_count'] = $item->unqualified_count;
-                    $row['put_on_at'] = '';
-
-                    // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user_id)
-                        ->where("commodity_id", $item->commodity_id)->first();
-
-                    if ($info) {
-                        $row['put_on_at'] = $info->put_on_at;
-                    }
-
-
-                    $data[$item->barCode] = $row;
-                }
-            }
-        }
-
-
-        return $this->response($data);
-    }
-
 
     /**
      * 获取上架单储位推荐信息
@@ -235,7 +75,6 @@ class WarehouseEntriesController extends BaseController
             }
         }
         DB::transaction(function () use (&$data, $barCode, $warehouseId, $count, $sourceType, $sourceId, $stockTakeId, $isBatch) {
-            $dataType = $this->getResourceModelDataType();
             if (!empty($stockTakeId)) {
                 // 这里要分出来一个分支，如果是批量根据清点数据来进行储位推荐，那么这里要查出来多个清点单
                 if ($isBatch) {
@@ -264,7 +103,7 @@ class WarehouseEntriesController extends BaseController
                     ->values();
 
                     foreach ($shelvesPreData as $stockTakeItem) {
-                        $manager = new ShelvesManager($dataType, $stockTakeItem->commodity_id, $warehouseId, $stockTakeItem->count, $source, $stockTakeItem->commodity_id);
+                        $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $warehouseId, $stockTakeItem->count, $source, $stockTakeItem->commodity_id);
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         foreach ($shelvesStorageInfo as $key => $info) {
                             $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -295,7 +134,7 @@ class WarehouseEntriesController extends BaseController
                         }
 
                         foreach ($stockTakeItems as $stockTakeItem) {
-                            $manager = new ShelvesManager($dataType, $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                            $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
                             $shelvesStorageInfo = $manager->shelvesStorageInfo();
                             foreach ($shelvesStorageInfo as $key => $info) {
                                 $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -318,7 +157,7 @@ class WarehouseEntriesController extends BaseController
                             throw new LogicException('清点数据箱子数据为空');
                         }
 
-                        $manager = new TransportShelvesManager($dataType, 0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
+                        $manager = new TransportShelvesManager("", 0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         $data['data'] += $shelvesStorageInfo;
                         $data['stock_take_boxes'] = $stockTakeBoxs;
@@ -327,9 +166,9 @@ class WarehouseEntriesController extends BaseController
                 }
             } else {
                 // 走单个商品推荐
-                /** @var BulkCommodity $commodity */
-                $commodity = $this->modelCommodityQuery($dataType)->where('barCode', $barCode)->first();
-                $manager = new ShelvesManager($this->getResourceModelDataType(), $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
+                /** @var Commodity $commodity */
+                $commodity = Commodity::query()->where('barCode', $barCode)->first();
+                $manager = new ShelvesManager("", $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
                 $shelvesStorageInfo = $manager->shelvesStorageInfo();
                 $data['data'] += $shelvesStorageInfo;
                 $data['total'] += 1;

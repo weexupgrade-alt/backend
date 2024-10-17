@@ -20,7 +20,7 @@ class UsersController extends BaseController
     public function index(IndexRequest $request)
     {
         $request->validate([
-            'userIds' => [new IntegerArray("userIds", 80000, 90000)],
+            'userIds' => ['nullable', new IntegerArray("userIds", 80000, 90000)],
         ]);
         $username = $request->input('username');
         $queryUserIds = $request->input('userIds');

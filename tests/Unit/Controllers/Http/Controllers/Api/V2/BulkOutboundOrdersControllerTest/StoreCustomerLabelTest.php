@@ -1,12 +1,12 @@
 <?php
 
-namespace Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
+namespace Tests\Unit\Controllers\Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
 
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Http\Controllers\Traits\ImagesToPdfTest;
+use Tests\Unit\Controllers\Http\Controllers\Traits\ImagesToPdfTest;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -98,7 +98,7 @@ class StoreCustomerLabelTest extends TestCase
         // 查看参考号是否写入成功
         $orderId = $content['orderId'];
         $order = BulkOutboundOrder::query()->where('orderId', $orderId)->first();
-        $this->assertEquals('customer_label', $order->type);
+        $this->assertEquals('customer_label', $order->order_type);
         $deliveries = $order->deliveries[0];
         $this->assertEquals('reference_1', $deliveries->reference_1);
         $this->assertNotEquals('reference_2', $deliveries->reference_2);

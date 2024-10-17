@@ -2,14 +2,11 @@
 
 namespace App\Jobs\Inventory;
 
-use App\Commodity;
-use App\Exceptions\LogicException;
+use App\BulkOutboundOrder;
 use App\Helper;
-use App\OutboundOrder;
 use App\Services\Lock\LockDefine;
 use App\LockableOrder;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -72,6 +69,9 @@ class CheckingOrderInventoryJob implements ShouldQueue
         Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->order->id);
 
         $order = $this->order;
+        if ($order->isBulkOrder()){
+            $order = BulkOutboundOrder::findOrFail($order->id);
+        }
         Cache::lock(LockDefine::invOrderChecking($this->order->id), 50)->get(function () use ($order) {
             Helper::WriteLog('inventory', __CLASS__ . ' cache_key: ' . LockDefine::invOrderChecking($this->order->id) . '-startedAt:' . \microtime());
             \DB::transaction(function () use ($order) {

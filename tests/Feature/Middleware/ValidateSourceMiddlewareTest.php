@@ -25,8 +25,9 @@ class ValidateSourceMiddlewareTest extends FeatureTestCase
     public function testWithoutSign()
     {
         // 访问一个需要验证来源的页面，应当返回200，因为对测试请求放行了
-        $this->signIn($this->user)
-            ->get(route('home.outbound-orders.stock-out-index'))
+        $testResponse = $this->signIn($this->user)
+            ->get(route('home.outbound-orders.stock-out-index'));
+        $testResponse
             ->assertStatus(200);
     }
 

@@ -117,7 +117,7 @@ class ExportPriceTest extends TestCase
         // 整理一下数据
         $order = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'type' => 'transfer',
+            'order_type' => 'transfer',
         ]);
         $order->state = BulkOutboundOrder::STATE_FINISHED;
         $order->save();
@@ -178,7 +178,7 @@ class ExportPriceTest extends TestCase
             // 整理一下数据
             $order2 = factory(BulkOutboundOrder::class)->create([
                 'warehouse_id' => 1,
-                'type' => 'transfer',
+                'order_type' => 'transfer',
             ]);
             $order2->state = BulkOutboundOrder::STATE_FINISHED;
             $order2->save();

@@ -30,9 +30,11 @@ Route::group(['namespace' => 'Robot', 'prefix' => 'admin/robot', 'as' => 'admin.
     //拣货
     Route::get('robot-scan-order', 'RobotOrderJobsAdminController@scanOrder')->name('robot-scan-order');
     // 大宗头程上架搜索
-    Route::get('robot-bulk-warehouse-entry-search', 'RobotPutawayJobsAdminController@warehouseEntrySearch')->name('robot-bulk-warehouse-entry-search');
+    // 废弃
+    // Route::get('robot-bulk-warehouse-entry-search', 'RobotPutawayJobsAdminController@warehouseEntrySearch')->name('robot-bulk-warehouse-entry-search');
     // 大宗拣货搜索
-    Route::get('robot-bulk-scan-order', 'RobotOrderJobsAdminController@scanOrder')->name('robot-bulk-scan-order');
+    // 废弃
+    // Route::get('robot-bulk-scan-order', 'RobotOrderJobsAdminController@scanOrder')->name('robot-bulk-scan-order');
     // eventLogs
     Route::get('event-logs', 'RobotEventLogsController@index')->name('event-logs.index');
 });

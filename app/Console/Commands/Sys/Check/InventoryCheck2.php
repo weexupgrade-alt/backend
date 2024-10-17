@@ -27,7 +27,7 @@ class InventoryCheck2 extends Command
 
     protected $description = '库存对账检查2';
 
-    private function getQueryByType($type, $commodityId, $warehouseId, $oldTable = false)
+    private function getQueryByType($commodityId, $warehouseId, $oldTable = false)
     {
         if ($oldTable) {
             $model = DB::table('v2_warehouse_inventory_log_histories');
@@ -44,13 +44,9 @@ class InventoryCheck2 extends Command
      * @param $type
      * @return \Illuminate\Support\Collection
      */
-    private function getChangedCommodity($type)
+    private function getChangedCommodity()
     {
-        if ($type == 'bulk') {
-            $table = BulkWarehouseInventoryLog::class;
-        } else {
-            $table = WarehouseInventoryLog::class;
-        }
+        $table = WarehouseInventoryLog::class;
         return $table::query()->select(['commodity_id', 'warehouse_id'])
             ->where('created_at', '>', now()->subDay()->startOfDay())
             ->whereIn('event', [
@@ -61,13 +57,14 @@ class InventoryCheck2 extends Command
             ->groupBy(['commodity_id', 'warehouse_id'])->get();
     }
 
+
     /**
      * @param $item
      * @return int
      */
-    private function getLatestBeforeToday($item, $type)
+    private function getLatestBeforeToday($item)
     {
-        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
+        $query = $this->getQueryByType($item->commodity_id, $item->warehouse_id);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
@@ -76,7 +73,7 @@ class InventoryCheck2 extends Command
             ])
             ->latest('id')->first();
         if (!$beforeLog) {
-            $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id, true);
+            $query = $this->getQueryByType($item->commodity_id, $item->warehouse_id, true);
             $beforeLog = $query->latest('id')->first();
         }
         if ($beforeLog && $beforeLog->total_quantity) {
@@ -93,9 +90,9 @@ class InventoryCheck2 extends Command
      * @return mixed
      * 统计今天该商品的变动数量
      */
-    private function getChangedToday($item, $type): mixed
+    private function getChangedToday($item): mixed
     {
-        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
+        $query = $this->getQueryByType($item->commodity_id, $item->warehouse_id);
         return $query->where('created_at', '>=', now()->subDay()->startOfDay())
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
@@ -111,37 +108,33 @@ class InventoryCheck2 extends Command
      * @param $item
      * 获得当前最新的一条
      */
-    private function getLatest($item, $type)
+    private function getLatest($item)
     {
-        $query = $this->getQueryByType($type, $item->commodity_id, $item->warehouse_id);
+        $query = $this->getQueryByType($item->commodity_id, $item->warehouse_id);
         return $query->latest('id')->first();
     }
 
-    private function check($type)
+    private function check()
     {
-        $changedCommodities = $this->getChangedCommodity($type);
+        $changedCommodities = $this->getChangedCommodity();
         $totalCount = $changedCommodities->count();
         $errCount = 0;
 
         // 遍历所有变动商品
-        $changedCommodities->each(function ($item) use ($type, &$errCount) {
-            if ($type == 'bulk') {
-                /** @var BulkCommodity $commodity */
-                $commodity = BulkCommodity::withTrashed()->find($item->commodity_id);
-                $currentCount = $commodity->warehouseMountedCountRealTime($item->warehouse_id);
-            } else {
-                /** @var Commodity $commodity */
-                $commodity = Commodity::withTrashed()->find($item->commodity_id);
-                $currentCount = $commodity->totalCountByWarehouse($item->warehouse_id);
-            }
+        $changedCommodities->each(function ($item) use (&$errCount) {
+
+            /** @var Commodity $commodity */
+            $commodity = Commodity::withTrashed()->find($item->commodity_id);
+            $currentCount = $commodity->warehouseMountedCountRealTime($item->warehouse_id);
+
             // 今天之前的库存
-            $beforeCount = $this->getLatestBeforeToday($item, $type);
+            $beforeCount = $this->getLatestBeforeToday($item);
 
             // 获得今天变动的数量
             // 注意：脚本运行时刻并非是每天零点，所以这里不设置截止时间，取到运行时刻的所有日志，因为要与运行时刻商品库存进行比较
-            $changedCount = $this->getChangedToday($item, $type);
+            $changedCount = $this->getChangedToday($item);
 
-            $latest = $this->getLatest($item, $type);
+            $latest = $this->getLatest($item);
             // 2.1 校验： 今天之前的数量 + 今天变动的数量 = 当前的库存数量
             if ($beforeCount + $changedCount != $currentCount) {
                 $errCount += 1;
@@ -157,7 +150,6 @@ class InventoryCheck2 extends Command
                 // 2.2 当前最新的一条变动记录 与 当前库存对比
                 $errCount += 1;
                 $message = [
-                    'type' => $type,
                     'commodity_id' => $commodity->id,
                     'warehouse_id' => $item->warehouse_id,
                     'latest' => $latest,
@@ -176,13 +168,11 @@ class InventoryCheck2 extends Command
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
 
-        list($bulkTotalCount, $bulkErrCount) = $this->check('bulk');
-        list($commodityTotalCount, $commodityErrCount) = $this->check('commodity');
+        list($commodityTotalCount, $commodityErrCount) = $this->check();
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 商品出入库校验：\n";
-        $message .= "大宗商品，共：$bulkTotalCount 个商品库存变化, 其中当前库存与变动不匹配：$bulkErrCount 条\n";
-        $message .= "小包商品，共：$commodityTotalCount 个商品库存变化, 其中当前库存与变动不匹配：$commodityErrCount 条\n";
-        $level = $bulkErrCount == 0 && $commodityErrCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
+        $message .= "全部商品，共：$commodityTotalCount 个商品库存变化, 其中当前库存与变动不匹配：$commodityErrCount 条\n";
+        $level = $commodityErrCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
         Feishu::sendNotifyText($message, $level, [
             Feishu::TAG_STORAGE,
         ]);

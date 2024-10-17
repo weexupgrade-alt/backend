@@ -2,10 +2,9 @@
 
 namespace App;
 
-use App\Services\DataType\DataTypeSelector;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\App;
 
 /**
  * @property int $commodity_id
@@ -42,8 +41,16 @@ class WarehouseInventoryLog extends InventoryLog
         'event',
     ];
 
+    protected $casts = [
+        'meta' => 'array',
+    ];
+
     protected $hidden = [
         'change_method'
+    ];
+
+    protected $appends = [
+        'human_change_method'
     ];
 
     public static function getFilters()
@@ -70,23 +77,23 @@ class WarehouseInventoryLog extends InventoryLog
                 'validations' => [
                     'isAlphanumericDash' => true
                 ]
-              ],
+            ],
             self::filterDate('更新时间'),
             [
-              'label' => '类型',
-              'name' => 'queryType',
-              'type' => 'select',
-              'clearable' => true,
-              'options' => [
-                [
-                    'label' => '入库',
-                    'value' => 'in',
+                'label' => '类型',
+                'name' => 'queryType',
+                'type' => 'select',
+                'clearable' => true,
+                'options' => [
+                    [
+                        'label' => '入库',
+                        'value' => 'in',
+                    ],
+                    [
+                        'label' => '出库',
+                        'value' => '出库',
+                    ]
                 ],
-                [
-                    'label' => '出库',
-                    'value' => '出库',
-                ]
-              ],
             ]
         ];
     }
@@ -97,12 +104,147 @@ class WarehouseInventoryLog extends InventoryLog
     }
 
     /**
+     *  获取商品名称
+     * @return mixed
+     */
+    public function getCommodityNameAttribute()
+    {
+        return $this->commodity ? $this->commodity->getDeclareNameAttribute() : null;
+        /** @phpstan-ignore-line */
+    }
+
+    /**
+     * 获取商品条码
+     * @return mixed
+     */
+    public function getCommodityBarcodeAttribute()
+    {
+        return $this->commodity ? $this->commodity->barCode : null;
+        /** @phpstan-ignore-line */
+    }
+
+
+    public static function build($params)
+    {
+        $log = new self();
+
+        foreach ($params as $key => $val) {
+            $log->$key = $val;
+        }
+        return $log;
+    }
+
+    public function getBeforeQuantityAttribute()
+    {
+        if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
+            return 'N/A';
+        }
+        return $this->attributes['before_quantity'];
+    }
+
+    public function getAfterQuantityAttribute()
+    {
+        if ($this->attributes['before_quantity'] == 0 && $this->attributes['after_quantity'] == 0) {
+            return 'N/A';
+        }
+        return $this->attributes['after_quantity'];
+    }
+
+
+    public function humanChangeMethod()
+    {
+        $isChinese = App::getLocale() == 'zh_CN';
+
+        switch ($this->change_method) {
+            //原小包
+            case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
+                $changeMethod = '零星上下架';
+                break;
+            case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
+                $changeMethod = '入库单入库';
+                break;
+            case static::CHANGE_METHOD_INVENTORY_CHECK:
+                $changeMethod = '库存盘点';
+                break;
+            case static::CHANGE_METHOD_RETURN_ORDER:
+                $changeMethod = '退件订单入库';
+                break;
+            case static::CHANGE_METHOD_RETURN_CLAIM:
+                $changeMethod = '退件认领入库';
+                break;
+            case static::CHANGE_METHOD_OUTBOUND_ORDER:
+                $changeMethod = '订单出库';
+                break;
+            case static::MIGRATION:
+                $changeMethod = '数据迁移';
+                break;
+            case static::CHANGE_METHOD_TO_COMMON_COMMODITY:
+                $changeMethod = '大宗货物转移';
+                break;
+            case static::CHANGE_METHOD_TO_BULK_COMMODITY:
+                $changeMethod = '小转大';
+                break;
+            case static::CHANGE_METHOD_COMMODITY_DISCARD:
+                $changeMethod = '弃置';
+                break;
+            //原大宗
+            case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
+                $changeMethod = $isChinese ? '小转大' : 'CHANGE TO BULK COMMODITY';
+                break;
+            case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
+                $name = $this->add_quantity > 0 ? '零星上架' : '零星下架';
+                $changeMethod = $isChinese ? $name : 'BULK SCATTER PUTAWAY';
+                break;
+            case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
+                $changeMethod = $isChinese ? '大转小' : 'CHANGE TO COMMON COMMODITY';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
+                $changeMethod = $isChinese ? '头程入库' : 'BULK WAREHOUSE ENTRY';
+                break;
+            case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
+                $changeMethod = $isChinese ? '退仓入库' : 'RETURN PLAN ENTRY';
+                break;
+            case InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE:
+                $changeMethod = $isChinese ? '退仓计划删除' : 'RETURN PLAN DELETE';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
+                $changeMethod = $isChinese ? '弃置' : 'BULK COMMODITY DISCARD';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
+                $changeMethod = '订单出库';
+                break;
+            case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR:
+                $changeMethod = $isChinese ? '换标' : 'BULK COMMODITY CHANGE BARCODE';
+                break;
+            case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
+                $changeMethod = $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
+                break;
+            default:
+                $changeMethod = $this->change_method;
+        }
+
+        return $changeMethod;
+    }
+
+    public function getHumanChangeMethodAttribute()
+    {
+        return $this->humanChangeMethod();
+    }
+
+    /**
      * 找到该商品的上一条出入库记录
      * @return WarehouseInventoryLog|BulkWarehouseInventoryLog|null
      */
     public function getPreviousRecord()
     {
         return self::where('commodity_id', $this->commodity_id)
+            ->whereIn('event', [
+                //大宗
+                InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
+                //小包
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
+            ])
             ->where('warehouse_id', $this->warehouse_id)
             ->where('id', '<', $this->id)
             ->latest('id')->first();
@@ -110,7 +252,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     protected static function booted(): void
     {
-        static::addGlobalScope(new DataTypeScope());
+        //static::addGlobalScope(new DataTypeScope());
     }
 
     /**

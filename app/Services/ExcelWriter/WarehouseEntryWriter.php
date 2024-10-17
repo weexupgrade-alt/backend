@@ -37,7 +37,11 @@ class WarehouseEntryWriter extends DefaultWriter
             $item->load('items.commodity');
             $commoditySku = '';
             foreach ($item->items as $boxItem) {
-                $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
+                if (isset($boxItem->commodity->SKU)) {
+                    $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
+                } else {
+                    $commoditySku .= $boxItem->count . ';';
+                }
             }
             $row = [
                 $item->warehouse->code,

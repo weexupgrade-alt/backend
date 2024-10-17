@@ -177,38 +177,6 @@ class BulkOutboundOrdersController extends ApiController
         return response()->json();
     }
 
-    /*
-    {
-        "boxes": [
-            {
-                "items": [
-                    {
-                        "id": 9,
-                        "count": 1
-                    }
-                ],
-                "label_image_url": "http://cdn-assets.iannil.net/3a37ae11-3df3-40e8-acd5-71fc623049a4",
-                "label_image_base64": "base64encode file",
-                "tracking_no": "20201022005001"
-            },
-            {
-                "items": [
-                    {
-                        "id": 9,
-                        "count": 1
-                    }
-                ],
-                "label_image_url": "http://cdn-assets.iannil.net/656cd1d4-e56c-42e8-a53e-74721ae14309",
-                "label_image_base64": "base64encode file",
-                "tracking_no": "20201022005002"
-            }
-        ],
-        "order_meta": {
-            "poNumber": "CS123123123"
-        },
-        "type": "wayfair"
-    }
-    */
     public function store(Request $request)
     {
         $erpName = $request->input('erp_name');
@@ -252,7 +220,7 @@ class BulkOutboundOrdersController extends ApiController
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \auth()->id();
                 $order->source = $orderSource;
-                $order->type = BulkOutboundOrder::sourceToType($order->source);
+                $order->order_type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
@@ -310,7 +278,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \auth()->id();
-                $order->type = $type;
+                $order->order_type = $type;
                 $order->save();
 
                 $order->createCustomerLabelOrderFromData($boxes, null, $formData);
@@ -361,7 +329,7 @@ class BulkOutboundOrdersController extends ApiController
 
                 $order->warehouse_id = $warehouseId;
                 $order->user_id = \auth()->id();
-                $order->type = $type;
+                $order->order_type = $type;
                 $order->save();
 
                 $order->createBillToThirdOrderFromData($deliveries);

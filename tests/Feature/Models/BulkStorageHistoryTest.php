@@ -77,4 +77,17 @@ class BulkStorageHistoryTest extends FeatureTestCase
         $discount = $history->getStorageChargeDiscount();
         $this->assertEquals($discount, $mockDiscount['value']);
     }
+    /***
+     * 测试大宗获取储位(折扣0(重要))函数 - 转运
+     */
+    public function testGetTransportStorageChargeDiscountZero()
+    {
+        $mockDiscount = ['value' => 0];
+        $this->mockUserPanel([], ['getDiscount' => ['return' => $mockDiscount]]);
+        $history = factory(BulkStorageHistory::class)->create([
+            'type' => $this->faker->randomElement([BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK]), // 转运
+        ]);
+        $discount = $history->getStorageChargeDiscount();
+        $this->assertEquals($discount, 0);
+    }
 }

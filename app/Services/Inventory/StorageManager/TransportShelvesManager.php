@@ -26,11 +26,6 @@ class TransportShelvesManager extends ShelvesManager
         if (!$isTransport) {
             throw new LogicException('只有转运标识才能调用此ShelvesManager');
         }
-        //只有大宗才能转运
-        if ($dataType !== $this->getBulkCommodityDataType()) {
-            throw new LogicException('转运标识&&大宗产品才能调用此ShelvesManager');
-        }
-        $this->setDataType($dataType);
 
         $this->commodityId = $commodityId;
         $this->warehouseId = $warehouseId;
@@ -47,7 +42,6 @@ class TransportShelvesManager extends ShelvesManager
         $this->isTransport = $isTransport;
         // 实例化仓储管理类
         $this->storageManage = new StorageManager();
-        $this->storageManage->setDataType($dataType);
 
         // 创建redis缓存key
         $this->redisCacheKey = vsprintf(self::RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID, [

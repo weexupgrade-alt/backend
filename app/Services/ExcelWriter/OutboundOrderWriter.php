@@ -16,6 +16,9 @@ class OutboundOrderWriter extends DefaultWriter
         '运费' => 0.00,
         '签收费' => 0.00,
         '处理费' => 0.00,
+        '品类费' => 0.00,//大宗指定费用
+        '换标费' => 0.00,//大宗指定费用
+        '自提费' => 0.00,//大宗指定费用
         '超长附加费' => 0.00,
         '旺季附加费' => 0.00,
         '超大件附加费' => 0.00,
@@ -49,6 +52,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         return array_merge([
             '仓库',
+            '订单类型',
             '订单ID',
             '参考号',
             '运输方式',
@@ -145,13 +149,13 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $skus = [];
         $barCodes = [];
-        foreach ($item->items as $_orderItem) {
-            $commodity = $_orderItem->commodity;
+        foreach ($item->toArray()['items'] as $_orderItem) {
+            $commodity = $_orderItem['commodity'];
             if (!$commodity) {
                 continue;
             }
-            $skus[] = $commodity->SKU . '*' . $_orderItem->count;
-            $barCodes[] = $commodity->barCode . '*' . $_orderItem->count;
+            $skus[] = $commodity['SKU'] . '*' . $_orderItem['count'];
+            $barCodes[] = $commodity['barCode'] . '*' . $_orderItem['count'];
         }
         $skus = implode(', ', $skus);
         $barCodes = implode(', ', $barCodes);
@@ -190,14 +194,41 @@ class OutboundOrderWriter extends DefaultWriter
             if ($item->deleted_at && !$this->hasDeleted) {
                 continue;
             }
+            $trackingsArr = $item->makeCachedTrackings(true);
+            // 转化为前端使用的格式
+            $item->skus = $item->getCachedSkus(true, 2);
+
+            $references = '';
+            $has_custom_channel = false;
+            foreach ($item->deliveries as $info) {
+                $references = $info->reference_1 ?? $info->reference_2;
+                if ($info->custom_channel == 1) {
+                    $has_custom_channel = true;
+                }
+            }
+            $item->has_custom_channel = $has_custom_channel;
+            $item->references = $references;
+            $weight = $item->weight;
+            $tracking = $item->tracking_no;
+            $shipping_channel_key = $item->shipping_channel_key;
+            if ($item->isBulkOrder()) {
+                $shipping_channel_key = $item->deliveries->isNotEmpty()
+                    ? $item->deliveries->first()->shipping_channel_key : '';
+                $item->ship_to = $item->deliveries->isNotEmpty() ? $item->deliveries->first()->ship_to : '';
+                $weight = $item->deliveries->pluck('boxes')->flatten()->sum('weight');
+                $tracking = $item->trackings(true, 2, $trackingsArr);
+            }
+
             $commodityProps = $this->getCommodityProps($item);
             list($sum, $priceList) = $this->getPriceList($item);
+
             $row = array_merge([
                 $item->warehouse->code,
+                $item->order_type,
                 $item->orderId,
-                $item->ref_no . "\t",
-                $item->shipping_channel_key,
-                $item->tracking_no . "\t",
+                $item->ref_no ?? $references . "\t",
+                $shipping_channel_key,
+                $tracking . "\t",
                 $item->humanState(),
                 $item->shipTo ? $item->shipTo->country : "",
                 $item->shipTo ? $item->shipTo->state : "",
@@ -214,7 +245,7 @@ class OutboundOrderWriter extends DefaultWriter
                 $commodityProps['barCodes'],
                 $item->shop_name,
                 $item->remark,
-                $item->state == OutboundOrder::STATE_FINISHED ? ($item->charged_meta['weight'] ?? '0') : '0',
+                $weight,
                 $sum,
             ], $priceList);
             /*foreach ($row as &$v) {

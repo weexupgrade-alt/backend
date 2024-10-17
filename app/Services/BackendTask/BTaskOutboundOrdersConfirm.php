@@ -2,6 +2,7 @@
 
 namespace App\Services\BackendTask;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -51,15 +52,21 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
         $orderId = $targetId;
 
         //必须限定当前用户
-        $query = OutboundOrder::query()->where('user_id', $this->model->user_id);
-        OutboundOrder::tryResetOrderModel($query, $orderId);
-        $order = $query->find($orderId);
+        /**
+         * @var OutboundOrder $order
+         */
+        $order = OutboundOrder::query()->where('user_id', $this->model->user_id)->find($orderId);
 
         if (!$order) {
             throw new LogicException('该订单已被删除。');
         } else {
             $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
-            $order->runEvent('confirm');
+            if ($order->isBulkOrder()){
+                $order = BulkOutboundOrder::find($orderId);
+                $order->confirm();
+            } else {
+                $order->runEvent('confirm');
+            }
         }
 
         return 1;

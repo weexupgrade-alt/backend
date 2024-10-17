@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkWarehouseStorage;
 use App\Helper;
+use App\InventoryLog;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
@@ -20,6 +21,10 @@ class WarehouseInventoryLogger extends Logger
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
     protected string $storageArea;
+    protected array $meta;
+    protected $orderId;
+    protected $orderNo;
+    protected $orderType;
     protected WarehousesStorageCommodity $storageCommodity;
 
     protected $remark = '';
@@ -92,6 +97,7 @@ class WarehouseInventoryLogger extends Logger
     {
         return $this->afterMaxCount;
     }
+
     /**
      * @return string
      */
@@ -185,6 +191,29 @@ class WarehouseInventoryLogger extends Logger
         return $this->getBeforeQuantity() + $this->getAddQuantity() - $this->getDeduceQuantity();
     }
 
+
+    /**
+     * 部分上架操作往出入库日志内传的是 source，但是出入库日志要保存change-method
+     * 所以在此处做下映射转换
+     * @param $source
+     * @return mixed
+     */
+    public function sourceForChangeMethod($source)
+    {
+        $changeMethod = [
+            // 大宗头程上架
+            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+            // 小转大
+            BulkWarehouseStorage::SOURCE_FROM_COMMODITY => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            // 退仓上架
+            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+        ];
+        if (in_array($source, array_keys($changeMethod))) {
+            return $changeMethod[$source];
+        }
+        return $source;
+    }
+
     public function buildLog()
     {
         return [
@@ -195,7 +224,7 @@ class WarehouseInventoryLogger extends Logger
             'commodity_id' => $this->storageCommodity->commodity_id,
             'user_id' => $this->storageCommodity->user_id,
             'warehouse_id' => $this->storageCommodity->warehouse_id,
-            'change_method' => $this->getChangeMethod(),
+            'change_method' => $this->sourceForChangeMethod($this->getChangeMethod()),
             'before_quantity' => $this->getBeforeQuantity(),
             'after_quantity' => $this->getAfterQuantity(),
             'add_quantity' => $this->getAddQuantity(),
@@ -206,6 +235,71 @@ class WarehouseInventoryLogger extends Logger
             'after_maxcount' => $this->getAfterMaxCount(),
             'data_type' => 'commodity',
             'event' => $this->getEvent(),
+            'meta' => $this->getMeta(),
+            'order_id' => $this->getOrderId(),
+            'order_no' => $this->getOrderNo(),
+            'order_type' => $this->getOrderType(),
         ];
+    }
+
+    private function getMeta()
+    {
+        return $this->meta;
+    }
+
+    /**
+     * @param array $meta
+     */
+    public function setMeta(array $meta): void
+    {
+        $this->meta = $meta;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderId()
+    {
+        return $this->orderId;
+    }
+
+    /**
+     * @param mixed $orderId
+     */
+    public function setOrderId($orderId): void
+    {
+        $this->orderId = $orderId;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderType()
+    {
+        return $this->orderType;
+    }
+
+    /**
+     * @param mixed $orderType
+     */
+    public function setOrderType($orderType): void
+    {
+        $this->orderType = $orderType;
+    }
+
+    /**
+     * @return mixed
+     */
+    public function getOrderNo()
+    {
+        return $this->orderNo;
+    }
+
+    /**
+     * @param mixed $orderNo
+     */
+    public function setOrderNo($orderNo): void
+    {
+        $this->orderNo = $orderNo;
     }
 }

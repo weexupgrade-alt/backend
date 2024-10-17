@@ -101,7 +101,7 @@ class ReturnOrderStockTakeManager extends StockTakeManager
             $modelItem->stocktake_id = $this->stockTake->id;
             $modelItem->commodity_id = $commodity['id'];
             $modelItem->warehouse_id = $returnOrder->warehouse_id;
-            $modelItem->count = $commodity['count'];
+            $modelItem->count = $commodity['count'] ?? 0;
             $modelItem->unqualified_count = 0;
             $modelItem->put_item_count = 0;
             $modelItem->entry_max_count = 0;

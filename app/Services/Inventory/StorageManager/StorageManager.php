@@ -10,9 +10,9 @@ use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\SortedSetTimeService;
-use App\Traits\DataTypeSwitchModelTrait;
 use App\Warehouse;
 use App\WarehouseEntriesStocktake;
+use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,8 +22,6 @@ use Illuminate\Validation\Rule;
 
 class StorageManager
 {
-    use DataTypeSwitchModelTrait;
-
     public const PUT_AWAY_LOCK = "LOCK_COMMODITY_PUT_AWAY_WAREHOUSE_ID_%s_STORAGE_NUMBER_%s_STORAGE_AREA_%s";
 
     public const SOURCE_TYPE_PUTAWAY = 'PUTAWAY'; // 人工上架
@@ -39,7 +37,6 @@ class StorageManager
 
     public function __construct($dataType = 'commodity')
     {
-        $this->setDataType($dataType);
     }
 
     /**
@@ -338,14 +335,14 @@ class StorageManager
         ];
 
         //找到头程的所有箱子和头程箱子
-        $entry = $this->modelEntryQuery()->where('id', $entryId)->first();
+        $entry = WarehouseEntry::query()->where('id', $entryId)->first();
         $entryBoxIds = $entry->boxes()->select('id');
         //找到头程箱子对应的储位箱子
         $storageBoxIds = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)
             ->select('bulk_storage_box_id');
         //找到储位箱子对应的储位有哪些未满
         $maxLimit = 20;//最多20个储位
-        $warehouseStorageModel = $this->modelWarehousesStorageQuery()
+        $warehouseStorageModel = WarehousesStorage::query()
             ->whereHas('storageBoxes', function (Builder $query) use ($storageBoxIds) {
                 return $query->whereIn('id', $storageBoxIds);
             })
@@ -407,7 +404,7 @@ class StorageManager
         $excludeIds = array_merge($excludeIds, $notIds);
 
         // 按正序排列，查找出来一个未占用的储位
-        $query = $this->modelWarehousesStorageQuery();
+        $query = WarehousesStorage::query();
         if ($withoutGlobalScopes) {
             $query->withoutGlobalScopes($withoutGlobalScopes);
         }

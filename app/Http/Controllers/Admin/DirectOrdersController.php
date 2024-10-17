@@ -7,6 +7,9 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\DirectOrder;
 
+/**
+ * @deprecated
+ */
 class DirectOrdersController extends BaseController
 {
     public function show($id, ShowRequest $request)

@@ -106,7 +106,6 @@ class InventoryCheckTest extends FeatureTestCase
         $debugPath = storage_path('logs/debug.log');
         $this->assertFileExists($debugPath);
         $debugContent = file_get_contents($debugPath);
-        $this->assertStringContainsString("大宗出入库日志，共：3 条, 其中不连续：1 条", $debugContent);
-        $this->assertStringContainsString("小包出入库日志，共：3 条, 其中不连续：1 条", $debugContent);
+        $this->assertStringContainsString("出入库日志，共：6 条, 其中不连续：2 条", $debugContent);
     }
 }

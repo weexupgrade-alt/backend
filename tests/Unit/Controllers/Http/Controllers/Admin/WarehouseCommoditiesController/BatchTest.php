@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Admin\WarehouseCommoditiesController;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseCommoditiesController;
 
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;

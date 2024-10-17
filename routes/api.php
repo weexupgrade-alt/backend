@@ -39,6 +39,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
         // 库存信息查询
         Route::get('commodities/{key}/stockInfo', ['as' => 'api.v1.commodities.stockInfo', 'uses' => 'CommoditiesController@stockInfo']);
         Route::get('commodity-stock-infos', ['as' => 'api.v1.commodities.stockInfoList', 'uses' => 'CommoditiesController@stockInfoList']);
+
         Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v1.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);
         Route::get('bulk-commodity-stock-infos', ['as' => 'api.v1.bulk-commodities.stockInfoList', 'uses' => 'BulkCommoditiesController@stockInfoList']);
 

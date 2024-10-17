@@ -1,10 +1,9 @@
 <?php
 
-namespace ShippingOrder;
+namespace Tests\Unit\Services\ShippingOrder;
 
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
-use App\DirectOrder;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -614,12 +613,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 $returnOrder = factory(ReturnOrder::class)->create([
                    'shipping_channel_key' => $channelName,
                 ]);
-                // 模拟虚拟仓订单数据
-                $directOrder = new DirectOrder();
-                $directOrder->shipping_channel_key = $channelName;
-                $directOrder->user_id = 80000;
-                $directOrder->save();
-                $directOrder->refresh();
+
                 // 模拟大宗订单数据
                 $bulkOrder = factory(BulkOutboundOrder::class)->create([
                    'user_id' => 80000,
@@ -632,20 +626,17 @@ class ShippingChannelConfigTest extends \Tests\TestCase
 
                 $outbound->setShippingChannel($shippingChannel);
                 $returnOrder->setShippingChannel($shippingChannel);
-                $directOrder->setShippingChannel($shippingChannel);
                 $bulkOrderDelivery->setShippingChannel($shippingChannel);
 
                 // 获取chargeManager
                 $chargeManageList = collect();
                 $outboundChargeManager = $outbound->getChargeManager();
                 $returnOrderChargeManager = $returnOrder->getChargeManager();
-                $directOrderChargeManger = $directOrder->getChargeManager();
                 $bulkOrderChargeManger = $bulkOrder->getChargeManager();
 
                 // 整理到一起，一起过一遍
                 $chargeManageList->push($outboundChargeManager);
                 $chargeManageList->push($returnOrderChargeManager);
-                $chargeManageList->push($directOrderChargeManger);
                 $chargeManageList->push($bulkOrderChargeManger);
 
                 foreach ($chargeManageList->toArray() as $chargeManager) {

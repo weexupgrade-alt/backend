@@ -73,7 +73,7 @@ class IndexControllerTest extends FeatureTestCase
              * method = GET
              * body = [[]]
              */
-            $response = $this->json('GET', 'bulk-service/amazon-warehouses', $body);
+            $response = $this->json('GET', '/amazon-warehouses', $body);
             $response->assertStatus(200);
         }
     }

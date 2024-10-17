@@ -16,7 +16,7 @@ class GetLastPrintedAtTest extends UnitTestCase
     public function testGetLastPrintedAt()
     {
         $this->adminSignIn();
-        $baseUrl = 'admin.bulk-outbound-orders.last-printed-at';
+        $baseUrl = 'admin.outbound-orders.last-printed-at';
 
         foreach (GeneralParameterValidationParamsTest::validateIntegerArrayError() as $value => $message) {
             $response = $this->get(route($baseUrl, [

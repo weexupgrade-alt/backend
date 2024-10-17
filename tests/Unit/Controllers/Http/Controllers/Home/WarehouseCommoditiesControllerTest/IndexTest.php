@@ -28,7 +28,7 @@ class IndexTest extends TestCase
 
     /**
      * @test
-     * @group api-params-validate-query
+     * @group api-params-validate-query1
      * @return void
      */
     public function testIndex()

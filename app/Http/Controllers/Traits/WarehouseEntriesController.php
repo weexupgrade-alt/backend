@@ -7,11 +7,15 @@ use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
+use App\Services\ExcelReader\BulkWarehouseEntryReader;
+use App\Services\ExcelReader\WarehouseEntryReader;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\User;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -54,14 +58,13 @@ trait WarehouseEntriesController
                 'boxes.items.commodity'
             ])
             ->findOrFail($id);
-        $is_bulk = $this->getResourceModelName() . "" == "App\\BulkWarehouseEntry";
 
-        return view('home.warehouse-entries.print', compact('warehouse_entry', 'is_bulk'));
+        return view('home.warehouse-entries.print', compact('warehouse_entry'));
     }
 
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
     {
-        $resourcesQuery->where('entryId', 'like', 'BA%');
+//        $resourcesQuery->where('entryId', 'like', 'BA%');
         if ($isTransport) {
             $resourcesQuery->where('is_transport', $isTransport);
             if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
@@ -88,9 +91,7 @@ trait WarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
 
-        $resourcesQuery = WarehouseEntry::class === $this->getResourceModelName() ?
-            $resourcesQuery->where('entryId', 'like', 'A%') :
-            $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
+        $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
@@ -164,6 +165,11 @@ trait WarehouseEntriesController
                 case 'user_shipping':
                     $resourcesQuery = $resourcesQuery->shipping(); // 2022-12-29 21:12 导出优化 这个状态分支是化吉之前加的在此改动保留的下来
                     break;
+                case WarehouseEntry::STATE_SHIPPING:
+                    // 如果是运输中， 那么要排除清单中的数据
+                    $resourcesQuery = $resourcesQuery->where('state', WarehouseEntry::STATE_SHIPPING)
+                        ->whereDoesntHave('stockTake');
+                    break;
                 default:
                     $resourcesQuery = $resourcesQuery->where('state', $state);
                     break;
@@ -173,11 +179,9 @@ trait WarehouseEntriesController
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-            $exportName = $this->getResourceModelName() == WarehouseEntry::class ? "小包头程" : "大宗头程";
+            $exportName = ClientWarehouseEntryExcelWriter::$name;
             $entries = $resourcesQuery->limit(8000)->get();
-            $entries = $this->getResourceModelName() == WarehouseEntry::class ?
-                WarehouseEntry::getFirstPutOnTimeBatch($entries) :
-                BulkWarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
             $user = Auth::user();
             try {
@@ -230,12 +234,7 @@ trait WarehouseEntriesController
             })->count();
 
         foreach ($resources as $info) {
-            $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
-
             $wrehouseEntry = new WarehouseEntry();
-            if ($name == "BulkWarehouseEntry") {
-                $wrehouseEntry = new BulkWarehouseEntry();
-            }
             // 获取上架情况
             $info['put_on_at'] = '';
 
@@ -325,25 +324,35 @@ trait WarehouseEntriesController
 
     protected function getCommodities()
     {
-        /** @psalm-suppress NoInterfaceProperties */
-        return Auth::user()->commodities;
+        return Auth::user()->commodities()->withoutDisabled()->get();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function batchStore(Request $request)
     {
-        $name = $this->getResourceModelName() == WarehouseEntry::class ? "WarehouseEntry" : "BulkWarehouseEntry";
-        $entryName = 'App\Services\ExcelReader\\' . $name . 'Reader';
-        $warehouseEntryReader = new $entryName();
-
+        /** @psalm-suppress NoInterfaceProperties */
+        $asyncReader = WarehouseEntryExcelReader::class;
+        /** @var User|null $user */
+        $user = \Auth::user();
+        $reader = new WarehouseEntryReader($user->id, $asyncReader);
         try {
-            $sheetsReader = new MutipleSheetReader($warehouseEntryReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $warehouseEntryReader->getRowCount();
+            $response = $reader->getCollection($request->file('file'));
+            return $this->response($response);
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException($message);
         } catch (Exception $e) {
-            throw new LogicException($e->getMessage());
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Feishu::sendNotifyText(
+                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                Feishu::LEVEL_WARN
+            );
+            Helper::writeLog('async_excel_reader_log', $message);
+            throw new LogicException($message);
         }
-
-        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     protected function validateRequest($request)
@@ -403,10 +412,7 @@ trait WarehouseEntriesController
             'remark' => $remark
         ];
 
-        $warehouseEntryModelName = $this->getResourceModelName();
-        if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
-            $data['is_transport'] = !!$isTransport;
-        }
+        $data['is_transport'] = !!$isTransport;
 
         $request->merge([
             'data' => $data,
@@ -588,13 +594,10 @@ trait WarehouseEntriesController
     public function show($id, ShowRequest $request)
     {
         $model = $this->getResourceModel();
-        $isBulk = $model instanceof BulkWarehouseEntry;
         $warehouseEntry = $model->query()->withTrashed()
             ->with([
-                'boxes' => function ($q) use ($isBulk) {
-                    if ($isBulk) {
-                        $q->doesntHave('order');
-                    }
+                'boxes' => function ($q) {
+                    $q->doesntHave('order');
                     $q->orderBy('id', 'asc');
                 },
                 'boxes.items'
@@ -618,46 +621,46 @@ trait WarehouseEntriesController
         return $this->response($warehouseEntry);
     }
 
-    public function destroy($id, Request $request)
-    {
-        $warehouseEntry = $this->findResourceById($id);
+//    public function destroy($id, Request $request)
+//    {
+//        $warehouseEntry = $this->findResourceById($id);
+//
+//        if ($warehouseEntry) {
+//            $warehouseEntry->delete();
+//
+//            $warehouseEntryModelName = $this->getResourceModelName();
+//            if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
+//                $boxes = ReturnPlanEntryBox::where('entry_id', $id)->get();
+//                foreach ($boxes as $box) {
+//                    ReturnPlanEntryBoxItem::where('box_id', $box->id)->delete();
+//                    $box->delete();
+//                }
+//            }
+//        }
+//
+//        return $this->response();
+//    }
 
-        if ($warehouseEntry) {
-            $warehouseEntry->delete();
-
-            $warehouseEntryModelName = $this->getResourceModelName();
-            if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
-                $boxes = ReturnPlanEntryBox::where('entry_id', $id)->get();
-                foreach ($boxes as $box) {
-                    ReturnPlanEntryBoxItem::where('box_id', $box->id)->delete();
-                    $box->delete();
-                }
-            }
-        }
-
-        return $this->response();
-    }
-
-    public function requestCount(Request $request, $id)
-    {
-        $warehouseEntry = $this->findResourceById($id);
-
-        if (!$warehouseEntry) {
-            return $this->response([], '未找到对应的入库单，请核对', 400);
-        } else {
-            DB::transaction(function () use ($warehouseEntry) {
-                try {
-                    $chargeManager = $warehouseEntry->getChargeManager();
-                    $chargeManager->setMeta(['warehouse_id' => $warehouseEntry->warehouse_id]);
-                    $chargeManager->doCharge();
-                } catch (UserStatementException $exception) {
-                    return $this->response([], $exception->getMessage(), 400);
-                }
-            });
-        }
-
-        return $this->response();
-    }
+//    public function requestCount(Request $request, $id)
+//    {
+//        $warehouseEntry = $this->findResourceById($id);
+//
+//        if (!$warehouseEntry) {
+//            return $this->response([], '未找到对应的入库单，请核对', 400);
+//        } else {
+//            DB::transaction(function () use ($warehouseEntry) {
+//                try {
+//                    $chargeManager = $warehouseEntry->getChargeManager();
+//                    $chargeManager->setMeta(['warehouse_id' => $warehouseEntry->warehouse_id]);
+//                    $chargeManager->doCharge();
+//                } catch (UserStatementException $exception) {
+//                    return $this->response([], $exception->getMessage(), 400);
+//                }
+//            });
+//        }
+//
+//        return $this->response();
+//    }
 
     public function countDetail(Request $request, $id)
     {
@@ -715,6 +718,26 @@ trait WarehouseEntriesController
             }
         }
         return $this->response($data);
+    }
+
+    public function destroy($id, Request $request)
+    {
+        $warehouseEntry = $this->findResourceById($id);
+
+        if ($warehouseEntry) {
+            $warehouseEntry->delete();
+
+            $warehouseEntryModelName = $this->getResourceModelName();
+            if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
+                $boxes = ReturnPlanEntryBox::where('entry_id', $id)->get();
+                foreach ($boxes as $box) {
+                    ReturnPlanEntryBoxItem::where('box_id', $box->id)->delete();
+                    $box->delete();
+                }
+            }
+        }
+
+        return $this->response();
     }
 
     protected function chainResourceQuery($query)
