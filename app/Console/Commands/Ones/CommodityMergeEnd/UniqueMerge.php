@@ -645,7 +645,7 @@ class UniqueMerge extends Command
         $this->handleInveotry($bulkCommodity, $newBulkCommodity, InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, 'bulk_commodity');
 
         Helper::writeLog('commodity-merge-end-command', "开始处理大宗批量替换产品id，bulkCommodityId：{$bulkCommodityId}，newBulkCommodity：{$newBulkCommodity->id}");
-        $this->info('"开始处理大宗批量替换产品id，bulkCommodityId：{$bulkCommodityId}，newBulkCommodity：{$newBulkCommodity->id}"');
+        $this->info("开始处理大宗批量替换产品id，bulkCommodityId：{$bulkCommodityId}，newBulkCommodity：{$newBulkCommodity->id}");
 
         // 解除超时限制
         DB::statement("set statement_timeout=0;");
