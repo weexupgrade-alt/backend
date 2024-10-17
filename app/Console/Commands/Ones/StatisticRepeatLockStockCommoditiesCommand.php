@@ -86,6 +86,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             ->where('stock_sufficiency', true)
             ->where('warehouse_id', $warehouseId)
             ->where('updated_at', "<=", $time)
+            ->where('user_id', $commodityWarehouse->commodity->user_id)
             ->whereIn(
                 'state',
                 [
