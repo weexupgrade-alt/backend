@@ -221,6 +221,10 @@ class UniqueMerge extends Command
     private function handleInveotry($oldCommodity, $newCommodity, $event, $changeMethod, $dataType)
     {
         $oldCommodityId = $oldCommodity->id;
+        if ($oldCommodityId == $newCommodity->id) {
+            // 老旧id相同不做处理
+            return;
+        }
         // 处理出入库日志
         // 处理出入库日志
         // 记录每个仓库的库存数量, 都是相同仓库，那么出入库日志记录的剩余数量是要累加的。
