@@ -242,7 +242,7 @@ class OutboundOrdersController extends BaseController
 
         if ($SKU) {
             $querySkus = explode(',', $SKU);
-            $commodities = Commodity::query()->select(['id'])
+            $commodities = Commodity::query()->select(['id', 'user_id'])
                 ->whereIn('SKU', $querySkus)
                 ->orWhereIn('barCode', $querySkus)
                 ->get();

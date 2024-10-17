@@ -122,7 +122,6 @@ class BulkScanOrderController extends BaseController
 
     /**
      * @throws
-     * @whj-notice: 需要往 小包的 扫描出库 控制器中合并
      */
     // public function charge($id)
     // {
@@ -161,9 +160,7 @@ class BulkScanOrderController extends BaseController
     //     return $this->response($res);
     // }
 
-    /**
-     * @whj-notice: 需要合并进小包的 update
-     */
+
     // public function update($id, Request $request)
     // {
     //     $order = BulkOutboundOrder::findOrFail($id);
@@ -207,9 +204,6 @@ class BulkScanOrderController extends BaseController
     //     return $this->response($order);
     // }
 
-    /**
-     * @whj-notice: 需要合并进小包的 revert
-     */
     // public function revert($id, Request $request)
     // {
     //     $order = BulkOutboundOrder::find($id);

@@ -38,7 +38,6 @@ class InventoryCheck3 extends Command
     private $commodityForUnique;
 
 
-    // @whj-notice: 需要根据各个业务的合并情况来处理，放到后面
     public function handle(): void
     {
         //根据配置切换到主从DB，读自动到从库，写自动到主库
@@ -232,7 +231,10 @@ class InventoryCheck3 extends Command
 
     private function checkOutbound($remark, $commodityId, $deduceQuantity)
     {
+        // 兼容新老数据
         $orderId = str_replace("出库单单号：", '', $remark);
+        $orderId = str_replace("订单号：", '', $orderId);
+
         $order = OutboundOrder::where('orderId', $orderId)->first();
 
         if (!$order) {

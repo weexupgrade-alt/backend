@@ -201,8 +201,8 @@ class StorageHistory extends Model implements Auditable
             $mode,
             $path,
         );
-        if ($discountRange) {
-            // 有折扣
+        if ($discountRange != null) {
+            // 有折扣,且折扣值可能是 0
             if ($path && $putOnDays) {
                 // 非转运货物折扣,根据库龄获取
                 foreach ($discountRange as $dayRange => $value) {

@@ -46,7 +46,6 @@ class InventoryCheck2 extends Command
      */
     private function getChangedCommodity()
     {
-        // @whj-notice: 注意这里需要确认能取得原大宗的记录
         $table = WarehouseInventoryLog::class;
         return $table::query()->select(['commodity_id', 'warehouse_id'])
             ->where('created_at', '>', now()->subDay()->startOfDay())

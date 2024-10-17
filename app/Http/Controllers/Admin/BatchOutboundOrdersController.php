@@ -511,7 +511,6 @@ class BatchOutboundOrdersController extends BaseController
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
      * 创建分拣批次
-     * @whj-notice 需要关注机器人如何处理
      */
     public function store(Request $request)
     {

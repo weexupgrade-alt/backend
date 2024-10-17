@@ -65,7 +65,6 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
 Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['auth.guard:admin', 'auth', 'admin']], function () {
 
     // 手动修改订单信息
-    // @whj-notice:
     Route::get('shipping-orders/{id}/edit', 'ShippingOrdersController@editOrderManually')->name('admin.shipping-orders.edit-order-manually');
     Route::patch('shipping-orders/{id}', 'ShippingOrdersController@updateOrderManually')->name('admin.shipping-orders.update-order-manually');
 
@@ -124,15 +123,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('outbound-orders/{id}/get-label', 'OutboundOrdersController@getLabel')->name('admin.outbound-orders.get-label');
     Route::post('outbound-orders/{id}/sub-box', 'OutboundOrdersController@subBox')->name('admin.outbound-orders.subBox');
 
-    // Route::get('bulk-outbound-orders/{id}/edit-tracking', 'BulkOutboundOrdersController@editTracking')->name('admin.bulk-outbound-orders.edit-tracking'); //已废弃
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('admin.outbound-orders.change-state');
-
-
-    // whj-notice: 控制器中没有这个方法，估计要废弃，待确认
-    // Route::patch('bulk-outbound-orders/{id}/charge', 'BulkOutboundOrdersController@charge')->name('admin.bulk-outbound-orders.charge');
-
-    // 合并到了小包的的批量删除
-    // Route::delete('bulk-outbound-orders/spread-batch-delete', 'BulkOutboundOrdersController@spreadBatchDelete')->name('admin.bulk-outbound-orders.spread-batch-delete');
 
     Route::get('outbound-orders/{id}/get-labels', 'OutboundOrdersController@getLabels')->name('admin.outbound-orders.get-labels');
     Route::get('outbound-orders/{id}/print-pick-list', 'OutboundOrdersController@printPickList')->name('admin.outbound-orders.print-pick-list');
@@ -145,7 +136,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('outbound-orders/{id}/store-addtion-price', 'OutboundOrdersController@storeAddtionPrice')->name('admin.outbound-orders.store-addtion-price');
     Route::patch('outbound-orders/{id}/destroy-addtion-price', 'OutboundOrdersController@destroyAddtionPrice')->name('admin.outbound-orders.destroy-addtion-price');
 
-    // whj-notice resource 资源路由 需要合并
     Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
 
 

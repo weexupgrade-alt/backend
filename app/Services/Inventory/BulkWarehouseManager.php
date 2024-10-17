@@ -433,7 +433,6 @@ class BulkWarehouseManager
 //            }
 //
 //            // 记录出入库日志
-//            // @whj-notice 需要根据出入库日志重构情况 来写入
 //            $log = BulkWarehouseOutboundLogBuilder::getInstance();
 //            $log->setStorageArea($item->storage_area ?? 'stack');
 //            $log->setWarehousesStorageCommodity($item);
