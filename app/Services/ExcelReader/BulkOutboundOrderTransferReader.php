@@ -79,8 +79,8 @@ class BulkOutboundOrderTransferReader implements WithColumnLimit, ToCollection, 
         // 构造订单数据
         $ordersData = [];
         foreach ($collection as $k => $v) {
-            if ($k == 0 && empty($row['shipto|country'])) {
-                throw new LogicException("Line: 2 必须填写国家");
+            if ($k == 0 && empty($v['shipto|country'])) {
+                throw new LogicException("Line: 2 收件国家必须填写");
             }
             if ($v['shipto|country']) {
                 $ordersData[] = [

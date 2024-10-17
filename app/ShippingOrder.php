@@ -651,6 +651,32 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 return trans('outbound-orders.charging');
             case static::STATE_FINISHED:
                 return trans('outbound-orders.completed');
+            case self::STATE_DRAFT: // 草稿
+                return trans('outbound-orders.draft');
+            case LockableOrder::STATE_SORTING: // 分拣中
+                return trans('outbound-orders.sorting');
+            case LockableOrder::STATE_SORTED: // 已分拣
+                return trans('outbound-orders.sorted');
+            case self::STATE_UNCHARGED: // 未收费
+                return trans('outbound-orders.uncharged');
+            case self::STATE_CHARGING: // 扣费中
+                return trans('outbound-orders.charging');
+            case LockableOrder::STATE_ACCOUNTING_INVENTORY: // 核算库存中
+                return trans('outbound-orders.accounting_inventory');
+            case LockableOrder::STATE_CONFIRMING: // 确认中
+                return trans('outbound-orders.confirming');
+            case LockableOrder::STATE_WAITING_FOR_SORT: // 等待分拣
+                return trans('outbound-orders.waiting_for_sort');
+            case self::STATE_WAITING_FOR_SHIP: // 等待发货
+                return trans('outbound-orders.waiting_for_ship');
+            case self::STATE_WAITING_FOR_SUB_BOX: // 等待分箱
+                return trans('outbound-orders.waiting_for_sub_box');
+            case self::STATE_WAITING_FOR_CONFIRM_SUB_BOX: // 等待确认分箱
+                return trans('outbound-orders.waiting_for_confirm_sub_box');
+            case self::STATE_WAITING_FOR_TRACKING: // 等待tracking
+                return trans('outbound-orders.waiting_for_tracking');
+            case self::STATE_WAITING_FOR_PACKING_SLIP: // 等待上传箱唛
+                return trans('outbound-orders.waiting_for_packing_slip');
         }
     }
 

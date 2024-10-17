@@ -107,4 +107,11 @@ return [
     'in-confirmation-wait' => '订单确认中，请耐心等待...',
     'in-revert-wait' => '订单撤回中，请耐心等待...',
     'in-delete-wait' => '订单作废中，请耐心等待...',
+    'accounting_inventory' => '核算库存中',
+    'waiting_for_sort' => '等待分拣',
+    'waiting_for_ship' => '等待发货',
+    'waiting_for_sub_box' => '等待分箱',
+    'waiting_for_confirm_sub_box' => '等待确认分箱',
+    'waiting_for_tracking' => '等待tracking',
+    'waiting_for_packing_slip' => '等待上传箱唛',
 ];
