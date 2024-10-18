@@ -412,11 +412,14 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('tracking_no', $queryOrderIds)
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
-            $idIn = array_merge(BulkOutboundOrderDeliveryBox::where('tracking_no', $queryMultiOrderId)
+
+            $toArray = BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
                     return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
-                })->toArray(), $idIn);
+                })->toArray();
+
+            $idIn = array_merge($toArray, $idIn);
 
 
             $useIdIn = true;
