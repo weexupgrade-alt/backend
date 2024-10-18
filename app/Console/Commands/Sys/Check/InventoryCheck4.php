@@ -44,7 +44,6 @@ class InventoryCheck4 extends Command
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 订单与出入库日志一致性校验：\n";
         $message .= "出库单，共有：$totalCount 个订单出库, 其中：$errCount 条出入库日志异常\n";
-        dd($message);
         $level = $errCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
         Feishu::sendNotifyText($message, $level, [
             Feishu::TAG_STORAGE,
@@ -100,7 +99,7 @@ class InventoryCheck4 extends Command
             Helper::writeLog('inventory-check-4', "订单{$order->orderId}不包含商品");
             return false;
         }
-        if ($order->is_transport){
+        if ($order->is_transport) {
             return $this->checkOneTransportOrder(BulkOutboundOrder::find($order->id));
         }
         $items = $order->items->isNotEmpty() ? $order->items : $order->deliveryItems;
@@ -185,8 +184,11 @@ class InventoryCheck4 extends Command
             $commodityIds = [$commodityId];
             $logs = BulkWarehouseInventoryLog::where([
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
-                'order_id' => $order->id,
             ])->whereIn('commodity_id', $commodityIds)
+                ->where(function ($q) use ($order) {
+                    $q->where('remark', "出库单单号：{$order->orderId}")
+                        ->orWhere('remark', "订单号：{$order->orderId}");
+                })
                 ->get();
             if ($logs->isEmpty() || $logs->sum('deduce_quantity') != $count) {
                 Helper::writeLog('inventory-check-4', "大宗订单 {$order->orderId} 中商品{$commodityId} 没有对应的出库日志");
