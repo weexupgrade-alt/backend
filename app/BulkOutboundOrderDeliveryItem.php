@@ -52,16 +52,12 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
         });
 
         self::saved(function (BulkOutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
-//            $order = $model->getOrder();
-//            if (!$order) {
-//                return ;
-//            }
-             也可能是退货单，所以必须是出库单才能触发
-//            if (! ($order instanceof OutboundOrder)) {
-                return ;
-//            }
-            $order->item_count = $order->getItemCount();
-            $order->save();
+            $delivery = $bulkOutboundOrderDeliveryItem->delivery;
+            if ($delivery && $delivery->order){
+                $order = $delivery->order;
+                $order->item_count = $order->getItemCount();
+                $order->save();
+            }
         });
         self::deleting(function (BulkOutboundOrderDeliveryItem $model) {
             //通知order重新生成冗余信息

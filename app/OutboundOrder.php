@@ -354,6 +354,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getItemCount()
     {
+        if ($this->isBulkOrder()){
+            return $this->deliveryItems->sum('count');
+        }
         return $this->items->sum('count');
     }
 

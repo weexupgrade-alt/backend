@@ -326,7 +326,7 @@ class OutboundOrdersController extends BaseController
                 $query->where('contact_name', $queryContactName);
             })->pluck('id')->toArray(), $idIn);
 
-            $idIn = array_merge(BulkOutboundOrderDelivery::withTrashed()->whereHas('shipTo', function ($query) use ($queryContactName) {
+            $idIn = array_merge(BulkOutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
                     $query->where('contact_name', $queryContactName);
                 })->pluck('order_id')->toArray(), $idIn);
             $removeTime = true;
