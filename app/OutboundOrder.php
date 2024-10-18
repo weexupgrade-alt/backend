@@ -1668,11 +1668,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function toArray()
     {
-        $this->meta = null;
+        if ($this->isSmallOrder()){
+            $this->meta = null;
+        }
         $array = parent::toArray();
         $array['items'] = $this->isBulkOrder() ? $this->deliveryItems->toArray() : $this->items->toArray();
         $array['ship_to'] = $this->isBulkOrder() ? ($this->deliveries && $this->deliveries()->first() ? $this->deliveries()->first()->shipTo : null) : $this->shipTo;
-
         return $array;
     }
 
