@@ -129,7 +129,6 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
             if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
                 throw new LogicException('不支持扣费的头程类型2');
             }
-
             $row['user_id'] = \Auth::user()->id;
             $row['is_official_shipper'] = $isOfficial;
             $row['entry_type'] = $entryType;

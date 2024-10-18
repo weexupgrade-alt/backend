@@ -149,13 +149,13 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $skus = [];
         $barCodes = [];
-        foreach ($item->toArray()['items'] as $_orderItem) {
-            $commodity = $_orderItem['commodity'];
+        foreach ($item->items as $_orderItem) {
+            $commodity = $_orderItem->commodity;
             if (!$commodity) {
                 continue;
             }
-            $skus[] = $commodity['SKU'] . '*' . $_orderItem['count'];
-            $barCodes[] = $commodity['barCode'] . '*' . $_orderItem['count'];
+            $skus[] = $commodity->SKU . '*' . $_orderItem->count;
+            $barCodes[] = $commodity->barCode . '*' . $_orderItem->count;
         }
         $skus = implode(', ', $skus);
         $barCodes = implode(', ', $barCodes);
