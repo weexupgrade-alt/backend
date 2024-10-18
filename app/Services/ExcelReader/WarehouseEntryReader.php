@@ -146,6 +146,10 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
         if (!$this->warehouseEntry) {
             throw new LogicException("Line: $rowIndex 上传数据有误，请检查后重新上传");
         }
+        //count必填
+        if (!isset($row['count'])) {
+            throw new LogicException("Line: $rowIndex 数量为必填项，请检查后重新上传");
+        }
 
 //        $boxId = isset($row['box_id']) ? $row['box_id'] : $rowIndex;
 //        $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
