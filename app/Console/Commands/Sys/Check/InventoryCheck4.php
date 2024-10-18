@@ -44,6 +44,7 @@ class InventoryCheck4 extends Command
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 订单与出入库日志一致性校验：\n";
         $message .= "出库单，共有：$totalCount 个订单出库, 其中：$errCount 条出入库日志异常\n";
+        dd($message);
         $level = $errCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
         Feishu::sendNotifyText($message, $level, [
             Feishu::TAG_STORAGE,
@@ -99,7 +100,11 @@ class InventoryCheck4 extends Command
             Helper::writeLog('inventory-check-4', "订单{$order->orderId}不包含商品");
             return false;
         }
+        if ($order->is_transport){
+            return $this->checkOneTransportOrder(BulkOutboundOrder::find($order->id));
+        }
         $items = $order->items->isNotEmpty() ? $order->items : $order->deliveryItems;
+
         foreach ($items as $item) {
             $backlogs = $backlogsByOrderId->get($order->id) ?? collect([]);
 
@@ -128,7 +133,6 @@ class InventoryCheck4 extends Command
                 $exists = $warehouseInventoryLog
                     ->exists();
                 if (!$exists) {
-
                     Helper::writeLog('inventory-check-4', "订单{$order->orderId} 商品{$item->commodity_id} 的下架方案{$backlog->id} 没有对应的出库日志");
                     Helper::writeLog('inventory-check-4', $warehouseInventoryLog->getBindings());
                     Helper::writeLog('inventory-check-4', $warehouseInventoryLog->toSql());
@@ -167,9 +171,9 @@ class InventoryCheck4 extends Command
     /**
      * @param BulkOutboundOrder $order
      * @return bool
-     * 对于大宗订单，因为没有下架方案，应当检测订单里面的商品及其数据 是否有对应的出库日志
+     * 转运订单没有下架方案，应当检测订单里面的商品及其数据 是否有对应的出库日志
      */
-    private function checkOneBulkOrder(BulkOutboundOrder $order)
+    private function checkOneTransportOrder(BulkOutboundOrder $order)
     {
         $orderByCommodity = $order->items->groupBy('commodity_id');
         if ($orderByCommodity->isEmpty()) {
@@ -178,13 +182,7 @@ class InventoryCheck4 extends Command
         }
         foreach ($orderByCommodity as $commodityId => $items) {
             $count = $items->sum('count');
-
             $commodityIds = [$commodityId];
-            /** @var BulkCommodity $commodity */
-//            $commodity = BulkCommodity::withTrashed()->find($commodityId);
-//            if ($commodity->unique_commodity_id) {
-//                $commodityIds = $this->commodityForUnique->get($commodity->unique_commodity_id)->pluck('id');
-//            }
             $logs = BulkWarehouseInventoryLog::where([
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 'order_id' => $order->id,
