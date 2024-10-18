@@ -73,6 +73,8 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
 use App\Console\Commands\Ones\BulkSmallMerge\PermissionsMerge\MergePermissionInHandleItemsCommand;
@@ -372,6 +374,12 @@ class Kernel extends ConsoleKernel
 
         // 权限合并
         MergePermissionInHandleItemsCommand::class,
+
+        // 为出库单详情追加 get-box-page-data 路由权限
+        AddPermissionsToRoleNewGetBoxPageData20241018::class,
+
+        // 为未扣费订单追加 get-box-page-data 路由权限
+        AddPermissionsToRoleNewGetBoxPageData2024101801::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致

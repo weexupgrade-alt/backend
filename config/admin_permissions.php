@@ -609,6 +609,7 @@ return [
                 'name' => '出库订单详情',
                 'values' => [
                     'admin.outbound-orders.show',
+                    'admin.outbound-orders.get-box-page-data',
                 ],
             ],
             [
@@ -635,6 +636,7 @@ return [
                 'values' => [
                     'admin.scan-order.uncharged',
                     'admin.outbound-orders.show',
+                    'admin.outbound-orders.get-box-page-data',
                     'admin.scan-order.batch-charge',
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
