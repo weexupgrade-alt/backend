@@ -131,22 +131,22 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             $this->order->user_id = \Auth::user()->id;
             $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
 
-            // reference_1 是否重复
-            $reference_1 = BulkOutboundOrderDelivery::query()
-                ->where('reference_1', $row['reference_1'])
-                ->exists();
-            if ($reference_1) {
-                throw new LogicException("Line: $rowIndex 参考号为「" . $row['reference_1'] . "」的订单已存在, 请检查后重新上传");
-            }
-
-            $trackingExBoxes = BulkOutboundOrderDeliveryBox::query()
-                ->where('tracking_no', $row['tracking_no'])
-                ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-                ->whereHas('delivery')
-                ->exists();
-            if ($trackingExBoxes) {
-                throw new LogicException("Line: $rowIndex 运单号为「" . $row['tracking_no'] . "」的订单已存在, 请检查后重新上传");
-            }
+//            // reference_1 是否重复
+//            $reference_1 = BulkOutboundOrderDelivery::query()
+//                ->where('reference_1', $row['reference_1'])
+//                ->exists();
+//            if ($reference_1) {
+//                throw new LogicException("Line: $rowIndex 参考号为「" . $row['reference_1'] . "」的订单已存在, 请检查后重新上传");
+//            }
+//
+//            $trackingExBoxes = BulkOutboundOrderDeliveryBox::query()
+//                ->where('tracking_no', $row['tracking_no'])
+//                ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+//                ->whereHas('delivery')
+//                ->exists();
+//            if ($trackingExBoxes) {
+//                throw new LogicException("Line: $rowIndex 运单号为「" . $row['tracking_no'] . "」的订单已存在, 请检查后重新上传");
+//            }
 
             $this->delivery = new BulkOutboundOrderDelivery([
                 'reference_1' => $row['reference_1']
