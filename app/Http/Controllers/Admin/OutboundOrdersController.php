@@ -549,7 +549,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -873,7 +873,7 @@ class OutboundOrdersController extends BaseController
 
         $order->runEvent('sub_box');
 
-        return $this->response(['redirect' => url('admin.bulk-outbound-orders.index')], '分箱成功');
+        return $this->response(['redirect' => url('admin.outbound-orders.index')], '分箱成功');
     }
 
     public function changeState($id, Request $request)
@@ -916,7 +916,7 @@ class OutboundOrdersController extends BaseController
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
-            } catch (UserStatementException|Exception $e) {
+            } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');

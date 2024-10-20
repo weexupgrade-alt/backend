@@ -99,7 +99,6 @@ use Illuminate\Support\Str;
  */
 class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 {
-
     private static $deliveryOrderMap = [];
     protected $table = 'outbound_orders';
 
@@ -817,7 +816,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
     public function hasFullDataAccess($currentWarehouse = null)
     {
-        return app('admin_permission_guard')->can("admin.bulk-outbound-orders.full-access", $currentWarehouse);
+        return app('admin_permission_guard')->can("admin.outbound-orders.full-access", $currentWarehouse);
     }
 
     public static function boot()
