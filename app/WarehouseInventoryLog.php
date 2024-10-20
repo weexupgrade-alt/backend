@@ -52,6 +52,10 @@ class WarehouseInventoryLog extends InventoryLog
     protected $appends = [
         'human_change_method'
     ];
+    
+    protected $casts = [
+        'meta' => 'array',
+    ];
 
     public static function getFilters()
     {

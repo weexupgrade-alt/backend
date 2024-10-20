@@ -8,6 +8,7 @@ use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Charge\IChargeable;
@@ -24,6 +25,7 @@ use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
 use App\Traits\StateMachine;
 use App\Services\UserPanel\UserPanelService;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -85,7 +87,6 @@ use Illuminate\Support\Str;
  * @property-read int|null $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
  * @property-read int|null $charge_details_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDelivery[] $deliveries
  * @property-read int|null $deliveries_count
  * @property-read mixed $actions
  * @property-read mixed $order_price_table
@@ -414,7 +415,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-
+    public function temuBulkBatchOrder(): HasOne
+    {
+        return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
+    }
+    
     public static function deliveryOrderMap($deliveryId)
     {
         if (!isset(static::$deliveryOrderMap[$deliveryId])) {

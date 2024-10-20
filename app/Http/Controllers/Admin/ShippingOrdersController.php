@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ShippingOrdersController\EditOrderManuallyRequest;
+use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Services\Charge\ChargeItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -58,7 +59,14 @@ class ShippingOrdersController extends BaseController
             $order->price_table = $priceTable;
         }
 
+        $temuPushOrderInfo = false;
         if ($request->input('updateType') == 'tracking') {
+            if ($order instanceof OutboundOrder && $order->temuBatchOrder) {
+                if (!$order->temuBatchOrder->canChangeOrderInfo()) {
+                    throw new LogicException('此订单已经提交给TEMU，无法修改订单信息');
+                }
+                $temuPushOrderInfo = true;
+            }
             $order->tracking_no = Helper::removeBlank($request->input('tracking_number'));
             $label = $request->input('label');
 
@@ -70,6 +78,11 @@ class ShippingOrdersController extends BaseController
         }
 
         $order->save();
+
+        // 编辑Tracking后更新TEMU订单
+        if ($temuPushOrderInfo) {
+            OrderShippingInfoPush::dispatch($order, $order->currentState(), $order->currentState())->onQueue('temu:order-shipping-info-push');
+        }
 
         return $this->response($order);
     }

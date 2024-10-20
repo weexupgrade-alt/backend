@@ -8,6 +8,7 @@ use App\Interfaces\PrintAble;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -53,6 +54,7 @@ use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Route;
 use Psr\Container\NotFoundExceptionInterface;
@@ -358,6 +360,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $this->deliveryItems->sum('count');
         }
         return $this->items->sum('count');
+    }
+    
+    /**
+     * Temu 订单
+     */
+    public function temuBatchOrder(): HasOne
+    {
+        return $this->hasOne(TemuQueryBatchOrderList::class, 'outbound_order_id');
     }
 
     public function notifyShopify()
@@ -799,6 +809,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->actual_height = null;
         $this->save();
     }
+
 
     // 完成扫描
     public function checkFinish(bool $isValidateShippingChannel = true)

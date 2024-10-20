@@ -17,6 +17,7 @@ use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -808,6 +809,10 @@ class OutboundOrdersController extends BaseController
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
+        }
+        // 包含TEMU订单不能重发(包含已删除的)
+        if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
+            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
         }
 
         if (!$originOrder->isSmallOrder()) {
