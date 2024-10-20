@@ -118,12 +118,11 @@ class EmptyCommodityStorage extends Command
             // 执行
             foreach ($userIds as $userId) {
                 foreach ($warehouseIds as $warehouseId) {
-                    $storages = WarehousesStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->get();
-
+                    //清转运库存
+                    $storages = WarehousesStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->where("is_transport", true)->get();
                     if (count($storages) > 0) {
-                        $this->line('==> ' . $userId . ' Found storages ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+                        $this->line('==> ' . $userId . ' Found storages is_transport=true ' . '[' . $warehouseId . '] ' . count($storages) . '...');
                     }
-
                     if ($this->option('save') != 0) {
                         /** @var WarehousesStorage $storage */
                         foreach ($storages as $storage) {
@@ -144,9 +143,37 @@ class EmptyCommodityStorage extends Command
                     }
 
                     $commodities = Commodity::where('user_id', $userId)->get();
-
                     if (count($commodities) > 0) {
                         $this->line('==> ' . $userId . ' Found commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
+                    }
+                    //清非转运库存
+                    foreach ($commodities as $commodity) {
+                        $commodityId = $commodity->id;
+                        $storages = WarehousesStorage::where('warehouse_id', $warehouseId)
+                            ->where('commodity_id', $commodityId)
+                            ->where("is_transport", false)
+                            ->get();
+                        if (count($storages) > 0) {
+                            $this->line($commodityId . '[' . $warehouseId . ']' . ' find storages is_transport=false ' . count($storages) . '...');
+                        }
+                        if ($this->option('save') != 0) {
+                            /** @var WarehousesStorage $storage */
+                            foreach ($storages as $storage) {
+                                /** @var StorageBox $box */
+                                foreach ($storage->storageBoxes as $box) {
+                                    /** @var WarehousesStorageCommodity $item */
+                                    foreach ($box->items as $item) {
+                                        $this->line(json_encode($storage->getAttributes()));
+                                        $item->mounted_count = 0;
+                                        $item->save();
+
+                                        $box->tryRelease();
+                                    }
+                                    $storage->tryRelease();
+                                }
+                                $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                            }
+                        }
                     }
 
                     if ($this->option('save') != 0) {

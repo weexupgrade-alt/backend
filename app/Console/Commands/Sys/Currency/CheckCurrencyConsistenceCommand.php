@@ -46,17 +46,17 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
     public array $errorsMsg = [];
 
     protected array $schemeOneModelClass = [
-        BulkOutboundOrder::class,
+        //BulkOutboundOrder::class,
         OutboundOrder::class
     ];
     protected array $schemeTwoModelClass = [
         WarehousesStorageCommodity::class,
         WarehouseEntry::class,
-        BulkWarehouseEntry::class,
+        //BulkWarehouseEntry::class,
         ReturnOrder::class,
         ReturnPlanEntry::class,
         BulkStorageHistory::class,
-        BulkWarehousesPutCommodityBatch::class,
+        //BulkWarehousesPutCommodityBatch::class,
         WarehousesPutCommodityBatch::class,
     ];
 
@@ -93,6 +93,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         // ReturnOrder          退件单
 
         // 方案二，从原始订单来拿取
+        /*
         BulkOutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
             ->where('state', BulkOutboundOrder::STATE_FINISHED)
@@ -120,6 +121,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     }
                 }
             });
+        */
 
         OutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
@@ -139,7 +141,13 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                         'identifiers' => $orderIds,
                         'identifier_type' => OutboundOrder::class,
                     ];
-                    $responseData = $this->getUserPanelInvoicesData($queryData);
+                    $orderResponseData = $this->getUserPanelInvoicesData($queryData);
+                    $queryData = [
+                        'identifiers' => $orderIds,
+                        'identifier_type' => BulkOutboundOrder::class,
+                    ];
+                    $bulkResponseData = $this->getUserPanelInvoicesData($queryData);
+                    $responseData = $orderResponseData + $bulkResponseData;
                     foreach ($rows as $row) {
                         if (in_array($row->id, $orderIds)) {
                             // 错误已经在流程中记录
