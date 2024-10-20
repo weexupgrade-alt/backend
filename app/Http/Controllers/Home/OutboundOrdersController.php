@@ -1111,7 +1111,7 @@ class OutboundOrdersController extends BaseController
                 $order->checkPackingSlip();
                 $order->runEvent('confirm_packing_slip');
 
-                return $this->response(['redirect' => url('bulk.outbound-orders.index')]);
+                return $this->response(['redirect' => url('home.outbound-orders.index')]);
             }
 
             if ($eventName == 'revert-sub-box') {

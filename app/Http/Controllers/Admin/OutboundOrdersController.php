@@ -879,7 +879,7 @@ class OutboundOrdersController extends BaseController
 
         $order->runEvent('sub_box');
 
-        return $this->response(['redirect' => url('admin.bulk-outbound-orders.index')], '分箱成功');
+        return $this->response(['redirect' => url('admin.outbound-orders.index')], '分箱成功');
     }
 
     public function changeState($id, Request $request)
