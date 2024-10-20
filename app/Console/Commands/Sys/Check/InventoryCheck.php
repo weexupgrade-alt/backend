@@ -47,6 +47,9 @@ class InventoryCheck extends Command
         if (!$previous) {
             return true;
         }
+        if ($previous->after_quantity == 0){
+            return true;
+        }
         /**
          * @psalm-suppress UndefinedMagicPropertyFetch
          */
@@ -63,6 +66,7 @@ class InventoryCheck extends Command
         $totalCount = 0;
         $errorCount = 0;
         WarehouseInventoryLog::query()->where('created_at', '>', now()->subDay()->startOfDay())
+            ->where('created_at', '>', "2024-10-18 00:00:00")
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,

@@ -2,16 +2,12 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkCommodity;
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\Services\Notify\Feishu;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
-use App\OldBulkWarehouseInventoryLog;
-use App\OldWarehouseInventoryLog;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -49,6 +45,7 @@ class InventoryCheck2 extends Command
         $table = WarehouseInventoryLog::class;
         return $table::query()->select(['commodity_id', 'warehouse_id'])
             ->where('created_at', '>', now()->subDay()->startOfDay())
+            ->where('created_at', '>', "2024-10-18 00:00:00")
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
@@ -66,15 +63,16 @@ class InventoryCheck2 extends Command
     {
         $query = $this->getQueryByType($item->commodity_id, $item->warehouse_id);
         $beforeLog = $query->where('created_at', '<', now()->subDay()->startOfDay())
+            ->where('created_at', '>', "2024-10-18 00:00:00")
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_BULK_SCATTERED_CHANGE, //兼容老数据
             ])
             ->latest('id')->first();
+
         if (!$beforeLog) {
-            $query = $this->getQueryByType($item->commodity_id, $item->warehouse_id, true);
-            $beforeLog = $query->latest('id')->first();
+            return 0;
         }
         if ($beforeLog && $beforeLog->total_quantity) {
             return $beforeLog->total_quantity;
@@ -94,6 +92,7 @@ class InventoryCheck2 extends Command
     {
         $query = $this->getQueryByType($item->commodity_id, $item->warehouse_id);
         return $query->where('created_at', '>=', now()->subDay()->startOfDay())
+            ->where('created_at', '>=', "2024-10-18 00:00:00")
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
@@ -129,6 +128,9 @@ class InventoryCheck2 extends Command
 
             // 今天之前的库存
             $beforeCount = $this->getLatestBeforeToday($item);
+            if ($beforeCount == 0){ // 兼容大宗小包合并记录
+                return ;
+            }
 
             // 获得今天变动的数量
             // 注意：脚本运行时刻并非是每天零点，所以这里不设置截止时间，取到运行时刻的所有日志，因为要与运行时刻商品库存进行比较

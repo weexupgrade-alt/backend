@@ -12,11 +12,11 @@ trait ResponseJSON
         // 好巧不巧，Outbound 启用了 meta 字段，用于存放 打水印之前的 label
         // 当 meta 不为 null 时，会导致输出响应时，只输出 meta 字段的东西
         // 所以这里如果是 OutboundOrder ，把 meta 置为 null
-        if ($input instanceof OutboundOrder && $input->isSmallOrder()) {
-            $input['meta'] = null;
-        }
+//        if ($input instanceof OutboundOrder && $input->isSmallOrder()) {
+//            $input['meta'] = null;
+//        }
 
-        $data = [];
+        $data = $input;
         $meta = [];
 
         // 未指定data与meta 则input即data

@@ -354,6 +354,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getItemCount()
     {
+        if ($this->isBulkOrder()){
+            return $this->deliveryItems->sum('count');
+        }
         return $this->items->sum('count');
     }
 
@@ -484,6 +487,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 }
                 $actions[] = 'edit-tracking';
             }
+        }
+
+        if ($this->isBulkOrder() && $this->state != self::STATE_FINISHED && $backendTaskMark['action'] !== 'delete') {
+            $actions[] = 'delete';
         }
 
         return $actions;
@@ -1664,11 +1671,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function toArray()
     {
-        $this->meta = null;
         $array = parent::toArray();
         $array['items'] = $this->isBulkOrder() ? $this->deliveryItems->toArray() : $this->items->toArray();
         $array['ship_to'] = $this->isBulkOrder() ? ($this->deliveries && $this->deliveries()->first() ? $this->deliveries()->first()->shipTo : null) : $this->shipTo;
-
         return $array;
     }
 

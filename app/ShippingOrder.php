@@ -1121,42 +1121,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }, 0);
     }
 
-    public function itemsWidth()
-    {
-        return static::itemsSumWidth($this->items);
-    }
-
-    public static function itemsSumWidth($items)
-    {
-        return $items->map(function ($item) {
-            return $item->commodity ? $item->commodity->width : 0;
-        })->max();
-    }
-
-    public function itemsHeight()
-    {
-        return static::itemsSumHeight($this->items);
-    }
-
-    public static function itemsSumHeight($items)
-    {
-        return $items->reduce(function ($carry, $item) {
-            $height = $item->commodity ? $item->commodity->height : 0;
-            return $carry + ($height * $item->count);
-        }, 0);
-    }
-
-    public function itemsLength()
-    {
-        return static::itemsSumLength($this->items);
-    }
-
-    public static function itemsSumLength($items)
-    {
-        return $items->map(function ($item) {
-            return $item->commodity ? $item->commodity->length : 0;
-        })->max();
-    }
 
     public function getWeightAttribute()
     {

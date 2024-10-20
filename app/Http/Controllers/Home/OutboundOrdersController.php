@@ -249,13 +249,13 @@ class OutboundOrdersController extends BaseController
             $useIdIn = true;
 
             if ($commodities->isNotEmpty()) {
-                $idIn = array_merge(OutboundOrder::whereIn('user_id', $commodities->pluck('user_id'))
+                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
                     ->whereHas('items', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
                     })->pluck('id')->toArray(), $idIn);
 
-                $idIn = array_merge(OutboundOrder::whereIn('user_id', $commodities->pluck('user_id'))
+                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
                     ->whereHas('deliveryItems', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
@@ -291,27 +291,30 @@ class OutboundOrdersController extends BaseController
         if ($queryMultiOrderId) {
             $queryOrderIds = explode(',', $queryMultiOrderId);
             // 先提前找出订单，避免复杂的查询；
-            $idIn = array_merge(OutboundOrder::where('user_id', $this->user->id)
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)
                 ->whereIn('orderId', $queryOrderIds)
                 ->orWhereIn('tracking_no', $queryOrderIds)
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
 
-            $idIn = array_merge(BulkOutboundOrderDeliveryBox::where('tracking_no', $queryMultiOrderId)
+            $idIn = array_merge(BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
                     return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
                 })->toArray(), $idIn);
 
             $useIdIn = true;
+            $removeTime = true;
         }
 
         if ($queryRefNo) {
-            $idIn = array_merge(OutboundOrder::where('ref_no', $queryRefNo)->pluck('id')->toArray(), $idIn);
-            $idIn = array_merge(OutboundOrder::whereHas('deliveries', function ($query) use ($queryRefNo) {
-                $query->where('reference_1', $queryRefNo)
-                    ->orWhere('reference_2', $queryRefNo);
+            $queryRefNos = explode(",", $queryRefNo);
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereIn('ref_no', $queryRefNos)->pluck('id')->toArray(), $idIn);
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('deliveries', function ($query) use ($queryRefNos) {
+                $query->whereIn('reference_1', $queryRefNos)
+                    ->orWhereIn('reference_2', $queryRefNos);
             })->pluck('id')->toArray(), $idIn);
+
             $useIdIn = true;
 
             $removeTime = true;
@@ -320,7 +323,7 @@ class OutboundOrdersController extends BaseController
         if ($queryContactName) {
             $useIdIn = true;
 
-            $idIn = array_merge(OutboundOrder::where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
             })->pluck('id')->toArray(), $idIn);
 
@@ -365,7 +368,6 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->when( $useIdIn , function ($query) use ($idIn) {
             return $query->whereIn('id', $idIn);
         });
-
 
         $returnParams = [
             'startDate' => $startDate,
