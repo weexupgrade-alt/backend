@@ -522,7 +522,7 @@ class OutboundOrdersController extends BaseController
             }
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with(['warehouse','items'])
+            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with(['warehouse','items','items.commodity'])
                 ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(

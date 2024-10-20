@@ -346,10 +346,6 @@ trait WarehouseEntriesController
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
-            Feishu::sendNotifyText(
-                "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                Feishu::LEVEL_WARN
-            );
             Helper::writeLog('async_excel_reader_log', $message);
             throw new LogicException($message);
         }

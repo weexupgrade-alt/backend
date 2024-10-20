@@ -149,13 +149,13 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $skus = [];
         $barCodes = [];
-        foreach ($item->toArray()['items'] as $_orderItem) {
-            $commodity = $_orderItem['commodity'];
+        foreach ($item->items as $_orderItem) {
+            $commodity = $_orderItem->commodity;
             if (!$commodity) {
                 continue;
             }
-            $skus[] = $commodity['SKU'] . '*' . $_orderItem['count'];
-            $barCodes[] = $commodity['barCode'] . '*' . $_orderItem['count'];
+            $skus[] = $commodity->SKU . '*' . $_orderItem->count;
+            $barCodes[] = $commodity->barCode . '*' . $_orderItem->count;
         }
         $skus = implode(', ', $skus);
         $barCodes = implode(', ', $barCodes);
@@ -188,7 +188,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        $this->data->load(['shipTo']);
+        $this->data->load(['items.commodity','shipTo']);
 
         foreach ($this->data as $item) {
             if ($item->deleted_at && !$this->hasDeleted) {
@@ -211,15 +211,20 @@ class OutboundOrderWriter extends DefaultWriter
             $weight = $item->weight;
             $tracking = $item->tracking_no;
             $shipping_channel_key = $item->shipping_channel_key;
+            $commodityProps = $this->getCommodityProps($item);
             if ($item->isBulkOrder()) {
                 $shipping_channel_key = $item->deliveries->isNotEmpty()
                     ? $item->deliveries->first()->shipping_channel_key : '';
                 $item->ship_to = $item->deliveries->isNotEmpty() ? $item->deliveries->first()->ship_to : '';
                 $weight = $item->deliveries->pluck('boxes')->flatten()->sum('weight');
                 $tracking = $item->trackings(true, 2, $trackingsArr);
+                $commodityProps['SKUs'] = $item->deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                    return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
+                }, '');
+                $commodityProps['barCodes'] = $item->deliveries->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                    return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
+                }, '');
             }
-
-            $commodityProps = $this->getCommodityProps($item);
             list($sum, $priceList) = $this->getPriceList($item);
 
             $row = array_merge([
