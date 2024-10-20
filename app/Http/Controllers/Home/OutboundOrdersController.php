@@ -219,7 +219,7 @@ class OutboundOrdersController extends BaseController
         });
 
         // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
-        $ordersQuery->when($customChannel !== null , function ($query) use ($customChannel) {
+        $ordersQuery->when($customChannel !== null, function ($query) use ($customChannel) {
             return $customChannel == 0 ? $query->whereDoesntHave('deliveries', function ($q) {
                 $q->where('custom_channel', 1);
             }) : $query->whereHas('deliveries', function ($q) {
@@ -326,7 +326,7 @@ class OutboundOrdersController extends BaseController
 
             $idIn = array_merge(BulkOutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
                     $query->where('contact_name', $queryContactName);
-                })->pluck('order_id')->toArray(), $idIn);
+            })->pluck('order_id')->toArray(), $idIn);
             $removeTime = true;
         }
 
@@ -362,7 +362,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('stock_sufficiency', true);
         }
 
-        $ordersQuery->when( $useIdIn , function ($query) use ($idIn) {
+        $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
             return $query->whereIn('id', $idIn);
         });
 

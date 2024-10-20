@@ -99,7 +99,6 @@ use Illuminate\Support\Str;
  */
 class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 {
-
     private static $deliveryOrderMap = [];
     protected $table = 'outbound_orders';
 

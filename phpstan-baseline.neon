@@ -68,11 +68,6 @@ parameters:
 
 		-
 			message: "#^If condition is always true\\.$#"
-			count: 2
-			path: app/BulkOutboundOrder.php
-
-		-
-			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/BulkOutboundOrder.php
 
@@ -82,23 +77,8 @@ parameters:
 			path: app/BulkOutboundOrder.php
 
 		-
-			message: "#^Ternary operator condition is always false\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^Unsafe access to private property App\\\\BulkOutboundOrder\\:\\:\\$deliveryOrderMap through static\\:\\:\\.$#"
 			count: 4
-			path: app/BulkOutboundOrder.php
-
-		-
-			message: "#^Variable \\$boxes might not be defined\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
-			message: "#^Variable \\$package might not be defined\\.$#"
-			count: 5
 			path: app/BulkOutboundOrder.php
 
 		-
