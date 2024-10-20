@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Services\Notify\Feishu;
 use App\Warehouse;
 use Casbin\Enforcer;
 use Illuminate\Database\Eloquent\Builder;
@@ -108,8 +109,14 @@ trait AdminRoleUser
                 ->orWhere('ptype', 'g');
         });
 
-        if (!\in_array($permission, $available) && !$enforcer->enforce((string)$this->id, (string)$currentWarehouse->id, $permission, $this)) { /** @phpstan-ignore-line */
-            return false;
+        try {
+            if (!\in_array($permission, $available) && !$enforcer->enforce((string)$this->id, (string)$currentWarehouse->id, $permission, $this)) { /** @phpstan-ignore-line */
+                return false;
+            }
+        } catch (\Throwable $th) {
+            \App\Helper::writeLog('permission-debug', $th->getMessage());
+            Feishu::sendNotifyText($th->getMessage(), Feishu::LEVEL_INFO);
+            return true;
         }
 
         return true;
