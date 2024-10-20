@@ -304,6 +304,7 @@ class OutboundOrdersController extends BaseController
                 })->toArray(), $idIn);
 
             $useIdIn = true;
+            $removeTime = true;
         }
 
         if ($queryRefNo) {

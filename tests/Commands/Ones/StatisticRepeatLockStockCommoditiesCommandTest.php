@@ -37,10 +37,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 {
     private $order = null;
     private $lackStockOrder = null;
-    private $bulkOrder = null;
-    private $lackStockBulkOrder = null;
     private $commodityWarehouse = null;
-    private $bulkCommodityWarehouse = null;
 
     public function setUp(): void
     {
@@ -56,7 +53,12 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 
         // 构造小包数据
         $this->commodityWarehouse = \factory(CommodityWarehouse::class)->create([
-            'sorting_count' => 3
+            'sorting_count' => 3,
+            'commodity_id' => function () {
+                return factory(Commodity::class)->create([
+                    'user_id' => 80000,
+                ])->id;
+            }
         ]);
 
         // 构造有货订单
@@ -86,48 +88,6 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'commodity_id' => $this->commodityWarehouse->commodity_id,
             'count' => 1,
         ]);
-
-        // 构造大宗数据
-//        $this->bulkCommodityWarehouse = \factory(BulkCommodityWarehouse::class)->create([
-//            'sorting_count' => 3,
-//            'warehouse_id' => $this->commodityWarehouse->warehouse_id,
-//        ]);
-
-        // 构造有货大宗订单
-//        $this->bulkOrder = factory(BulkOutboundOrder::class)->create([
-//            'user_id' => 80000,
-//            'warehouse_id' => $this->bulkCommodityWarehouse->warehouse_id,
-//            'stock_sufficiency' => true,
-//        ]);
-//        $this->bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
-//
-//        $delivery = \factory(BulkOutboundOrderDelivery::class)->create([
-//            'order_id' => $this->bulkOrder->id
-//        ]);
-//
-//        \factory(BulkOutboundOrderDeliveryItem::class)->create([
-//            'delivery_id' => $delivery->id,
-//            'commodity_id' => $this->bulkCommodityWarehouse->commodity_id,
-//            'count' => 2,
-//        ]);
-//
-//        // 构造缺货大宗订单
-//        $this->lackStockBulkOrder = factory(BulkOutboundOrder::class)->create([
-//            'user_id' => 80000,
-//            'warehouse_id' => $this->bulkCommodityWarehouse->warehouse_id,
-//            'stock_sufficiency' => false,
-//        ]);
-//        $this->bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-//
-//        $lackStockDelivery = \factory(BulkOutboundOrderDelivery::class)->create([
-//            'order_id' => $this->lackStockBulkOrder->id
-//        ]);
-//
-//        \factory(BulkOutboundOrderDeliveryItem::class)->create([
-//            'delivery_id' => $lackStockDelivery->id,
-//            'commodity_id' => $this->bulkCommodityWarehouse->commodity_id,
-//            'count' => 1,
-//        ]);
     }
 
     /**

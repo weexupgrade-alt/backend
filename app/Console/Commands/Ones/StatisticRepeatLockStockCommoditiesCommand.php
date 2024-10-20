@@ -80,7 +80,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
     {
         $time = date('Y-m-d H:i:s');
         // 查询对应商品「拣货中」、「完成拣货」的订单所需的商品数量，如果锁库数 > 所需数量，则释放重复锁定对的库存
-        Helper::WriteLog($this->logFile, '判断锁库数是否大于所需数量:');
+        Helper::WriteLog($this->logFile, "判断锁库数是否大于所需数量: " . json_encode($commodityWarehouse->toArray()));
         $sufficiencyOrders = OutboundOrder::query()
             ->with(['items', 'deliveryItems'])
             ->where('stock_sufficiency', true)
@@ -113,6 +113,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 });
             })
             ->get();
+
 
         $needCount = 0;
         foreach ($sufficiencyOrders as $order) {
