@@ -437,6 +437,19 @@ class WarehouseStorageTask extends Model implements Auditable
         $fromContainer = $storageClass::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->find($this->log->meta['from_container_id']);
+        if ($fromContainer->storage_area == Warehouse::AREA_STACK && $targetContainer->storage_area == Warehouse::AREA_RACK) {
+            //从密集区到流通区跨区转移时。要限制下如果部份库存转入的流通区和原流通区储位不一致就不能转移
+            $commodityRack = WarehousesStorage::query()->where([
+                'commodity_id' => $this->commodity_id,
+                'storage_area' => Warehouse::AREA_RACK,
+                'warehouse_id' => $this->warehouse_id,
+            ])->first();
+            //源储位的数量要大于要转移的数量说明只转移部份库存到新的流通区储位
+            //且目标储位和原来的流通区储位不是同一个流通区储位
+            if ($commodityRack && $commodityRack->id != $targetContainer->id && $commodityRack->getTotalMountedCountAttribute() > $this->count ) {
+                throw new LogicException("此商品已经有流通区储位 {$commodityRack->container_id} 不能部分库存再转入到流通区储位 {$targetContainer->container_id}");
+            }
+        }
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 先切换数据类型
             $targetContainer->data_type = 'commodity';
