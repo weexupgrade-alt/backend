@@ -161,6 +161,9 @@ class BulkTransportStorageHistoryManager extends ChargeManager
                 //大宗小包合并增加新的tracking格式：warehouse-entry-A810842011100001
                 $maxLen = strlen(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY) + 1;
                 $warehouseEntryId = substr($first, $maxLen);
+            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-BA')) {
+                //由于历史数据存在问题所以还存在tracking格式：warehouse-entry-BA810842011100001
+                $warehouseEntryId = substr($first, strlen(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY) + 1);
             }
         }
 

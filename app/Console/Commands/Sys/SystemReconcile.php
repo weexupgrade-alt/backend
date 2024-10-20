@@ -66,7 +66,7 @@ class SystemReconcile extends Command
     {
         $classes = [
             OutboundOrder::class,
-            BulkOutboundOrder::class,
+            //BulkOutboundOrder::class,
             // \App\ReturnPlanEntryError::class,
             ReturnOrder::class,
             // \App\ReturnPlanEntryBox::class,
@@ -108,7 +108,11 @@ class SystemReconcile extends Command
             $rs = $query->chunk(5000, function ($items) use ($class, &$index) {
                 //                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
-                    $query = ChargeDetail::query()->where('chargeable_type', $class)
+                    $classIn = [$class];
+                    if ($class == OutboundOrder::class){
+                        $classIn = [$class, BulkOutboundOrder::class];
+                    }
+                    $query = ChargeDetail::query()->whereIn('chargeable_type', $classIn)
                         ->where('chargeable_id', $item->id);
                     if (isset($item->user_id)) {
                         $query->where('user_id', $item->user_id);
