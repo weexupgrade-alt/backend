@@ -11,7 +11,6 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Controllers\Traits\ChainQuerySearch;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;

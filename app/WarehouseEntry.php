@@ -185,8 +185,6 @@ class WarehouseEntry extends AppModel implements Auditable
                 'name' => 'confirm_shipping',
                 'from' => static::STATE_DRAFT,
                 'to' => static::STATE_SHIPPING,
-                'after' => function () {
-                },
             ],
             [
                 'name' => 'approved',
@@ -202,8 +200,6 @@ class WarehouseEntry extends AppModel implements Auditable
                 'name' => 'reserved',
                 'from' => static::STATE_SHIPPING,
                 'to' => static::STATE_RESERVED,
-                'after' => function () {
-                },
             ],
             [
                 'name' => 'cancel_reserved',

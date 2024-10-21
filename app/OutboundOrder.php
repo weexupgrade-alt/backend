@@ -361,7 +361,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         return $this->items->sum('count');
     }
-    
+
     /**
      * Temu 订单
      */
@@ -809,7 +809,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->actual_height = null;
         $this->save();
     }
-
 
     // 完成扫描
     public function checkFinish(bool $isValidateShippingChannel = true)

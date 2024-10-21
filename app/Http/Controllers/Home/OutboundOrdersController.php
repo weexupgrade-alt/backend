@@ -17,7 +17,6 @@ use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
-use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
