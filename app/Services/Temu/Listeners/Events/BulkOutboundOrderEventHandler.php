@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Services\Temu\Listeners\Events;
+
+use App\BulkOutboundOrder;
+use App\Events\StateMachineAfterEvent;
+use App\Exceptions\LogicException;
+use App\Jobs\Temu\BulkOrderStatusChange;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+
+class BulkOutboundOrderEventHandler
+{
+    /**
+     * 监听全局状态机事件 - after
+     * 触发TemuEntry状态机事件
+     * @param StateMachineAfterEvent $event
+     * @return void
+     * @throws LogicException
+     */
+    public function handle(StateMachineAfterEvent $event): void
+    {
+        $model = $event->model;
+        $fromState = $event->fromState;
+        $toState = $event->toState;
+        if (is_array($fromState)) {
+            $fromState = json_encode($fromState);
+        }
+
+        /** @var TemuQueryBulkBatchOrderList $temuOrder */
+        /** @var BulkOutboundOrder $model */
+        $temuOrder = $model->temuBulkBatchOrder;
+        // 若不是关联的Temu订单，不触发事件
+        if (!$temuOrder) {
+            return;
+        }
+
+        switch ($toState) {
+            case BulkOutboundOrder::STATE_WAITING_FOR_SHIP:
+                if ($fromState == BulkOutboundOrder::STATE_SORTED) {
+                    $temuOrder->runEvent('sort');
+                    BulkOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-status-change')->afterCommit();
+                }
+                break;
+            case BulkOutboundOrder::STATE_FINISHED:
+                $temuOrder->runEvent('ship');
+                BulkOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-status-change')->afterCommit();
+                break;
+            default:
+                break;
+        }
+    }
+}

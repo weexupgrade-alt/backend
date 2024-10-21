@@ -15,6 +15,7 @@ use App\Exceptions\LogicException;
 use App\Jobs\Inventory\OrderLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -39,7 +40,7 @@ class OrderLockJobTest extends FeatureTestCase
     {
         list($commodity, $batch, $orderUnsufficiency) = $this->prepareOrderData();
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity);
         $job->handle();
         $this->expectOutputString('');
 
@@ -301,6 +302,7 @@ class OrderLockJobTest extends FeatureTestCase
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'type' => WarehousesStorage::TYPE_BOX,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -310,6 +312,9 @@ class OrderLockJobTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
+            'box_id' => factory(StorageBox::class)->create([
+                'container_id' => $container->id,
+            ])->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         $container->take_batch_id = $batch->id;

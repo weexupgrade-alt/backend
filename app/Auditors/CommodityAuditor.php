@@ -33,8 +33,19 @@ class CommodityAuditor extends Auditor implements AuditDriver
         // 进行自定义处理，例如判断和构造额外的数据
         $changeDetails = [];
 
+        // 需要记录的字段
+        $logFields = [
+            'SKU',
+            'barCode',
+            'declareValue',
+            'weight',
+            'length',
+            'width',
+            'height',
+        ];
+
         foreach ($newData as $key => $value) {
-            if (!empty($oldData[$key]) && $value != $oldData[$key]) {
+            if (!empty($oldData[$key]) && $value != $oldData[$key] && in_array($key, $logFields)) {
                 $changeDetails['old_' . $key] = $oldData[$key];
                 $changeDetails['new_' . $key] = $value;
             }
@@ -44,7 +55,7 @@ class CommodityAuditor extends Auditor implements AuditDriver
             $user = $this->resolveUser();
             $changeDetails = array_merge($changeDetails, [
                 'commodity_id'  => $model->id,
-                'data_type'     => $model->data_type,
+                'data_type'     => 'commodity',
                 'user_id'       => $user ? $user->getAuthIdentifier() : null,
                 'user_type'     => $user ? $user->getMorphClass() : null,
                 'url'           => $this->resolveUrl(),

@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
+use App\BackendTask;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Commodity;
@@ -160,6 +161,7 @@ class BatchStoreTest extends TestCase
      * @test
      * @group test-bulk-outbound-order-batch-storage-customer-label-fail1
      * @group test-bulk-outbound-order-batch-storage
+     * @group task-import
      */
     public function testCustomerLabelFail1()
     {
@@ -181,7 +183,7 @@ class BatchStoreTest extends TestCase
             ]
         );
 
-        $url = route('bulk.outbound-orders.batch-store');
+        $url = route('home.outbound-orders.batch-store');
         $response = $this->signIn($user)->postJson($url, [
             'type' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
@@ -322,6 +324,7 @@ class BatchStoreTest extends TestCase
      * @test
      * @group test-bulk-outbound-order-batch-storage-customer-label-ok
      * @group test-bulk-outbound-order-batch-storage
+     * @group task-import
      */
     public function testCustomerLabel()
     {
@@ -380,7 +383,7 @@ class BatchStoreTest extends TestCase
             ]
         );
         // 执行测试
-        $url = route('bulk.outbound-orders.batch-store');
+        $url = route('home.outbound-orders.batch-store');
         $response = $this->postJson($url, [
             'type' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
@@ -433,15 +436,17 @@ class BatchStoreTest extends TestCase
         );
 
         // 执行测试
-        $url = route('bulk.outbound-orders.batch-store');
+        $url = route('home.outbound-orders.batch-store');
         $response = $this->postJson($url, [
             'type' => 'customer_label',
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        // 开始检验数据
-        $this->assertEquals($content['message'], "成功上传2条订单信息");
+        $this->assertEquals($content['message'], "操作成功");
+        $response->assertStatus(200);
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
 
         // 拿取最近创建的两个订单， 商品数量是否正常
         $bulkOrders = BulkOutboundOrder::query()->orderByDesc('id')->limit(2)->get();
@@ -474,6 +479,7 @@ class BatchStoreTest extends TestCase
      * @test
      * @group test-bulk-outbound-order-batch-storage-bill-to-third-ok
      * @group test-bulk-outbound-order-batch-storage
+     * @group task-import
      */
     public function testBillToThird()
     {
@@ -553,7 +559,7 @@ class BatchStoreTest extends TestCase
             $excelData,
         );
         // 测试一下，如果第一行开始，就不是创建订单，而是追加订单商品，那么进行报错
-        $url = route('bulk.outbound-orders.batch-store');
+        $url = route('home.outbound-orders.batch-store');
         $response = $this->postJson($url, [
             'type' => 'bill_to_third',
             'file' => new UploadedFile($filePath, $this->fileName),
@@ -639,7 +645,7 @@ class BatchStoreTest extends TestCase
             ],
         );
         // 上传一个订单试下情况
-        $url = route('bulk.outbound-orders.batch-store');
+        $url = route('home.outbound-orders.batch-store');
         $response = $this->postJson($url, [
             'type' => 'bill_to_third',
             'file' => new UploadedFile($filePath, $this->fileName),
@@ -683,15 +689,18 @@ class BatchStoreTest extends TestCase
         );
 
         // 上传一个订单试下情况
-        $url = route('bulk.outbound-orders.batch-store');
+        $url = route('home.outbound-orders.batch-store');
         $response = $this->postJson($url, [
             'type' => 'bill_to_third',
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        $this->assertEquals('成功上传1条订单信息', $content['message']);
-
+        $this->assertEquals('操作成功', $content['message']);
+        $response->assertStatus(200);
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
         // 上传两行数据，这次箱子里面有三个商品
         $excelData[] = [
             [
@@ -755,19 +764,11 @@ class BatchStoreTest extends TestCase
         ]);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        $this->assertEquals('成功上传1条订单信息', $content['message']);
-        // 看下商品数据
-        $order = BulkOutboundOrder::query()->orderByDesc('id')->first();
-        $items = $order->deliveries[0]->boxes[0]->items;
-
-        $this->assertTrue($items->count() == 3);
-        foreach ($items as $item) {
-            $this->assertTrue(in_array($item->commodity->barCode, [
-                $commodity1->barCode,
-                $commodity2->barCode,
-                $commodity3->barCode
-            ]));
-        }
+        $this->assertEquals('操作成功', $content['message']);
+        $response->assertStatus(200);
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 在继续传入一个新的订单，看下是否成功创建了两个订单，第二个订单里面一个商品
         $excelData[] = [
@@ -806,7 +807,10 @@ class BatchStoreTest extends TestCase
         ]);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        $this->assertEquals('成功上传2条订单信息', $content['message']);
+        $this->assertEquals('操作成功', $content['message']);
+        $response->assertStatus(200);
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
         // 拿取最近创建的两个订单， 商品数量是否正常
         $bulkOrders = BulkOutboundOrder::query()->orderByDesc('id')->limit(2)->get();
         if (empty($bulkOrders)) {

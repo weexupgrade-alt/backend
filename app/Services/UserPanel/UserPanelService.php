@@ -44,8 +44,11 @@ class UserPanelService
     public const NAME_VENDOR_SYS_STORAGE = "SYS_STORAGE";
 
     public const TYPE_COMMODITY = "commodity";
-    public const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
     public const TYPE_BULK_COMMODITY = "bulk_commodity";
+
+    //大宗小包合并后用户面板折扣的product_type。合并TYPE_COMMODITY,TYPE_BULK_COMMODITY 2个常量全部替换成此常量
+    public const TYPE_COMMON_COMMODITY = "common_commodity";
+    public const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
     public const TYPE_RETURN_PLAN = "return_plan";
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
@@ -70,6 +73,7 @@ class UserPanelService
             self::TYPE_COMMODITY,
             self::TYPE_VIRTUAL_COMMODITY,
             self::TYPE_BULK_COMMODITY,
+            self::TYPE_COMMON_COMMODITY,
         ];
     }
 
@@ -130,20 +134,20 @@ class UserPanelService
         // 批量处理 GET 请求类型， POST 修改数据大部分需要手动来处理,
         if ($isVerifyMethod === true) {
             if ($method !== 'GET') {
-                return ;
+                return;
             }
         }
 
         // 如果在请求之前已经单独处理过币种参数，那么这里则不用管
         if (!empty($data['json']['currency']) || !empty($data['query']['currency'])) {
-            return ;
+            return;
         }
 
         // 跳过自动填充币种
         if (!empty($data['json']['skipCurrencyParams']) || !empty($data['query']['skipCurrencyParams'])) {
             unset($data['json']['skipCurrencyParams']);
             unset($data['query']['skipCurrencyParams']);
-            return ;
+            return;
         }
 
         switch ($type) {
@@ -790,7 +794,7 @@ class UserPanelService
                 "json" => [
                     "warehouse_id" => $warehouseId,
                     "name" => "handle",
-                    "product_type" => "commodity",
+                    "product_type" => self::TYPE_COMMON_COMMODITY,
                     "mode" => "default",
                     "config_draft" => [
                         "value" => 0.8

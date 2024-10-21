@@ -67,17 +67,7 @@ parameters:
 			path: app/BulkCommodityDiscard.php
 
 		-
-			message: "#^Binary operation \"\\-\" between 1 and string results in an error\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^If condition is always true\\.$#"
-			count: 2
-			path: app/BulkOutboundOrder.php
-
-		-
-			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/BulkOutboundOrder.php
 
@@ -87,23 +77,8 @@ parameters:
 			path: app/BulkOutboundOrder.php
 
 		-
-			message: "#^Ternary operator condition is always false\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
 			message: "#^Unsafe access to private property App\\\\BulkOutboundOrder\\:\\:\\$deliveryOrderMap through static\\:\\:\\.$#"
 			count: 4
-			path: app/BulkOutboundOrder.php
-
-		-
-			message: "#^Variable \\$boxes might not be defined\\.$#"
-			count: 1
-			path: app/BulkOutboundOrder.php
-
-		-
-			message: "#^Variable \\$package might not be defined\\.$#"
-			count: 5
 			path: app/BulkOutboundOrder.php
 
 		-
@@ -704,67 +679,6 @@ parameters:
 			message: "#^Relation 'commodity' is not found in App\\\\BulkCommodityDiscard model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkCommodityDiscardController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$commodity_id_with_counts\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$references\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$scan_type_but_ignore\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$skus\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrder\\:\\:\\$trackings\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$storage_infos\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Access to an undefined property App\\\\BulkOutboundOrderDeliveryItem\\:\\:\\$total_mounted_count\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Left side of && is always true\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 85$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^json_encode can not call the toArray method of the model class$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkOutboundOrdersController.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Http/Controllers/Admin/BulkScanOrderController.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 18$#"
-			count: 1
-			path: app/Http/Controllers/Admin/BulkScanOrderController.php
-
 		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
@@ -827,7 +741,7 @@ parameters:
 
 		-
 			message: "#^Left side of && is always true\\.$#"
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-
@@ -872,11 +786,6 @@ parameters:
 
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Support\\\\Collection\\:\\:makeHidden\\(\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ScanOrderController.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ScanOrderController.php
 
@@ -1275,11 +1184,6 @@ parameters:
 			message: "#^Call to an undefined method Illuminate\\\\Auth\\\\AuthManager\\:\\:factory\\(\\)\\.$#"
 			count: 1
 			path: app/Http/Controllers/Auth/RegisterController.php
-
-		-
-			message: "#^Relation 'commodity' is not found in App\\\\BulkCommodityDiscard model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/CommodityDiscardController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_bulk_service\\.$#"
@@ -2466,11 +2370,6 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Call to an undefined method App\\\\ShippingOrder\\:\\:chargeItems\\(\\)\\.$#"
-			count: 1
-			path: app/ShippingOrder.php
-
-		-
 			message: "#^Call to an undefined method object\\:\\:save\\(\\)\\.$#"
 			count: 1
 			path: app/ShippingOrder.php
@@ -2614,11 +2513,6 @@ parameters:
 			message: "#^Property App\\\\Http\\\\Controllers\\\\Admin\\\\BulkScatteredPutAwayController\\:\\:\\$container_source is never read, only written\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BulkScatteredPutAwayController.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:updateLockCount\\(\\)\\.$#"
-			count: 1
-			path: app/Models/WarehousesStorageCommoditiesBacklog.php
 
 		-
 			message: "#^Access to an undefined property App\\\\LockableOrder\\:\\:\\$is_transport\\.$#"

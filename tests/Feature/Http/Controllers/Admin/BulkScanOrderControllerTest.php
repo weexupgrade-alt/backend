@@ -7,6 +7,8 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
+use App\Commodity;
+use App\CommodityPlan;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
@@ -34,6 +36,12 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $this->mockUserPanel($user->getAttributes());
     }
 
+    /**
+     * User: Yan
+     * DateTime: 2024/10/10
+     * @return
+     * @group testSearchQuery3
+     */
     public function testSearch()
     {
         $this->mockUserPanel([
@@ -46,8 +54,9 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         ]);
         $query1 = "9632085000654902070400396439357919";
         $query2 = "396439357919";
+        $query3 = "396439357919";
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -77,17 +86,18 @@ class BulkScanOrderControllerTest extends FeatureTestCase
                 array(
                     'query1' => $query1,
                     'query2' => $query2,
+                    'query3' => $query3,
                 ),
         );
         foreach ($bodyList as $body) {
             /**
-             * url = /admin/bulk-scan-order/search
+             * url = /admin/outbound-orders/search
              * method = GET
              * body = [{"query1":"9632085000654902070400396439357919","query2":"396439357919"}]
              */
-            $response = $this->adminSignIn()->json('GET', 'admin/bulk-scan-order/search', $body);
+            $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/search', $body);
             $response->assertStatus(200);
-            $order = $response->json('data.order');
+            $order = $response->json('data');
             $this->assertArrayHasKey('items', $order);
             $this->assertArrayHasKey('commodity', $order['items'][0]);
         }
@@ -96,7 +106,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testBatchCharge()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -121,7 +131,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [{"ids":["482355997709570048"]}]
              */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/batch-charge', $body);
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/batch-charge', $body);
             $response->assertStatus(200);
         }
     }
@@ -144,7 +154,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'credit' => 0,
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -160,7 +170,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [[]]
              */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id, $body);
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $body);
             $response->assertStatus(200);
         }
     }
@@ -171,7 +181,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testRevert()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_UNCHARGED;
         $order->save();
@@ -191,7 +201,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
              * method = PATCH
              * body = [[]]
              */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id . '/revert', $body);
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/revert', $body);
             $response->assertStatus(200);
         }
     }
@@ -202,7 +212,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
     public function testUpdateWithMaterial()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
@@ -215,19 +225,19 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         ]);
 
         // 客户要求包材，但未填写包材： 422
-        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id, []);
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, []);
         $response->assertStatus(422);
 
         // 客户要求包材，但是选择了错误的包材，422
         $material = factory(PackingMaterial::class)->create(['barcode' => 'random']);
-        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id, [
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
             'material_id' => $material->id,
         ]);
         $response->assertStatus(422);
 
         // 客户要求包材，选择了正确的包材，200
         $material = factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD_ABC']);
-        $response = $this->adminSignIn()->json('PATCH', 'admin/bulk-scan-order/' . $order->id, [
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
             'material_id' => $material->id,
         ]);
         $response->assertStatus(200);
@@ -239,5 +249,91 @@ class BulkScanOrderControllerTest extends FeatureTestCase
         $order->refresh();
         $this->assertEquals("包材费", $order->price_table['items'][1]['name']);
         $this->assertEquals($material->charge, $order->price_table['items'][1]['base']);
+    }
+
+
+    /**
+     * 大宗出库搜索 - 条码已修改 - 成功
+     * @group BulkOutboundOrders
+     */
+    public function testSearchBarCodeChangedSuccess()
+    {
+        $this->mockUserPanel([
+            'id' => 80000,
+            'username' => 'test_user',
+            'name' => 'test_user',
+            'email' => 'test_user@gmail.com',
+            'balance' => 0,
+            'credit' => 0,
+        ]);
+        $query1 = "9632085000654902070400396439357919";
+        $query2 = "396439357919";
+        $query3 = "396439357919";
+        $order = factory(BulkOutboundOrder::class)->create([
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $bulkCommodity->platformBarCodes = $bulkCommodity->barCode . '-changed';
+        $bulkCommodity->platformSKUs = $bulkCommodity->SKU . '-changed';
+        $bulkCommodity->save();
+
+
+        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'tracking_no' => $query1,
+            'tracking_no' => $query2,
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+
+
+        $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/search', [
+            'query1' => $query1,
+            'query2' => $query2,
+            'query3' => $query3,
+        ]);
+        $response->assertStatus(200);
+        $order = $response->json('data');
+        $this->assertArrayHasKey('items', $order);
+        $this->assertArrayHasKey('commodity', $order['items'][0]);
+
+        $response->assertSee($bulkCommodity->platformBarCodes);
+        $response->assertSee($bulkCommodity->platformSKUs);
+        $response->assertSee('old_barCode');
+        $response->assertSee('old_SKU');
+    }
+
+    public function testCharge()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->save();
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+        factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id . '/charge');
+        $response->assertStatus(200);
     }
 }

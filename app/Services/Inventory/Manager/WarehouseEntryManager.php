@@ -26,7 +26,7 @@ class WarehouseEntryManager extends InventoryManager
     public function saveInventories()
     {
         $this->warehouseManager = new WarehouseManager();
-        $sourceId = $this->externalData['warehouse_entry_id'] ?? null;
+        $sourceId = isset($this->externalData['warehouse_entry_id']) ? $this->externalData['warehouse_entry_id'] : null;
         $entry = $this->externalData['entry'];
 
         $now = $this->externalData['now'];
@@ -37,14 +37,17 @@ class WarehouseEntryManager extends InventoryManager
         $this->inventoryChangeCount = $this->inventoryable->transferCount;
         // 是否卡车的参数传递过去
         $isTruck = $this->externalData['is_truck'] ?? null;
-        // 是否放满参数传递
-        $isFull = $this->externalData['is_full'] ?? null;
         // 是否转运参数传递
         $isTransport = $this->externalData['is_transport'] ?? null;
         // 在这一步整理转运的箱子数据，不同的上架形式转运的数据来源可能不用
         $transportBoxIds = $this->externalData['box_id'] ?? [];
         // 如果是转运 则走转运上架，如果是普通上架则走普通上架
-        if (!is_null($isTransport) && $isTransport) {
+        if (!is_null($isTransport) && $isTransport == true) {
+            if (!in_array('is_full', $this->externalData)) {
+                throw new LogicException('是否放满参数需要填写');
+            }
+            // 是否放满参数传递
+            $isFull = $this->externalData['is_full'];
             // 根据箱子号 去查询对应头程箱子数据
             $warehouseBox = WarehouseEntryBox::query()->with(['items'])
                 ->whereIn('id', explode(',', $transportBoxIds))->get();
@@ -112,7 +115,7 @@ class WarehouseEntryManager extends InventoryManager
             // 修改头程箱子详情里面的商品上架数量
             $entry->boxes()->whereIn('id', $boxIds)->each(function ($box) {
                 $box->items->each(function ($item) {
-                    $item->real_count += $item->count;
+                    //$item->real_count += $item->count;
                     $item->check($item->count);
                 });
             });
@@ -151,6 +154,7 @@ class WarehouseEntryManager extends InventoryManager
                     try {
                         $affected = WarehouseEntryBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
                         $affected->real_count += $this->inventoryChangeCount;
+                        $affected->mounted_count += $this->inventoryChangeCount;
                         $affected->save();
                         break;
                     } catch (QueryException $e) {

@@ -6,6 +6,7 @@ use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\InventoryLog;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -77,6 +78,9 @@ class InventoryCheck2Test extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 3,
             'mounted_count' => 3,
@@ -86,19 +90,9 @@ class InventoryCheck2Test extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
 
-        // 大宗，只构建一条出入库记录，那么这一天之前的为0，最新库存也为0，也能检验出库存对应不上
-        $bulkLog1 = factory(BulkWarehouseInventoryLog::class)->create(array_merge($commonData, [
-            'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
-            'before_quantity' => 0,
-            'add_quantity' => 1,
-            'deduce_quantity' => 0,
-            'after_quantity' => 1,
-            'created_at' => now()->subDay()->toDateTimeString(),
-            'commodity_id' => $bulkCommodity->id,
-            'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-        ]));
 
         $this->artisan("inventory:check-2")
             ->assertExitCode(0);
@@ -106,13 +100,11 @@ class InventoryCheck2Test extends FeatureTestCase
         $this->assertFileExists($logPath);
         $logContent = file_get_contents($logPath);
         $this->assertStringContainsString($commodity->id, $logContent);
-        $this->assertStringContainsString($bulkCommodity->id, $logContent);
 
         // 断言会发飞书消息，因为测试环境会把消息保存到 debug 日志，从中判断：
         $debugPath = storage_path('logs/debug.log');
         $this->assertFileExists($debugPath);
         $debugContent = file_get_contents($debugPath);
-        $this->assertStringContainsString("小包商品，共：1 个商品库存变化, 其中当前库存与变动不匹配：1 条", $debugContent);
-        $this->assertStringContainsString("大宗商品，共：1 个商品库存变化, 其中当前库存与变动不匹配：1 条", $debugContent);
+        $this->assertStringContainsString("全部商品，共：2 个商品库存变化, 其中当前库存与变动不匹配：1 条", $debugContent);
     }
 }

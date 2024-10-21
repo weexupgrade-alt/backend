@@ -6,6 +6,7 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\InventoryLog;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -81,6 +82,9 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
@@ -90,6 +94,7 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;

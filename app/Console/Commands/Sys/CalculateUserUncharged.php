@@ -62,6 +62,9 @@ class CalculateUserUncharged extends Command
      */
     public function handle()
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
         $notify = false;
         $error_txt = '--------------- Outbound Order ---------------';
@@ -81,7 +84,9 @@ class CalculateUserUncharged extends Command
         }
 
         // 小包订单
-        $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)->get();
+        $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)
+            ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
+            ->get();
         foreach ($outBoundOrders as $order) {
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
@@ -101,28 +106,29 @@ class CalculateUserUncharged extends Command
             }
         }
 
-        $error_txt .= '-------------- BulkOutboundOrder --------------';
-        $error_txt .= PHP_EOL;
-        // 大宗 订单
-        $bulkOutBoundOrders = BulkOutboundOrder::whereIn('state', $this->bulk_outbound_uncharged_state)->get();
-        foreach ($bulkOutBoundOrders as $bulkOrder) {
-            $table = $bulkOrder->getPriceTable();
-            if (isset($table['error'])) {
-                $notify = true;
-                $msg =  "OrderId:" . $bulkOrder->orderId . "，计算失败：" . $table['error'] . "。Id:" . $bulkOrder->id;
-                Helper::writeLog('calc_uncharged', $msg);
-                $error_txt .= $msg . PHP_EOL;
-                continue;
-            }
-            switch ($bulkOrder->currency) {
-                case Warehouse::CURRENCY_USD:
-                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
-                    break;
-                case Warehouse::CURRENCY_CAD:
-                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND_CAD, $table['sum']);
-                    break;
-            }
-        }
+        // 已经无需统计大宗的了
+//        $error_txt .= '-------------- BulkOutboundOrder --------------';
+//        $error_txt .= PHP_EOL;
+//        // 大宗 订单
+//        $bulkOutBoundOrders = BulkOutboundOrder::whereIn('state', $this->bulk_outbound_uncharged_state)->get();
+//        foreach ($bulkOutBoundOrders as $bulkOrder) {
+//            $table = $bulkOrder->getPriceTable();
+//            if (isset($table['error'])) {
+//                $notify = true;
+//                $msg =  "OrderId:" . $bulkOrder->orderId . "，计算失败：" . $table['error'] . "。Id:" . $bulkOrder->id;
+//                Helper::writeLog('calc_uncharged', $msg);
+//                $error_txt .= $msg . PHP_EOL;
+//                continue;
+//            }
+//            switch ($bulkOrder->currency) {
+//                case Warehouse::CURRENCY_USD:
+//                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND, $table['sum']);
+//                    break;
+//                case Warehouse::CURRENCY_CAD:
+//                    $this->addToUserGroup($bulkOrder->user_id, static::TYPE_BULK_OUTBOUND_CAD, $table['sum']);
+//                    break;
+//            }
+//        }
 
         $notified = Redis::get(static::CACHE_NOTIFY_KEY);
         if ($notify && empty($notified)) {
@@ -187,6 +193,7 @@ class CalculateUserUncharged extends Command
      * 获取大宗美元未扣费订单缓存
      * @param $userId
      * @return float
+     * @deprecated
      */
     public static function getUserBulkOutBoundUncharged($userId)
     {
@@ -201,6 +208,7 @@ class CalculateUserUncharged extends Command
      * 获取大宗加元未扣费订单缓存
      * @param $userId
      * @return float
+     * @deprecated
      */
     public static function getUserBulkOutBoundCADUncharged($userId)
     {

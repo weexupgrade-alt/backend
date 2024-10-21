@@ -89,17 +89,17 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'warehouse_id' => $warehouseId,
                 'container_id' => mt_rand(70000, 80000),
             ]);
-
-            factory(StorageBox::class)->create([
-                'container_id' => $container->id,
-            ]);
-            factory(StorageHistory::class)->create([
-                'user_id' => $commodity->user_id,
-                'type' => WarehousesStorage::TYPE_BOX,
-                'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
-                'container_id' => $container->id,
-            ]);
         }
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        factory(StorageHistory::class)->create([
+            'user_id' => $commodity->user_id,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $container->id,
+        ]);
 
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 10,
@@ -110,6 +110,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'released_at' => null,
             'storage_area' => $storageArea,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -171,7 +172,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->put(
             route('admin.commodity-discard.finish', ['id' => $commodityDiscard->id])
         );
-        $response->assertStatus(400)->assertSee('商品库存不足');
+        $response->assertStatus(400)->assertSee("商品库存不足");
     }
 
     /**

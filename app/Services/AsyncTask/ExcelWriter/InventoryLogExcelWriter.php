@@ -21,7 +21,7 @@ class InventoryLogExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = '出入库存记录';
+    public static string $name = '出入库存记录导出';
 
     public static function validTargetsQuery(Builder $query)
     {

@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Services\DataType\Scopes\BulkOrderTypeScope;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
@@ -33,7 +35,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $custom_channel 是否自提 0=不是  1=是
  * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
  * @property-read int|null $boxes_count
  * @property-read mixed $unfit_custom_channel_barcodes
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
@@ -160,7 +161,8 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
      */
     public function order(): BelongsTo
     {
-        return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
+        return $this->belongsTo(BulkOutboundOrder::class, 'order_id')
+            ->withoutGlobalScope(OutboundOrderTypeScope::class);
     }
 
     public static function supportShippingChannels()
@@ -342,19 +344,19 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     public function isBillThirdParty()
     {
         if ($this->isUPSChannel()) {
-            if ($this->order->type == BulkOutboundOrder::TYPE_VC) {
+            if ($this->order->order_type == BulkOutboundOrder::TYPE_VC) {
                 return true;
             }
 
             // FBA或Other 且订单来自AccountID支持的仓库
             $supportWarehouses = Ups::supportThirdPartyWarehouses();
-            if (($this->order->type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
+            if (($this->order->order_type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
                 return true;
             }
         }
 
         if ($this->isFedExChannel() || $this->isUPSChannel()) {
-            if ($this->order->type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+            if ($this->order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 if (!$this->order->bill_third_party_account || !$this->order->bill_third_party_postal_code) {
                     throw new LogicException('bill third party account required.');
                 }
@@ -394,7 +396,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
     {
         $order = $this->current_order;
         if (!$order) {
-            $order = BulkOutboundOrder::find($this->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->order_id);
         }
         $channelKey = $this->getShippingChannelKey();
 
@@ -459,7 +461,7 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
             if (!$model->reference_2) {
                 $model->reference_2 = self::calcRef2(
                     $model->order->user_id,
-                    $model->order->type
+                    $model->order->order_type
                 );
             }
         });

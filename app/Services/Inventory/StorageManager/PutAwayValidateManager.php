@@ -343,7 +343,8 @@ class PutAwayValidateManager
                 if (empty($storage)) {
                     throw new LogicException('储位编号：' . $this->containerId . ' 储位不存在');
                 }
-                if (boolval($storage->is_full) === true) {
+                // 如果此储位已经放满且commodity_id is not null，那么不能继续上架
+                if (!is_null($storage->commodity_id) && boolval($storage->is_full) === true) {
                     throw new LogicException('储位编号：' . $this->containerId . ' 储位已经放满，不可以在继续放入');
                 }
 

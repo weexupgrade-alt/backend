@@ -18,8 +18,6 @@ class WarehousesPutStorageBatch extends Model implements Auditable
 
     protected $table = 'v2_warehouse_putaway_storage_batches';
 
-//    private $chargeManager = null;
-
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -37,17 +35,6 @@ class WarehousesPutStorageBatch extends Model implements Auditable
         return $result;
     }
 
-    /*public function chargeableBoxItems()
-    {
-        $baseQuery = BulkStorageBoxItem::chargeableItemsQuery();
-        $baseQuery->where('storage_batch_id', $this->id);
-        return $baseQuery->get();
-    }*/
-
-//    public function chargeDetails()
-//    {
-//        return $this->morphMany(ChargeDetail::class, 'chargeable');
-//    }
 
     public static function boot()
     {
@@ -58,6 +45,6 @@ class WarehousesPutStorageBatch extends Model implements Auditable
 
     protected static function booted()
     {
-        static::addGlobalScope(new DataTypeScope());
+        //static::addGlobalScope(new DataTypeScope());
     }
 }

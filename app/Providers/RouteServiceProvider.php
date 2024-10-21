@@ -41,6 +41,8 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->mapBulkRoute();
 
+        $this->mapOrderRoute();
+
         $this->mapReturnPlanRoute();
 
         $this->mapTruckRoute();
@@ -50,6 +52,10 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapApiForRobotRoutes();
 
         $this->mapMobileRoute();
+
+        $this->mapTemuRoute();
+
+        $this->mapTemuInnerRoute();
     }
 
     protected function mapBulkRoute()
@@ -57,6 +63,13 @@ class RouteServiceProvider extends ServiceProvider
         Route::middleware('web')
             ->namespace($this->namespace)
             ->group(base_path('routes/bulk.php'));
+    }
+
+    protected function mapOrderRoute()
+    {
+        Route::middleware('web')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/order.php'));
     }
 
     protected function mapReturnPlanRoute()
@@ -124,5 +137,19 @@ class RouteServiceProvider extends ServiceProvider
         Route::middleware('web')
             ->namespace($this->namespace)
             ->group(base_path('routes/mobile.php'));
+    }
+
+    protected function mapTemuRoute()
+    {
+        Route::prefix('api/temu/')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/temu.php'));
+    }
+
+    protected function mapTemuInnerRoute()
+    {
+        Route::prefix('temu/')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/temuInner.php'));
     }
 }

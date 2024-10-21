@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\AdminUserPermission;
+use App\Models\AdminLogin;
+use App\Models\AdminVersion;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\AdminRolePermission;
@@ -10,6 +12,7 @@ use Closure;
 use App\Http\Controllers\Traits\ResponseJSON;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
+use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AdminMiddleware
 {
@@ -117,6 +120,31 @@ class AdminMiddleware
             }
         }
 
+        if ($this->uniqueLogin($currentAdmin, $request)) {
+            return $this->response([], '您已在另一台设备上登录，您已被登出', 401);
+        }
+
         return $next($request);
+    }
+
+
+    /**
+     * 管理员唯一性登录
+     * return bool
+     */
+    public function uniqueLogin($admin, $request)
+    {
+        $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
+        $login = AdminLogin::firstWhere(['admin_id' => $admin['id'], 'source' => $source]);
+        if (!$login) {
+            return false;
+        }
+        $payload = JWTAuth::setToken($request->bearerToken())->getPayload();
+        JWTAuth::unsetToken();
+        // 校验jwt是否过期的同时校验jwt是否同一个
+        if (strtotime($login->last_login) > $payload['iat'] || $login->jwt_id != $payload['jti']) {
+            return true;
+        }
+        return false;
     }
 }

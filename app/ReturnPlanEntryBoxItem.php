@@ -26,7 +26,7 @@ class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
+        return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
     }
 
     public function box()
@@ -49,6 +49,6 @@ class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
         parent::boot();
 
         // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
+//        self::observe(CommodityMergeBuCreatedObserver::class);
     }
 }

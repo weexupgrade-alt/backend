@@ -12,6 +12,7 @@ use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\User;
 use App\WarehouseEntriesStocktake;
 use Excel;
 use Carbon\Carbon;
@@ -165,7 +166,7 @@ class ReturnOrdersController extends BaseController
                 $res = (new AsyncTaskService())->redisLPush(ReturnOrderHomeExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $data['exportName'],
+                    'taskName' => $data['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -240,18 +241,26 @@ class ReturnOrdersController extends BaseController
         return $this->response();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function batchStore(Request $request)
     {
+        /** @var User|null $user */
+        $user = \Auth::user();
+        $reader = new ReturnOrderReader($user->id);
         try {
-            $orderReader = new ReturnOrderReader();
-            $sheetsReader = new MutipleSheetReader($orderReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $orderReader->getRowCount();
+            $response = $reader->getCollection($request->file('file'));
+            return $this->response($response);
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException($message);
         } catch (Exception $e) {
-            throw new LogicException($e->getMessage());
+            $message = $e->getMessage();
+            $traceText = $e->getTraceAsString();
+            Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
+            throw new LogicException($message);
         }
-
-        return $this->response([], '成功上传' . $count . '条订单信息');
     }
 
     public function store(Request $request)

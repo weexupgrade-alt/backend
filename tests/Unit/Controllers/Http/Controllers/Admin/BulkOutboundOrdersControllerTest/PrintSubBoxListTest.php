@@ -15,7 +15,7 @@ class PrintSubBoxListTest extends UnitTestCase
     public function testPrintSubBoxList()
     {
         $this->adminSignIn();
-        $baseUrl = 'admin.bulk-outbound-orders.print-subbox-list';
+        $baseUrl = 'admin.outbound-orders.print-subbox-list';
 
         $response = $this->get(route($baseUrl, [
             'id' => 'asd',

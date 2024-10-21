@@ -8,6 +8,7 @@ use App\InventoryLog;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
+use App\Services\Inventory\WarehouseManager;
 
 class BulkOutboundOrderManager extends InventoryManager
 {
@@ -44,7 +45,7 @@ class BulkOutboundOrderManager extends InventoryManager
 
         if ($isTransport) {
             // 转运订单出库
-            $this->bulkWarehouseManager = new BulkWarehouseManager();
+            $this->bulkWarehouseManager = new WarehouseManager();
             $res1 = $this->bulkWarehouseManager->transportOutbound(
                 $commodity->id,
                 $warehouseId,
@@ -52,30 +53,20 @@ class BulkOutboundOrderManager extends InventoryManager
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
                 $this->order->transportEntryBoxes(),
-                "订单号：" . $this->order->orderId,
+                "出库单单号：" . $this->order->orderId,
             );
         } else { // 非转运订单，走按照下架方案出库 的逻辑
-            $this->bulkWarehouseManager = new BulkWarehouseManager();
-            $res1 = $this->bulkWarehouseManager->outbundByBacklog(
+            $this->bulkWarehouseManager = new WarehouseManager();
+            $res1 = $this->bulkWarehouseManager->outbound(
                 $commodity->id,
                 $warehouseId,
                 $this->inventoryChangeCount,
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
                 WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
-                "订单号：" . $this->order->orderId,
+                "出库单单号：" . $this->order->orderId,
             );
         }
-
-
         return $res1;
-    }
-
-    /**
-     * @return mixed
-     */
-    public function getOrder()
-    {
-        return $this->order;
     }
 }

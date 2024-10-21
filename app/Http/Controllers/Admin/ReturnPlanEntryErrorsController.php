@@ -14,6 +14,7 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
+use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -100,7 +101,7 @@ class ReturnPlanEntryErrorsController extends BaseController
             return $this->response([], '上架数量和异常货物总数不相等，请核对', 422);
         }
         // 旧条码必须不存在于产品列表
-        $commodity = BulkCommodity::query()
+        $commodity = Commodity::query()
             ->where('barCode', $entryError->barcode)
             ->where('user_id', $entryError->user_id)
             ->first();
@@ -109,7 +110,7 @@ class ReturnPlanEntryErrorsController extends BaseController
         }
 
         // 新条码必须存在于产品列表
-        $newCommodity = BulkCommodity::query()
+        $newCommodity = Commodity::query()
             ->where('barCode', $entryError->new_barcode)
             ->where('user_id', $entryError->user_id)
             ->first();
@@ -125,7 +126,7 @@ class ReturnPlanEntryErrorsController extends BaseController
         /**
          * 大宗货物独有逻辑，大宗货物不能上架流通区
          */
-        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+//        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
@@ -155,10 +156,10 @@ class ReturnPlanEntryErrorsController extends BaseController
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch = new WarehousesPutStorageBatch();
             $storageBatch->user_id = $userId;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
+            $storageBatch->source = WarehousesStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
             $storageBatch->source_id = $entryError->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
@@ -232,7 +233,7 @@ class ReturnPlanEntryErrorsController extends BaseController
             return $this->response([], '上架数量和异常货物总数不相等，请核对', 422);
         }
         // 旧条码必须存在于产品列表
-        $commodity = BulkCommodity::query()
+        $commodity = Commodity::query()
             ->where('barCode', $entryError->barcode)
             ->where('user_id', $entryError->user_id)
             ->first();
@@ -248,7 +249,7 @@ class ReturnPlanEntryErrorsController extends BaseController
         /**
          * 大宗货物独有逻辑，大宗货物不能上架流通区
          */
-        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
+//        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
 
         // 执行上架操作之前，锁定准备上架的这批储位
         $storageNumberList = collect($shelvesData)->pluck('storage_area', 'container_id')->toArray();
@@ -282,10 +283,10 @@ class ReturnPlanEntryErrorsController extends BaseController
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch = new WarehousesPutStorageBatch();
             $storageBatch->user_id = $userId;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
+            $storageBatch->source = WarehousesStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
             $storageBatch->source_id = $entryError->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();

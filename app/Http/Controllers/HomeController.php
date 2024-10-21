@@ -19,8 +19,12 @@ class HomeController extends BaseController
 
         $balance = $user['balance'];
         $credit = $user['credit'];
+
+
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
+
+        /** 已经用不到了， 后续删掉 */
         $bulkOutboundUncharged = CalculateUserUncharged::getUserBulkOutBoundUncharged($user['id']);
         $bulkOutboundCADUncharged = CalculateUserUncharged::getUserBulkOutBoundCADUncharged($user['id']);
 
@@ -28,6 +32,35 @@ class HomeController extends BaseController
         $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
 
         $notifications = [
+            [
+                'title' => '至美通2024年UPS、FedEx旺季附加费变更通知',
+                'content' => '尊敬的至美通客户：<br>
+您好，2024年UPS、FedEx渠道开始加收旺季附加费（替代之前的附加费），请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
+后续旺季附加费报价请等待进一步通知。<br>
+至美通祝您工作顺利、生活愉快！<br><br>',
+            ],
+            [
+                'title' => '至美通2024年国庆放假通知',
+                'content' => '尊敬的至美通客户：<br><br>
+
+至美通中国公司国庆放假安排为：2024年10月1日（星期二）至10月7日（星期一）放假调休，共7天。9月29日（星期日）、10月12日（星期六）上班。<br><br>
+
+至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；至美通各海外仓库将正常发货（当地时间周一至周五）。<br><br>
+
+客服工作日正常值班(北京时间9:00-17:00) ，晚班客服暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。 <br><br>
+
+若贵司对此有任何疑问，请联系您的至美通销售经理。 <br><br>
+
+衷心感谢您的理解与支持！ <br><br>
+
+顺颂商祺 <br><br>
+
+至美通供应链 <br>
+2024年9月20日 ',
+                'end_at' => '2024-10-15'
+            ],
             [
                 'title' => '至美通2024年美国劳动节（Labor Day）海外仓放假通知',
                 'content' => '尊敬的至美通客户：<br><br>
@@ -47,11 +80,11 @@ class HomeController extends BaseController
             [
                 'title' => '至美通芝加哥一号仓库收件地址更新通知',
                 'content' => '至美通芝加哥一号仓库收件地址更新通知<br><br>
- 
+
                 尊敬的至美通客户： <br><br>
-                 
+
                 感谢您长期以来对至美通海外仓的支持与信任！因仓库收货需要，芝加哥一号仓（系统代码US-IL1）的收件人和收件地址正式更新。新收件地址如下：<br><br>
-                 
+
                 收件人：ZIPTO+客户ID<br>
                 地址1：1111 W 35th St<br>
                 地址2：Dock 21<br>
@@ -59,13 +92,13 @@ class HomeController extends BaseController
                 州：IL<br>
                 邮编：60609<br>
                 联系电话：+01（773）940-2691<br><br>
-                 
+
                 请注意：即日起请使用最新收件人和收件地址发送货物。 <br><br>
-                 
+
                 需要了解更加详细的信息请咨询您的至美通销售经理。 <br><br>
-                 
+
                 顺颂商祺 <br><br>
-                 
+
                 至美通供应链 <br>
                 2024年03月27日 ',
             ],
@@ -226,5 +259,10 @@ class HomeController extends BaseController
         return $this->response([
             'message' => '邮箱验证失败'
         ], "");
+    }
+
+    public function amazonWarehouses()
+    {
+        return $this->response(config('amazon_warehouses'));
     }
 }

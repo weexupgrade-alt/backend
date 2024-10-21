@@ -147,9 +147,9 @@ class StockTakeManager
         /** 大宗头程的首次上架修正长宽高重量 */
         if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
             /** @var WarehouseEntry $entry */
-            $entry = BulkWarehouseEntry::findOrFail($this->sourceId);
+            $entry = WarehouseEntry::findOrFail($this->sourceId);
             foreach ($this->commodities as $commodityData) {
-                $commodity = BulkCommodity::find($commodityData['id']);
+                $commodity = Commodity::find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {
                     // 校验头程上架
                     self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData);
@@ -169,8 +169,8 @@ class StockTakeManager
             /** @var ReturnPlanEntry $entry */
             $entry = $box->entry;
             foreach ($this->commodities as $commodityData) {
-                /** @var BulkCommodity $commodity */
-                $commodity = BulkCommodity::query()->find($commodityData['id']);
+                /** @var Commodity $commodity */
+                $commodity = Commodity::query()->find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {
                     // 校验产品上架尺寸数据
                     self::validateFirstEntry($entry->warehouse_id, $commodity, $commodityData);

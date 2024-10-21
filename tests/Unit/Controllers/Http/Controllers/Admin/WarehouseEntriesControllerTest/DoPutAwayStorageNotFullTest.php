@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Admin\WarehouseEntriesControllerTest;
+namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
 use App\Warehouse;

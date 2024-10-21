@@ -63,6 +63,10 @@ class MergeCommodity
         $allCommodityPlan->each(function ($item) {
             $item->state = CommodityPlan::STATE_PROCESSING;
 
+            Helper::writeLog('merge_debug', 'planId:' . $item->id);
+            Helper::writeLog('merge_debug', 'fromCommodityId:' . $item->from_commodity_id);
+            Helper::writeLog('merge_debug', 'toCommodityId:' . $item->to_commodity_id);
+
             // 确认时，把来源商品的 unique_commodity_id 更新为处理计划的 to_commodity_id
             $fromCommodity = $item->fromCommodity;
             $fromCommodity->unique_commodity_id = $item->to_commodity_id;

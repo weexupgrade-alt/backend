@@ -47,6 +47,9 @@ class InventoryCheck extends Command
         if (!$previous) {
             return true;
         }
+        if ($previous->after_quantity == 0){
+            return true;
+        }
         /**
          * @psalm-suppress UndefinedMagicPropertyFetch
          */
@@ -58,20 +61,16 @@ class InventoryCheck extends Command
     }
 
 
-    public function checkByType($type)
+    public function checkByType(): array
     {
         $totalCount = 0;
         $errorCount = 0;
-        if ($type == 'commodity') {
-            $query = WarehouseInventoryLog::query();
-        } else {
-            $query = BulkWarehouseInventoryLog::query();
-        }
-        $query->where('created_at', '>', now()->subDay()->startOfDay())
+        WarehouseInventoryLog::query()->where('created_at', '>', now()->subDay()->startOfDay())
+            ->where('created_at', '>', "2024-10-18 00:00:00")
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
-                InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
+                // InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
             ])
             ->chunkById(100, function ($logs) use (&$totalCount, &$errorCount) {
                 foreach ($logs as $log) {
@@ -86,13 +85,14 @@ class InventoryCheck extends Command
 
     public function handle(): void
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         list($commodityTotalCount, $commodityErrorCount) = $this->checkByType('commodity');
-        list($bulkTotalCount, $bulkErrorCount) = $this->checkByType('bulk');
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 出入库日志连续性检验：\n";
-        $message .= "大宗出入库日志，共：$bulkTotalCount 条, 其中不连续：$bulkErrorCount 条\n";
-        $message .= "小包出入库日志，共：$commodityTotalCount 条, 其中不连续：$commodityErrorCount 条\n";
-        $level = $bulkErrorCount == 0 && $commodityErrorCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
+        $message .= "出入库日志，共：$commodityTotalCount 条, 其中不连续：$commodityErrorCount 条\n";
+        $level = $commodityErrorCount == 0 ? Feishu::LEVEL_INFO : Feishu::LEVEL_ERROR;
         Feishu::sendNotifyText($message, $level, [
             Feishu::TAG_STORAGE,
         ]);

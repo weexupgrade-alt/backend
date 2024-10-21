@@ -56,7 +56,7 @@ class CheckChargeResults extends Command
             ScheduleServer::TYPE_COMMODITY_STORAGE,
             ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY,
             ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY,
-            ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
+            //ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH,
         ];
 
         $msg = "";
@@ -115,29 +115,6 @@ class CheckChargeResults extends Command
         }
         Helper::WriteLog('charge_schedule', $msg);
         ChargeScheduleNotify::sendInfo($msg, [Feishu::TAG_CHARGE], $feiShuLevel);
-
-        $bulkItemNoBatchIds = [];
-        foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH) as $_itemId) {
-            try {
-                $boxItem = BulkStorageBoxItem::find($_itemId);
-                if ($boxItem->storage_batch_id) {
-                    continue;
-                }
-                $user = User::find($boxItem->box->container->user_id);
-                if ($user && $user->state !== 'disabled') {
-                    Helper::writeLog('charge_schedule', 'check for suspicious id: bulk item no batch|' . $_itemId . '|' . $user->id);
-                    $bulkItemNoBatchIds[] = $_itemId;
-                }
-            } catch (\Exception $e) {
-                Helper::writeLog('charge_schedule', 'check for suspicious id error|' . $e->getMessage() . '|' . $e->getFile() . '|' . $e->getLine());
-            }
-        }
-        if (!empty($bulkItemNoBatchIds)) {
-            ChargeScheduleNotify::sendError('这些BulkStorageBoxItem疑似因找不到所属 storage_batch 记录, 无法扣费。id列表: ' . json_encode($bulkItemNoBatchIds), [
-                Feishu::TAG_CHARGE,
-                Feishu::TAG_STORAGE,
-            ], Feishu::LEVEL_CRITICAL);
-        }
 
         $itemNotBatchIds = [];
         foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::STORAGEBOXITEMNOBATCH) as $itemId) {

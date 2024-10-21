@@ -56,7 +56,8 @@ class ScheduleDealer
             return;
         }
         try {
-            $user = AdminUser::findOrFail(1);// todo 用户使用
+            //获取最早的一个超级管理员用户
+            $user = AdminUser::query()->where('role_id', 1)->orderBy("id")->firstOrFail();// todo 用户使用
             switch ($type) {
                 case ScheduleServer::TYPE_COMMODITY_STORAGE:
                     BTaskAdminCommodityStorageCharge::makeNewForProgress($recordsCount, $user);

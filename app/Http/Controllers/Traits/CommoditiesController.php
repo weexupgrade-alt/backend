@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\AdminUser;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -13,11 +14,16 @@ use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\ExcelReader\CommodityReader;
+use App\Jobs\Temu\SkuInfoChangePush;
+use App\Models\TemuSkuMap;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use App\Services\SnowflakeService;
+use App\User;
 use App\Warehouse;
+use App\WarehousesStorage;
 use Exception;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -57,20 +63,18 @@ trait CommoditiesController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
-        $query = $this->getResourceQuery();
+        $query = Commodity::query();
 
         if ($full) {
             $query = $query->withoutDisabled();
         }
 
-        if ($this->getResourceModelName() == BulkCommodity::class) {
-            $query = $query->select(DB::raw("*,
-        (
-            select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-            where v2_commodity_warehouses.commodity_id = v2_commodities.id
-            and v2_commodity_warehouses.deleted_at IS NULL
-            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
-        }
+        $query = $query->select(DB::raw("*,
+    (
+        select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
+        where v2_commodity_warehouses.commodity_id = unique_commodities.id
+        and v2_commodity_warehouses.deleted_at IS NULL
+        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
         $commoditiesQuery = $query->where('user_id', Auth::user()->id)
             ->orderBy('created_at')
@@ -148,7 +152,7 @@ trait CommoditiesController
                     ->redisLPush(CommoditiesExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -167,8 +171,8 @@ trait CommoditiesController
             $commodities = $commoditiesQuery->paginate(50);
         }
         // 是否带库存查询
-        if ($needStorage && $this->getResourceModelName() == BulkCommodity::class) {
-            $countGroupByType = BulkWarehouseStorage::getCountGroupByType($commodities->pluck('id'), $warehouseId);
+        if ($needStorage) {
+            $countGroupByType = WarehousesStorage::getCountGroupByType($commodities->pluck('id'), $warehouseId);
             foreach ($commodities as $commodity) {
                 $commodity->in_stock_count_detail = $countGroupByType[$commodity->id];
                 $commodity->in_stock_count = $commodity->in_stock_count_detail['total'];
@@ -176,10 +180,8 @@ trait CommoditiesController
         }
 
         // 小包查询库数量
-        if ($this->getResourceModelName() == Commodity::class) {
-            foreach ($commodities as $commodity) {
-                $commodity->total_mounted_count = $commodity->totalCountByWarehouse($warehouseId);
-            }
+        foreach ($commodities as $commodity) {
+            $commodity->total_mounted_count = $commodity->totalCountByWarehouse($warehouseId);
         }
 
         return $this->response($commodities);
@@ -187,18 +189,19 @@ trait CommoditiesController
 
     public function batchStore(Request $request)
     {
-        $name = $this->getResourceModelName() == Commodity::class ? "Commodity" : "BulkCommodity";
-        $commodityName = 'App\Services\ExcelReader\\' . $name . 'Reader';
-        $commodityReader = new $commodityName();
-
+        /** @var User|null $user */
+        $user = \Auth::user();
+        $reader = new CommodityReader($user->id);
         try {
-            $sheetsReader = new MutipleSheetReader($commodityReader);
-            Excel::import($sheetsReader, $request->file('file'));
-            $count = $commodityReader->getRowCount();
+            $response = $reader->getCollection($request->file('file'));
+            return $this->response($response);
         } catch (\PhpOffice\PhpSpreadsheet\Exception) {
             // 当用户上传的产品信息为空时，会触发该异常
             // 异常信息 Start row (2) is beyond highest row (1)
             throw new LogicException("没找到产品信息，请检查后重新提交");
+        } catch (LogicException $e) {
+            $message = $e->getMessage();
+            throw new LogicException($message);
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
             $failures = $e->failures();
             $err = "";
@@ -207,22 +210,21 @@ trait CommoditiesController
                     $err .= "Line: " . $failure->row() . " " . $error . "; \n";
                 }
             }
+            $message = $e->getMessage();
+            Helper::writeLog('async_excel_reader_log', $message);
             throw new LogicException($err);
         }
-
-        return $this->response([], '成功上传' . $count . '条产品信息');
     }
 
     public function store(Request $request)
     {
-        $modelName = $this->getResourceModelName();
-        $rules = $modelName::$rules;
+        $rules = Commodity::$rules;
 
         // 添加唯一性校验
-        $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
+//        $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
         $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
         $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
-        $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
+//        $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
 
         $this->validate($request, $rules);
 
@@ -234,9 +236,6 @@ trait CommoditiesController
             ) {
                 //pass
             } else {
-                if ($this->getResourceModelName() == BulkCommodity::class) {
-                    return $this->response([], 'Image url must starts with bulk-commodities/', 422);
-                }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }
@@ -244,11 +243,43 @@ trait CommoditiesController
         $data['user_id'] = \auth()->id();
 
         $commodity = $this->createCommodity($data);
+        // 判断是否是temu的用户
+        if (TemuSkuMap::where('user_id', $data['user_id'])->exists()) {
+            if ($this->getResourceModelName() == BulkCommodity::class) {
+                //  自动创建小包商品 sku 条码一致
+                $data = $commodity->toArray();
+                $attributes = BulkCommodity::changeAbleColumns();
+                $data = array_filter($data, function ($v, $key) use ($attributes) {
+                    return in_array($key, $attributes);
+                }, ARRAY_FILTER_USE_BOTH);
+                $commonCommodity = new Commodity($data);
+                $commonCommodity->barCode = $commodity->barCode;
+                $commonCommodity->save();
+                // 更新唯一产品id为自己
+                $commonCommodity->update(['unique_commodity_id' => $commonCommodity->id]);
+                // 替换唯一产品表里面的产品为小包商品
+                UniqueCommodity::where('id', $commodity->unique_commodity_id)->update(['id' => $commonCommodity->id]);
+                // 更新原始大宗商品的唯一产品id
+                $commodity->update(['unique_commodity_id' => $commonCommodity->id]);
+            } else {
+                // 自动创建对应的 大宗商品
+                $data = $commodity->toArray();
+                $attributes = Commodity::changeAbleColumns();
+                $data = array_filter($data, function ($v, $key) use ($attributes) {
+                    return in_array($key, $attributes);
+                }, ARRAY_FILTER_USE_BOTH);
+                $bulkCommodity = new BulkCommodity($data);
+                $bulkCommodity->barCode = $commodity->barCode;
+                // 关联唯一产品表
+                $bulkCommodity->unique_commodity_id = $commodity->id;
+                $bulkCommodity->save();
+            }
+        }
 
         // 异常货物认领
-        if ($this->getResourceModelName() == BulkCommodity::class) {
-            $commodity->fetchReturnPlanEntryError();
-        }
+//        if ($this->getResourceModelName() == BulkCommodity::class) {
+        $commodity->fetchReturnPlanEntryError();
+//        }
 
         return $this->response();
     }
@@ -266,36 +297,25 @@ trait CommoditiesController
             ) {
                 //pass
             } else {
-                if ($this->getResourceModelName() == BulkCommodity::class) {
-                    return $this->response([], 'Image url must starts with bulk-commodities/', 422);
-                }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }
 
 
-        $commodity = $this->findCommodity($id);
+        $commodity = Commodity::query()->find($id);
 
-        $modelName = $this->getResourceModelName();
-        $rules = $modelName::$rules;
+        $rules = Commodity::$rules;
 
         $ignoreIds = [$commodity->id];
-        if ($commodity->unique_commodity_id) {
-            $ignoreIds = Commodity::query()
-            ->withoutGlobalScope(DataTypeScope::class)
-            ->where('unique_commodity_id', $commodity->unique_commodity_id)
-            ->pluck('id')
-            ->toArray();
-        }
 
         // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('v2_commodities')
+        $rules['SKU'][] = Rule::unique('unique_commodities')
             ->where(function (Builder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
             ->whereNull('deleted_at');
 
-        $rules['barCode'][] = Rule::unique('v2_commodities')
+        $rules['barCode'][] = Rule::unique('unique_commodities')
             ->where(function (Builder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
@@ -315,6 +335,10 @@ trait CommoditiesController
         unset($data['weight'], $data['length'], $data['width'], $data['height']);
 
         $commodity->update($data);
+        // temu商品信息变更推送-用户端
+        if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+            SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+        }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
@@ -328,7 +352,7 @@ trait CommoditiesController
 
     public function edit($id, EditRequest $request)
     {
-        $commodity = $this->findCommodity($id);
+        $commodity = Commodity::query()->find($id);
 
         return $this->response($commodity);
     }
@@ -337,8 +361,8 @@ trait CommoditiesController
     {
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $commodity = $this->findCommodity($id);
-        if ($commodity && $this->getResourceModelName() == BulkCommodity::class) {
+        $commodity = Commodity::query()->find($id);
+        if ($commodity) {
             $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
         }
 
@@ -347,7 +371,7 @@ trait CommoditiesController
 
     public function destroy($id, Request $request)
     {
-        $commodity = $this->findCommodity($id);
+        $commodity = Commodity::query()->find($id);
         if ($commodity) {
             $commodity->state = 'disabled';
             $commodity->save();
@@ -358,7 +382,7 @@ trait CommoditiesController
 
     public function enable($id, Request $request)
     {
-        $commodity = $this->findCommodity($id);
+        $commodity = Commodity::query()->find($id);
         $commodity->state = 'enabled';
         $commodity->save();
 
@@ -367,16 +391,16 @@ trait CommoditiesController
 
     protected function createCommodity($data)
     {
-        $commodity = $this->getResourceModel()->create($data);
+        $commodity = Commodity::create($data);
 
         // 往「唯一产品」表插入一份
-        $uniqueCommodity = new UniqueCommodity($commodity->toArray());
-        $uniqueCommodity->id = $commodity->id;
-        $uniqueCommodity->save();
+//        $uniqueCommodity = new UniqueCommodity($commodity->toArray());
+//        $uniqueCommodity->id = $commodity->id;
+//        $uniqueCommodity->save();
 
         // 更新商品的 unique_commodity_id
-        $commodity->unique_commodity_id = $uniqueCommodity->id;
-        $commodity->save();
+//        $commodity->unique_commodity_id = $uniqueCommodity->id;
+//        $commodity->save();
 
         return $commodity;
     }

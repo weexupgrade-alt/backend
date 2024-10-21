@@ -125,7 +125,7 @@ class ShowAndBoxTest extends TestCase
         ]);
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'type' => 'transfer',
+            'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -149,10 +149,9 @@ class ShowAndBoxTest extends TestCase
 
         $user = User::query()->find(80000);
         // 查询大宗出库单
-        $url = '/bulk-service/outbound-orders/' . $bulkOutbound->id;
+        $url = '/home/outbound-orders/' . $bulkOutbound->id;
         $response = $this->signIn($user)->get($url);
         $content = json_decode($response->content(), true);
-//        print_r($content);die;
         $response->assertOk();
         // 查一下数据，看看 deliveries 里面 boxes 数据是不是空的， 是空的就对了
         $this->assertEmpty($content['data']['order']['deliveries'][0]['boxes']);
@@ -171,7 +170,7 @@ class ShowAndBoxTest extends TestCase
         ]);
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
-            'type' => 'transfer',
+            'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
@@ -194,7 +193,7 @@ class ShowAndBoxTest extends TestCase
         ]);
 
         $user = User::query()->find(80000);
-        $url = "/bulk-service/outbound-orders/{$bulkOutbound->id}/get-box-page-data?page=1&perPage=1";
+        $url = "/home/outbound-orders/{$bulkOutbound->id}/get-box-page-data?page=1&perPage=1";
         $response = $this->signIn($user)->get($url);
         $response->assertOk();
         $content = json_decode($response->content(), true);

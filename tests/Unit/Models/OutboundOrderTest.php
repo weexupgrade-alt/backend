@@ -261,7 +261,8 @@ class OutboundOrderTest extends FeatureTestCase
             'state' => 'draft',
             'shipping_channel_key' => 'PAC_SS',
             'warehouse_id' => $warehouseId,
-            'label_image_url' => ''
+            'label_image_url' => '',
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
         ]);
         factory(OrderItem::class)->create([
             'orderable_id' => $order['id'],
@@ -279,7 +280,8 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'storage_area' => $area,
             'release_at' => null,
-            'container_id' => $this->faker->numerify('#####')
+            'container_id' => $this->faker->numberBetween(1,99999),
+            'type' => null,
         ]);
         return $container;
     }
@@ -293,6 +295,9 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function factoryBatch($count, $commodity, $container, $warehouseId, $storageArea, $putOnAt = null): mixed
     {
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => $count,
             'mounted_count' => $count,
@@ -302,7 +307,8 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'released_at' => null,
             'put_on_at' => $putOnAt == null ? now() : $putOnAt,
-            'storage_area' => $storageArea
+            'storage_area' => $storageArea,
+            'box_id' => $box->id,
         ]);
         return $batch;
     }
@@ -551,6 +557,9 @@ class OutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(76000, 86000),
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -560,6 +569,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -645,6 +655,10 @@ class OutboundOrderTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(92000, 93000),
+            'type' => null,
+        ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -655,6 +669,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -914,6 +929,9 @@ class OutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(93000, 94000),
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -923,6 +941,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
@@ -980,6 +999,10 @@ class OutboundOrderTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(91000, 92000),
+            'type' => null,
+        ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
         ]);
         $batch = factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
@@ -990,6 +1013,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;

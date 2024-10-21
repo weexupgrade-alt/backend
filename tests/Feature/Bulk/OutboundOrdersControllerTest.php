@@ -91,7 +91,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'deliveries' => [
                 'reference_1' => $this->faker->word()
             ],
-            'type' => 'customer_label',
+            'orderType' => 'customer_label',
             'warehouseId' => $this->warehouse->id,
             'refNo' => $this->faker->word()
         ];
@@ -104,7 +104,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testCreateCustomerLabelBulkOutboundOrdersSuccess()
     {
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)->assertStatus(200);
+        $testResponse = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $this->customLabelFormData);
+        $testResponse->assertStatus(200);
     }
 
 
@@ -118,8 +119,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $formData = $this->customLabelFormData;
         $formData['boxes'][0]['tracking_no'] = '1234567890';
 
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
-        $response = $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+        $response = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
 
         $response->assertStatus(422);
         $response->assertJsonFragment(
@@ -174,7 +175,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $commodityWarehouse->save();
 
         $formData = [
-            'type' => 'transfer',
+            'orderType' => 'transfer',
             'isTransport' => false,
             'deliveries' => [
                 [
@@ -204,15 +205,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ],
             "warehouseId" => $this->warehouse->id
         ];
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
         $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
 
-        $this->signIn($this->user)->patchJson(
-            route('bulk.outbound-orders.change-state', ['id' => $order->id]),
+        $testResponse = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.change-state', ['id' => $order->id]),
             [
                 'event' => 'confirm'
             ]
-        )->assertStatus(200);
+        );
+        $testResponse->assertStatus(200);
     }
 
 
@@ -224,7 +227,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testCustomerLabelBulkOutboundOrdersUpdateSuccess()
     {
         $order = factory(BulkOutboundOrder::class)->create([
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => $this->user->id
         ]);
         factory(OrderAddress::class)->create([
@@ -236,7 +239,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'UPS_GRD',
         ]);
         $this->signIn($this->user)->patchJson(
-            route('bulk.outbound-orders.update', ['outbound_order' => $order->id]),
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
             [
                 'boxes' => [
                     [
@@ -268,7 +271,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $res = $this->signIn($this->user)->get(
             route(
-                'bulk.outbound-orders.index',
+                'home.outbound-orders.index',
                 [
                     'multiSkuOrBarCode' => 'tetfsdfs,3243243',
                     'multiOrderIdOrTrackingNo' => 'abcd,efg',
@@ -288,13 +291,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 传一个错误的包材，应该会校验出来
         $this->customLabelFormData['boxes'][0]['package_type'] = 'abc';
         $this->signIn($this->user)
-            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(422);
 
         // 不传递包材，能正常创建
         $this->customLabelFormData['boxes'][0]['package_type'] = null;
         $this->signIn($this->user)
-            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
         $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, null);
@@ -303,7 +306,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->customLabelFormData['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
         $this->customLabelFormData['boxes'][0]['tracking_no'] = date('YmdHis') . rand(1, 1000);
         $this->signIn($this->user)
-            ->postJson(route('bulk.outbound-orders.store'), $this->customLabelFormData)
+            ->postJson(route('home.outbound-orders.store'), $this->customLabelFormData)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
         $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
@@ -362,19 +365,19 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'bill_third_party_account' => 'R863V3',
                 'bill_third_party_postal_code' => '29180',
             ],
-            'type' => 'bill_to_third',
+            'orderType' => 'bill_to_third',
         ];
 
         // 发一个错误的包材，应该会校验出来
         $data['deliveries'][0]['boxes'][0]['package_type'] = 'abc';
         $this->signIn($this->user)
-            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(422);
 
         // 不传递包材，能正常创建
         $data['deliveries'][0]['boxes'][0]['package_type'] = null;
         $this->signIn($this->user)
-            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
         $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, null);
@@ -382,7 +385,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 不传递包材，能正常创建
         $data['deliveries'][0]['boxes'][0]['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
         $this->signIn($this->user)
-            ->postJson(route('bulk.outbound-orders.store'), $data)
+            ->postJson(route('home.outbound-orders.store'), $data)
             ->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
         $this->assertEquals($order->deliveries->first()->boxes()->first()->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
@@ -394,8 +397,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testTransferAndVCBulkOutboundOrderWithNewBarcode()
     {
         $formData = [
-            // 随机 transfer 或者 vc
-            'type' => $this->faker->randomElement(['transfer', 'vc']),
+            // transfer
+            'orderType' => $this->faker->randomElement(['transfer']),
             'isTransport' => false,
             'deliveries' => [
                 [
@@ -432,13 +435,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ];
 
         // 先校验下数量不一致，应当不能创建成功
-        $response = $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData);
+        $response = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
         $message = $response->json('message');
         $this->assertStringContainsString('新条码数量与商品数量不一致', $message);
 
         // 数量一致，应当能创建成功，且应当写入到了新的表里面
         $formData['deliveries'][0]['commodities'][0]['newBarcodes'][1]['count'] = 1;
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)->assertStatus(200);
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData)->assertStatus(200);
         $order = BulkOutboundOrder::latest('id')->first();
         $this->assertEquals($order->items->first()->newBarcodes->count(), 2);
         foreach ($order->items->first()->newBarcodes as $newBarcode) {
@@ -456,7 +459,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ],
         ];
         $this->signIn($this->user)->patchJson(
-            route('bulk.outbound-orders.update', ['outbound_order' => $order->id]),
+            route('home.outbound-orders.update', ['outbound_order' => $order->id]),
             $formData
         )->assertStatus(200);
         $this->assertEquals($order->refresh()->items->first()->newBarcodes->count(), 2);
@@ -466,7 +469,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         }
 
         // 读取这个订单，应当能看到 newBarcodes
-        $response = $this->signIn($this->user)->getJson(route('bulk.outbound-orders.show', ['outbound_order' => $order->id]));
+        $response = $this->signIn($this->user)->getJson(route('home.outbound-orders.show', ['outbound_order' => $order->id]));
         $response->assertStatus(200);
         $this->assertArrayHasKey('new_barcodes', $response->json('data.order.deliveries.0.items.0'));
         $this->assertCount(2, $response->json('data.order.deliveries.0.items.0.new_barcodes'));
@@ -484,7 +487,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $this->bulkCommodity->id,
             'count' => 1,
         ]);
-        $response = $this->adminSignIn()->getJson(route('admin.bulk-outbound-orders.print-subbox-list', ['id' => $order->id]));
+        $response = $this->adminSignIn()->getJson(route('admin.outbound-orders.print-subbox-list', ['id' => $order->id]));
         $response->assertSee('67890');
         $response->assertSee('101112');
     }
@@ -496,7 +499,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $formData = [
             // 随机 transfer 或者 vc
-            'type' => $this->faker->randomElement(['transfer', 'vc']),
+            'orderType' => $this->faker->randomElement(['transfer']),
             'isTransport' => false,
             'deliveries' => [
                 [
@@ -529,7 +532,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             "warehouseId" => $this->warehouse->id
         ];
 
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData)
             ->assertStatus(400)
             ->assertSee('\u5546\u54c1\u603b\u6570\u91cf\u5fc5\u987b\u662f\u5927\u4e8e\u7b49\u4e8e1\u7684\u6574\u6570');
         // 商品总数量必须是大于等于1的整数
@@ -540,8 +543,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testBulkOutboundOrderWithNewBarcodeFail()
     {
         $formData = [
-            // 随机 transfer 或者 vc
-            'type' => $this->faker->randomElement(['transfer', 'vc']),
+            // transfer
+            'orderType' => $this->faker->randomElement(['transfer']),
             'isTransport' => false,
             'deliveries' => [
                 [
@@ -574,13 +577,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ];
 
         // 新条码 必须全部由字母、数字、中划线或下划线字符构成
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData)
         ->assertStatus(400)
         ->assertSee('\u5fc5\u987b\u5168\u90e8\u7531\u5b57\u6bcd\u3001\u6570\u5b57\u3001\u4e2d\u5212\u7ebf\u6216\u4e0b\u5212\u7ebf\u5b57\u7b26\u6784\u6210');
 
         // 新条码 最小长度为 5 字符
         $formData['deliveries'][0]['commodities'][0]['newBarcodes'][0]['new_barcode'] = '1234';
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData)
         ->assertStatus(400)
         ->assertSee('\u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26');
 
@@ -589,7 +592,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $formData['deliveries'][0]['commodities'][0]['newBarcodes'][0]['count'] = 2;
         $formData['deliveries'][0]['commodities'][0]['newBarcodes'][1]['new_barcode'] = '67890';
         $formData['deliveries'][0]['commodities'][0]['newBarcodes'][1]['count'] = -1;
-        $this->signIn($this->user)->postJson(route('bulk.outbound-orders.store'), $formData)
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData)
         ->assertStatus(400)
         ->assertSee('\u4e0d\u80fd\u5c0f\u4e8e 1');
     }
@@ -633,7 +636,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_type' => BulkOutboundOrderDelivery::class,
         ]);
 
-        $response = $this->signIn($this->user)->getJson(route('bulk.outbound-orders.show', ['outbound_order' => $order->id]));
+        $response = $this->signIn($this->user)->getJson(route('home.outbound-orders.show', ['outbound_order' => $order->id]));
         $delivery = $response->json('data.order.deliveries.0');
         $this->assertArrayHasKey('items', $delivery);
         $this->assertArrayHasKey('commodity', $delivery['items'][0]);

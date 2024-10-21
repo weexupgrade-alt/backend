@@ -4,7 +4,9 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\BulkCommodity;
+use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
@@ -33,20 +35,22 @@ class ReturnPlanStockTakeManager extends StockTakeManager
     {
         $entryBox = ReturnPlanEntryBox::where('trackingNumber', $this->tracking)
             ->first();
+        Helper::writeLog('return-plan-stock-take', 'tracking：' . $this->tracking . '获取退仓头程，箱子数据:' . json_encode($entryBox));
         if ($entryBox) { // 用户自建计划
             $this->entry = $entryBox->entry;
             $this->box = $entryBox;
         } else {
             // 用户未自建计划，则需要先创建计划, 和箱子
-            /** @var BulkCommodity $commodity */
-            $commodity = BulkCommodity::find($this->commodities[0]['id']);
-            $warehouseId = BulkCommodity::currentWarehouse();
+            /** @var Commodity $commodity */
+            $commodity = Commodity::find($this->commodities[0]['id']);
+            $warehouseId = Commodity::currentWarehouse();
             $entryAttributes = [
                 'user_id' => $commodity->user_id,
                 'boxes_count' => 1,
                 'warehouse_id' => $warehouseId,
                 'state' => ReturnPlanEntry::STATE_CONFIRMED,
             ];
+            Helper::writeLog('return-plan-stock-take', 'tracking：' . $this->tracking . '用户未自建计划:' . json_encode($entryAttributes) . '准备创建');
             $entry = new ReturnPlanEntry($entryAttributes);
             $entry->save();
             // 退仓单创建完成之后，进行一下确认
@@ -56,6 +60,7 @@ class ReturnPlanStockTakeManager extends StockTakeManager
                 'boxId' => 1,
                 'trackingNumber' => $this->tracking,
             ];
+            Helper::writeLog('return-plan-stock-take', 'tracking：' . $this->tracking . '用户未自建计划-创建箱子:' . json_encode($boxAttributes) . '准备创建');
             ReturnPlanEntry::build($entry, $boxAttributes, $this->commodities);
 
             $this->entry = $entry;
@@ -135,7 +140,7 @@ class ReturnPlanStockTakeManager extends StockTakeManager
         // 保存清点明细
         foreach ($this->commodities as $commodity) {
             if (!$box->items()->where('commodity_id', $commodity)->exists()) {
-                $bulk = BulkCommodity::find($commodity['id']);
+                $bulk = Commodity::find($commodity['id']);
                 throw new LogicException('该商品不在用户创建的退仓计划中：条码' . $bulk['barCode']);
             }
             $modelItem = new WarehouseEntriesStocktakeItem();

@@ -3,6 +3,7 @@
 namespace Http\Controllers\Home;
 
 use App\Commodity;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehousesStorage;
@@ -31,7 +32,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
 
     /**
      * @test
-     * @group zpc-0604
+     * @group WarehouseCommodities
      * @return void
      */
     public function testIndexBatchQuery(): void
@@ -55,10 +56,18 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $storageBox1 = factory(StorageBox::class)->create([
+            'container_id' => $container1->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $container2 = factory(WarehousesStorage::class)->create([
             'commodity_id' => $arrData['commodity1']->id,
             'warehouse_id' => 1,
             'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $storageBox2 = factory(StorageBox::class)->create([
+            'container_id' => $container2->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
@@ -69,6 +78,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
                 'container_id' => $container1->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
+                'box_id' => $storageBox1->id,
             ]),
             'ware2' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => 80000,
@@ -76,6 +86,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
                 'container_id' => $container2->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
+                'box_id' => $storageBox2->id,
             ]),
         ];
 
@@ -85,34 +96,36 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
 
         // 查询一个sku
         $response = $this->get('/home/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         //  查询多个sku
         $response = $this->get('/home/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
+                'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
 
         //  查询一个 barCode
         $response = $this->get('/home/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(1, $content['data']['total']);
 
         // 查询多个codeBar
         $response = $this->get('/home/warehouse-commodities?' . http_build_query([
-                'barCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
+                'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode,
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
     }
+
     /**
      * 测试CLIENT端查询用户隔离
+     * @group WarehouseCommodities
      */
     public function testIndexSearchQuery(): void
     {
@@ -136,10 +149,18 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
+        $storageBox1 = factory(StorageBox::class)->create([
+            'container_id' => $container1->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
         $container2 = factory(WarehousesStorage::class)->create([
             'commodity_id' => $arrData['commodity1']->id,
             'warehouse_id' => 1,
             'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $storageBox2 = factory(StorageBox::class)->create([
+            'container_id' => $container2->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
@@ -150,6 +171,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
                 'container_id' => $container1->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
+                'box_id'=>$storageBox1->id,
             ]),
             'ware2' => factory(WarehousesStorageCommodity::class)->create([
                 'user_id' => $arrData['commodity2']->user_id,
@@ -157,6 +179,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
                 'container_id' => $container2->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
+                'box_id'=>$storageBox2->id,
             ]),
         ];
 
@@ -165,15 +188,81 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
         $this->signIn($user);
 
         $this->get('/home/warehouse-commodities?' . http_build_query([
-                'barCode' => 'SKU',
-        ]))->assertStatus(200)
-        ->assertSee($arrData['commodity1']->id)
-        ->assertDontSee($arrData['commodity2']->id);
+                'multiSkuOrBarCode' => 'SKU',
+            ]))->assertStatus(200)
+            ->assertSee($arrData['commodity1']->id)
+            ->assertDontSee($arrData['commodity2']->id);
 
         $this->get('/home/warehouse-commodities?' . http_build_query([
-                'barCode' => 'BARCODE',
-        ]))->assertStatus(200)
-        ->assertSee($arrData['commodity1']->id)
-        ->assertDontSee($arrData['commodity2']->id);
+                'multiSkuOrBarCode' => 'BARCODE',
+            ]))->assertStatus(200)
+            ->assertSee($arrData['commodity1']->id)
+            ->assertDontSee($arrData['commodity2']->id);
+    }
+
+
+    /**
+     * @group WarehouseCommodities1
+     */
+    public function testWarehouseEntryIndex()
+    {
+        $user = User::query()->find(80000);
+        // 整理一些数据
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 大宗储位表
+        $storage = factory(WarehousesStorage::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'is_transport' => false,
+        ]);
+
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
+        // 大宗箱子物品表
+        factory(WarehousesStorageCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $box->id,
+            'mounted_count' => 20,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY,
+        ]);
+
+        // 开始进行查询
+        $baseUrl = 'home.warehouse-commodities.index';
+        $response = $this->signIn($user)->get(route($baseUrl))->assertOk();
+        $content = json_decode($response->content(), true);
+        // 首先 应该只能查出来一条库存记录
+        $this->assertEquals(1, $content['data']['total']);
+        // 设置的来源是 source, 那么 source 这里应该有储位数据
+        $this->assertEquals(20, $content['data']['data'][0]['in_stock_count_detail']['bulk_warehouse_entry']);
+
+        // 加一个排序条件查看结果是否符合预期
+        $response = $this->signIn($user)->get(route($baseUrl, [
+            'orderBy' => 'bulk_warehouse_entry'
+        ]));
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+        // 首先 应该只能查出来一条库存记录
+        $this->assertEquals(1, $content['data']['total']);
+        // 设置的来源是 source, 那么 source 这里应该有储位数据
+        $this->assertEquals(20, $content['data']['data'][0]['in_stock_count_detail']['bulk_warehouse_entry']);
+
+        // 加一个禁用条件查看结果是否符合预期
+        $response = $this->signIn($user)->get(route($baseUrl, [
+            'orderBy' => 'bulk_warehouse_entry',
+            'isEnabled' => 'false',
+        ]));
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+        // 产品禁用 应该一条数据都查询不出来
+        $this->assertEquals(0, $content['data']['total']);
     }
 }

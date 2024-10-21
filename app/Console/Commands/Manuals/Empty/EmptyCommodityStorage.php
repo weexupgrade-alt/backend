@@ -2,11 +2,16 @@
 
 namespace App\Console\Commands\Manuals\Empty;
 
+use App\Commodity;
 use App\OutboundOrder;
 use App\Providers\AppServiceProvider;
-use Illuminate\Console\Command;
-use App\Warehouse;
+use App\ReturnPlanEntryError;
 use App\Services\UserPanel\UserPanelService;
+use App\StorageBox;
+use App\Warehouse;
+use App\WarehousesStorage;
+use App\WarehousesStorageCommodity;
+use Illuminate\Console\Command;
 
 class EmptyCommodityStorage extends Command
 {
@@ -22,7 +27,7 @@ class EmptyCommodityStorage extends Command
      *
      * @var string
      */
-    protected $description = '清空小包产品所有库存';
+    protected $description = '清空产品所有库存';
 
     /**
      * Create a new command instance.
@@ -47,10 +52,10 @@ class EmptyCommodityStorage extends Command
         try {
             $warehouseIds = $warehouseIds ?: Warehouse::columnList('id');
 
-            // 废弃草稿和等待分拣状态的订单
+            // 废弃草稿状态的订单
             foreach ($warehouseIds as $warehouseId) {
                 $orders = \App\OutboundOrder::query()
-                    ->whereIn('state', [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTED, OutboundOrder::STATE_UNCHARGED])
+                    ->whereIn('state', [OutboundOrder::STATE_DRAFT])
                     ->where('warehouse_id', $warehouseId)
                     ->whereIn('user_id', $userIds)
                     ->get();
@@ -66,15 +71,46 @@ class EmptyCommodityStorage extends Command
                 }
             }
 
-            // 先检查sorting count，有不为0的就抛错
+
+            //清空脚本合并时也要记得自动作废有锁库存订单
+            foreach ($warehouseIds as $warehouseId) {
+                $orders = \App\OutboundOrder::query()
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('stock_sufficiency', true)
+                    ->whereIn('user_id', $userIds)
+                    ->get();
+                foreach ($orders as $order) {
+                    if ($this->option('save') == 1) {
+                        $this->line("Delete stock sufficiency order: " . json_encode([
+                                "id" => $order->id,
+                                "orderId" => $order->orderId,
+                                "user_id" => $order->user_id,
+                                "state" => $order->state,
+                                "warehouse_id" => $order->warehouse_id,
+                            ]));
+                        //删除订单会有事件触发到有释放时锁定的库存
+                        $order->delete();
+                    } else {
+                        $this->line("Found stock sufficiency order: " . json_encode([
+                                "id" => $order->id,
+                                "orderId" => $order->orderId,
+                                "user_id" => $order->user_id,
+                                "state" => $order->state,
+                                "warehouse_id" => $order->warehouse_id,
+                            ]));
+                    }
+                }
+            }
+
+            //异常货物
             foreach ($userIds as $userId) {
-                foreach ($warehouseIds as $warehouseId) {
-                    $commodities = \App\Commodity::where('user_id', $userId)->get();
-                    foreach ($commodities as $commodity) {
-                        $sortingCount = $commodity->sortingCountByWarehouse($warehouseId);
-                        if ($sortingCount > 0) {
-                            throw new \Exception('sorting count 大于0, 商品id=' . $commodity->id . ' 仓库id=' . $warehouseId . ' userId=' . $userId);
-                        }
+                $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
+                $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
+
+                if ($this->option('save') == 1) {
+                    foreach ($returnPlanErrors as $returnPlanError) {
+                        $returnPlanError->delete();
+                        $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
                     }
                 }
             }
@@ -82,30 +118,77 @@ class EmptyCommodityStorage extends Command
             // 执行
             foreach ($userIds as $userId) {
                 foreach ($warehouseIds as $warehouseId) {
-                    $commodities = \App\Commodity::where('user_id', $userId)->get();
+                    //清转运库存
+                    $storages = WarehousesStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->where("is_transport", true)->get();
+                    if (count($storages) > 0) {
+                        $this->line('==> ' . $userId . ' Found storages is_transport=true ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+                    }
+                    if ($this->option('save') != 0) {
+                        /** @var WarehousesStorage $storage */
+                        foreach ($storages as $storage) {
+                            /** @var StorageBox $box */
+                            foreach ($storage->storageBoxes as $box) {
+                                /** @var WarehousesStorageCommodity $item */
+                                foreach ($box->items as $item) {
+                                    $this->line(json_encode($storage->getAttributes()));
+                                    $item->mounted_count = 0;
+                                    $item->save();
+
+                                    $box->tryRelease();
+                                }
+                                $storage->tryRelease();
+                            }
+                            $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                        }
+                    }
+
+                    $commodities = Commodity::where('user_id', $userId)->get();
+                    if (count($commodities) > 0) {
+                        $this->line('==> ' . $userId . ' Found commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
+                    }
+                    //清非转运库存
                     foreach ($commodities as $commodity) {
                         $commodityId = $commodity->id;
-                        $storages = \App\WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+                        $storages = WarehousesStorage::where('warehouse_id', $warehouseId)
                             ->where('commodity_id', $commodityId)
-                            ->where('mounted_count', '>', 0)
+                            ->where("is_transport", false)
                             ->get();
-                        $this->line($commodityId . '[' . $warehouseId . ']' . ' find ' . count($storages) . '...');
+                        if (count($storages) > 0) {
+                            $this->line($commodityId . '[' . $warehouseId . ']' . ' find storages is_transport=false ' . count($storages) . '...');
+                        }
+                        if ($this->option('save') != 0) {
+                            /** @var WarehousesStorage $storage */
+                            foreach ($storages as $storage) {
+                                /** @var StorageBox $box */
+                                foreach ($storage->storageBoxes as $box) {
+                                    /** @var WarehousesStorageCommodity $item */
+                                    foreach ($box->items as $item) {
+                                        $this->line(json_encode($storage->getAttributes()));
+                                        $item->mounted_count = 0;
+                                        $item->save();
 
-                        foreach ($storages as $storage) {
-                            if ($this->option('save') == 1) {
-                                $this->line(json_encode($storage->getAttributes()));
-                                $storage->mounted_count = 0;
-                                $storage->save();
-                                $storage->tryRelease();
-                                $this->line($storage->id . ' released...');
-
-                                $container = $storage->container;
-                                $container->tryRelease();
+                                        $box->tryRelease();
+                                    }
+                                    $storage->tryRelease();
+                                }
+                                $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                             }
                         }
+                    }
 
-                        $commodity->state = 'disabled';
-                        $commodity->save();
+                    if ($this->option('save') != 0) {
+                        foreach ($commodities as $commodity) {
+                            $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+                            if (!$w) {
+                                continue;
+                            }
+
+                            $w->total_mounted_count = 0;
+                            $w->save();
+
+                            $commodity->state = 'disabled';
+                            $commodity->save();
+                        }
                     }
                 }
 

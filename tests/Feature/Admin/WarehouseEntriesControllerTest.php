@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\User;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;

@@ -42,6 +42,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 array(
                     'query1' => $outboundOrder->orderId,
                     'query2' => $outboundOrder->orderId,
+                    'query3' => $outboundOrder->orderId,
                 ),
         );
         foreach ($bodyList as $body) {
@@ -183,6 +184,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'exportExcel' => 1,
                     'queryUserId' => 80000,
                     'warehouseId' => 1,
+                    'orderType' => $order->orderType,
                 ),
         );
         foreach ($bodyList as $body) {

@@ -5,6 +5,7 @@ namespace Commands\Manuals\Check;
 use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\InventoryLog;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -52,6 +53,9 @@ class CommodityTotalMountedCountCheckTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => factory(StorageBox::class)->create([
+                'container_id' => $container->id
+            ])
         ]);
         $commodityWarehouse = $commodity->commodityWarehouse(1);
         $commodityWarehouse->total_mounted_count = $random;

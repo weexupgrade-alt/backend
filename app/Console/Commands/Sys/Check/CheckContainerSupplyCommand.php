@@ -19,6 +19,9 @@ class CheckContainerSupplyCommand extends Command
 
     public function handle(): void
     {
+        //根据配置切换到主从DB，读自动到从库，写自动到主库
+        Helper::switchReadDatabase(true);
+
         Helper::writeLog('check-container-supply', "开始检测流通区储位是否在24小时内有补货");
         $hgetall = Redis::hgetall("container_supply");
         $data = [];

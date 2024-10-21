@@ -25,6 +25,7 @@ class IndexRequest extends FormRequest
                 'string',
             ],
             'currency' => [
+                'nullable',
                 Rule::in(Warehouse::getCurrencyList()),
             ],
             'queryDateRange' => [
@@ -37,7 +38,6 @@ class IndexRequest extends FormRequest
         ];
         return array_merge(
             $rules,
-            GeneralParameterValidationParams::$validateUserIdBig['rule']
         );
     }
 }

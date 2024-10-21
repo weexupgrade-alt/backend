@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\BackendTask;
 use App\BatchOutboundOrder;
 use App\Commodity;
+use App\CommodityPlan;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
@@ -29,7 +30,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
     /**
      * 小包出库搜索 - 成功
-     * @group OutboundOrders
+     * @group OutboundOrders3
      */
     public function testOutboundOrdersSearchSuccess()
     {
@@ -49,6 +50,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route('admin.outbound-orders.search', [
                 'query1' => $order->orderId,
+                'query2' => $order->orderId,
+                'query3' => $order->orderId,
             ])
         );
         $response->assertOk();
@@ -61,7 +64,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
     /**
      * 小包出库搜索失败 - 出库单状态不正确
-     * @group OutboundOrders
+     * @group OutboundOrders4
      */
     public function testOutboundOrdersSearchWithWrongStateFail()
     {
@@ -73,6 +76,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->get(
             route('admin.outbound-orders.search', [
                 'query1' => $order->orderId,
+                'query2' => $order->orderId,
+                'query3' => $order->orderId,
             ])
         )->assertStatus(422)
         ->assertSeeText('订单状态不正确，该订单状态为');
@@ -296,5 +301,53 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $responseArray = json_decode($responseContent, true);
         $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
         $this->assertTrue($res);
+    }
+
+    /**
+     * 小包出库搜索 - 条码已修改 - 成功
+     * @group OutboundOrders2
+     */
+    public function testOutboundOrdersSearchBarCodeChangedSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create();
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $commodity = factory(Commodity::class)->create();
+
+        // 创建一个合并计划
+//        $plan = factory(CommodityPlan::class)->create([
+//            'plan_type' => 'merge',
+//            'user_id' => $commodity->user_id,
+//            'from_commodity_id' => $commodity->id,
+//            'state' => 'processed',
+//        ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.search', [
+                'query1' => $order->orderId,
+                'query2' => $order->orderId,
+                'query3' => $order->orderId,
+            ])
+        );
+        $response->assertOk();
+        $data = $response->json();
+        $this->assertEquals($data['data']['width'], $order->width);
+        $this->assertEquals($data['data']['length'], $order->length);
+        $this->assertEquals($data['data']['height'], $order->height);
+        $this->assertArrayHasKey('ship_to', $data['data']);
+
+//        $response->assertSee($plan->from_barCode);
+//        $response->assertSee($plan->from_SKU);
+//        $response->assertSee('old_barCode');
+//        $response->assertSee('old_SKU');
     }
 }

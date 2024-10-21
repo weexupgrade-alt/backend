@@ -117,7 +117,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public static function getContainers($commodityId, $warehouseId, $source, $inContainerIds = [], $area = null)
     {
-        $query = self::isBulkTask($source) ? BulkWarehouseStorage::query() : WarehousesStorage::query();
+        $query = WarehousesStorage::query();
         $query = $query->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->when(!empty($inContainerIds), function ($query) use ($inContainerIds) {
@@ -127,7 +127,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         // 对于指定了下架区域，就从指定的区域下架
         if ($area !== null) {
             $query->where('storage_area', $area);
-        } elseif (in_array($source, [ self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER ])) {
+        } elseif (in_array($source, [self::SOURCE_ORDER, self::SOURCE_BULK_NON_TRANSPORT_ORDER])) {
             // 对于小包订单 和 大宗非转运出库单， 根据商品的出库区域来选择下架储位
             $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $query->where('storage_area', $storageArea);
@@ -148,7 +148,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
 
         // 针对补货场景，更友好的信息提示：
         if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
-            $commodity = self::isBulkTask($source) ?  BulkCommodity::find($commodityId) : Commodity::find($commodityId);
+            $commodity = Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
             $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
                 'commodity_id' => $commodityId,
@@ -238,9 +238,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public function container()
     {
-        return self::isBulkTask($this->source) ?
-            $this->belongsTo(BulkWarehouseStorage::class, 'warehouses_storages_id') :
-            $this->belongsTo(WarehousesStorage::class, 'warehouses_storages_id');
+        return $this->belongsTo(WarehousesStorage::class, 'warehouses_storages_id');
     }
 
     /**
@@ -248,9 +246,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public function batch()
     {
-        return self::isBulkTask($this->source) ?
-            $this->belongsTo(BulkStorageBoxItem::class, 'batch_id') :
-            $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
+        return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
     }
 
     /**
@@ -258,9 +254,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
      */
     public function commodity()
     {
-        return self::isBulkTask($this->source) ?
-            $this->belongsTo(BulkCommodity::class) :
-            $this->belongsTo(Commodity::class);
+        return $this->belongsTo(Commodity::class);
     }
 
     /**
@@ -279,7 +273,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
         Helper::writeLog('backlog', $containers);
         if ($containers->isEmpty()) {
-            $query = self::isBulkTask($source) ? BulkWarehouseStorage::query() : WarehousesStorage::query();
+            $query = WarehousesStorage::query();
             $allContainers = $query->where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
@@ -297,7 +291,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 ->orderBy('put_on_at', 'asc')
                 ->get();
             // 跨区域转移时，需要后进先出，这里按照上架时间倒序排列
-            if ($source == WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
+            if (in_array($source, [WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER])) {
                 $batches = $batches->sortByDesc('put_on_at');
             }
             Helper::writeLog('backlog', $batches);
@@ -357,7 +351,7 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         if (
             $totalDeduceCount < $totalNeedCount && !in_array($source, WarehouseStorageTask::transferSource())
         ) {
-            $commodity = self::isBulkTask($source) ? Commodity::find($commodityId) : BulkCommodity::find($commodityId);
+            $commodity = Commodity::find($commodityId);
             $barcode = $commodity ? $commodity->barCode : $commodityId;
             throw new InventoryException("商品：{$barcode} 可用库存不足（{$totalDeduceCount}）");
         }
@@ -397,7 +391,6 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             $this->commodity->user_id,
             $this->warehouse_id,
             $this->commodity_id,
-            self::isBulkTask($this->source) ? BulkOutboundOrder::class : OutboundOrder::class,
             10
         );
     }

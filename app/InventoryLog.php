@@ -2,8 +2,11 @@
 
 namespace App;
 
+use App\Jobs\Temu\WarehouseInventoryChangePush;
+use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
 
 /**
@@ -139,6 +142,7 @@ class InventoryLog extends AppModel
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
                 return '零星上下架';
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
+            case static::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
                 return '入库单入库';
             case static::CHANGE_METHOD_INVENTORY_CHECK:
                 return '库存盘点';
@@ -155,6 +159,7 @@ class InventoryLog extends AppModel
             case static::CHANGE_METHOD_TO_BULK_COMMODITY:
                 return '小转大';
             case static::CHANGE_METHOD_COMMODITY_DISCARD:
+            case static::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
                 return '弃置';
             default:
                 return $this->change_method;
@@ -189,10 +194,36 @@ class InventoryLog extends AppModel
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+        self::created(function ($model) {
+            if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {
+                // 分发库存变动队列
+                WarehouseInventoryChangePush::dispatch($model)->onQueue('temu:warehouse-inventory-change');
+            }
+        });
     }
 
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    /**
+     * 大宗小包合并后changeMethod 统一返回
+     * @param $changeMethod
+     * @return array|string[]
+     */
+    public static function getCombineAfterChangeMethod($changeMethod): array
+    {
+        $combineAfterChangeMethod = [
+            [self::CHANGE_METHOD_WARE_HOUSE_ENTRY, self::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY],//头程
+            [self::CHANGE_METHOD_COMMODITY_DISCARD, self::CHANGE_METHOD_BULK_COMMODITY_DISCARD],//弃置
+            [self::CHANGE_METHOD_BULK_OUTBOUND_ORDER, self::CHANGE_METHOD_OUTBOUND_ORDER],//出库单
+        ];
+        foreach ($combineAfterChangeMethod as $lists) {
+            if (in_array($changeMethod, $lists) !== false) {
+                return $lists;
+            }
+        }
+        return [];
     }
 }

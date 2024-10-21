@@ -1,8 +1,18 @@
 <?php
 
+use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderBillToThirdExcelReader;
+use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderCustomerLabelExcelReader;
+use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderTransferExcelReader;
+use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderVcExcelReader;
+use App\Services\AsyncTask\ExcelReader\CommoditiesExcelReader;
+use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
+use App\Services\AsyncTask\ExcelReader\ReturnOrderExcelReader;
+use App\Services\AsyncTask\ExcelReader\ReturnPlanEntryExcelReader;
+use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
@@ -42,10 +52,11 @@ use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 // 大宗弃置
-use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
-use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
-use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
-use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
+// 废弃
+// use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
+// use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
+// use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
+// use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 // 一件代发弃置
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
@@ -61,6 +72,16 @@ use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+// 异步导入服务
+use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
+use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
+use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
+use App\Services\ExcelReader\BulkOutboundOrderVcReader;
+use App\Services\ExcelReader\CommodityReader;
+use App\Services\ExcelReader\OutboundOrderReader;
+use App\Services\ExcelReader\ReturnOrderReader;
+use App\Services\ExcelReader\ReturnPlanEntryReader;
+use App\Services\ExcelReader\WarehouseEntryReader;
 
 return [
     'types' => [
@@ -144,28 +165,29 @@ return [
         ],
         BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
             'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => '大宗拣货出库创建批次',
+            'name'  => '三方订单拣货出库创建批次',
         ],
         BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
             'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
             'name'  => '大宗拣货出库多批次批量打印',
         ],
-        BTaskAdminBulkCommodityDiscardFinish::TYPE => [
-            'class' => BTaskAdminBulkCommodityDiscardFinish::class,
-            'name'  => '大宗弃置订单批量完成',
-        ],
-        BTaskAdminBulkCommodityDiscardCancel::TYPE => [
-            'class' => BTaskAdminBulkCommodityDiscardCancel::class,
-            'name'  => '大宗弃置订单批量作废',
-        ],
-        BTaskBulkCommodityDiscardConfirm::TYPE => [
-            'class' => BTaskBulkCommodityDiscardConfirm::class,
-            'name'  => '大宗弃置订单批量确认',
-        ],
-        BTaskBulkCommodityDiscardCancel::TYPE => [
-            'class' => BTaskBulkCommodityDiscardCancel::class,
-            'name'  => '大宗弃置订单批量作废',
-        ],
+        // 废弃
+        // BTaskAdminBulkCommodityDiscardFinish::TYPE => [
+        //     'class' => BTaskAdminBulkCommodityDiscardFinish::class,
+        //     'name'  => '大宗弃置订单批量完成',
+        // ],
+        // BTaskAdminBulkCommodityDiscardCancel::TYPE => [
+        //     'class' => BTaskAdminBulkCommodityDiscardCancel::class,
+        //     'name'  => '大宗弃置订单批量作废',
+        // ],
+        // BTaskBulkCommodityDiscardConfirm::TYPE => [
+        //     'class' => BTaskBulkCommodityDiscardConfirm::class,
+        //     'name'  => '大宗弃置订单批量确认',
+        // ],
+        // BTaskBulkCommodityDiscardCancel::TYPE => [
+        //     'class' => BTaskBulkCommodityDiscardCancel::class,
+        //     'name'  => '大宗弃置订单批量作废',
+        // ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
             'class' => BTaskRobotWarehouseEntryPutawayJobConfirm::class,
             'name'  => '机器人头程上架作业确认',
@@ -299,6 +321,55 @@ return [
             'class' => InventoryLogExcelWriter::class,
             'name'  => InventoryLogExcelWriter::$name,
         ],
+        BulkOutboundOrderBoxExcelWriter::TYPE => [
+            'class'  => BulkOutboundOrderBoxExcelWriter::class,
+            'name'   => BulkOutboundOrderBoxExcelWriter::$name,
+        ],
+        OutboundOrdersExcelReader::TYPE  => [
+            'class'  => OutboundOrdersExcelReader::class,
+            'name'   => OutboundOrdersExcelReader::$name,
+            'reader' => OutboundOrderReader::class,
+        ],
+        CommoditiesExcelReader::TYPE     => [
+            'class'  => CommoditiesExcelReader::class,
+            'name'   => CommoditiesExcelReader::$name,
+            'reader' => CommodityReader::class
+        ],
+        WarehouseEntryExcelReader::TYPE => [
+            'class'  => WarehouseEntryExcelReader::class,
+            'name'   => WarehouseEntryExcelReader::$name,
+            'reader' => WarehouseEntryReader::class
+        ],
+        ReturnOrderExcelReader::TYPE => [
+            'class'  => ReturnOrderExcelReader::class,
+            'name'   => ReturnOrderExcelReader::$name,
+            'reader' => ReturnOrderReader::class
+        ],
+        BulkOutboundOrderVcExcelReader::TYPE => [
+            'class'  => BulkOutboundOrderVcExcelReader::class,
+            'name'   => BulkOutboundOrderVcExcelReader::$name,
+            'reader' => BulkOutboundOrderVcReader::class
+        ],
+        BulkOutboundOrderTransferExcelReader::TYPE => [
+            'class'  => BulkOutboundOrderTransferExcelReader::class,
+            'name'   => BulkOutboundOrderTransferExcelReader::$name,
+            'reader' => BulkOutboundOrderTransferReader::class
+        ],
+        BulkOutboundOrderBillToThirdExcelReader::TYPE => [
+            'class'  => BulkOutboundOrderBillToThirdExcelReader::class,
+            'name'   => BulkOutboundOrderBillToThirdExcelReader::$name,
+            'reader' => BulkOutboundOrderBillToThirdReader::class
+        ],
+        BulkOutboundOrderCustomerLabelExcelReader::TYPE => [
+            'class'  => BulkOutboundOrderCustomerLabelExcelReader::class,
+            'name'   => BulkOutboundOrderCustomerLabelExcelReader::$name,
+            'reader' => BulkOutboundOrderCustomerLabelReader::class
+        ],
+        ReturnPlanEntryExcelReader::TYPE => [
+            'class'  => ReturnPlanEntryExcelReader::class,
+            'name'   => ReturnPlanEntryExcelReader::$name,
+            'reader' => ReturnPlanEntryReader::class
+        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -322,7 +393,31 @@ return [
         BulkOutboundOrdersHomeExcelWriter::TYPE,
         ClientUserStatementsExcelWriter::TYPE,
         InventoryLogExcelWriter::TYPE,
+        BulkOutboundOrderBoxExcelWriter::TYPE,
+        //import
+        OutboundOrdersExcelReader::TYPE,
+        CommoditiesExcelReader::TYPE,
+        WarehouseEntryExcelReader::TYPE,
+        ReturnOrderExcelReader::TYPE,
+        BulkOutboundOrderVcExcelReader::TYPE,
+        BulkOutboundOrderTransferExcelReader::TYPE,
+        BulkOutboundOrderBillToThirdExcelReader::TYPE,
+        BulkOutboundOrderCustomerLabelExcelReader::TYPE,
+        ReturnPlanEntryExcelReader::TYPE
     ],
+
+    'typeGroupsError' => [
+        OutboundOrdersExcelReader::TYPE,
+        CommoditiesExcelReader::TYPE,
+        WarehouseEntryExcelWriter::TYPE,
+        ReturnOrderExcelReader::TYPE,
+        BulkOutboundOrderVcExcelReader::TYPE,
+        BulkOutboundOrderTransferExcelReader::TYPE,
+        BulkOutboundOrderBillToThirdExcelReader::TYPE,
+        BulkOutboundOrderCustomerLabelExcelReader::TYPE,
+        ReturnPlanEntryExcelReader::TYPE
+    ],
+
     // 回调标识
     'asyncTaskIdentifying' => 'AsyncTask',
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
@@ -63,6 +64,16 @@ class WarehouseStorageController extends BaseController
             $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params);
             $res = $manager->stockTake();
         } catch (\LogicException $e) {
+            Helper::writeLog('stock-take-manager-err-log', [
+                'message' => $e->getMessage(),
+                'info' => $e->getTraceAsString()
+            ]);
+            return $this->response([], $e->getMessage(), 400);
+        } catch (\Throwable $e) {
+            Helper::writeLog('stock-take-manager-err-log', [
+                'message' => $e->getMessage(),
+                'info' => $e->getTraceAsString()
+            ]);
             return $this->response([], $e->getMessage(), 400);
         }
         return $this->response($res);
@@ -86,8 +97,16 @@ class WarehouseStorageController extends BaseController
             }
         }
 
+        //source = entries 的，是需要包含 entries ， bulk_entries_transport 和bulk_entries_non_transport 这三种都能查出来
+        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+            $whereInSource = WarehouseEntriesStocktake::getEntrySourceList();
+        }else{
+            $whereInSource = [
+                $sourceType
+            ];
+        }
         $query = WarehouseEntriesStocktake::query()
-            ->where('source', $sourceType)
+            ->whereIn('source', $whereInSource)
             ->when($sourceId, function ($query) use ($sourceId) {
                 $sourceIds = explode(',', $sourceId);
                 $query->whereIn('source_id', $sourceIds);
@@ -125,7 +144,7 @@ class WarehouseStorageController extends BaseController
             $with[] = 'items.returnBox';
         }
 
-        $results  = $query->orderBy('status', 'desc')
+        $results = $query->orderBy('status', 'desc')
             ->with($with)->get();
 
         if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {

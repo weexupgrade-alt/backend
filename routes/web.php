@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AsyncTask\BackendTaskController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,24 +35,24 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
 // 异步导出回调方法
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
+Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
 
 Route::namespace('Shopify')
     ->prefix('shopify')
     ->group(function () {
         Route::post('/auth/auto-login', 'AuthController@autoLogin');
 
-        Route::middleware(['auth.guard:web', 'auth', 'home'])
-            ->group(function () {
-                Route::post('/auth/bind', 'AuthController@bind');
-                Route::post('/auth/unbind', 'AuthController@unbind');
+        Route::middleware(['auth.guard:web', 'auth', 'home'])->group(function () {
+            Route::post('/auth/bind', 'AuthController@bind');
+            Route::post('/auth/unbind', 'AuthController@unbind');
 
-                Route::post('/token/index', 'AuthController@tokenList');
-                Route::post('/product/index', 'ProductController@index');
-                Route::post('/product/sync', 'ProductController@sync');
+            Route::post('/token/index', 'AuthController@tokenList');
+            Route::post('/product/index', 'ProductController@index');
+            Route::post('/product/sync', 'ProductController@sync');
 
-                Route::post('/order/index', 'OrderController@index');
-                Route::post('/order/sync', 'OrderController@sync');
-            });
+            Route::post('/order/index', 'OrderController@index');
+            Route::post('/order/sync', 'OrderController@sync');
+        });
     });
 
 // 微信相关接口
@@ -88,10 +89,12 @@ Route::namespace('WeChat')->group(function () {
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
+Route::get('/amazon-warehouses', [HomeController::class, 'amazonWarehouses'])->name('amazon-warehouses');
 
 Route::post('/login', 'Auth\LoginController@login')->name('login');
 
 Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'home', 'feature_filter']], function () {
+
     Route::get('me', 'Auth\LoginController@me')->name('home.me');
     Route::get('ram/me', 'Home\EmployeeLoginController@me')->name('home.ram.me');
     Route::delete('ram/logout', 'Home\EmployeeLoginController@logout')->name('home.ram.logout');
@@ -130,25 +133,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::resource('direct-warehouse-entries', 'DirectWarehouseEntriesController', ['as' => 'home']);
 
-        // 手动修改订单信息
-        Route::get('shipping-orders/{id}/edit', 'ShippingOrdersController@editOrderManually')->name('home.shipping-orders.edit-order-manually');
-        Route::patch('shipping-orders/{id}', 'ShippingOrdersController@updateOrderManually')->name('home.shipping-orders.update-order-manually');
-
-        // 出库单
-        Route::get('outbound-orders/stock-out-index', 'OutboundOrdersController@index')->name('home.outbound-orders.stock-out-index');
-        Route::get('outbound-orders/print', 'OutboundOrdersController@print')->name('home.outbound-orders.print');
-        Route::patch('outbound-orders/batch-revert', 'OutboundOrdersController@batchRevert')->name('home.outbound-orders.batch-revert');
-        Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
-        Route::patch('outbound-orders/batch-confirm', 'OutboundOrdersController@batchConfirm')->name('home.outbound-orders.batch-confirm');
-        Route::delete('outbound-orders/batch-delete', 'OutboundOrdersController@batchDelete')->name('home.outbound-orders.batch-delete');
-        Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
-        Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
-        Route::patch('outbound-orders/{id}/duplicate', 'OutboundOrdersController@duplicate')->name('home.outbound-orders.duplicate');
-        Route::patch('outbound-orders/{id}/confirm', 'OutboundOrdersController@confirm')->name('home.outbound-orders.confirm');
-        Route::patch('outbound-orders/{id}/cancel-confirm', 'OutboundOrdersController@cancelConfirm')->name('home.outbound-orders.cancel-confirm');
-        Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
-        Route::resource('direct-orders', 'DirectOrdersController', ['as' => 'home']);
-
         // 退件单
         Route::post('return-orders/batch-create', 'ReturnOrdersController@batchStore')->name('home.return-orders.batch-store');
         Route::patch('return-orders/{id}/confirm', 'ReturnOrdersController@confirm')->name('home.return-orders.confirm');
@@ -186,7 +170,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         // 修改手机
         Route::patch('account/change-mobile', 'AccountController@changeMobile')->name('home.account.change-mobile');
 
-
         Route::get('inventory-logs', 'InventoryLogsController@index')->name('home.inventory-logs.index');
 
         // 企业用户组管理
@@ -217,8 +200,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('home.backend-task.active-num');
         Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('home.backend-task.details');
         Route::resource('backend-task', 'BackendTaskController', ['as' => 'home', 'except' => ['show']]);
-        Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Home\BackendTaskController::class,'selectExcelIsRead'])->name('home.backend-task.select-excel-read');
-
+        Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Home\BackendTaskController::class, 'selectExcelIsRead'])->name('home.backend-task.select-excel-read');
 
         Route::resource('warehouse-address', 'WarehouseAddressController', ['as' => 'home']);
         Route::patch('warehouse-address/set-default/{id}', 'WarehouseAddressController@setDefaultAddress')->name('home.warehouse-address.set-default');
@@ -226,7 +208,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         // 一件代发弃置
         Route::get('commodity-discard', 'CommodityDiscardController@index')->name('home.commodity-discard.index');
-        Route::post('commodity-discard', 'CommodityDiscardController@create')->name('home.commodity-discard.create');
+        Route::post('commodity-discard', 'CommodityDiscardController@store')->name('home.commodity-discard.store');
         Route::put('commodity-discard/confirm/{id}', 'CommodityDiscardController@confirm')->name('home.commodity-discard.confirm');
         Route::patch('commodity-discard/{id}', 'CommodityDiscardController@update')->name('home.commodity-discard.update');
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
@@ -234,13 +216,13 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
 
         // 产品合并预处理
-        Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('home.commodities-merge-preprocess.pending-commodities');
-        Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('home.commodities-merge-preprocess.commodity-plans');
-        Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.store');
-        Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.confirm');
+        // Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('home.commodities-merge-preprocess.pending-commodities');
+        // Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('home.commodities-merge-preprocess.commodity-plans');
+        // Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.store');
+        // Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.confirm');
         // 批量确认
-        Route::patch('commodity-plans/batch-confirm', "CommodityMergePreprocessController@batchConfirmCommodityPlan")->name('home.commodities-merge-preprocess.commodity-plans.batch-confirm');
-        Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.cancel');
+        // Route::patch('commodity-plans/batch-confirm', "CommodityMergePreprocessController@batchConfirmCommodityPlan")->name('home.commodities-merge-preprocess.commodity-plans.batch-confirm');
+        // Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.cancel');
     });
 });
 
@@ -342,23 +324,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 商品
     Route::resource('commodities', 'CommoditiesController', ['as' => 'admin']);
 
-    // 手动修改订单信息
-    Route::get('shipping-orders/{id}/edit', 'ShippingOrdersController@editOrderManually')->name('admin.shipping-orders.edit-order-manually');
-    Route::patch('shipping-orders/{id}', 'ShippingOrdersController@updateOrderManually')->name('admin.shipping-orders.update-order-manually');
-
-    // 出库订单
-    Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('admin.outbound-orders.spread-batch-delete');
-    Route::get('outbound-orders/search', 'OutboundOrdersController@search')->name('admin.outbound-orders.search');
-    Route::get('outbound-orders/change-shipping-channel', 'OutboundOrdersController@changeShippingChannel')->name('admin.outbound-orders.change-shipping-channel');
-
-    Route::patch('outbound-orders/{id}/change-shipping-channel', 'OutboundOrdersController@changeOrderShippingChannel')->name('admin.outbound-orders.change-order-shipping-channel');
-    Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'admin']);
-    Route::resource('direct-orders', 'DirectOrdersController', ['as' => 'admin']);
-    Route::patch('outbound-orders/{id}/finish-sort', 'OutboundOrdersController@finishSort')->name('admin.outbound-orders.finishSort');
-
-    // 小包出库单 包裹照、尺寸照片、尺寸数据存档
-    Route::post('outbound-orders/{id}/parcel-img-archive', 'OutboundOrdersController@parcelImgArchive')->name('admin.outbound-orders.parcel-img-archive');
-
     // 退件订单
     Route::get('return-orders/put-away', 'ReturnOrdersController@putAway')->name('admin.return-orders.put-away');
     Route::get('return-orders/get-claim', 'ReturnOrdersController@getClaim')->name('admin.return-orders.claim');
@@ -367,7 +332,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('return-orders', 'ReturnOrdersController', ['as' => 'admin']);
 
     // 仓库管理
-    //Route::patch('order-items/{id}/put-away', 'OrderItemsController@putAway')->name('admin.order-items.put-away');
     Route::patch('order-items/{id}/put-away-shelves', 'OrderItemsController@putAwayShelves')->name('admin.order-items.put-away-shelves');
     Route::resource('order-items', 'OrderItemsController', ['as' => 'admin']);
 
@@ -378,7 +342,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehouse-entries/recommend', 'WarehouseEntriesController@shelvesStorageInfo')->name('admin.warehouse-entries.recommend');
     // 大宗推荐储位
     Route::get('bulk-warehouse-entries/recommend', 'BulkWarehouseEntriesController@shelvesStorageInfo')->name('admin.bulk-warehouse-entries.recommend');
-//    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
+    //    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     // 零星上架
     Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');
     // 获取储位信息
@@ -390,7 +354,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 修改清点单打印
     Route::patch('warehouse-storage/stock-take-print', 'WarehouseStorageController@stockTakePrint')->name('admin.warehouse-storage.stock-take-print');
     // 大宗零星上架
-    Route::post('bulk-scattered-shelves', 'BulkScatteredPutAwayController@shelves')->name('admin.bulk-scattered-put-away.shelves');
+    //Route::post('bulk-scattered-shelves', 'BulkScatteredPutAwayController@shelves')->name('admin.bulk-scattered-put-away.shelves');
     // 大宗退仓上架
     Route::post('return-plan-entries/put-away-shelves', 'ReturnPlanEntriesController@putAwayShelves')->name('admin.return-plan-entries.put-away-shelves');
     // 大宗退仓批量上架
@@ -414,18 +378,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('admin.warehouse-entries.change-state');
     Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'admin']);
 
-
-    // 批次
-    Route::get('batch-outbound-orders/bulk_wait_sort', 'BatchOutboundOrdersController@bulkWaitSort', ['as' => 'admin'])->name('admin.batch-outbound-orders.wait-sort'); //大宗待分拣
-    Route::post('batch-outbound-orders/bulk_store', 'BatchOutboundOrdersController@bulkStore', ['as' => 'admin'])->name('admin.batch-outbound-orders.bulk-store'); //大宗创建分拣
-    Route::get('batch-outbound-orders/bulk-print-state', 'BatchOutboundOrdersController@bulkPrintState')->name('admin.batch-outbound-orders.bulk-print-state');// 大宗打印状态查询
-    Route::get('batch-outbound-orders/print-labels', 'BatchOutboundOrdersController@printLabels')->name('admin.batch-outbound-orders.print-labels');
-    Route::get('batch-outbound-orders/bulk-print-labels', 'BatchOutboundOrdersController@bulkPrintLabels')->name('admin.batch-outbound-orders.bulk-print-labels');
-    Route::patch('batch-outbound-orders/{id}/finish', 'BatchOutboundOrdersController@finish')->name('admin.batch-outbound-orders.finish');
-    Route::patch('batch-outbound-orders/{id}/cancel', 'BatchOutboundOrdersController@cancel')->name('admin.batch-outbound-orders.cancel');
-    Route::get('batch-outbound-orders/{id}/print-pick-list', 'BatchOutboundOrdersController@printPickList')->name('admin.batch-outbound-orders.print-pick-list');
-    Route::resource('batch-outbound-orders', 'BatchOutboundOrdersController', ['as' => 'admin']);
-
     // 使用机器人对小包批次进行拣货
     Route::post('batch-outbound-orders/{id}/sort-with-robot', 'BatchOutboundOrdersController@sortWithRobot')->name('admin.batch-outbound-orders.sort-with-robot');
     Route::patch('batch-outbound-orders/{id}/hold-robot-sort', 'BatchOutboundOrdersController@holdRobotSort')->name('admin.batch-outbound-orders.hold-robot-sort');
@@ -446,14 +398,14 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('task/show/{id}', 'WarehouseStorageTaskController@show')->name('admin.storage-task.show');
     Route::post('task/cancel/{id}', 'WarehouseStorageTaskController@cancel')->name('admin.storage-task.cancel');
     Route::post('task/start/{id}', 'WarehouseStorageTaskController@start')->name('admin.storage-task.start');
-//    Route::post('task/reject/{id}', 'WarehouseStorageTaskController@reject')->name('admin.storage-task.reject');
+    //    Route::post('task/reject/{id}', 'WarehouseStorageTaskController@reject')->name('admin.storage-task.reject');
     Route::get('task/can-transfer-list', 'WarehouseStorageTaskController@canTransferList')->name('admin.storage-task.can-transfer-list');
     Route::post('task/create-transfer', 'WarehouseStorageTaskController@createTransfer')->name('admin.storage-task.create-transfer');
     Route::post('task/create-scattered-deduce', 'WarehouseStorageTaskController@createScatterdDeduce')->name('admin.storage-task.create-scatterd-deduce');
     Route::get('task/commodity-transfer-search', 'WarehouseStorageTaskController@transferSearch')->name('admin.storage-task.commodity-transfer-search');
     Route::post('task/commodity-transfer-create', 'WarehouseStorageTaskController@createCommodityTransfer')->name('admin.storage-task.commodity-transfer-create');
     Route::post('task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.storage-task.commodity-transfer-finish');
-//    Route::post('task/change-order-area', 'WarehouseStorageTaskController@updateOutboundArea')->name('admin.storage-task.change-order-area');
+    //    Route::post('task/change-order-area', 'WarehouseStorageTaskController@updateOutboundArea')->name('admin.storage-task.change-order-area');
 
     // 大宗库内转移
     Route::get('bulk-task/commodity-transfer-search', 'WarehouseStorageTaskController@transferSearch')->name('admin.bulk-storage-task.commodity-transfer-search');
@@ -470,12 +422,12 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 零星上下架
     Route::get('scattered-put-away', 'ScatteredPutAwayController@index')->name('admin.scattered-put-away.index');
-//    零星上下架接口禁用
-//    Route::patch('scattered-put-away/{id}', 'ScatteredPutAwayController@update')->name('admin.scattered-put-away.update');
+    //    零星上下架接口禁用
+    //    Route::patch('scattered-put-away/{id}', 'ScatteredPutAwayController@update')->name('admin.scattered-put-away.update');
 
     // 大宗零星上下架
-    Route::get('bulk-scattered-query', 'BulkScatteredPutAwayController@query')->name('admin.bulk-scattered.query');
-    Route::post('bulk-scattered-change', 'BulkScatteredPutAwayController@change')->name('admin.bulk-scattered.change');
+    // Route::get('bulk-scattered-query', 'BulkScatteredPutAwayController@query')->name('admin.bulk-scattered.query');
+    // Route::post('bulk-scattered-change', 'BulkScatteredPutAwayController@change')->name('admin.bulk-scattered.change');
 
     // 库存
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
@@ -485,15 +437,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 库存日志
     Route::get('inventory-logs', 'InventoryLogsController@index')->name('admin.inventory-logs.index');
-
-    // 扫描出库
-    Route::get('scan-order/uncharged', 'ScanOrderController@unchargedOrders')->name('admin.scan-order.uncharged');
-    Route::patch('scan-order/batch-charge', 'ScanOrderController@batchCharge')->name('admin.scan-order.batch-charge');
-    Route::patch('scan-order/{id}', 'ScanOrderController@update')->name('admin.scan-order.update');
-    Route::patch('scan-order/{id}/charge', 'ScanOrderController@charge')->name('admin.scan-order.charge');
-    Route::patch('scan-order/{id}/revert', 'ScanOrderController@revert')->name('admin.scan-order.revert');
-    Route::patch('scan-order/{id}/apply-packing-material', 'ScanOrderController@applyPackingMaterial')->name('admin.scan-order.apply-packing-material');
-    Route::get('scan-order', 'ScanOrderController@index')->name('admin.scan-order.index');
 
     // 财务管理
     Route::get('user-statements/{id}/get-user-id-from-order-id', 'UserStatementsController@getUserIdFromOrderId')->name('admin.user-statements.get-user-id-from-order-id');
@@ -537,55 +480,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('manifests', 'ManifestsController', ['as' => 'admin']);
     Route::resource('daily-orders', 'DailyOrdersController', ['as' => 'admin', 'only' => 'index']);
 
-    // 大宗订单
-    Route::post('bulk-outbound-orders/{id}/get-label', 'BulkOutboundOrdersController@getLabel')->name('admin.bulk-outbound-orders.get-label');
-    Route::post('bulk-outbound-orders/{id}/sub-box', 'BulkOutboundOrdersController@subBox')->name('admin.bulk-outbound-orders.subBox');
-    Route::get('bulk-outbound-orders/{id}/edit-tracking', 'BulkOutboundOrdersController@editTracking')->name('admin.bulk-outbound-orders.edit-tracking');
-    Route::patch('bulk-outbound-orders/{id}/change-state', 'BulkOutboundOrdersController@changeState')->name('admin.bulk-outbound-orders.change-state');
-    Route::patch('bulk-outbound-orders/{id}/charge', 'BulkOutboundOrdersController@charge')->name('admin.bulk-outbound-orders.charge');
-    Route::delete('bulk-outbound-orders/spread-batch-delete', 'BulkOutboundOrdersController@spreadBatchDelete')->name('admin.bulk-outbound-orders.spread-batch-delete');
-
-    Route::get('bulk-outbound-orders/{id}/get-labels', 'BulkOutboundOrdersController@getLabels')->name('admin.bulk-outbound-orders.get-labels');
-    Route::get('bulk-outbound-orders/{id}/print-pick-list', 'BulkOutboundOrdersController@printPickList')->name('admin.bulk-outbound-orders.print-pick-list');
-    Route::get('bulk-outbound-orders/{id}/print-subbox-list', 'BulkOutboundOrdersController@printSubBoxList')->name('admin.bulk-outbound-orders.print-subbox-list');
-    // 分页拿取大宗订单箱子数据
-    Route::get('bulk-outbound-orders/{id}/get-box-page-data', 'BulkOutboundOrdersController@getBoxPageData')->name('admin.bulk-outbound-orders.get-box-page-data');
-
-    // 大宗订单 扫描出库
-    Route::get('bulk-scan-order/search', 'BulkScanOrderController@search')->name('admin.bulk-scan-order.search');
-    Route::patch('bulk-scan-order/batch-charge', 'BulkScanOrderController@batchCharge')->name('admin.bulk-scan-order.batch-charge');
-    Route::patch('bulk-scan-order/{id}', 'BulkScanOrderController@update')->name('admin.bulk-scan-order.update');
-    Route::patch('bulk-scan-order/{id}/charge', 'BulkScanOrderController@charge')->name('admin.bulk-scan-order.charge');
-    Route::patch('bulk-scan-order/{id}/revert', 'BulkScanOrderController@revert')->name('admin.bulk-scan-order.revert');
-
-    // 大宗订单 特殊费用
-    Route::get('bulk-outbound-orders/{id}/create-addtion-price', 'BulkOutboundOrdersController@createAddtionPrice')->name('admin.bulk-outbound-orders.create-addtion-price');
-    Route::patch('bulk-outbound-orders/{id}/store-addtion-price', 'BulkOutboundOrdersController@storeAddtionPrice')->name('admin.bulk-outbound-orders.store-addtion-price');
-    Route::patch('bulk-outbound-orders/{id}/destroy-addtion-price', 'BulkOutboundOrdersController@destroyAddtionPrice')->name('admin.bulk-outbound-orders.destroy-addtion-price');
-
-    Route::get('bulk-outbound-orders/check-inventories', 'BulkOutboundOrdersController@checkInventories')->name('admin.bulk-outbound-orders.check-inventories');
-    Route::get('bulk-outbound-orders/print-labels', 'BulkOutboundOrdersController@printLabels')->name('admin.bulk-outbound-orders.print-labels');
-    Route::get('bulk-outbound-orders/last-printed-at', 'BulkOutboundOrdersController@getLastPrintedAt')->name('admin.bulk-outbound-orders.last-printed-at');
-    Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
-
-    // 大宗订单 包裹照、尺寸照片、尺寸数据存档
-    Route::post('bulk-outbound-orders/{id}/parcel-img-archive', 'BulkOutboundOrdersController@parcelImgArchive')->name('admin.bulk-outbound-orders.parcel-img-archive');
-
-
-    Route::get('bulk-outbound-order-deliveries/{id}/address-edit', 'BulkOutboundOrderDeliveriesController@addressEdit')->name('admin.bulk-outbound-order-deliveries.address-edit');
-    Route::post('bulk-outbound-order-deliveries/{id}/address-save', 'BulkOutboundOrderDeliveriesController@addressSave')->name('admin.bulk-outbound-order-deliveries.address-save');
-    Route::get('bulk-outbound-order-deliveries/{id}/batch-edit-tracking', 'BulkOutboundOrderDeliveriesController@batchEditTracking')->name('admin.bulk-outbound-order-deliveries.batch-edit-tracking');
-    Route::patch('bulk-outbound-order-deliveries/{id}/batch-upload-tracking', 'BulkOutboundOrderDeliveriesController@batchUploadTracking')->name('admin.bulk-outbound-order-deliveries.batch-upload-tracking');
-
-    Route::get('bulk-outbound-order-delivery-boxes/{id}/edit-tracking', 'BulkOutboundOrderDeliveryBoxesController@editTracking')->name('admin.bulk-outbound-order-delivery-boxes.edit-tracking');
-    Route::patch('bulk-outbound-order-delivery-boxes/{id}/upload-tracking', 'BulkOutboundOrderDeliveryBoxesController@uploadTracking')->name('admin.bulk-outbound-order-delivery-boxes.upload-tracking');
-    Route::post('bulk-outbound-order-delivery-boxes/{id}/get-label', 'BulkOutboundOrderDeliveryBoxesController@getLabel')->name('admin.bulk-outbound-order-delivery-boxes.get-label');
-
-    Route::resource('bulk-delivery-boxes', 'BulkOutboundOrderDeliveryBoxesController', ['as' => 'admin']);
-    Route::delete('bulk-delivery-boxes/{id}/delete-all', 'BulkOutboundOrderDeliveryBoxesController@deleteAllBox')->name('admin.bulk-outbound-order-delivery-boxes.delete-all');
-
-    Route::resource('bulk-packing-materials', 'BulkPackingMaterialsController', ['as' => 'admin']);
-
     // 大宗入库单
     Route::delete('bulk-warehouse-entries/spread-batch-delete', 'BulkWarehouseEntriesController@spreadBatchDelete')->name('admin.bulk-warehouse-entries.spread-batch-delete');
     Route::get('bulk-warehouse-entries/search', 'BulkWarehouseEntriesController@search')->name('admin.bulk-warehouse-entries.search');
@@ -608,13 +502,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 大宗商品
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
     Route::get('bulk-commodities/storage/records', 'BulkCommoditiesController@storageRecords')->name('admin.bulk-commodities.storage-records');
-    Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
+    // 废弃
+    // Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
 
-    Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
-    Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
-    Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
-    Route::delete('bulk-commodity-discard-batch-cancel', 'BulkCommodityDiscardController@batchCancel')->name('admin.bulk-commodity-discard.batch-cancel');
-    Route::put('bulk-commodity-discard-batch-finish', 'BulkCommodityDiscardController@batchFinish')->name('admin.bulk-commodity-discard.batch-finish');
+    // 废弃
+    // Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
+    // Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
+    // Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
+    // Route::delete('bulk-commodity-discard-batch-cancel', 'BulkCommodityDiscardController@batchCancel')->name('admin.bulk-commodity-discard.batch-cancel');
+    // Route::put('bulk-commodity-discard-batch-finish', 'BulkCommodityDiscardController@batchFinish')->name('admin.bulk-commodity-discard.batch-finish');
 
     // 一件代发弃置
     Route::get('commodity-discard', 'CommodityDiscardController@index')->name('admin.commodity-discard.index');
@@ -653,8 +549,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('admin.backend-task.active-num');
     Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('admin.backend-task.details');
 
-    Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'selectExcelIsRead'])->name('admin.backend-task.select-excel-read');
-    Route::post('backend-task/put-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class,'putExcelIsRead']);
+    Route::get('backend-task/select-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class, 'selectExcelIsRead'])->name('admin.backend-task.select-excel-read');
+    Route::post('backend-task/put-excel-read', [\App\Http\Controllers\Admin\BackendTaskController::class, 'putExcelIsRead']);
 
     Route::resource('backend-task', 'BackendTaskController', ['as' => 'admin', 'except' => ['show']]);
 
@@ -664,13 +560,12 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::get('get-filters', 'FiltersController@index')->name('admin.get-filters.index');
 
-
     // 产品合并预处理
     Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('admin.commodities-merge-preprocess.pending-commodities');
     Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('admin.commodities-merge-preprocess.commodity-plans');
     Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.store');
     Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.confirm');
     // 批量确认
-    Route::patch('commodity-plans/batch-confirm', "CommodityMergePreprocessController@batchConfirmCommodityPlan")->name('admin.commodities-merge-preprocess.commodity-plans.batch-confirm');
+    Route::patch('commodity-plans/batch-confirm', 'CommodityMergePreprocessController@batchConfirmCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.batch-confirm');
     Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.cancel');
 });

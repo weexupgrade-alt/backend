@@ -82,7 +82,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     }
     public function container()
     {
-        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id');
+        return $this->belongsTo(WarehousesStorage::class, 'container_id');
     }
 
     public function items()
@@ -106,7 +106,7 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public function storageTrackings()
     {
         return $this->hasMany(
-            BulkStorageBox::class,
+            StorageBox::class,
             'tracking_no',
             'trackingNumber'
         );
@@ -214,17 +214,6 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
     public function getOrderId()
     {
         return $this->entry->entryId;
-    }
-
-    public function deduceMessage()
-    {
-        if ($this->isCheckRepair()) {
-            return '维修检测' .
-                $this->getOrderId() .
-                '扣费, Tracking: ' .
-                $this->trackingNumber;
-        }
-        return '退仓计划' . $this->getOrderId() . '扣费';
     }
 
     public static function boot()

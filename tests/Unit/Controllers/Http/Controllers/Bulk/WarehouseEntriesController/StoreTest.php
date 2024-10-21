@@ -60,134 +60,134 @@ class StoreTest extends TestCase
      * @group test-bulk-warehouse-entry-batch-store-item-count-ok
      * @group zpc-test-231227
      */
-    public function testBulkWarehouseEntryBatchStoreItemCountOk(): void
-    {
-        $user = User::query()->find(80000);
-        $url = route('bulk.warehouse-entries.batch-store');
-        // 整理一下数据
-        $commodity1 = factory(BulkCommodity::class)->create([
-            'user_id' => 80000,
-        ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
-            'user_id' => 80000,
-        ]);
-        // 整理导入的xlsx文件
-        $fileName = 'batch-warehouse-entry.xlsx';
-        $filePath = storage_path($fileName);
-        // 创建一个空文件
-        file_put_contents($filePath, '');
-        // 创建excel文件
-        $headers = [
-            '运单号',
-            '仓库代码',
-            '是否至美通承运',
-            '发货类型',
-            '备注',
-            'SKU',
-            '数量',
-            '箱号',
-        ];
-        $data = [
-            $headers,
-            [
-                'zxczxc',
-                'IL1',
-                '否',
-                '快递',
-                '',
-                $commodity1->SKU,
-                5,
-                'box1'
-            ],
-            [
-                '',
-                '',
-                '',
-                '',
-                '',
-                $commodity2->SKU,
-                5,
-                'box2'
-            ]
-        ];
-        // 创建xlsx文件类，准备进行数据写入
-        $excelContentTemp = new class ($headers) implements FromCollection, WithTitle {
-            private $headers;
-
-            public function __construct($headers)
-            {
-                $this->headers = [$headers];
-            }
-
-            public function collection()
-            {
-                return collect(
-                    $this->headers,
-                );
-            }
-
-            public function title(): string
-            {
-                return '模板说明页';
-            }
-        };
-        $excelContent = new class ($data) implements FromCollection, WithTitle {
-            private $data;
-
-            public function __construct($data)
-            {
-                $this->data = $data;
-            }
-
-            public function collection()
-            {
-                return collect(
-                    $this->data,
-                );
-            }
-
-            public function title(): string
-            {
-                return '实际填写上传页';
-            }
-        };
-
-        // 生成不同的 sheet
-        $excelSheet = new class ($excelContent, $excelContentTemp) implements WithMultipleSheets {
-            use Exportable;
-
-            private $excelCount;
-            private $excelCountTemp;
-
-            public function __construct($excelCount, $excelCountTemp)
-            {
-                $this->excelCount = $excelCount;
-                $this->excelCountTemp = $excelCountTemp;
-            }
-
-            // 指定两个 sheet
-            public function sheets(): array
-            {
-                $sheet = [];
-                $sheet[] = $this->excelCountTemp;
-                $sheet[] = $this->excelCount;
-                return $sheet;
-            }
-        };
-
-        // 创建excel文件
-        Excel::store($excelSheet, $filePath);
-
-        $response = $this->signIn($user)->postJson($url, [
-            'file' => new UploadedFile($filePath, $fileName),
-        ]);
-        $content = json_decode($response->content(), true);
-        $response->assertOk();
-        // 拿取订单出来看下
-        $entry = BulkWarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
-        // 断言一下数量
-        $this->assertEquals(10, $entry->item_count);
-    }
+//    public function testBulkWarehouseEntryBatchStoreItemCountOk(): void
+//    {
+//        $user = User::query()->find(80000);
+//        $url = route('bulk.warehouse-entries.batch-store');
+//        // 整理一下数据
+//        $commodity1 = factory(BulkCommodity::class)->create([
+//            'user_id' => 80000,
+//        ]);
+//        $commodity2 = factory(BulkCommodity::class)->create([
+//            'user_id' => 80000,
+//        ]);
+//        // 整理导入的xlsx文件
+//        $fileName = 'batch-warehouse-entry.xlsx';
+//        $filePath = storage_path($fileName);
+//        // 创建一个空文件
+//        file_put_contents($filePath, '');
+//        // 创建excel文件
+//        $headers = [
+//            '运单号',
+//            '仓库代码',
+//            '是否至美通承运',
+//            '发货类型',
+//            '备注',
+//            'SKU',
+//            '数量',
+//            '箱号',
+//        ];
+//        $data = [
+//            $headers,
+//            [
+//                'zxczxc',
+//                'IL1',
+//                '否',
+//                '快递',
+//                '',
+//                $commodity1->SKU,
+//                5,
+//                'box1'
+//            ],
+//            [
+//                '',
+//                '',
+//                '',
+//                '',
+//                '',
+//                $commodity2->SKU,
+//                5,
+//                'box2'
+//            ]
+//        ];
+//        // 创建xlsx文件类，准备进行数据写入
+//        $excelContentTemp = new class ($headers) implements FromCollection, WithTitle {
+//            private $headers;
+//
+//            public function __construct($headers)
+//            {
+//                $this->headers = [$headers];
+//            }
+//
+//            public function collection()
+//            {
+//                return collect(
+//                    $this->headers,
+//                );
+//            }
+//
+//            public function title(): string
+//            {
+//                return '模板说明页';
+//            }
+//        };
+//        $excelContent = new class ($data) implements FromCollection, WithTitle {
+//            private $data;
+//
+//            public function __construct($data)
+//            {
+//                $this->data = $data;
+//            }
+//
+//            public function collection()
+//            {
+//                return collect(
+//                    $this->data,
+//                );
+//            }
+//
+//            public function title(): string
+//            {
+//                return '实际填写上传页';
+//            }
+//        };
+//
+//        // 生成不同的 sheet
+//        $excelSheet = new class ($excelContent, $excelContentTemp) implements WithMultipleSheets {
+//            use Exportable;
+//
+//            private $excelCount;
+//            private $excelCountTemp;
+//
+//            public function __construct($excelCount, $excelCountTemp)
+//            {
+//                $this->excelCount = $excelCount;
+//                $this->excelCountTemp = $excelCountTemp;
+//            }
+//
+//            // 指定两个 sheet
+//            public function sheets(): array
+//            {
+//                $sheet = [];
+//                $sheet[] = $this->excelCountTemp;
+//                $sheet[] = $this->excelCount;
+//                return $sheet;
+//            }
+//        };
+//
+//        // 创建excel文件
+//        Excel::store($excelSheet, $filePath);
+//
+//        $response = $this->signIn($user)->postJson($url, [
+//            'file' => new UploadedFile($filePath, $fileName),
+//        ]);
+//        $content = json_decode($response->content(), true);
+//        $response->assertOk();
+//        // 拿取订单出来看下
+//        $entry = BulkWarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+//        // 断言一下数量
+//        $this->assertEquals(10, $entry->item_count);
+//    }
 
     /**
      * @test

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\BulkWarehouseEntry;
 use App\Warehouse;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -60,24 +59,27 @@ class RobotPutawayJobsAdminController extends Controller
     public function index(RobotPutawayJobRequest $request)
     {
         $searchList = [
-            'equals' => ['state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id','order_sn'],
+            'equals' => ['id', 'state','source_type','warehouse_id','admin_id','robot_id','tote_id','stocktake_id','order_sn'],
             'like' => [],
             'between' => ['job_date'],
         ];
         $query = $this->chainQueryWithRequest(RobotPutawayJob::query(), $request, $searchList);
         // 料箱编码
-        if ($request->has('tote_sn')) {
+        if (null != $request->input('tote_sn')) {
             $query->whereHas('tote', function ($sub) use ($request) {
                 $sub->where('tote_sn', $request->input('tote_sn'));
             });
         }
         // 商品编码
-        if ($request->has('sku_or_barcode')) {
+        if (null != $request->input('sku_or_barcode')) {
             $query->whereHas('tasks', function ($sub) use ($request) {
-                $sub->orWhere('item_no', $request->input('sku_or_barcode'));
-                $sub->orWhere('item_upc', $request->input('sku_or_barcode'));
+                $sub->where(function ($subQuery) use ($request) {
+                    $subQuery->orWhere('item_no', $request->input('sku_or_barcode'));
+                    $subQuery->orWhere('item_upc', $request->input('sku_or_barcode'));
+                });
             });
         }
+
         $res = $query->with(['tasks','tote'])
                 ->orderByDesc('created_at')
                 ->paginate(request('perPage', 20));
@@ -143,34 +145,30 @@ class RobotPutawayJobsAdminController extends Controller
             $entryId = $entryArray[0];
             $boxId = $entryArray[1];
         }
-        // 区分大宗/小包
-        $isBulk = $this->isBulkRoute();
-        /** @var WarehouseEntry|BulkWarehouseEntry $entryClass */
-        $entryClass = $isBulk ? BulkWarehouseEntry::class : WarehouseEntry::class;
-        $sourceType = $isBulk ? ShelvesManager::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT : ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
-        $dataType = $isBulk ? 'bulk_commodity' : 'commodity';
 
-        /** @var WarehouseEntry|BulkWarehouseEntry|null $entry */
-        $entry = $entryClass::where('entryId', $entryId)->with([
-            'boxes' => function ($q) use ($boxId) {
-                if ($boxId) {
-                    $q->where('boxId', $boxId);
+        /** @var WarehouseEntry $entry */
+        $entry = WarehouseEntry::query()
+            ->where('entryId', $entryId)->with([
+                'boxes' => function ($q) use ($boxId) {
+                    if ($boxId) {
+                        $q->where('boxId', $boxId);
+                    }
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items.commodity' => function ($query) {
+                    $query->withoutGlobalScope(DataAccessScope::class);
                 }
-                $q->orderBy('id', 'asc');
-            },
-            'boxes.items.commodity' => function ($query) {
-                $query->withoutGlobalScope(DataAccessScope::class);
-            }
-        ])->first();
+            ])
+            ->first();
 
-        if (!$entry) {
+        if (!$entry) { /** @phpstan-ignore-line */
             throw new LogicException('没有查找到对应记录');
         }
         if (!$entry->canPutAway()) {
             throw new LogicException("当前头程状态 " . $entry->state . " 无法上架");
         }
         $boxes = [] ;
-        $entry->boxes->each(function ($box) use ($entry, &$boxes, $sourceType, $dataType) {
+        $entry->boxes->each(function ($box) use ($entry, &$boxes) {
             $boxArray = $box->toArray();
             $boxArray['items'] = [];
             foreach ($box->items as $item) {
@@ -184,11 +182,11 @@ class RobotPutawayJobsAdminController extends Controller
                 ]);
                 // 获取商品储位信息
                 $shelveManager = new ShelvesManager(
-                    $dataType,
+                    'commodity',
                     $item->commodity_id,
                     $entry->warehouse_id,
                     $entry->total_items_count,
-                    $sourceType,
+                    ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
                     $entry->id
                 );
                 // 根据储位信息判断是否可以使用机器人
@@ -206,6 +204,10 @@ class RobotPutawayJobsAdminController extends Controller
                     $item['warehouseStorageAvailable'] = $canCount; //所有储位可上架空间
                     $boxArray['items'][] = $item;
                 }
+
+                // 追溯合并前的 SKU
+                $item->commodity->old_barCode = $item->commodity->platformBarCodes;
+                $item->commodity->old_SKU = $item->commodity->platformBarCodes;
             }
             if (!empty($boxArray['items'])) {
                 $boxes[] = $boxArray;

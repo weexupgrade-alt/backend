@@ -15,9 +15,13 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
             trans('warehouse-commodities.chinese-name'),
             trans('warehouse-commodities.english-name'),
             trans('warehouse-commodities.weight'),
-            trans('warehouse-commodities.in-stock-quantity'),
-            trans('warehouse-commodities.shipping-quantity'),
-            trans('warehouse-commodities.out-of-stock-quantity'),
+            trans('warehouse-commodities.in-stock-quantity'),//在库总数量
+            trans('warehouse-commodities.shipping-quantity'),//在途数量
+            trans('warehouse-commodities.out-of-stock-quantity'),//缺货数量
+            //以下3个字段为合并大宗的字段
+            '头程上架数',
+            '小包转存数',
+            '退仓数',
             '批次上架时间',
             '批次库存数',
             '批次库龄（天）',
@@ -62,6 +66,9 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count,
                     $item->shipping_count,
                     $item->out_of_sotck_count,
+                    $item->in_stock_count_detail['bulk_warehouse_entry'],
+                    $item->in_stock_count_detail['from_commodity'],
+                    $item->in_stock_count_detail['return_plan_entry'],
                     '-',
                     '-',
                     '-',
@@ -74,7 +81,6 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                 // 计算库龄
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
                 $batch->storage_age =  $batch->putOnDays(); /** @phpstan-ignore-line */
-
                 $res[] = [
                     $this->data['warehouseCode'],
                     $item->barCode,
@@ -85,6 +91,10 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count,
                     $item->shipping_count,
                     $item->out_of_sotck_count,
+                    $item->in_stock_count_detail['warehouse_entry_total']
+                    ?? $item->in_stock_count_detail['bulk_warehouse_entry'],
+                    $item->in_stock_count_detail['from_commodity'],
+                    $item->in_stock_count_detail['return_plan_entry'],
                     $batch->put_on_at,
                     $batch->mounted_count,
                     $batch->storage_age,

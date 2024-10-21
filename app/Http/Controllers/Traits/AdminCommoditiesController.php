@@ -15,6 +15,9 @@ use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\Jobs\Temu\SkuInfoChangePush;
+use App\Models\TemuSkuMap;
+use App\Traits\Role;
 use App\Traits\RoleUser;
 use Exception;
 use Illuminate\Http\Request;
@@ -24,6 +27,7 @@ use DB;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 trait AdminCommoditiesController
 {
@@ -33,14 +37,9 @@ trait AdminCommoditiesController
     public function __construct()
     {
         parent::__construct();
-        view()->share('routeNameSpace', $this->routeNameSpace());
-        view()->share('model', $this->getResourceModel());
-        view()->share('className', $this->getResourceModelName());
-    }
-
-    protected function getResourceModelName()
-    {
-        return Commodity::class;
+//        view()->share('routeNameSpace', $this->routeNameSpace());
+//        view()->share('model', $this->getResourceModel());
+//        view()->share('className', $this->getResourceModelName());
     }
 
     protected function routeNameSpace()
@@ -58,61 +57,60 @@ trait AdminCommoditiesController
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
 
-        $commoditiesQuery = $this->getResourceQuery()
+        $commoditiesQuery = Commodity::query()
             ->orderBy('created_at')
             ->orderBy('id');
-        if ($this->getResourceModelName() == BulkCommodity::class) {
-            $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-            (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-            where v2_commodity_warehouses.commodity_id = v2_commodities.id
-            and v2_commodity_warehouses.deleted_at IS NULL
-            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
-            // https://github.com/zipto/backend-app/issues/2758
-            $specialWarehouse = Warehouse::byCode('ON1');
-            /**
-             * @psalm-suppress NoInterfaceProperties
-             */
-            if (
-                $specialWarehouse && $warehouseId == $specialWarehouse->id &&
-                Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER'
-            ) {
-                // 获取ON1仓库的所有大宗头程、大宗订单、退仓订单，其中出现过的user_id；
-                $bulkOutboundUserIds = \App\BulkOutboundOrder::select('user_id')
-                    ->where('warehouse_id', $warehouseId)
-                    ->distinct();
+        $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
+        (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
+        where v2_commodity_warehouses.commodity_id = unique_commodities.id
+        and v2_commodity_warehouses.deleted_at IS NULL
+        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
-                $returnPlanUserIds = \App\ReturnPlanEntry::select('user_id')
-                    ->where('warehouse_id', $warehouseId)
-                    ->distinct()
-                    ->union($bulkOutboundUserIds);
+        // https://github.com/zipto/backend-app/issues/2758
+        $specialWarehouse = Warehouse::byCode('ON1');
+        /**
+         * @psalm-suppress NoInterfaceProperties
+         */
+        if (
+            $specialWarehouse && $warehouseId == $specialWarehouse->id &&
+            Auth::guard('admin')->user()->role->name == 'OPERATION_MANAGER'
+        ) {
+            // 获取ON1仓库的所有大宗头程、大宗订单、退仓订单，其中出现过的user_id；
+            $bulkOutboundUserIds = \App\BulkOutboundOrder::select('user_id')
+                ->where('warehouse_id', $warehouseId)
+                ->distinct();
 
-                $bulkWarehouseUserIds = \App\BulkWarehouseEntry::select('user_id')
-                    ->where('warehouse_id', $warehouseId)
-                    ->distinct()
-                    ->union($returnPlanUserIds)
-                    ->pluck('user_id');
+            $returnPlanUserIds = \App\ReturnPlanEntry::select('user_id')
+                ->where('warehouse_id', $warehouseId)
+                ->distinct()
+                ->union($bulkOutboundUserIds);
 
-                Helper::writeLog('on1_operation_manager_bulk_warehouse_user_ids', [
-                    'warehouse_id' => $warehouseId,
-                    /**
-                     * @psalm-suppress NoInterfaceProperties
-                     */
-                    'admin_role' => Auth::guard('admin')->user()->role->name,
-                    /**
-                     * @psalm-suppress NoInterfaceProperties
-                     */
-                    'admin_user_id' => Auth::guard('admin')->user()->id,
-                    /**
-                     * @psalm-suppress NoInterfaceProperties
-                     */
-                    'admin_user_name' => Auth::guard('admin')->user()->username,
-                    'bulk_outbound_orders_user_ids' => $bulkOutboundUserIds->pluck('user_id'),
-                    'union_return_plan_entries_user_ids' => $returnPlanUserIds->pluck('user_id'),
-                    'union_bulk_warehouse_entries_user_ids' => $bulkWarehouseUserIds,
-                ]);
-                $commoditiesQuery = $commoditiesQuery->whereIn('user_id', $bulkWarehouseUserIds);
-            }
+            $bulkWarehouseUserIds = \App\BulkWarehouseEntry::select('user_id')
+                ->where('warehouse_id', $warehouseId)
+                ->distinct()
+                ->union($returnPlanUserIds)
+                ->pluck('user_id');
+
+            Helper::writeLog('on1_operation_manager_bulk_warehouse_user_ids', [
+                'warehouse_id' => $warehouseId,
+                /**
+                 * @psalm-suppress NoInterfaceProperties
+                 */
+                'admin_role' => Auth::guard('admin')->user()->role->name,
+                /**
+                 * @psalm-suppress NoInterfaceProperties
+                 */
+                'admin_user_id' => Auth::guard('admin')->user()->id,
+                /**
+                 * @psalm-suppress NoInterfaceProperties
+                 */
+                'admin_user_name' => Auth::guard('admin')->user()->username,
+                'bulk_outbound_orders_user_ids' => $bulkOutboundUserIds->pluck('user_id'),
+                'union_return_plan_entries_user_ids' => $returnPlanUserIds->pluck('user_id'),
+                'union_bulk_warehouse_entries_user_ids' => $bulkWarehouseUserIds,
+            ]);
+            $commoditiesQuery = $commoditiesQuery->whereIn('user_id', $bulkWarehouseUserIds);
         }
 
         $exportExcel = $request->input('exportExcel', false);
@@ -132,38 +130,13 @@ trait AdminCommoditiesController
             // 大宗商品查询，条码查询未查询到对应的商品，从产品修改记录查询是否有对应条码的修改记录，有则返回对应的商品
             if (
                 'barCode' == $field
-                && $this->getResourceModelName() == BulkCommodity::class
                 && 0 == $commoditiesQuery->count()
             ) {
-                // 查询是否有对应条码或SKU的修改记录
-                $commodityIds = CommodityChangeLog::query()
-                    ->where('data_type', 'bulk_commodity')
-                    ->where(function (Builder $query) use ($search) {
-                        $query->where('old_SKU', $search)
-                            ->orWhere('old_barCode', $search);
-                    })
-                    ->pluck('commodity_id')
-                    ->toArray();
-
-                // 没有修改记录时，查询条码或SKU是否在产品处理计划中，在则查询目标产品的条码或者SKU对应的产品
-                if (empty($commodityIds)) {
-                    $commodityPlans = CommodityPlan::query()
-                        ->with('toCommodity')
-                        ->where(function (Builder $query) use ($search) {
-                            $query->where('from_SKU', $search)
-                                ->orWhere('from_barCode', $search);
-                        })
-                        ->get();
-                    $toCommodityBarCodes = $commodityPlans->pluck('toCommodity.barCode')->toArray();
-                    $commodityIds = BulkCommodity::query()
-                        ->whereIn('barCode', $toCommodityBarCodes)
-                        ->pluck('id')
-                        ->toArray();
-                }
+                $commodityIds = self::getCommodityIdsBeforeSKUOrBarCodeUpdate($search);
 
                 // 有修改记录则查出对应的商品
                 if (!empty($commodityIds)) {
-                    $commodities = BulkCommodity::query()
+                    $commodities = Commodity::query()
                         ->select(DB::raw("*,
                             (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
                             where v2_commodity_warehouses.commodity_id = v2_commodities.id
@@ -176,15 +149,6 @@ trait AdminCommoditiesController
                     /** @psalm-suppress UndefinedInterfaceMethod  */
                     $collect = $commodities->getCollection()->transform(function ($commodity) use ($search) {
                         $commodity->oldBarCodeOrSKU = $search;
-                        $commodity->barCodeOrSKUChangeLog = CommodityChangeLog::query()
-                        ->where('data_type', 'bulk_commodity')
-                        ->where('commodity_id', $commodity->id)
-                        ->where(function (Builder $query) use ($search) {
-                            $query->where('old_SKU', $search)
-                                ->orWhere('old_barCode', $search);
-                        })
-                        ->orderByDesc('id')
-                        ->first();
                         return $commodity;
                     });
 
@@ -274,7 +238,7 @@ trait AdminCommoditiesController
                     ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
-                    'task_name' => $dataRedis['exportName'],
+                    'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -295,38 +259,37 @@ trait AdminCommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        $commodity = $this->findResourceById($id);
-        if ($this->getResourceModelName() == BulkCommodity::class) {
-            $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
-        }
+        $commodity = Commodity::query()->find($id);
+//        if ($this->getResourceModelName() == BulkCommodity::class) {
+        $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
+//        }
 
         return $this->response($commodity);
     }
 
     public function update($id, Request $request)
     {
-        $commodity = $this->findResourceById($id);
-        $rules = $this->getResourceModel()::$rules;
+        $commodity = Commodity::query()->find($id);
+        $rules = Commodity::$rules;
 
         $ignoreIds = [$commodity->id];
-        if ($commodity->unique_commodity_id) {
-            $ignoreIds = Commodity::query()
-            ->withoutGlobalScope(DataTypeScope::class)
-            ->where('unique_commodity_id', $commodity->unique_commodity_id)
-            ->pluck('id')
-            ->toArray();
-        }
+//        if ($commodity->unique_commodity_id) {
+//            $ignoreIds = Commodity::query()
+//            ->where('unique_commodity_id', $commodity->unique_commodity_id)
+//            ->pluck('id')
+//            ->toArray();
+//        }
 
         // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('v2_commodities')
+        $rules['SKU'][] = Rule::unique('unique_commodities')
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
             ->whereNull('deleted_at');
 
-        $rules['barCode'][] = Rule::unique('v2_commodities')
+        $rules['barCode'][] = Rule::unique('unique_commodities')
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
@@ -353,15 +316,16 @@ trait AdminCommoditiesController
             ) {
                 //pass
             } else {
-                if ($this->getResourceModelName() == BulkCommodity::class) {
-                    return $this->response([], 'Image url must starts with bulk-commodities/', 422);
-                }
                 return $this->response([], 'Image url must starts with commodities/', 422);
             }
         }
 
         try {
             $commodity->update($data);
+            // temu商品信息变更推送-管理端
+            if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+            }
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();
         }
@@ -371,5 +335,53 @@ trait AdminCommoditiesController
         }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
+    }
+
+    /**
+     * 根据 SKU 或 barCode 查询
+     * @param string $skuOrBarcode
+     * @return array
+     * @throws InvalidArgumentException
+     */
+    public static function getCommodityIdsBeforeSKUOrBarCodeUpdate(string $skuOrBarcode)
+    {
+        // 查询是否有对应条码或SKU的修改记录
+        $commodityIds = CommodityChangeLog::query()
+            ->where(function (Builder $query) use ($skuOrBarcode) {
+                $query->where('old_SKU', $skuOrBarcode)
+                    ->orWhere('old_barCode', $skuOrBarcode);
+            })
+            ->pluck('commodity_id')
+            ->toArray();
+
+        if (!empty($commodityIds)) {
+            // 拿取这些产品对应唯一产品的id
+            return \Illuminate\Support\Facades\DB::table('v2_commodities')
+                ->whereIn('id', $commodityIds)
+                ->pluck('unique_commodity_id')
+                ->unique()
+                ->toArray();
+        }
+
+        return [];
+
+        // 没有修改记录时，查询条码或SKU是否在产品处理计划中，在则查询目标产品的条码或者SKU对应的产品
+//        if (empty($commodityIds)) {
+//            $commodityPlans = CommodityPlan::query()
+//                ->with('toCommodity')
+//                ->where(function (Builder $query) use ($skuOrBarcode) {
+//                    $query->where('from_SKU', $skuOrBarcode)
+//                        ->orWhere('from_barCode', $skuOrBarcode);
+//                })
+//                ->get();
+//            $toCommodityBarCodes = $commodityPlans->pluck('toCommodity.barCode')->toArray();
+//
+//            $commodityIds = Commodity::query()
+//                ->withoutGlobalScope(DataTypeScope::class)
+//                ->whereIn('barCode', $toCommodityBarCodes)
+//                ->pluck('id')
+//                ->toArray();
+//        }
+//        return $commodityIds;
     }
 }

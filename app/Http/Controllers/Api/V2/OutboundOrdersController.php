@@ -23,17 +23,6 @@ class OutboundOrdersController extends ApiController
 {
     protected $baseQuery;
 
-    public const USERNAME = 'pacificasiana.track';
-    public const PASSWORD = 'tbbaewpm';
-    public const CLIENT_ID = '35515';
-    public const PICKUP_ACCOUNT = '5329356';
-    public const DISTRIBUTION_CENTER = 'USORD1';
-
-    public const ENDPOINTS = [
-        'get_token' => 'https://api.dhlglobalmail.com/v2/auth/access_token',
-        'get_tack' => 'https://api.dhlglobalmail.com/v2/mailitems/track'
-    ];
-
     public function __construct()
     {
         $this->middleware(function ($request, $next) {
@@ -104,6 +93,11 @@ class OutboundOrdersController extends ApiController
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray());
     }
 
+    /**
+     * @param $erpOrderId
+     * @return \Illuminate\Http\JsonResponse
+     * @deprecated api 文档中： https://portal.zipto.cn/api-docs.html ，没有这个接口
+     */
     public function erpShow($erpOrderId)
     {
         $erpOrderId = request('erp_order_id');
@@ -512,15 +506,4 @@ class OutboundOrdersController extends ApiController
         throw new LogicException('渠道不可用 请选择其他渠道');
     }
 
-    public static function getAccessTokenFromApiServer()
-    {
-        $params = [
-            'username' => static::USERNAME,
-            'password' => static::PASSWORD
-        ];
-
-        $url = static::ENDPOINTS['get_token'] . '?' . http_build_query($params);
-
-        return json_decode(file_get_contents($url), true);
-    }
 }

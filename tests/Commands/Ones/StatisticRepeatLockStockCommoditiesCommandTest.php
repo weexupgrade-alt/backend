@@ -21,6 +21,7 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
+use App\StorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -36,10 +37,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 {
     private $order = null;
     private $lackStockOrder = null;
-    private $bulkOrder = null;
-    private $lackStockBulkOrder = null;
     private $commodityWarehouse = null;
-    private $bulkCommodityWarehouse = null;
 
     public function setUp(): void
     {
@@ -55,7 +53,12 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 
         // 构造小包数据
         $this->commodityWarehouse = \factory(CommodityWarehouse::class)->create([
-            'sorting_count' => 3
+            'sorting_count' => 3,
+            'commodity_id' => function () {
+                return factory(Commodity::class)->create([
+                    'user_id' => 80000,
+                ])->id;
+            }
         ]);
 
         // 构造有货订单
@@ -83,48 +86,6 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         \factory(OrderItem::class)->create([
             'orderable_id' => $this->lackStockOrder->id,
             'commodity_id' => $this->commodityWarehouse->commodity_id,
-            'count' => 1,
-        ]);
-
-        // 构造大宗数据
-        $this->bulkCommodityWarehouse = \factory(BulkCommodityWarehouse::class)->create([
-            'sorting_count' => 3,
-            'warehouse_id' => $this->commodityWarehouse->warehouse_id,
-        ]);
-
-        // 构造有货大宗订单
-        $this->bulkOrder = factory(BulkOutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => $this->bulkCommodityWarehouse->warehouse_id,
-            'stock_sufficiency' => true,
-        ]);
-        $this->bulkOrder->changeState(BulkOutboundOrder::STATE_SORTED);
-
-        $delivery = \factory(BulkOutboundOrderDelivery::class)->create([
-            'order_id' => $this->bulkOrder->id
-        ]);
-
-        \factory(BulkOutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
-            'commodity_id' => $this->bulkCommodityWarehouse->commodity_id,
-            'count' => 2,
-        ]);
-
-        // 构造缺货大宗订单
-        $this->lackStockBulkOrder = factory(BulkOutboundOrder::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => $this->bulkCommodityWarehouse->warehouse_id,
-            'stock_sufficiency' => false,
-        ]);
-        $this->bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-
-        $lackStockDelivery = \factory(BulkOutboundOrderDelivery::class)->create([
-            'order_id' => $this->lackStockBulkOrder->id
-        ]);
-
-        \factory(BulkOutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $lackStockDelivery->id,
-            'commodity_id' => $this->bulkCommodityWarehouse->commodity_id,
             'count' => 1,
         ]);
     }
@@ -157,18 +118,11 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
                 ->value('sorting_count')
         );
 
-        $this->assertEquals(
-            2,
-            BulkCommodityWarehouse::query()
-                ->where('id', $this->bulkCommodityWarehouse->id)
-                ->value('sorting_count')
-        );
-
         // 获取已分发任务列表
         $dispatchedJobs = $busFake->dispatched(AvaiInventoryIncreaseJob::class);
 
         // 断言任务数量
-        $this->assertCount(2, $dispatchedJobs);
+        $this->assertCount(1, $dispatchedJobs);
 
         // 断言任务类型
         foreach ($busFake->dispatched(AvaiInventoryIncreaseJob::class) as $key => $job) {
@@ -177,22 +131,13 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             $protectedPropertyWarehouseId->setAccessible(true);
             $protectedPropertyCommodityId = $reflectionJob->getProperty('commodityId');
             $protectedPropertyCommodityId->setAccessible(true);
-            $protectedPropertyType = $reflectionJob->getProperty('type');
-            $protectedPropertyType->setAccessible(true);
 
             $jobWarehouseId = $protectedPropertyWarehouseId->getValue($job);
             $jobCommodityId = $protectedPropertyCommodityId->getValue($job);
-            $jobType = $protectedPropertyType->getValue($job);
 
-            if (0 == $key) {
-                $this->assertEquals($this->bulkCommodityWarehouse->warehouse_id, $jobWarehouseId);
-                $this->assertEquals($this->bulkCommodityWarehouse->commodity_id, $jobCommodityId);
-                $this->assertEquals(\get_class($this->lackStockBulkOrder), $jobType);
-            } else {
-                $this->assertEquals($this->commodityWarehouse->warehouse_id, $jobWarehouseId);
-                $this->assertEquals($this->commodityWarehouse->commodity_id, $jobCommodityId);
-                $this->assertEquals(\get_class($this->lackStockOrder), $jobType);
-            }
+            $this->assertEquals($this->commodityWarehouse->warehouse_id, $jobWarehouseId);
+            $this->assertEquals($this->commodityWarehouse->commodity_id, $jobCommodityId);
+
         }
     }
 
@@ -210,6 +155,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
         factory(WarehousesStorageCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
@@ -219,6 +167,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
         ]);
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
@@ -342,25 +291,32 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $bulkCommodity = factory(BulkCommodity::class)->create([
             'user_id' => $this->user->id,
         ]);
+
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => BulkWarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'commodity_id' => $bulkCommodity->id,
+            'maxcount' => 1000,
         ]);
+
         $bulkStorageBox = factory(BulkStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        $boxItem = factory(BulkStorageBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkStorageBox->id,
+            'container_id' => $bulkWarehouseStorage->container_id,
             'mounted_count' => 100,
         ]);
+
+
         // 库存100，但订单只需1个，但还是被标记为不足，因为库存被锁定了
         $orderUnsuffiency = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'stock_sufficiency' => false,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $orderUnsuffiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
         $delivery = \factory(BulkOutboundOrderDelivery::class)->create([
@@ -372,14 +328,14 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
             'source_id' => 123,
             'source' => WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $orderUnsuffiency->id,
             'count' => 100,
-            'container_id' => 1,
-            'batch_id' => 1,
+            'container_id' => $bulkWarehouseStorage->container_id,
+            'batch_id' => $boxItem->id,
             'warehouses_storages_id' => $bulkWarehouseStorage->id,
             'is_location_last_storage' => false,
             'put_on_at' => now(),
@@ -435,7 +391,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
-            'warehouse_id' => $this->bulkCommodityWarehouse->warehouse_id,
+            'warehouse_id' => 1,
             'stock_sufficiency' => true,
         ]);
 
@@ -506,7 +462,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
-            'warehouse_id' => $this->bulkCommodityWarehouse->warehouse_id,
+            'warehouse_id' => 1,
             'stock_sufficiency' => true,
         ]);
         $order->changeState(BulkOutboundOrder::STATE_SORTED);

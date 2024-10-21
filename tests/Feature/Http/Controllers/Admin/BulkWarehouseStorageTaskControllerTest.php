@@ -57,7 +57,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
         ]);
 
-        $this->adminSignIn()->get(route("admin.bulk-storage-task.commodity-transfer-search", [
+        $this->adminSignIn()->get(route("admin.storage-task.commodity-transfer-search", [
             'barCode' => $bulkCommodity->barCode,
         ]))->assertStatus(200)
             // 断言有流通区储位
@@ -106,7 +106,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             ],
         ]);
 
-        $this->adminSignIn()->get(route("admin.bulk-storage-task.commodity-transfer-search", [
+        $this->adminSignIn()->get(route("admin.storage-task.commodity-transfer-search", [
             'barCode' => $bulkCommodity->barCode,
         ]))->assertStatus(200)
         // 断言返回已有任务
@@ -139,7 +139,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.commodity-transfer-create"),
+            route("admin.storage-task.commodity-transfer-create"),
             [
                 'commodity_id' => $bulkCommodity->id,
                 'storage_area' => Warehouse::AREA_RACK,
@@ -177,7 +177,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->save();
 
         $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.commodity-transfer-create"),
+            route("admin.storage-task.commodity-transfer-create"),
             [
                 'commodity_id' => $bulkCommodity->id,
                 'storage_area' => $containerStack->storage_area,
@@ -185,7 +185,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
                 'source_type' => WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
                 'count' => 1,
             ]
-        )->assertStatus(422);// 大宗暂时不能跨区
+        )->assertStatus(200);
     }
     /**
      * 大宗商品库内转移 - 完成跨区域转移
@@ -246,7 +246,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.commodity-transfer-finish"),
+            route("admin.storage-task.commodity-transfer-finish"),
             [
                 'id' => $task->id,
                 'storage_area' => $containerStack->storage_area,
@@ -313,7 +313,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.commodity-transfer-finish"),
+            route("admin.storage-task.commodity-transfer-finish"),
             [
                 'id' => $task->id,
                 'storage_area' => $targetContaner->storage_area,
@@ -322,7 +322,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         $this->assertEquals(WarehouseStorageTask::STATUS_FINISHED, $task->refresh()->status);
-        $this->assertEquals('bulk_commodity', $targetContaner->refresh()->data_type);
+        $this->assertEquals('commodity', $targetContaner->refresh()->data_type);
     }
     /**
      * 大宗商品库内转移 - 同区域转移历史储位失败
@@ -376,7 +376,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.commodity-transfer-finish"),
+            route("admin.storage-task.commodity-transfer-finish"),
             [
                 'id' => $task->id,
                 'storage_area' => $targetContaner->storage_area,
@@ -445,7 +445,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
                 'order_id' => $order->id
             ])
         ]);
-        $this->adminSignIn()->get(route("admin.bulk-storage-task.can-transfer-list", [
+        $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list", [
             'barCode' => $bulkCommodity->barCode,
             'container_id' => $containerRack->contaier_id,
         ]))
@@ -504,14 +504,14 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         // 需要补满的数量(最大可放入数量 - 已有数量)
         $supplyCount = $containerRack->maxcount - $containerRack->total_mounted_count;
         $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.create-transfer"),
+            route("admin.storage-task.create-transfer"),
             [
                 'ids' => $containerRack->id,
             ]
         )->assertStatus(200)
         // 断言创建了补货任务,并且补货数量为需要补满的数量
         ->assertJsonFragment([
-            'source_type' => WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
+            'source_type' => WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
             'status' => 'starting',
             'count' => $supplyCount,
         ]);
@@ -578,7 +578,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         // 需要补满的数量(最大可放入数量 - 已有数量)
         $supplyCount = $containerRack->maxcount - $containerRack->total_mounted_count;
         $this->adminSignIn()->postJson(
-            route("admin.bulk-storage-task.create-outbound-transfer"),
+            route("admin.storage-task.create-outbound-transfer"),
             [
                 'order_id' => $order->id,
                 'item_id' => $orderItem->id,
@@ -586,7 +586,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         )->assertStatus(200)
         // 断言创建了补货任务,并且补货数量为需要补满的数量
         ->assertJsonFragment([
-            'source_type' => WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
             'source_id' => $order->id,
             'status' => 'starting',
             'count' => $supplyCount,

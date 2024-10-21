@@ -13,6 +13,7 @@ use App\Commodity;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
+use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -160,6 +161,9 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $warehouseStorageCommodity->warehouse_id = $this->warehouse->id;
         $warehouseStorageCommodity->mounted_count = 100;
         $warehouseStorageCommodity->storage_area = Warehouse::AREA_RACK;
+        $warehouseStorageCommodity->box_id = factory(StorageBox::class)->create([
+            'container_id' => $storage->id,
+        ])->id;
         $warehouseStorageCommodity->save();
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $warehouseStorageCommodity->currency);
@@ -192,7 +196,7 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $bulkOutboundOrder = new BulkOutboundOrder();
         $bulkOutboundOrder->user_id = $this->user_id;
         $bulkOutboundOrder->warehouse_id = $this->warehouse->id;
-        $bulkOutboundOrder->type = 'zxc';
+        $bulkOutboundOrder->order_type = BulkOutboundOrder::TYPE_BILL_TO_THIRD;
 
         $bulkOutboundOrder->save();
 

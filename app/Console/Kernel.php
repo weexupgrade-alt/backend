@@ -8,7 +8,6 @@ use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityMerge\DeleteDeadLockCommand;
 use App\Console\Commands\Manuals\CommodityMerge\RunCommodityPlanCommand;
-use App\Console\Commands\Manuals\Init\AddTotalMountedCountedForCommodityCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -21,10 +20,8 @@ use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
-use App\Console\Commands\Manuals\Empty\EmptyBulkCommodityStorage;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
-use App\Console\Commands\Manuals\Export\ExportBulkCommodityStorage;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
@@ -76,7 +73,12 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
+use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
+use App\Console\Commands\Ones\BulkSmallMerge\PermissionsMerge\MergePermissionInHandleItemsCommand;
+use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
@@ -87,18 +89,37 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCo
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\CommodityDiscardMerge\CommodityDiscardRecordsAddContainerIdCommand;
+use App\Console\Commands\Ones\CommodityDiscardMerge\MergeBulkToCommodityDiscardTable;
+use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
+use App\Console\Commands\Ones\CommodityMerge\BatchHandleCommodityPlan;
+use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
+use App\Console\Commands\Ones\CommodityMerge\FindOldWarehouseEntryItems;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError2;
 use App\Console\Commands\Ones\CommodityMerge\FixUniqueCommodityStateIsNull;
+use App\Console\Commands\Ones\CommodityMerge\LockAllPlan;
+use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
+use App\Console\Commands\Ones\CommodityMergeEnd\Check\CheckMergeEndCommodityId;
+use App\Console\Commands\Ones\CommodityMergeEnd\HandleCacheDatasTable;
+use App\Console\Commands\Ones\CommodityMergeEnd\HandleChangeTypeCancel;
+use App\Console\Commands\Ones\CommodityMergeEnd\StorageAreaFixCommand;
+use App\Console\Commands\Ones\CommodityMergeEnd\TempFixInventryData;
+use App\Console\Commands\Ones\CommodityMergeEnd\UniqueMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\ConfirmDraftDeletePlans;
+use App\Console\Commands\Ones\CommodityMergePreprocess\DeleteBusinessWhichUserIsDisabledAndExecPlans;
+use App\Console\Commands\Ones\CommodityMergePreprocess\DeleteCommoditiesWhichUserIsDisabled;
+use App\Console\Commands\Ones\CommodityMergePreprocess\ExecAllWaitingForEndPlansSkipBusinessCheck;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameBarCodeCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
+use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveCommoditiesWhichUniqueCommodityIdIsNull;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
@@ -114,6 +135,7 @@ use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
+use App\Console\Commands\Ones\MoveBulkOutboundOrderToOutboundOrderCommand;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -129,7 +151,9 @@ use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Fixtures\ExcelImportHump;
+use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
 use App\Console\Commands\Sys\CalculateUserUncharged;
+use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\BulkTransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
@@ -148,13 +172,6 @@ use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
-use App\Console\Commands\Sys\CommodityMerge\CheckDeadLock;
-use App\Console\Commands\Sys\CommodityMerge\CheckMergeDeleteResult;
-use App\Console\Commands\Sys\CommodityMerge\CheckMergeResult;
-use App\Console\Commands\Sys\CommodityMerge\CheckMergeResult2;
-use App\Console\Commands\Sys\CommodityMerge\CheckOneToManyMergeResult;
-use App\Console\Commands\Sys\CommodityMerge\CheckPlanState;
-use App\Console\Commands\Sys\CommodityMerge\Statisical\CommodityMergeProgress;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
 use App\Console\Commands\Sys\PollAndUpdateTasks;
@@ -235,7 +252,6 @@ class Kernel extends ConsoleKernel
 
         // 导出
         ExportCommodityStorage::class,
-        ExportBulkCommodityStorage::class,
 
         // 导入
         ImportOSMOrder::class,
@@ -264,7 +280,6 @@ class Kernel extends ConsoleKernel
 
         // 清空数据
         EmptyCommodityStorage::class,
-        EmptyBulkCommodityStorage::class,
         RemoveLabelsCommand::class,
 
         // 修复校正
@@ -347,6 +362,24 @@ class Kernel extends ConsoleKernel
         CompleteUniqueCommodityIdToV2Commodities::class,
         InitDiffUserSameSKUCommodities::class,
         InitDiffUserSameBarCodeCommodities::class,
+        DeleteCommoditiesWhichUserIsDisabled::class,
+        ConfirmDraftDeletePlans::class,
+        DeleteBusinessWhichUserIsDisabledAndExecPlans::class,
+        ExecAllWaitingForEndPlansSkipBusinessCheck::class,
+        PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
+
+        // 产品弃置合并
+        CommodityDiscardRecordsAddContainerIdCommand::class,
+        MergeBulkToCommodityDiscardTable::class,
+
+        // 权限合并
+        MergePermissionInHandleItemsCommand::class,
+
+        // 为出库单详情追加 get-box-page-data 路由权限
+        AddPermissionsToRoleNewGetBoxPageData20241018::class,
+
+        // 为未扣费订单追加 get-box-page-data 路由权限
+        AddPermissionsToRoleNewGetBoxPageData2024101801::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -360,6 +393,7 @@ class Kernel extends ConsoleKernel
         InventoryCheck::class,
         InventoryCheck2::class,
         InventoryCheck3::class,
+        InventoryCheck4::class,
 
         // 未扣费订单定期扣费
         UnpaidOrderSchedules::class,
@@ -385,12 +419,9 @@ class Kernel extends ConsoleKernel
         MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
-        AddTotalMountedCountedForCommodityCommand::class,
         CommodityTotalMountedCountCheck::class,
-        InventoryCheck4::class,
 
         CommodityTotalMountedCountCheck::class,
-        InventoryCheck4::class,
         // 大宗小包合并脚本 开始
         // 处理id冲突脚本
         StorageIdConflict::class, // 处理储位管理id冲突，写入对应关系对照表
@@ -441,7 +472,7 @@ class Kernel extends ConsoleKernel
         TwoUnifyAllInventoryLogsData::class,
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
-        BulkStorage3UpdateOldTableName::class,
+        WarehouseEntriesBoxItemRealCount::class,
         InitOrderBacklog::class,
         InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
@@ -449,25 +480,40 @@ class Kernel extends ConsoleKernel
         // 产品合并脚本
         CheckBuCommodityStateCommand::class, // 辅助查询产品合并当中是否碰到了业务阻碍
         RunCommodityPlanCommand::class,  // 脚本指定某个合并计划开始进行合并
-        CheckDeadLock::class, // 检查储位合并死锁的情况
         DeleteDeadLockCommand::class, // 删除可能的原因造成的死锁
-        CheckOneToManyMergeResult::class, // 检查一对多合并不完全的情况
-        CheckPlanState::class, // 检查合并计划状态，避免出现一对一，或者一对多合并出现 状态不一致的情况
         CheckContainerSupplyCommand::class,
-        CheckMergeResult::class, // 产品合并可用性检查
         CheckOnlineChargeOrder::class,
         UpdateChargeOrdersSubPaymentName::class,
 
-        CommodityMergeProgress::class,
         FixUniqueCommodityStateIsNull::class, // 修复唯一产品表 state 为null 的情况
         FixCommodityAttributeDiffError::class, // 修复产品表，有唯一产品的字段，但是两者，或者三者属性不同
         FixCommodityAttributeDiffError2::class, // 修复产品表，由于合并导致的字段属性不同
-        CheckMergeDeleteResult::class, // 产品合并可用性检查（删除产品可用性）
-        CheckMergeResult2::class, // 产品合并可用性检查 2
         ExcelImportHump::class, // 修复backend_task表type 驼峰改蛇型
 
         // 新增小包储位
         AddStackStorage1::class,
+        AutoCreateMergePlan::class,
+
+        BatchHandleCommodityPlan::class,
+        FindOldWarehouseEntryItems::class,
+        BatchHandleWhiteCommodityPlan::class,
+
+        LockAllPlan::class,
+        ManualRepairMerge::class,
+        SyncSequenceToRedisCommand::class,
+        AutoOutboundForUsers::class,
+
+        //大宗小包功能模块合并
+        WarehouseEntriesBoxItemRealCount::class,
+
+        UniqueMerge::class,  // 产品最终合并脚本
+        MoveBulkOutboundOrderToOutboundOrderCommand::class,
+        StorageAreaFixCommand::class, // 处理发货区域的问题
+        MergeBulkOutboundOrdersToOutboundTable::class,//一次性检查 bulk_outbound_orders表数据合并到outbound_orders表数据和关联数据
+        TempFixInventryData::class, // 临时修复灰度出入库日志脏数据，此脚本正式发布之前或者之后就可以删除
+        CheckMergeEndCommodityId::class,
+        HandleChangeTypeCancel::class, // 关闭所有产品大小转换的任务
+        HandleCacheDatasTable::class, // 产品最终合并结束之后，处理data_caches表，将所有数据设置为从新缓存
     ];
 
     /**
@@ -496,7 +542,7 @@ class Kernel extends ConsoleKernel
         // 小包储位费
         $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
         // 大宗按批次扣储位费
-        $schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
+        //$schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
         // 大宗按日扣储位费
         $schedule->command(BulkTransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
         // 大宗按15天扣储位费
@@ -543,18 +589,17 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:backend-task-poll-and-update-tasks')->everyFiveMinutes()->withoutOverlapping(30);
 
         // 未扣费订单定期扣费
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class)->dailyAt(UnpaidOrderSchedules::$time)->onOneServer();
 
         // 未扣费订单定期扣费 北京时间9点执行一次，防止用户面板出账后给用户解禁
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'outbound'])->dailyAt('09:00')->onOneServer();
-        $schedule->command(UnpaidOrderSchedules::class, ['--type' => 'bulk'])->dailyAt('09:00')->onOneServer();
+        $schedule->command(UnpaidOrderSchedules::class)->dailyAt('09:00')->onOneServer();
 
 
         $schedule->command(InventoryCheck::class)->dailyAt('08:10');
         $schedule->command(InventoryCheck2::class)->dailyAt('08:20');
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
+        $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
 
         $schedule->command(CheckContainerBackLog::class)->everyTenMinutes();
 
@@ -580,8 +625,6 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:commodity-merge:check-plan-state')->everyFourHours()->runInBackground();
         $schedule->command(CheckContainerSupplyCommand::class)->dailyAt("20:20");
 
-        // 每日产品合并进度报告
-        $schedule->command(CommodityMergeProgress::class)->dailyAt('22:00');
         $schedule->command('sys:commodity-merge:check-merge-result --sendFeishu=1')->dailyAt('08:00')->runInBackground();
         $schedule->command('sys:commodity-merge:check-merge-result2 --sendFeishu=1')->dailyAt('08:30')->runInBackground();
         $schedule->command('sys:commodity-merge:check-merge-delete-result --sendFeishu=1')->dailyAt('09:00')->runInBackground();
