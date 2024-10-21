@@ -1174,7 +1174,7 @@ class OutboundOrdersController extends BaseController
         $query = BulkOutboundOrder::query()
             ->where('user_id', $user->id)
             ->where('warehouse_id', $warehouseId)
-            ->whereIn('type', $orderTypes)
+            ->whereIn('order_type', $orderTypes)
             ->whereHas('boxes', function ($boxQuery) {
                 $boxQuery->whereNull('label_image_url');
             });
