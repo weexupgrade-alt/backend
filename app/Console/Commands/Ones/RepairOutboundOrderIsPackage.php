@@ -21,8 +21,9 @@ class RepairOutboundOrderIsPackage extends Command
         $date = '2024-10-17 18:00:00';
         //查询数据多少条
         $count = OutboundOrder::query()
-            ->where('is_package', 'f')
+            ->where('is_package', false)
             ->whereNotNull('package_type')
+            ->where('state', '!=', 'finished')
             ->where('package_type', '!=', 'package')
             ->where('created_at', '>=', $date)
             ->count();
@@ -35,8 +36,9 @@ class RepairOutboundOrderIsPackage extends Command
 
         $sum = 0;
         OutboundOrder::query()
-            ->where('is_package', 'f')
+            ->where('is_package', false)
             ->whereNotNull('package_type')
+            ->where('state', '!=', 'finished')
             ->where('package_type', '!=', 'package')
             ->where('created_at', '>=', $date)
             ->chunkById(1000, function ($orders) use (&$sum) {
@@ -47,7 +49,7 @@ class RepairOutboundOrderIsPackage extends Command
                             DB::table('outbound_orders')
                                 ->where('id', $order->id)
                                 ->update([
-                                    'is_package' => 't',
+                                    'is_package' => true,
                                 ]);
                             $sum++;
                         }
@@ -65,8 +67,9 @@ class RepairOutboundOrderIsPackage extends Command
         $this->infoAndLog('修复数据完成！');
         //检查数据是否修复完成
         $count = OutboundOrder::query()
-            ->where('is_package', 'f')
+            ->where('is_package', false)
             ->whereNotNull('package_type')
+            ->where('state', '!=', 'finished')
             ->where('package_type', '!=', 'package')
             ->where('created_at', '>=', $date)
             ->count();
