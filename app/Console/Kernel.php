@@ -136,6 +136,7 @@ use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\MoveBulkOutboundOrderToOutboundOrderCommand;
+use App\Console\Commands\Ones\RepairOutboundOrderIsPackage;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -502,6 +503,7 @@ class Kernel extends ConsoleKernel
         ManualRepairMerge::class,
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
+        RepairOutboundOrderIsPackage::class,
 
         //大宗小包功能模块合并
         WarehouseEntriesBoxItemRealCount::class,
