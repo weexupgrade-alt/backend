@@ -61,7 +61,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
         // 构造存储数据
         $data = [
             'warehouse_id' => $warehouseId,
-            'type' => $type,
+            'order_type' => $type,
             'is_transport' => $isTransport,
             'user_id' => $userId,
             'ref_no' => $refNo,
