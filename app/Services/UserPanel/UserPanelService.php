@@ -271,6 +271,11 @@ class UserPanelService
             if (isset($res['message'])) {
                 $message = $res['message'];
             }
+            // 用户面板Validation Error中的信息
+            $subMessage = Arr::get($res, 'data.0.message');
+            if ($subMessage !== null) {
+                $message = $subMessage;
+            }
 
             Helper::WriteLog("user-service-api", "Error: {$message}, Request: {$requestBody}, Response: {$responseBody}");
 
@@ -902,14 +907,15 @@ class UserPanelService
                 "latest_billed_at" => Carbon::now("UTC")->startOfDay(),
                 "status" => $user->state == "disabled" ? ($user->state ?: "unsubmit") : "active",
             ],
-        ], 'code');
+        ], 'code', 'throw');
         // 用户面板创建完成后再设置折扣
         if ($code != 200) {
             // https://github.com/zipto/backend-app/issues/3029
             // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
             throw new LogicException("用户初始化失败,请检查提交数据");
         }
-        $this->pushCommodityHandleDiscounts08($user->id);
+        // 取消IL1自动生成的用户处理费折扣 https://github.com/zipto/backend-app/issues/3206
+        // $this->pushCommodityHandleDiscounts08($user->id);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $amount, $currency, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
