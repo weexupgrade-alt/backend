@@ -228,15 +228,15 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
             ->where('user_id', $user->id)
             ->first();
 
-//        if (!$commodity) {
-//            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
-//        }
+        if (!$commodity) {
+            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
+        }
 
         $itemCount = intval($row['count']);
 
-//        if ($itemCount < 1) {
-//            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的数量无效, 请检查后重新上传");
-//        }
+        if ($itemCount < 1) {
+            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的数量无效, 请检查后重新上传");
+        }
 
 //        $this->order->items()->create([
 //            'commodity_id' => $commodity->id,
