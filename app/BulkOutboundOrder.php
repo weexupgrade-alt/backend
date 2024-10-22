@@ -417,9 +417,15 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
     public function temuBulkBatchOrder(): HasOne
     {
+        // 必要校验：如果是小包订单，应当查不到对应的 TemuQueryBulkBatchOrderList
+        // 而且也应当不会调用到这个方法，所以抛出异常
+        if ($this->isSmallOrder()){
+            Feishu::sendNotifyText("订单 {$this->orderId} 是小包订单, 但是调用了 temuBulkBatchOrder 方法");
+            throw new LogicException("订单 {$this->orderId} 是小包订单, 没有对应的 TemuQueryBulkBatchOrderList");
+        }
         return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
     }
-    
+
     public static function deliveryOrderMap($deliveryId)
     {
         if (!isset(static::$deliveryOrderMap[$deliveryId])) {

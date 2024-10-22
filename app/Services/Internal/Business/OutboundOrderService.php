@@ -78,6 +78,7 @@ class OutboundOrderService
         $order = new OutboundOrder($data);
 
         $order->user_id = $userId;
+        $order->order_type = OutboundOrder::TYPE_OUTBOUND_ORDER;
         $order->save();
 
         $address = new OrderAddress($data['address']);

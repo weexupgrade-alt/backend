@@ -367,6 +367,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function temuBatchOrder(): HasOne
     {
+        // 必要校验：如果是大宗订单，应当查不到对应的 TemuQueryBatchOrderList。
+        // 而且也应当不会调用到这个方法，所以抛出异常
+        if ($this->isBulkOrder()) {
+            Feishu::sendNotifyText("订单 {$this->orderId} 是大宗订单, 但是调用了 temuBatchOrder() 方法");
+            throw new LogicException("订单 {$this->orderId} 是大宗订单, 没有对应的 TemuQueryBatchOrderList");
+        }
         return $this->hasOne(TemuQueryBatchOrderList::class, 'outbound_order_id');
     }
 

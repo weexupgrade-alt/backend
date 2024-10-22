@@ -30,7 +30,7 @@ class BulkOutboundOrderEventHandler
         /** @var BulkOutboundOrder $model */
         $temuOrder = $model->temuBulkBatchOrder;
         // 若不是关联的Temu订单，不触发事件
-        if (!$temuOrder) {
+        if ($model->isSmallOrder() || !$temuOrder) {
             return;
         }
 

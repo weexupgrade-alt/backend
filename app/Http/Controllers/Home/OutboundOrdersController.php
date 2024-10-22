@@ -809,13 +809,14 @@ class OutboundOrdersController extends BaseController
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
         }
-        // 包含TEMU订单不能重发(包含已删除的)
-        if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
-            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
-        }
 
         if (!$originOrder->isSmallOrder()) {
             throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
+        }
+
+        // 包含TEMU订单不能重发(包含已删除的)
+        if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
+            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
         }
 
         try {
