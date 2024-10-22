@@ -145,6 +145,9 @@ class OutboundOrdersController extends ApiController
 
                 if ($orders->isNotEmpty()) {
                     foreach ($orders as $order) {
+                        if ($order->isTemuOrder()) {
+                            continue;
+                        }
                         $order->delete();
                         $res["orderIds"][] = $order->orderId;
                     }
