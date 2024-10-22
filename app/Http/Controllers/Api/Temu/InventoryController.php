@@ -33,10 +33,9 @@ class InventoryController extends TemuController
             // 在库 包含大宗和小包,
             // 以v2_commodities为主表v2_commodity_warehouses为附表。避免使用exists查询
             $inStock = Commodity::whereIn('SKU', $cwSkuCodeList)
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->where('user_id', $userId)
                 ->with([
-                    'warehouses' => fn (Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])->withoutGlobalScope(DataTypeScope::class) /** @phpstan-ignore-line */
+                    'warehouses' => fn (Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count']) /** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
@@ -48,9 +47,8 @@ class InventoryController extends TemuController
             $onOrder = WarehouseEntry::where(['user_id' => $userId])
                 ->whereIn('state', WarehouseEntry::userShippingState())
                 ->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->with([
-                    'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->withoutGlobalScope(DataTypeScope::class)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */
+                    'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'trackingNumber', 'warehouse_id'])
                 ->get();
@@ -121,7 +119,6 @@ class InventoryController extends TemuController
 
             // 一个sku可能对应两个产品 一个大宗和一个小包
             $commodityId = Commodity::where(['SKU' => $cwSkuCode, 'user_id' => $userId])
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->select(['id', 'SKU', 'data_type'])
                 ->get()
                 ->pluck('id')/** @phpstan-ignore-line */
@@ -135,7 +132,6 @@ class InventoryController extends TemuController
                 ->whereIn('commodity_id', $commodityId)
                 ->whereIn('change_method', array_keys(InventoryLogic::OPT_TYPE))
                 ->whereBetween('created_at', [Carbon::createFromTimestamp($startTime), Carbon::createFromTimestamp($endTime)])
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->count();
 
             $logsData = WarehouseInventoryLog::query()
@@ -144,7 +140,6 @@ class InventoryController extends TemuController
                 ->whereIn('change_method', array_keys(InventoryLogic::OPT_TYPE))
                 ->whereBetween('created_at', [Carbon::createFromTimestamp($startTime), Carbon::createFromTimestamp($endTime)])
                 ->orderBy('id', 'desc')
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->limit($pageSize)
                 ->offset(($pageNo - 1) * $pageSize)
                 ->select($fields)
