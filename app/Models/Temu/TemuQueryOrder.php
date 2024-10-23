@@ -88,7 +88,7 @@ class TemuQueryOrder extends OutboundOrder
         ]);
     }
 
-    protected function chargeItemsMap(): array
+    public function chargeItemsMap(): array
     {
         return [
 //            static::TYPE_DIRECT_ORDER => new App\services\Charge\Manager\OutboundOrderManager($this),
