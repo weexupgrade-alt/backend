@@ -8,6 +8,7 @@ use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\Models\WarehouseBindChannel;
+use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Carbon\Carbon;
@@ -111,6 +112,7 @@ class OrdersControllerTest extends FeatureTestCase
         $this->assertNotNull(TemuQueryBatchOrder::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList = TemuQueryBatchOrderList::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList->outboundOrder);
+        $this->assertEquals($orderList->outboundOrder->order_type, OutboundOrder::TYPE_OUTBOUND_ORDER);
     }
     /**
      * @group Temu

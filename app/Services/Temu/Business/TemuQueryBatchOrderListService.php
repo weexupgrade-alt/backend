@@ -62,7 +62,7 @@ class TemuQueryBatchOrderListService extends TemuService
         });
 
         foreach ($items->toArray() as $sku => $item) {
-            $commodity = Commodity::where(['SKU' => $sku, 'user_id' => $model->user_id, 'data_type' => 'commodity'])->first(); // 只找小包产品
+            $commodity = Commodity::where(['SKU' => $sku, 'user_id' => $model->user_id])->first(); // 只找小包产品
             if (!$commodity) {
                 throw new LogicException('产品ID不存在', 99);
             }
