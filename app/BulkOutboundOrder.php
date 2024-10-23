@@ -903,4 +903,16 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
     }
+
+    public function calculateTotalVolume()
+    {
+        $volume = 0;
+
+        foreach ($this->deliveryBoxes() as $box) {
+            $volume += $box->calculateTotalVolume();
+        }
+
+        return $volume;
+    }
+
 }
