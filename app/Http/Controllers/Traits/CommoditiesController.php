@@ -243,38 +243,6 @@ trait CommoditiesController
         $data['user_id'] = \auth()->id();
 
         $commodity = $this->createCommodity($data);
-        // 判断是否是temu的用户
-        if (TemuSkuMap::where('user_id', $data['user_id'])->exists()) {
-            if ($this->getResourceModelName() == BulkCommodity::class) {
-                //  自动创建小包商品 sku 条码一致
-                $data = $commodity->toArray();
-                $attributes = BulkCommodity::changeAbleColumns();
-                $data = array_filter($data, function ($v, $key) use ($attributes) {
-                    return in_array($key, $attributes);
-                }, ARRAY_FILTER_USE_BOTH);
-                $commonCommodity = new Commodity($data);
-                $commonCommodity->barCode = $commodity->barCode;
-                $commonCommodity->save();
-                // 更新唯一产品id为自己
-                $commonCommodity->update(['unique_commodity_id' => $commonCommodity->id]);
-                // 替换唯一产品表里面的产品为小包商品
-                UniqueCommodity::where('id', $commodity->unique_commodity_id)->update(['id' => $commonCommodity->id]);
-                // 更新原始大宗商品的唯一产品id
-                $commodity->update(['unique_commodity_id' => $commonCommodity->id]);
-            } else {
-                // 自动创建对应的 大宗商品
-                $data = $commodity->toArray();
-                $attributes = Commodity::changeAbleColumns();
-                $data = array_filter($data, function ($v, $key) use ($attributes) {
-                    return in_array($key, $attributes);
-                }, ARRAY_FILTER_USE_BOTH);
-                $bulkCommodity = new BulkCommodity($data);
-                $bulkCommodity->barCode = $commodity->barCode;
-                // 关联唯一产品表
-                $bulkCommodity->unique_commodity_id = $commodity->id;
-                $bulkCommodity->save();
-            }
-        }
 
         // 异常货物认领
 //        if ($this->getResourceModelName() == BulkCommodity::class) {
