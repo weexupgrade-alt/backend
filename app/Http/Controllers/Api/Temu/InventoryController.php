@@ -31,11 +31,11 @@ class InventoryController extends TemuController
             $cwSkuCodeList = $request->json('cwSkuCodeList');
 
             // 在库 包含大宗和小包,
-            // 以v2_commodities为主表v2_commodity_warehouses为附表。避免使用exists查询
+            // 以 unique_commodities 为主表v2_commodity_warehouses为附表。避免使用exists查询
             $inStock = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
                 ->with([
-                    'warehouses' => fn (Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['data_type', 'commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count']) /** @phpstan-ignore-line */
+                    'warehouses' => fn (Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count']) /** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
@@ -119,7 +119,7 @@ class InventoryController extends TemuController
 
             // 一个sku可能对应两个产品 一个大宗和一个小包
             $commodityId = Commodity::where(['SKU' => $cwSkuCode, 'user_id' => $userId])
-                ->select(['id', 'SKU', 'data_type'])
+                ->select(['id', 'SKU'])
                 ->get()
                 ->pluck('id')/** @phpstan-ignore-line */
                 ->toArray();
