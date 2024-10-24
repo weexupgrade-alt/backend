@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApiTokenMiddleware;
 use Illuminate\Http\Request;
 
 /*
@@ -160,4 +161,20 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         // 文件上传
         Route::post('upload-file', ['as' => 'api.v2.uploadFile', 'uses' => 'FileUploadController@upload']);
     });
+});
+
+//不鉴权
+Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], function () {
+    Route::get(
+        'measure-upload-get',
+        ['as' => 'api.v3.measure-upload-get', 'uses' => 'GeometryExternallyController@uploadGet']
+    )->name('v3.measure-upload-get')->withoutMiddleware([ApiTokenMiddleware::class]);
+    Route::post(
+        'measure-upload-post',
+        ['as' => 'api.v3.measure-upload-post', 'uses' => 'GeometryExternallyController@uploadPost']
+    )->name('v3.measure-upload-get')->withoutMiddleware([ApiTokenMiddleware::class]);
+    Route::get(
+        'measure-pic',
+        ['as'   => 'api.v3.measure-pic', 'uses' => 'GeometryExternallyController@uploadImage']
+    )->name('v3.measure-pic')->withoutMiddleware([ApiTokenMiddleware::class]);
 });

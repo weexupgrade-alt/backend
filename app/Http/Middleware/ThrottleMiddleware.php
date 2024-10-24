@@ -19,7 +19,7 @@ class ThrottleMiddleware extends \Illuminate\Routing\Middleware\ThrottleRequests
         if ($route = $request->route()) {
             $ip = Helper::getIp();
             Helper::WriteLog('zipto_api', "[API Token] Route resolved.");
-            return sha1($route->getDomain() . '|' . $ip());
+            return sha1($route->getDomain() . '|' . $ip);
         }
 
         throw new RuntimeException('Unable to generate the request signature. Route unavailable.');
