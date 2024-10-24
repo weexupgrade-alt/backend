@@ -16,7 +16,6 @@ use UnexpectedValueException;
 
 class TemuTools
 {
-
     /**
      * @desc 生成异步任务ID
      * @return string
@@ -345,12 +344,12 @@ class TemuTools
      */
     private static function sortParams(array $params): array
     {
-//
-//        foreach ($params as &$value) {
-//            if (is_array($value)) {
-//                $value = self::sortParams($value);
-//            }
-//        }
+        //
+        //        foreach ($params as &$value) {
+        //            if (is_array($value)) {
+        //                $value = self::sortParams($value);
+        //            }
+        //        }
         ksort($params);
 
         return $params;

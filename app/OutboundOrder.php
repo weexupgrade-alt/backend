@@ -435,12 +435,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
-            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
+            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
 
-        if ($this->canDelete()) {
+        if ($this->canDelete() && !$this->isTemuOrder()) {
             $actions[] = 'delete';
         }
 
@@ -457,11 +457,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         }
-
-        if ($this->state == static::STATE_WAITING_FOR_SORT) {
-            $actions = array_merge($actions, ['cancel_confirm']);
-        }
-
         if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
             $actions = array_merge($actions, ['show-box', 'confirm-box', 'revert-box']);
         }
@@ -472,10 +467,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->canExportSubox()) {
             $actions[] = 'export-box';
-        }
-
-        if ($this->canDelete()) {
-            $actions[] = 'delete';
         }
 
         return $actions;
