@@ -628,9 +628,16 @@ class WarehouseStorageTaskController extends BaseController
             'container_id' => $containerId,
         ])->first();
 
+        $commodity = $commodityClass::find($commodityId);
+
+        // 如果该储位有其他未完成的下架任务，不能发起转移
+        if ($fromContainer->backlogs()->sum('count') > 0) {
+            throw new LogicException($fromContainer->backlogTypeAndCountToMsg($commodity->barCode));
+        }
+
         if ($fromContainer->commodity_id != $commodityId) {
             /** @var Commodity $commodity */
-            $commodity = $commodityClass::find($commodityId);
+
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedRefresh');
             throw new LogicException("源储位 {$fromContainer->container_id} 已不被 {$commodity->barCode} 占据，请刷新页面获得最新数据");
         }
