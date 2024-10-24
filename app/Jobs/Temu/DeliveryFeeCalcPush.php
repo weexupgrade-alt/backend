@@ -148,7 +148,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
                 ];
                 $item->price_list = $batchFeeList;
                 $item->can_delivery = false;
-                $item->can_not_delivery_reason = $e->getMessage();
+                $item->can_not_delivery_reason = $e->getTraceAsString();
                 $item->save();
                 return $batchFeeList;
             }
