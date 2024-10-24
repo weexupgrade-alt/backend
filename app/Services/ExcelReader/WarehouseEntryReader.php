@@ -108,6 +108,9 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
         return (trim($isOfficial) == '是') ? true : false;
     }
 
+    /**
+     * @throws LogicException
+     */
     public function onRow(Row $row)
     {
         ++$this->rowsCount;
@@ -117,6 +120,10 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
 
         \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
 
+        //第二行必填trackingNumber
+        if ($rowIndex == 2 && empty($row['trackingNumber'])) {
+            throw new LogicException("Line: $rowIndex 运单号为必填项，请检查后重新上传");
+        }
         if (!empty($row['trackingNumber'])) {
             $row['trackingNumber'] = Helper::removeBlank($row['trackingNumber']);
             if (!isset($row['warehouse_id'])) {
@@ -150,6 +157,10 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
         if (!isset($row['count'])) {
             throw new LogicException("Line: $rowIndex 数量为必填项，请检查后重新上传");
         }
+        if (!isset($row['box_id'])) {
+            throw new LogicException("Line: $rowIndex 箱号为必填项，请检查后重新上传");
+        }
+
 
 //        $boxId = isset($row['box_id']) ? $row['box_id'] : $rowIndex;
 //        $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
@@ -210,7 +221,7 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
             }
 
             foreach ($data['commodities'] as $row) {
-                $boxId = $row['box_id'] ?? $row['identifier'];
+                $boxId = $row['box_id'];
                 $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
                 $commodity = $this->commodityQuery()
                     ->withoutDisabled()
@@ -218,13 +229,6 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
                     ->where('user_id', $data['user_id'])
                     ->orderBy('id', 'asc')
                     ->first();
-
-                if (!$commodity) {
-                    throw new LogicException(
-                        "Line: " . $row['identifier'] . " SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传"
-                    );
-                }
-
                 $box->items()->create([
                     'commodity_id' => $commodity->id,
                     'count' => $row['count']
