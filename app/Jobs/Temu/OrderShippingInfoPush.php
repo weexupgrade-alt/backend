@@ -70,8 +70,8 @@ class OrderShippingInfoPush implements ShouldQueue
     public function handle(): void
     {
         // 加强校验：大宗订单不推送
-        if ($this->outboundOrder->isBulkOrder()){
-            return ;
+        if ($this->outboundOrder->isBulkOrder()) {
+            return;
         }
 
         // 加一个判定, 如果在推送之前这个单被取消了, 那么就不推送了发运信息了
