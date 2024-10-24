@@ -4,6 +4,7 @@ namespace Tests\Api\V2;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -259,5 +260,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ])->get(route('api.v2.shipping-channels.index', ['erp_name' => User::ERP_SISHUN]))
         ->assertStatus(200)
         ->assertJsonFragment(['key' => $channelKey]); // 仅返回刚绑定的渠道
+    }
+    /**
+     * 测试作废TEMU订单失败
+     * @group Temu
+     */
+    public function testDeleteTemuOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(route('api.v2.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->orderId]])
+            ->assertStatus(400) // 取消失败
+            ->assertSee('\u53d6\u6d88\u5931\u8d25');
     }
 }

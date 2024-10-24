@@ -181,6 +181,8 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
     {
         if ($this->bulkOutboundOrder) {
             $this->bulkOutboundOrder->runEvent('to_lock_and_sort');
+        } else {
+            throw new LogicException('大宗三方上传订单不存在');
         }
     }
 

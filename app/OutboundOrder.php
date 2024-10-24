@@ -356,7 +356,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getItemCount()
     {
-        if ($this->isBulkOrder()){
+        if ($this->isBulkOrder()) {
             return $this->deliveryItems->sum('count');
         }
         return $this->items->sum('count');
@@ -374,6 +374,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException("订单 {$this->orderId} 是大宗订单, 没有对应的 TemuQueryBatchOrderList");
         }
         return $this->hasOne(TemuQueryBatchOrderList::class, 'outbound_order_id');
+    }
+    /**
+     * 判断是否是 temu 订单
+     */
+    public function isTemuOrder(): bool
+    {
+        return $this->temuBatchOrder()->exists();
     }
 
     public function notifyShopify()
@@ -3338,7 +3345,4 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $numbers[0]; //最大装箱数
         }
     }
-
-
 }
-

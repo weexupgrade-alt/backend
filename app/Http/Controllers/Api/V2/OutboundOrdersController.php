@@ -143,6 +143,9 @@ class OutboundOrdersController extends ApiController
 
                 if ($orders->isNotEmpty()) {
                     foreach ($orders as $order) {
+                        if ($order->isTemuOrder()) {
+                            continue;
+                        }
                         $order->delete();
                         $res["orderIds"][] = $order->orderId;
                     }
@@ -505,5 +508,4 @@ class OutboundOrdersController extends ApiController
 
         throw new LogicException('渠道不可用 请选择其他渠道');
     }
-
 }

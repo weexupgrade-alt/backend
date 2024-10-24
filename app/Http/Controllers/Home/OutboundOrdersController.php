@@ -166,7 +166,7 @@ class OutboundOrdersController extends BaseController
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
-            if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT)) {
+            if ($order->isState(OutboundOrder::STATE_WAITING_FOR_SORT) && !$order->isTemuOrder()) {
                 $order->runEvent('cancel_confirm');
                 $res['success']++;
             } else {
@@ -814,7 +814,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
         }
 
-        // 包含TEMU订单不能重发(包含已删除的)
+        // 小包出库单包含TEMU订单不能重发(包含已删除的)
         if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
             throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
         }
@@ -1046,10 +1046,16 @@ class OutboundOrdersController extends BaseController
         $order = $this->baseQuery->canDeleted()->find($id);
         if ($order && $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             if ($order) {
+                if ($order->isTemuOrder()) {
+                    throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+                }
                 $order->delete();
             }
         } else {
             $order = BulkOutboundOrder::find($id);
+            if ($order->isTemuOrder()) {
+                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+            }
             if ($order->canDelete()) {
                 $order->delete();
             } else {
@@ -1096,12 +1102,19 @@ class OutboundOrdersController extends BaseController
 
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
-                if ($order->isSmallOrder() && $order->getShippingChannel()->isUSPS()) {
-                    throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
-                } elseif ($order->isSmallOrder()) {
+                if ($order->isSmallOrder()) { //小包出库
+                    if ($order->getShippingChannel()->isUSPS()) {
+                        throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
+                    }
+                    if ($order->isTemuOrder()) {
+                        throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+                    }
                     $order->runEvent('cancel_confirm');
-                } else {
-                    $order = BulkOutboundOrder::find($id);
+                } else { // 大宗出库
+                    $order = BulkOutboundOrder::findOrFail($id);
+                    if ($order->isTemuOrder()) {
+                        throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+                    }
                     $order->runEvent('cancel_confirm');
                 }
                 $message = '退回成功';
