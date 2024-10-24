@@ -94,7 +94,9 @@ class OrderCancelController extends TemuController
         if ($temuQueryBatchOrder) {
             // 小包单
             $outboundOrderIds = $temuQueryBatchOrder->orderList()->pluck('outbound_order_id')->toArray();
-            $orders = OutboundOrder::where('user_id', $userId)->canDeleted()->whereIn('id', $outboundOrderIds)->get();
+            $orders = OutboundOrder::where('user_id', $userId)
+                ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER) // 只查询小包单
+                ->canDeleted()->whereIn('id', $outboundOrderIds)->get();
             // 检查是否可以全部删除
             if ($orders->count() != count($outboundOrderIds)) {
                 throw new LogicException('Cancellation failed, some order statuses do not allow cancellation', self::CANCEL_FAIL);

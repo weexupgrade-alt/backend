@@ -149,7 +149,8 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
 
     public function bulkOutboundOrder(): HasOne
     {
-        return $this->hasOne(BulkOutboundOrder::class, 'id', 'bulk_outbound_order_id');
+    return $this->hasOne(BulkOutboundOrder::class, 'id', 'bulk_outbound_order_id')
+        ->where('order_type', BulkOutboundOrder::TYPE_CUSTOMER_LABEL);
     }
 
     public function bulkBatchOrder(): BelongsTo

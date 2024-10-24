@@ -140,7 +140,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         $outboundOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->userId,
             'warehouse_id' => 1,
-            'type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL, // 三方面单
         ]);
         $delivery = factory(BulkOutboundOrderDelivery::class)->create([
             'order_id' => $outboundOrder->id,

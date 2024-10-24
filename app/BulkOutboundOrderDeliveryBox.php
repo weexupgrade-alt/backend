@@ -346,4 +346,19 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             return $value;
         }
     }
+
+    public function calculateTotalVolume()
+    {
+        $volume = 0;
+
+        foreach ($this->items as $item) {
+            if (!$item->commodity) {
+                /** @phpstan-ignore-line */
+                throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
+            }
+            $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;
+        }
+
+        return $volume;
+    }
 }

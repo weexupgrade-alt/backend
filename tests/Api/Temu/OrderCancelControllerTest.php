@@ -83,7 +83,10 @@ class OrderCancelControllerTest extends FeatureTestCase
     {
         //设置订单状态
         $orderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->userId]);
-        $outboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->userId]);
+        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->userId,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
         $batchOrder = $orderList->bulkBatchOrder;
         $this->assertNotNull($batchOrder);
         $batchOrder->state = TemuQueryBulkBatchOrder::STATE_ACCEPTED;

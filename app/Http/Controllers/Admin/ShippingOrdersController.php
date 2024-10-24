@@ -61,7 +61,7 @@ class ShippingOrdersController extends BaseController
 
         $temuPushOrderInfo = false;
         if ($request->input('updateType') == 'tracking') {
-            if ($order instanceof OutboundOrder && $order->temuBatchOrder) {
+            if ($order instanceof OutboundOrder && $order->isSmallOrder() && $order->temuBatchOrder) {
                 if (!$order->temuBatchOrder->canChangeOrderInfo()) {
                     throw new LogicException('此订单已经提交给TEMU，无法修改订单信息');
                 }

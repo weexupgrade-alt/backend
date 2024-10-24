@@ -3,6 +3,7 @@
 namespace Tests\Api\Temu;
 
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -82,6 +83,8 @@ class BulkOrdersControllerTest extends FeatureTestCase
         $this->assertNotNull(TemuQueryBulkBatchOrder::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList = TemuQueryBulkBatchOrderList::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList->bulkOutboundOrder);
+        $this->assertEquals($orderList->bulkOutboundOrder->order_type, BulkOutboundOrder::TYPE_CUSTOMER_LABEL);
+
     }
     /**
      * @group Temu

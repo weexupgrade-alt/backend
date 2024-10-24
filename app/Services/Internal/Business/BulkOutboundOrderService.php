@@ -11,7 +11,7 @@ class BulkOutboundOrderService
         'custom' => [
             'ref_no' => 'nullable|string',
             'is_transport' => 'required|boolean',
-            'type' => 'required|string',
+            'order_type' => 'required|string',
             'user_id' => 'required|numeric',
             'warehouse_id' => 'required|numeric',
             'remark' => 'nullable|string',
@@ -32,10 +32,10 @@ class BulkOutboundOrderService
      */
     public static function store($preData): BulkOutboundOrder|null
     {
-        if (!isset($preData['type']) || !in_array($preData['type'], BulkOutboundOrder::supportOrderTypes())) {
+        if (!isset($preData['order_type']) || !in_array($preData['order_type'], BulkOutboundOrder::supportOrderTypes())) {
             throw new LogicException("Unknown order type.");
         }
-        if ($preData['type'] == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+        if ($preData['order_type'] == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
             return self::storeCustomerLabel($preData);
         }
         return null;
@@ -63,7 +63,7 @@ class BulkOutboundOrderService
         }
         $order->warehouse_id = $warehouseId;
         $order->user_id = $data['user_id'];
-        $order->type = $data['type'];
+        $order->order_type = $data['order_type'];
         $order->ref_no = $data['ref_no'];
         $order->save();
 
