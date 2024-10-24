@@ -219,7 +219,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
         $items = [];
 
         foreach ($package->toArray() as $key => $item) {
-            $commodity = Commodity::where(['SKU' => $key, 'user_id' => $userId, 'data_type' => 'commodity'])->first();
+            $commodity = Commodity::where(['SKU' => $key, 'user_id' => $userId])->first();
             $items[] = (object)[
                 'commodity_id' => $commodity->id,
                 'commodity' => $commodity,
