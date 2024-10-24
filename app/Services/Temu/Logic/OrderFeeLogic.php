@@ -173,6 +173,7 @@ class OrderFeeLogic
      * 计算大宗带面单费用 - 不包含运费
      * @param TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder
      * @return array
+     * @throws LogicException
      */
     public static function getBulkOutboundOrderFeeResult(TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder): array
     {
