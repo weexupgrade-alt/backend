@@ -87,48 +87,47 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
     public function getDeclareEnglishNameAttribute()
     {
-        return $this->commodity ? $this->commodity->declareEnglishName : 'not found';
+        return $this->commodity->declareEnglishName;
     }
 
     public function getDeclareChineseNameAttribute()
     {
-        return $this->commodity ? $this->commodity->declareChineseName : 'not found';
+        return $this->commodity->declareChineseName;
     }
 
     public function getDeclareValueAttribute()
     {
-
-        return $this->commodity ? $this->commodity->declareValue : '0';
+        return $this->commodity->declareValue;
     }
 
     public function getWeightAttribute()
     {
-        return $this->commodity ? $this->commodity->weight : 0;
+        return $this->commodity->weight;
     }
 
     public function getHeightAttribute()
     {
-        return $this->commodity ? $this->commodity->height : 0;
+        return $this->commodity->height;
     }
 
     public function getWidthAttribute()
     {
-        return $this->commodity ? $this->commodity->width : 0;
+        return $this->commodity->width;
     }
 
     public function getLengthAttribute()
     {
-        return $this->commodity ? $this->commodity->length : 0;
+        return $this->commodity->length;
     }
 
     public function getSKUAttribute()
     {
-        return $this->commodity ? $this->commodity->SKU : 'not found';
+        return $this->commodity->SKU;
     }
 
     public function getBarcodeAttribute()
     {
-        return $this->commodity ? $this->commodity->barCode : 'not found';
+        return $this->commodity->barCode;
     }
 
     public function getInventoryManager()
