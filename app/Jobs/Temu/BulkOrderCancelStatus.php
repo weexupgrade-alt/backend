@@ -3,10 +3,13 @@
 namespace App\Jobs\Temu;
 
 use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,12 +44,6 @@ class BulkOrderCancelStatus implements ShouldQueue
     99 => '订单异常（带原因）'
     */
 
-    // 定义状态可以触发这个事件&状态码
-    public const ORDER_STATUS = [
-        BulkOutboundOrder::STATE_WAITING_FOR_SHIP => 40,    // 打包完成
-        BulkOutboundOrder::STATE_FINISHED => 50,            // 发货完成
-    ];
-
 
 
     /**
@@ -69,6 +66,7 @@ class BulkOrderCancelStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
+     * @throws LogicException
      */
     public function handle(): void
     {
@@ -85,6 +83,10 @@ class BulkOrderCancelStatus implements ShouldQueue
             'failCode' => '',
             'failReason' => $errorMessage
         ];
+
+        $pushType = 'bulk.outbound.order.rollback.status.change.push';
+        // 飞书推送警告
+        TemuNotify::temuConfirmWarn(json_encode($businessData), new LogicException('带面单: ' . TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
 
         // 删除出库单逻辑层
         $temuBulkOrderList->delete_reason = $errorMessage;
@@ -105,6 +107,6 @@ class BulkOrderCancelStatus implements ShouldQueue
             'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], 'bulk.outbound.order.rollback.status.change.push');              // 特殊标记
+        ], $pushType);              // 特殊标记
     }
 }

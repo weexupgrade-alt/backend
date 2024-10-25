@@ -4,6 +4,7 @@ namespace App\Models\Temu;
 
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Jobs\Temu\BulkOrderConfirmStatus;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryBulkBatchOrderListService;
 use App\Traits\HasSnowflakePrimary;
@@ -181,7 +182,7 @@ class TemuQueryBulkBatchOrderList extends Model implements Auditable
     public function confirmBulkOutboundOrder(): void
     {
         if ($this->bulkOutboundOrder) {
-            $this->bulkOutboundOrder->runEvent('to_lock_and_sort');
+            BulkOrderConfirmStatus::dispatch($this)->onQueue('temu:bulk-order-confirm-status')->afterCommit();
         } else {
             throw new LogicException('大宗三方上传订单不存在');
         }

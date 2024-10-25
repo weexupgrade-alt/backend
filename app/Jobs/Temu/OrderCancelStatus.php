@@ -2,11 +2,13 @@
 
 namespace App\Jobs\Temu;
 
+use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
-use App\LockableOrder;
+use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
+use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -39,11 +41,6 @@ class OrderCancelStatus implements ShouldQueue
     70 => '订单取消失败',
     99 => '订单异常（带原因）'
     */
-    // 定义状态可以触发这个事件&状态码
-    public const ORDER_STATUS = [
-        LockableOrder::STATE_SORTED => 30,          // 分拣完成
-        OutboundOrder::STATE_FINISHED => 50,        // 订单完成
-    ];
 
     /**
      * @desc 小包订单状态变更信息推送
@@ -65,6 +62,7 @@ class OrderCancelStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
+     * @throws LogicException
      */
     public function handle(): void
     {
@@ -81,6 +79,10 @@ class OrderCancelStatus implements ShouldQueue
             'failCode' => '',
             'failReason' => $errorMessage
         ];
+
+        $pushType = 'outbound.order.rollback.status.change.push';
+        // 飞书推送警告
+        TemuNotify::temuConfirmWarn(json_encode($businessData), new LogicException('小包单: ' . TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
 
         // 删除出库单逻辑层
         $temuOrderList->delete_reason = $errorMessage;
@@ -101,6 +103,6 @@ class OrderCancelStatus implements ShouldQueue
             'shipping_channel_key' => $this->outboundOrder->shipping_channel_key,
             'fromState' => $this->fromState,
             'toState' => $this->toState,
-        ], 'outbound.order.rollback.status.change.push');  // 特殊标记
+        ], $pushType);  // 特殊标记
     }
 }

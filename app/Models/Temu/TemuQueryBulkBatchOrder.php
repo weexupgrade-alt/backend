@@ -179,9 +179,8 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
 
     /**
      * @desc 设置删除原因
-     * @param string $eventName
+     * @param string $reason
      * @return void
-     * @throws LogicException
      */
     public function setDeleteReason(string $reason): void
     {

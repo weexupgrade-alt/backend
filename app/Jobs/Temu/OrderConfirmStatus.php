@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
@@ -54,6 +55,16 @@ class OrderConfirmStatus implements ShouldQueue
 
         try {
             DB::transaction(function () use ($outboundOrder) {
+                // 检查库存是否足够
+                $orderItems =$outboundOrder->items()->get();
+                $commodityNeeds = $orderItems->groupBy('commodity_id')->map(function ($items) {
+                    return $items->sum('count');
+                });
+
+                foreach ($commodityNeeds as $commodityId => $needCount) {
+                    $commodity = Commodity::find($commodityId);
+                    $commodity->canDeduceCount($needCount, $outboundOrder->warehouse_id);
+                }
                 $outboundOrder->runEvent("confirm");
             });
         } catch (\Exception $th) {
@@ -70,8 +81,9 @@ class OrderConfirmStatus implements ShouldQueue
                 'failReason' => $errorMessage
             ];
 
+            $pushType = 'confirm.fail.outbound.order.status.change.push';
             // 飞书推送警告
-            TemuNotify::temuConfirmWarn(json_encode($businessData), $th);
+            TemuNotify::temuConfirmWarn(json_encode($businessData), $th, $pushType);
 
             // 删除出库单逻辑层
             $temuOrderList->delete_reason = TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
@@ -89,7 +101,7 @@ class OrderConfirmStatus implements ShouldQueue
                 'temu_query_order_lists_id' => $temuOrderList->id,
                 'outbound_orders_id' => $outboundOrder->id,
                 'error_msg' => $errorMessage,
-            ], 'confirm.fail.outbound.order.status.change.push');  // 特殊标记
+            ], $pushType);  // 特殊标记
         }
     }
 }

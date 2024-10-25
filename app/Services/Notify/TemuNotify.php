@@ -64,23 +64,25 @@ class TemuNotify extends NotifyServer
      * @desc 发送小包出库单异步确认失败通知
      * @param $content
      * @param Exception $e
+     * @param string $pushType
      * @return void
      */
-    public static function temuConfirmWarn($content, Exception $e): void
+    public static function temuConfirmWarn($content, Exception $e, string $pushType): void
     {
         $msg = self::$confirmWarn . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], Feishu::LEVEL_WARN);
-        self::saveConfirmWarn($msg);
+        self::saveConfirmWarn($msg, $pushType);
     }
 
     /**
      * @desc 保存异步确认小包订单警告日志
      * @param string $content
+     * @param string $pushType
      */
-    public static function saveConfirmWarn(string $content): void
+    public static function saveConfirmWarn(string $content, string $pushType): void
     {
         Helper::writeLog('temu_zipto_confirm_warn', [
-            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => 'confirm.fail.outbound.order.status.change.push'],
+            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
             'content' => $content,
         ], 'warning');
     }
