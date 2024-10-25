@@ -5,6 +5,7 @@ namespace App\Services\Temu\Listeners\Events;
 use App\BulkOutboundOrder;
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
+use App\Jobs\Temu\BulkOrderCancelStatus;
 use App\Jobs\Temu\BulkOrderStatusChange;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 
@@ -35,6 +36,10 @@ class BulkOutboundOrderEventHandler
         }
 
         switch ($toState) {
+            case BulkOutboundOrder::STATE_DRAFT:
+                // 某些极端情况会出系统回滚出库单到草稿状态(如库存核算失败)
+                BulkOrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('temu:bulk-order-cancel-status')->afterCommit();
+                break;
             case BulkOutboundOrder::STATE_WAITING_FOR_SHIP:
                 if ($fromState == BulkOutboundOrder::STATE_SORTED) {
                     $temuOrder->runEvent('sort');

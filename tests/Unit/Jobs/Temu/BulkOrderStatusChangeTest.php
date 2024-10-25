@@ -56,7 +56,7 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
         $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_ACCEPTED;
         $bulkBatchOrder->save();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id]);
+        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkOrder->state = BulkOutboundOrder::STATE_SORTED;
         $bulkOrder->save();
         // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
@@ -79,7 +79,7 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
         $bulkBatchOrder = $bulkBatchOrderList->bulkBatchOrder;
         $bulkBatchOrder->state = TemuQueryBatchOrder::STATE_SORTED;
         $bulkBatchOrder->save();
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id]);
+        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $bulkOrder->save();
         // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
@@ -96,7 +96,7 @@ class BulkOrderStatusChangeTest extends FeatureTestCase
     public function testBulkOrderShipBulkOrderStatusChangeSuccess()
     {
         $bulkBatchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id]);
+        $bulkOrder = factory(BulkOutboundOrder::class)->create(['user_id' => $this->user->id,'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
         // 关联 BulkOutboundOrder 和 TemuQueryBulkBatchOrderList
         $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
         $bulkBatchOrderList->save();

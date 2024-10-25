@@ -4,6 +4,7 @@ namespace App\Services\Temu\Listeners\Events;
 
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
+use App\Jobs\Temu\OrderCancelStatus;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OrderStatusChange;
 use App\LockableOrder;
@@ -37,6 +38,10 @@ class OutboundOrderEventHandler
         }
 
         switch ($toState) {
+            case OutboundOrder::STATE_DRAFT:
+                // 某些极端情况会出系统回滚出库单到草稿状态(如打水印失败)
+                OrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('temu:order-cancel-status')->afterCommit();
+                break;
             case OutboundOrder::STATE_WAITING_FOR_SORT:
                 OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push')->afterCommit();
                 break;
