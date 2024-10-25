@@ -476,7 +476,11 @@ class OutboundOrdersController extends BaseController
         }
 
         $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
-            return $query->whereIn('id', $idIn);
+            return $query->whereExists(function ($subQuery) use ($idIn) {
+                $subQuery->selectRaw('1')
+                         ->from(DB::raw('(VALUES ' . implode(',', array_map(function($id) { return "($id)"; }, $idIn)) . ') AS t(id)'))
+                         ->whereColumn('t.id', 'outbound_orders.id');
+            });
         });
 
         $returnParams = [];
