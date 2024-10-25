@@ -220,6 +220,9 @@ class DeliveryFeeCalcPush implements ShouldQueue
 
         foreach ($package->toArray() as $key => $item) {
             $commodity = Commodity::where(['SKU' => $key, 'user_id' => $userId])->first();
+            if (!$commodity) {
+                throw new LogicException(TemuController::UN_SUPPORT_COMMODITY['msg'], TemuController::UN_SUPPORT_COMMODITY['code']);
+            }
             $items[] = (object)[
                 'commodity_id' => $commodity->id,
                 'commodity' => $commodity,

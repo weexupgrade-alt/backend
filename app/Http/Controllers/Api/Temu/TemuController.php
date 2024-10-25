@@ -27,6 +27,7 @@ class TemuController extends Controller
     public const WRONG_CUSTOM_CODE = ['code' => '100017', 'msg' => 'token_verify_error: wrong custom code'];
     public const AUTH_FAILED = ['code' => '100018', 'msg' => 'token_verify_error: auth failed'];
     public const ORDER_ALREADY_CANCELED = ['code' => '100019', 'msg' => 'order_already_canceled'];
+    public const UN_SUPPORT_COMMODITY = ['code' => '100019', 'msg' => 'UN SUPPORT COMMODITY'];
 
 
 
