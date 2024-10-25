@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\V2\ApiController;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,24 @@ use function AlibabaCloud\Client\json;
 
 class GeometryExternallyController extends ApiController
 {
+    /**
+     * @throws LogicException
+     */
+    public function __construct()
+    {
+        $authHeader = request()->header('token');
+        $token = $authHeader ?? '';
+        if (!$token) {
+            throw new LogicException('Token 必须填写');
+        }
+        //看是否和config.services geometry['api_for_token']的arr重叠
+        if (!in_array($token, config('services.geometry.api_for_token'))) {
+            //抛异常
+            throw new LogicException('Token 无效');
+        }
+    }
+
+
     public function uploadGet(Request $request): JsonResponse
     {
         $params = request()->all();
