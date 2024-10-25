@@ -52,8 +52,6 @@ class Reservation extends Model implements Auditable
 
     public static function checkEntryIdValid($entryId)
     {
-        $entryModelName = $entryId[0] == 'B' ? 'App\BulkWarehouseEntry' : 'App\WarehouseEntry';
-
-        return (new $entryModelName())::where('entryId', $entryId)->first();
+        return WarehouseEntry::query()->where('entryId', $entryId)->first();
     }
 }
