@@ -74,7 +74,8 @@ class WarehouseStorageController extends BaseController
                 'message' => $e->getMessage(),
                 'info' => $e->getTraceAsString()
             ]);
-            return $this->response([], $e->getMessage(), 400);
+            throw $e;
+//            return $this->response([], $e->getMessage(), 422);
         }
         return $this->response($res);
     }
