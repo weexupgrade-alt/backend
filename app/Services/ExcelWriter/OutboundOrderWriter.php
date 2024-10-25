@@ -208,7 +208,7 @@ class OutboundOrderWriter extends DefaultWriter
             }
             $item->has_custom_channel = $has_custom_channel;
             $item->references = $references;
-            $weight = $item->weight;
+            $weight = $item->charged_meta['weight'] ?? 0;
             $tracking = $item->tracking_no;
             $shipping_channel_key = $item->shipping_channel_key;
             $commodityProps = $this->getCommodityProps($item);
