@@ -34,6 +34,7 @@ class WarehousesController extends TemuController
                     'cwWarehousePostCode' => $warehouse->postal_code,
                     'cwWarehousePhone' => $warehouse->phone,
                 ])
+                ->values()
                 ->toArray();
             return [
                 'success' => true,
