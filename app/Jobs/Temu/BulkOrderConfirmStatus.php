@@ -57,22 +57,23 @@ class BulkOrderConfirmStatus implements ShouldQueue
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
                 $orderItems = $bulkOutboundOrder->items()->get();
-                $commodityNeeds = $orderItems->groupBy('commodity_id')->map->sum('count');
-                $inSufficientCommodities = $commodityNeeds->filter(function ($needCount, $commodityId) use ($bulkOutboundOrder) {
+                $commodityNeeds = $orderItems->groupBy('commodity_id')->map(function ($items) {
+                    return $items->sum('count');
+                });
+                $inSufficientCommodities = [];
+                foreach ($commodityNeeds as $commodityId => $needCount) {
                     $commodity = BulkCommodity::find($commodityId);
-                    list($availableCount) = $commodity->getAvailableCount($bulkOutboundOrder->warehouse_id);
-                    return $needCount > $availableCount;
-                })->map(function ($needCount, $commodityId) {
-                    $commodity = BulkCommodity::find($commodityId);
-                    return "cwSkuCode：$commodity->SKU, needCount：$needCount, available：$commodity->availableCount";
-                })->values()->all();
-
+                    list($availableCount, $total, $lockCount) = $commodity->getAvailableCount($bulkOutboundOrder->warehouse_id);
+                    if ($needCount > $availableCount) {
+                        $inSufficientCommodities[] = "cwSkuCode：$commodity->SKU, needCount：$needCount, available：$availableCount";
+                    }
+                }
                 if (!empty($inSufficientCommodities)) {
                     throw new LogicException(implode(';', $inSufficientCommodities));
                 }
                 $bulkOutboundOrder->runEvent('to_lock_and_sort');
             });
-        } catch (\Exception $th) {
+        } catch (\Throwable $th) {
             // 小包出库单确认失败
             $errorMessage = $th->getMessage();
             $businessData = [

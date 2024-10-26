@@ -135,7 +135,7 @@ class DeliveryFeeCalcPush implements ShouldQueue
                 $item->price_list = $batchFeeList;
                 $item->save();
                 return $batchFeeList;
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $batchFeeList = [
                     'batchId' => $batchId,
                     'canDelivery' => false,
