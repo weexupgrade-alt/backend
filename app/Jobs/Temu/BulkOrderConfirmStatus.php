@@ -65,7 +65,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                     $commodity = BulkCommodity::find($commodityId);
                     list($availableCount, $total, $lockCount) = $commodity->getAvailableCount($bulkOutboundOrder->warehouse_id);
                     if ($needCount > $availableCount) {
-                        $inSufficientCommodities[] = "cwSkuCode：$commodity->SKU, needCount：$needCount, available：$availableCount";
+                        $inSufficientCommodities[] = "缺货信息: 缺货商品sku：$commodity->SKU, 订单需要商品数：$needCount, 实际可用库存数：$availableCount";
                     }
                 }
                 if (!empty($inSufficientCommodities)) {
