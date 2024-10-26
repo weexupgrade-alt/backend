@@ -681,6 +681,10 @@ class OutboundOrdersController extends BaseController
         if (!$order) {
             return $this->response([], '未查找到订单', 404);
         }
+        // TEMU订单不能修改渠道
+        if ($order->isTemuOrder()) {
+            return $this->response([], '此订单已经提交给TEMU，无法修改订单信息', 404);
+        }
 
         try {
             $order->changeShippingChannel($newChannelKey);
