@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Jobs\Temu\OrderConfirmStatus;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use App\User;
@@ -61,6 +62,24 @@ class OrderConfirmStatusTest extends FeatureTestCase
     {
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $outboundOrder['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity2['id'],
+            'count' => 1,
+        ]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
@@ -68,7 +87,7 @@ class OrderConfirmStatusTest extends FeatureTestCase
             $batchOrderList
         );
         // 小包出库单确认失败
-        $instance->setTestFunc(function ($request, $logAppend, $pushType) use ($outboundOrder, $batchOrderList) {
+        $instance->setTestFunc(function ($request, $logAppend, $pushType) use ($outboundOrder, $batchOrderList, $commodity, $commodity2) {
             // 推送失败关联数据删除
             $this->assertNotNull($outboundOrder->refresh()->deleted_at);
             $this->assertNotNull($batchOrderList->refresh()->deleted_at);
@@ -90,6 +109,9 @@ class OrderConfirmStatusTest extends FeatureTestCase
             $this->assertArrayHasKey('timestamp', $request);
             $this->assertArrayHasKey('data_type', $request);
             $this->assertArrayHasKey('sign', $request);
+            // 报错原因 SKU 库存不足
+            $this->assertStringContainsString($commodity->SKU, $request['failReason']);
+            $this->assertStringContainsString($commodity2->SKU, $request['failReason']);
         });
         $instance->handle();
     }

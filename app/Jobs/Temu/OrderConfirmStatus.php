@@ -56,14 +56,20 @@ class OrderConfirmStatus implements ShouldQueue
         try {
             DB::transaction(function () use ($outboundOrder) {
                 // 检查库存是否足够
-                $orderItems =$outboundOrder->items()->get();
+                $orderItems = $outboundOrder->items()->get();
                 $commodityNeeds = $orderItems->groupBy('commodity_id')->map(function ($items) {
                     return $items->sum('count');
                 });
-
+                $inSufficientCommodities = [];
                 foreach ($commodityNeeds as $commodityId => $needCount) {
                     $commodity = Commodity::find($commodityId);
-                    $commodity->canDeduceCount($needCount, $outboundOrder->warehouse_id);
+                    list($availableCount, $total, $lockCount) = $commodity->getAvailableCount($outboundOrder->warehouse_id);
+                    if ($needCount > $availableCount) {
+                        $inSufficientCommodities[] = "cwSkuCode：$commodity->SKU, needCount：$needCount, available：$availableCount";
+                    }
+                }
+                if (!empty($inSufficientCommodities)) {
+                    throw new LogicException(implode(';', $inSufficientCommodities));
                 }
                 $outboundOrder->runEvent("confirm");
             });

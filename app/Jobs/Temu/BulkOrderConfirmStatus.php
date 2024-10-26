@@ -60,9 +60,16 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 $commodityNeeds = $orderItems->groupBy('commodity_id')->map(function ($items) {
                     return $items->sum('count');
                 });
+                $inSufficientCommodities = [];
                 foreach ($commodityNeeds as $commodityId => $needCount) {
                     $commodity = BulkCommodity::find($commodityId);
-                    $commodity->canDeduceCount($needCount, $bulkOutboundOrder->warehouse_id);
+                    list($availableCount, $total, $lockCount) = $commodity->getAvailableCount($bulkOutboundOrder->warehouse_id);
+                    if ($needCount > $availableCount) {
+                        $inSufficientCommodities[] = "cwSkuCode：$commodity->SKU, needCount：$needCount, available：$availableCount";
+                    }
+                }
+                if (!empty($inSufficientCommodities)) {
+                    throw new LogicException(implode(';', $inSufficientCommodities));
                 }
                 $bulkOutboundOrder->runEvent('to_lock_and_sort');
             });
