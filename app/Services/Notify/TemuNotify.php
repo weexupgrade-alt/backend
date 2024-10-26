@@ -26,7 +26,7 @@ class TemuNotify extends NotifyServer
      */
     public static function responseError(string $content, Exception $e): void
     {
-        $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getTraceAsString();
+        $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_RESPONSE], Feishu::LEVEL_ERROR);
         self::saveResError($msg);
     }
@@ -69,7 +69,7 @@ class TemuNotify extends NotifyServer
      */
     public static function temuConfirmWarn($content, Exception $e, string $pushType): void
     {
-        $msg = self::$confirmWarn . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getTraceAsString();
+        $msg = self::$confirmWarn . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
         self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], Feishu::LEVEL_WARN);
         self::saveConfirmWarn($msg, $pushType);
     }
