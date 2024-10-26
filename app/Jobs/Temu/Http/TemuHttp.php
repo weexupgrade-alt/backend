@@ -57,7 +57,7 @@ trait TemuHttp
                     'response' => $res,
                     'push_id' => TemuTools::makeUniqueJobId()
                 ];
-                TemuNotify::pushError(json_encode($message));
+                TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
                 $this->saveLogicError($message);
                 if ($pushType === config('temu.common_uri.token-info-push')) {
                     return ['success' => false, 'message' => 'logic error'];
@@ -73,7 +73,7 @@ trait TemuHttp
                 'response' => ['error' => 'http链接错误: ' . $e->getMessage()],
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
             $this->saveErrorLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
@@ -93,7 +93,7 @@ trait TemuHttp
                 'response' => $logResponse,
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
             $this->saveFailLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
@@ -109,7 +109,7 @@ trait TemuHttp
                 'response' => ['error' => 'curl错误or代码异常: ' . $e->getTraceAsString()],
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
             $this->saveErrorLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getTraceAsString()];

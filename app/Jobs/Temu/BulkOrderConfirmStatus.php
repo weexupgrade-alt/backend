@@ -82,7 +82,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
 
             $pushType = 'bulk.confirm.fail.outbound.order.status.change.push';
             // 飞书推送警告
-            TemuNotify::temuConfirmWarn(json_encode($businessData), $th, $pushType);
+            TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $th, $pushType);
 
             // 删除出库单逻辑层
             $temuBulkOrderList->delete_reason = TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_CONFIRM_FAIL;

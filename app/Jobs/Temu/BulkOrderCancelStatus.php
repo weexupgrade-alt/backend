@@ -86,7 +86,7 @@ class BulkOrderCancelStatus implements ShouldQueue
 
         $pushType = 'bulk.outbound.order.rollback.status.change.push';
         // 飞书推送警告
-        TemuNotify::temuConfirmWarn(json_encode($businessData), new LogicException('带面单: ' . TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
+        TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('带面单: ' . TemuQueryBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
 
         // 删除出库单逻辑层
         $temuBulkOrderList->delete_reason = $errorMessage;
