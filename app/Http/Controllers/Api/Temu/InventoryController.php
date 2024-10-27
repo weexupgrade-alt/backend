@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Commodity;
 use App\Http\Requests\Temu\InventoryController\InventoryChangeListRequest;
 use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Logic\InventoryLogic;
 use App\Services\Temu\Tools\TemuTools;

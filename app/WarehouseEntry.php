@@ -3,9 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Temu\WarehouseStockApplyReceived;
 use App\Models\Temu\TemuQueryEntries;
-use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
