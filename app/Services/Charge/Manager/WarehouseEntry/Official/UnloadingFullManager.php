@@ -21,20 +21,20 @@ class UnloadingFullManager extends ChargeManager
         $this->chargesMap = [
             static::getChargeName('CHARGE_NAME_UNLOADING') => [
                 '20GP' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 200.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 400,
                 ], $entry->currency),
                 '40GP' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 350.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 600,
                 ], $entry->currency),
                 '40HQ' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 420.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 650,
                 ], $entry->currency),
                 '45HQ' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 550.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 700,
                 ], $entry->currency),
             ],
             static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
