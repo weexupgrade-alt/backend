@@ -134,8 +134,11 @@ use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
+use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
+use App\Console\Commands\Ones\Fixtures\TempFixStageData;
 use App\Console\Commands\Ones\MoveBulkOutboundOrderToOutboundOrderCommand;
+use App\Console\Commands\Ones\RepairOutboundOrderIsPackage;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -502,6 +505,7 @@ class Kernel extends ConsoleKernel
         ManualRepairMerge::class,
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
+        RepairOutboundOrderIsPackage::class,
 
         //大宗小包功能模块合并
         WarehouseEntriesBoxItemRealCount::class,
@@ -514,6 +518,7 @@ class Kernel extends ConsoleKernel
         CheckMergeEndCommodityId::class,
         HandleChangeTypeCancel::class, // 关闭所有产品大小转换的任务
         HandleCacheDatasTable::class, // 产品最终合并结束之后，处理data_caches表，将所有数据设置为从新缓存
+        TempFixStageData::class, // 修复储位商品数据
     ];
 
     /**

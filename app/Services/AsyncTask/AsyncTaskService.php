@@ -80,6 +80,9 @@ class AsyncTaskService
             } elseif ($params['status'] == BackendTask::STATUS_ENDED) {
                 $first->ended_at = Carbon::now();
                 $first->download_url = !empty($params['download_url']) ? $params['download_url'] : '';
+                if (!empty($params['error_log_download_url'])) {
+                    $first->error_log_download_url = $params['error_log_download_url'];
+                }
             }
             $first->save();
         });

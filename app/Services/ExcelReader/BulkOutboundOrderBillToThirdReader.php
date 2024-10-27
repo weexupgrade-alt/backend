@@ -423,6 +423,9 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
             }
             DB::commit();
             return true;
+        } catch (LogicException $e) {
+            DB::rollBack();
+            throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
