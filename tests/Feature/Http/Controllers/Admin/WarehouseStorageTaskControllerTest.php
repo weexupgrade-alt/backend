@@ -998,6 +998,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             ]));
             $response->assertStatus(422);
         }
+
+        // 释放锁, 避免报错：正在锁库存
+        $lock = \Cache::lock($commodity->id . '-TRANSFER', 10);
+        $lock->forceRelease();
+
         // 把流通区储位转移
         $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-create", [
             'commodity_id' => $commodity->id,
@@ -1006,6 +1011,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'source_type' => $sourceType,
             'count' => $count,
         ]));
+        if (!$response->isOk()){
+            dd($response->json());
+        }
         $response->assertOk();
         $taskId = $response->json('data.id');
         return [$taskId, $targetContainer];

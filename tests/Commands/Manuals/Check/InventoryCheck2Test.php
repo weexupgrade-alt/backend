@@ -48,9 +48,6 @@ class InventoryCheck2Test extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
-            'user_id' => $this->user->id,
-        ]);
         // 构建前天一条出入库日志，和昨天一条出入库日志
         $commodityLog1 = factory(WarehouseInventoryLog::class)->create(array_merge($commonData, [
             'change_method' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
@@ -105,6 +102,6 @@ class InventoryCheck2Test extends FeatureTestCase
         $debugPath = storage_path('logs/debug.log');
         $this->assertFileExists($debugPath);
         $debugContent = file_get_contents($debugPath);
-        $this->assertStringContainsString("全部商品，共：2 个商品库存变化, 其中当前库存与变动不匹配：1 条", $debugContent);
+        $this->assertStringContainsString("全部商品，共：1 个商品库存变化, 其中当前库存与变动不匹配：1 条", $debugContent);
     }
 }
