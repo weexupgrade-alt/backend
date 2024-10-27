@@ -135,6 +135,12 @@ class BatchOutboundOrdersController extends BaseController
             return $order->orderId;
         })->flatten()->all();
 
+        $orderIdsCount = count($orderIds);
+        // 太多的订单会导致任务分发报错
+        if ($orderIdsCount > AdminBatchOutboundOrderPrintLabels::MAX_ORDERS) {
+            Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | exited with an error : too many orders , count : ' . $orderIdsCount);
+            throw new LogicException(' print failed ! too many orders , max orders number is' . AdminBatchOutboundOrderPrintLabels::MAX_ORDERS);
+        }
         Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | image urls: ' . json_encode($imageUrls));
         //创建右上角任务
         $user = \Auth::guard('admin')->user();
