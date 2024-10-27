@@ -93,7 +93,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     ->where('tracking_no', $_tracking)
                     ->whereHas('delivery.order', function ($query) use ($user, $orderTypes) {
                         $query->where('user_id', $user->id)
-                            ->whereIn('type', $orderTypes);
+                            ->whereIn('order_type', $orderTypes);
                     })->get();
                 if ($matchedBoxes->count() > 1) {
                     $_errMsg = '匹配到了您多条订单: ';

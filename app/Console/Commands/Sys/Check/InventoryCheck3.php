@@ -213,7 +213,8 @@ class InventoryCheck3 extends Command
             ->where('remark', "头程号：$entryId")
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
-                InventoryLog::EVENT_BULK_SCATTERED_CHANGE
+                InventoryLog::EVENT_BULK_SCATTERED_CHANGE,
+                InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
             ])
             ->get()->reduce(function ($count, $item) {
                 return $count + $item->add_quantity - $item->deduce_quantity;
@@ -299,10 +300,9 @@ class InventoryCheck3 extends Command
             /** @var BulkCommodity $commodity*/
             $commodity = BulkCommodity::withTrashed()->find($commodityId);
             if (
-                $this->commodityForUnique[$commodity->unique_commodity_id] &&
-                $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
+                $this->commodityForUnique[$commodity->unique_commodity_id]
             ) {
-                return $item->commodity_id == $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
+                return $item->commodity_id == $this->commodityForUnique[$commodity->unique_commodity_id]
                         ->whereNull('deleted_at')->first()->id;
             }
             return false;

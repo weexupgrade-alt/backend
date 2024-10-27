@@ -129,7 +129,6 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
             if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
                 throw new LogicException('不支持扣费的头程类型2');
             }
-
             $row['user_id'] = \Auth::user()->id;
             $row['is_official_shipper'] = $isOfficial;
             $row['entry_type'] = $entryType;
@@ -146,6 +145,10 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
 
         if (!$this->warehouseEntry) {
             throw new LogicException("Line: $rowIndex 上传数据有误，请检查后重新上传");
+        }
+        //count必填
+        if (!isset($row['count'])) {
+            throw new LogicException("Line: $rowIndex 数量为必填项，请检查后重新上传");
         }
 
 //        $boxId = isset($row['box_id']) ? $row['box_id'] : $rowIndex;

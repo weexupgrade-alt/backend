@@ -52,8 +52,6 @@ class HomeMiddleware
         'home.online-charge.create',
         'home.logout',
         'home.commodities.index',
-        'bulk.commodities.index',
-        'bulk.index',
         'home.user-statements.bill.export',
         'home.warehouse-address.set-default'
     ];

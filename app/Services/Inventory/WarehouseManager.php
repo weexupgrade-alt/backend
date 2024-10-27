@@ -495,13 +495,14 @@ class WarehouseManager
                 $container = WarehousesStorage::query()
                     ->where('container_id', $item->container_id)
                     ->where('warehouse_id', $warehouseId)
+                    ->where('is_transport', true)
                     ->first();
 
                 // 转运订单 storageBoxItem 没有存储 storage_area,warehouse_id,container_id,user_id,在这里给补上，防止日志 build 失败
-                $item->storage_area = $container->storage_area;
-                $item->warehouse_id = $container->warehouse_id;
-                $item->container_id = $container->container_id;
-                $item->user_id = $container->user_id;
+                $item->storage_area = $item->storage_area ?: $container->storage_area;
+                $item->warehouse_id = $item->warehouse_id ?: $container->warehouse_id;
+                $item->container_id = $item->container_id ?: $container->container_id;
+                $item->user_id = $item->user_id ?: $container->user_id;
 
                 // 满足扣减条件
                 $maxCount = $container->maxcount ?: 0;

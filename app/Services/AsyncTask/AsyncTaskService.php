@@ -77,10 +77,8 @@ class AsyncTaskService
             }
             if ($params['status'] == BackendTask::STATUS_PROCESSING) {
                 $first->started_at = $params['date'];
-            } elseif ($params['status'] == BackendTask::TARGET_STATUS_FAILED) {
-                $first->ended_at = $params['date'];
             } elseif ($params['status'] == BackendTask::STATUS_ENDED) {
-                $first->ended_at = $params['date'];
+                $first->ended_at = Carbon::now();
                 $first->download_url = !empty($params['download_url']) ? $params['download_url'] : '';
             }
             $first->save();

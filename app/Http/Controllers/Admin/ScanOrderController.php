@@ -260,6 +260,11 @@ class ScanOrderController extends BaseController
             });
         }
 
+        if ($order->isBulkOrder()) {
+            $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
+            $order->tracking_no = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->boxes->first()->tracking_no : '';
+        }
+
         return $this->response([
             'data' => $order
         ]);

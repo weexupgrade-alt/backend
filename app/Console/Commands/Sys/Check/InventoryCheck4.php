@@ -99,7 +99,11 @@ class InventoryCheck4 extends Command
             Helper::writeLog('inventory-check-4', "订单{$order->orderId}不包含商品");
             return false;
         }
+        if ($order->is_transport) {
+            return $this->checkOneTransportOrder(BulkOutboundOrder::find($order->id));
+        }
         $items = $order->items->isNotEmpty() ? $order->items : $order->deliveryItems;
+
         foreach ($items as $item) {
             $backlogs = $backlogsByOrderId->get($order->id) ?? collect([]);
 
@@ -128,7 +132,6 @@ class InventoryCheck4 extends Command
                 $exists = $warehouseInventoryLog
                     ->exists();
                 if (!$exists) {
-
                     Helper::writeLog('inventory-check-4', "订单{$order->orderId} 商品{$item->commodity_id} 的下架方案{$backlog->id} 没有对应的出库日志");
                     Helper::writeLog('inventory-check-4', $warehouseInventoryLog->getBindings());
                     Helper::writeLog('inventory-check-4', $warehouseInventoryLog->toSql());
@@ -167,9 +170,9 @@ class InventoryCheck4 extends Command
     /**
      * @param BulkOutboundOrder $order
      * @return bool
-     * 对于大宗订单，因为没有下架方案，应当检测订单里面的商品及其数据 是否有对应的出库日志
+     * 转运订单没有下架方案，应当检测订单里面的商品及其数据 是否有对应的出库日志
      */
-    private function checkOneBulkOrder(BulkOutboundOrder $order)
+    private function checkOneTransportOrder(BulkOutboundOrder $order)
     {
         $orderByCommodity = $order->items->groupBy('commodity_id');
         if ($orderByCommodity->isEmpty()) {
@@ -178,17 +181,14 @@ class InventoryCheck4 extends Command
         }
         foreach ($orderByCommodity as $commodityId => $items) {
             $count = $items->sum('count');
-
             $commodityIds = [$commodityId];
-            /** @var BulkCommodity $commodity */
-//            $commodity = BulkCommodity::withTrashed()->find($commodityId);
-//            if ($commodity->unique_commodity_id) {
-//                $commodityIds = $this->commodityForUnique->get($commodity->unique_commodity_id)->pluck('id');
-//            }
             $logs = BulkWarehouseInventoryLog::where([
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
-                'order_id' => $order->id,
             ])->whereIn('commodity_id', $commodityIds)
+                ->where(function ($q) use ($order) {
+                    $q->where('remark', "出库单单号：{$order->orderId}")
+                        ->orWhere('remark', "订单号：{$order->orderId}");
+                })
                 ->get();
             if ($logs->isEmpty() || $logs->sum('deduce_quantity') != $count) {
                 Helper::writeLog('inventory-check-4', "大宗订单 {$order->orderId} 中商品{$commodityId} 没有对应的出库日志");

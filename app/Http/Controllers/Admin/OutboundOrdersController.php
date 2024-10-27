@@ -366,16 +366,6 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
-        if ($queryState) {
-            if ($queryState == 'deleted') {
-                $ordersQuery->onlyTrashed();
-            } else {
-                $ordersQuery->where('state', $queryState);
-            }
-        } else {
-            $ordersQuery->withTrashed();
-        }
-
         if ($SKU) {
             $querySkus = explode(',', $SKU);
 
@@ -391,12 +381,12 @@ class OutboundOrdersController extends BaseController
             }
             $useIdIn = true;
             if ($commodities->isNotEmpty()) {
-                $idIn = array_merge(OutboundOrder::whereIn('user_id', $commodities->pluck('user_id'))
+                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
                     ->whereHas('items', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
                     })->pluck('id')->toArray(), $idIn);
-                $idIn = array_merge(OutboundOrder::whereIn('user_id', $commodities->pluck('user_id'))
+                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
                     ->whereHas('deliveryItems', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
@@ -408,16 +398,18 @@ class OutboundOrdersController extends BaseController
             $queryOrderIds = explode(',', $queryMultiOrderId);
 
             // 先提前找出订单，避免复杂的查询；
-            $idIn = array_merge(OutboundOrder::whereIn('orderId', $queryOrderIds)
+            $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('orderId', $queryOrderIds)
                 ->orWhereIn('tracking_no', $queryOrderIds)
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
-            $idIn = array_merge(BulkOutboundOrderDeliveryBox::where('tracking_no', $queryMultiOrderId)
+
+            $toArray = BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
                     return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
-                })->toArray(), $idIn);
+                })->toArray();
 
+            $idIn = array_merge($toArray, $idIn);
 
             $useIdIn = true;
         }
@@ -454,11 +446,13 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryRefNo) {
-            $idIn = array_merge(OutboundOrder::where('ref_no', $queryRefNo)->pluck('id')->toArray(), $idIn);
-            $idIn = array_merge(OutboundOrder::whereHas('deliveries', function ($query) use ($queryRefNo) {
-                $query->where('reference_1', $queryRefNo)
-                    ->orWhere('reference_2', $queryRefNo);
+            $queryRefNos = explode(",", $queryRefNo);
+            $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('ref_no', $queryRefNos)->pluck('id')->toArray(), $idIn);
+            $idIn = array_merge(OutboundOrder::withTrashed()->whereHas('deliveries', function ($query) use ($queryRefNos) {
+                $query->whereIn('reference_1', $queryRefNos)
+                    ->orWhereIn('reference_2', $queryRefNos);
             })->pluck('id')->toArray(), $idIn);
+
             $useIdIn = true;
         }
 
@@ -481,7 +475,7 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('stock_sufficiency', true);
         }
 
-        $ordersQuery->when( $useIdIn , function ($query) use ($idIn) {
+        $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
             return $query->whereIn('id', $idIn);
         });
 
@@ -522,7 +516,7 @@ class OutboundOrdersController extends BaseController
             }
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with(['warehouse','items'])
+            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with(['warehouse','items','items.commodity'])
                 ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
@@ -555,7 +549,7 @@ class OutboundOrdersController extends BaseController
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException|Exception $e) {
+            } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
@@ -879,7 +873,7 @@ class OutboundOrdersController extends BaseController
 
         $order->runEvent('sub_box');
 
-        return $this->response(['redirect' => url('admin.bulk-outbound-orders.index')], '分箱成功');
+        return $this->response(['redirect' => url('admin.outbound-orders.index')], '分箱成功');
     }
 
     public function changeState($id, Request $request)
@@ -922,7 +916,7 @@ class OutboundOrdersController extends BaseController
                 $order->charge();
             } catch (LogicException $e) {
                 throw new LogicException($e->getMessage());
-            } catch (UserStatementException|Exception $e) {
+            } catch (UserStatementException | Exception $e) {
                 //余额不足 进入未扣费状态
                 if ($order->canRunEvent('deduce_failed')) {
                     $order->runEvent('deduce_failed');

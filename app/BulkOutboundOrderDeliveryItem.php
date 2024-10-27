@@ -50,6 +50,15 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
             //通知order重新生成冗余信息
             BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
         });
+
+        self::saved(function (BulkOutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
+            $delivery = $bulkOutboundOrderDeliveryItem->delivery;
+            if ($delivery && $delivery->order){
+                $order = $delivery->order;
+                $order->item_count = $order->getItemCount();
+                $order->save();
+            }
+        });
         self::deleting(function (BulkOutboundOrderDeliveryItem $model) {
             //通知order重新生成冗余信息
             BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
