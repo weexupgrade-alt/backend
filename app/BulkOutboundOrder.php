@@ -85,7 +85,6 @@ use Illuminate\Support\Str;
  * @property-read int|null $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
  * @property-read int|null $charge_details_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDelivery[] $deliveries
  * @property-read int|null $deliveries_count
  * @property-read mixed $actions
  * @property-read mixed $order_price_table
@@ -532,7 +531,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             }
         }
 
-        if ($this->state == static::STATE_WAITING_FOR_SORT) {
+        if ($this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
             $actions = array_merge($actions, ['cancel_confirm']);
         }
 
@@ -548,7 +547,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             $actions[] = 'export-box';
         }
 
-        if ($this->canDelete()) {
+        if ($this->canDelete() && !$this->isTemuOrder()) {
             $actions[] = 'delete';
         }
 
@@ -891,5 +890,16 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public function items()
     {
         return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
+    }
+
+    public function calculateTotalVolume()
+    {
+        $volume = 0;
+
+        foreach ($this->deliveryBoxes() as $box) {
+            $volume += $box->calculateTotalVolume();
+        }
+
+        return $volume;
     }
 }

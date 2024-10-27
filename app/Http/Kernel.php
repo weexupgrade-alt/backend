@@ -72,6 +72,13 @@ class Kernel extends HttpKernel
             'throttle:1000,1',
             'bindings',
         ],
+
+        'temu' => [
+            'temu.token',
+            'temu.sign',
+            'temu.save.origin'
+        ],
+
     ];
 
     /**
@@ -95,5 +102,8 @@ class Kernel extends HttpKernel
         'robot.api.token' => \App\Http\Middleware\ApiForRobotTokenMiddleware::class,
         'feature_filter' => \App\Http\Middleware\FeatureFilterMiddleware::class,
         'auth.basic' => \App\Http\Middleware\BasicAuthMiddleware::class,
+        'temu.token' => \App\Http\Middleware\TemuTokenMiddleware::class,
+        'temu.sign' => \App\Http\Middleware\TemuSignMiddleware::class,
+        'temu.save.origin' => \App\Http\Middleware\TemuSaveOriginMiddleWare::class,
     ];
 }

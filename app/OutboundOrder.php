@@ -8,6 +8,8 @@ use App\Interfaces\PrintAble;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -53,6 +55,7 @@ use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Route;
 use Psr\Container\NotFoundExceptionInterface;
@@ -354,10 +357,50 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getItemCount()
     {
-        if ($this->isBulkOrder()){
+        if ($this->isBulkOrder()) {
             return $this->deliveryItems->sum('count');
         }
         return $this->items->sum('count');
+    }
+
+    /**
+     * Temu 小包订单
+     */
+    public function temuBatchOrder(): HasOne
+    {
+        // 必要校验：如果是大宗订单，应当查不到对应的 TemuQueryBatchOrderList。
+        // 而且也应当不会调用到这个方法，所以抛出异常
+        if ($this->isBulkOrder()) {
+            Feishu::sendNotifyText("订单 {$this->orderId} 是大宗订单, 但是调用了 temuBatchOrder() 方法");
+            throw new LogicException("订单 {$this->orderId} 是大宗订单, 没有对应的 TemuQueryBatchOrderList");
+        }
+        return $this->hasOne(TemuQueryBatchOrderList::class, 'outbound_order_id');
+    }
+
+    /**
+     * Temu 大宗订单
+     */
+    public function temuBulkBatchOrder(): HasOne
+    {
+        // 必要校验：如果是小包订单，应当查不到对应的 TemuQueryBulkBatchOrderList
+        // 而且也应当不会调用到这个方法，所以抛出异常
+        if ($this->isSmallOrder()) {
+            Feishu::sendNotifyText("订单 {$this->orderId} 是小包订单, 但是调用了 temuBulkBatchOrder 方法");
+            throw new LogicException("订单 {$this->orderId} 是小包订单, 没有对应的 TemuQueryBulkBatchOrderList");
+        }
+        return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
+    }
+
+
+    /**
+     * 判断是否是 temu 订单
+     */
+    public function isTemuOrder(): bool
+    {
+        if ($this->isSmallOrder()){
+            return $this->temuBatchOrder()->exists();
+        }
+        return $this->temuBulkBatchOrder()->exists();
     }
 
     public function notifyShopify()
@@ -412,12 +455,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
-            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT) {
+            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
 
-        if ($this->canDelete()) {
+        if ($this->canDelete() && !$this->isTemuOrder()) {
             $actions[] = 'delete';
         }
 
@@ -434,11 +477,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         }
-
-        if ($this->state == static::STATE_WAITING_FOR_SORT) {
-            $actions = array_merge($actions, ['cancel_confirm']);
-        }
-
         if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
             $actions = array_merge($actions, ['show-box', 'confirm-box', 'revert-box']);
         }
@@ -449,10 +487,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->canExportSubox()) {
             $actions[] = 'export-box';
-        }
-
-        if ($this->canDelete()) {
-            $actions[] = 'delete';
         }
 
         return $actions;
@@ -3322,7 +3356,4 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $numbers[0]; //最大装箱数
         }
     }
-
-
 }
-

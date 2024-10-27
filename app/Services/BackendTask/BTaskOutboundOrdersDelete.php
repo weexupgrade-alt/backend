@@ -65,6 +65,9 @@ class BTaskOutboundOrdersDelete extends BackendTaskService
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($orderId);
             }
+            if ($order->isTemuOrder()) {
+                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+            }
             $order->delete();
         }
 
