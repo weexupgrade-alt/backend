@@ -268,7 +268,7 @@ class Helper
         $messageContent = config('message_template.' . $messageTemplateName . '.' . $local);
 
         foreach ($messageParams as $key => $value) {
-            if (in_array($value)) {
+            if (is_array($value)) {
                 continue;
             }
             $messageContent = str_replace(':' . $key, $value, $messageContent);

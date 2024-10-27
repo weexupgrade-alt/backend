@@ -606,15 +606,18 @@ class WarehousesStorage extends Storage implements Auditable
     {
         $backlogBySource = $this->backlogs->groupBy(['source', 'source_id']);
         $messageArr = [];
-        $orders = $backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER];
-        if (isset($orders)) {
-            $orderIds = OutboundOrder::select('orderId')
-                ->whereIn('id', $orders->keys())->pluck('orderId')
-                ->implode(", ");
-            $messageArr[] = ".商品：{$barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
+        $orderSources = [WarehousesStorageCommoditiesBacklog::SOURCE_ORDER, WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER];
+        foreach ($orderSources as $val) {
+            if (isset($backlogBySource[$val])) {
+                $orders = $backlogBySource[$val];
+                $orderIds = OutboundOrder::select('orderId')
+                    ->whereIn('id', $orders->keys())->pluck('orderId')
+                    ->implode(", ");
+                $messageArr[] = ".商品：{$barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
+                // 看是否有订单之外的 其他下架任务
+                unset($backlogBySource[$val]);
+            }
         }
-        // 看是否有订单之外的 其他下架任务
-        unset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER]);
         if (count($backlogBySource) > 0) {
             $messageArr[] = ".商品：{$barCode} 有未完成的待办任务，请完成后再操作";
         }
