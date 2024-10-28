@@ -66,7 +66,7 @@ class OrderCancelController extends TemuController
                 'errorMsg' => $e->getMessage(),
                 'result' => [
                     'batchOrderNo' => $batchOrderNo,
-                    'orderStatus' => 99
+                    'orderStatus' => self::CANCEL_FAIL
                 ],
                 'serverTime' => time()
             ];

@@ -28,7 +28,7 @@ class TemuController extends Controller
     public const AUTH_FAILED = ['code' => '100018', 'msg' => 'token_verify_error: auth failed'];
     public const ORDER_ALREADY_CANCELED = ['code' => '100019', 'msg' => 'order_already_canceled'];
     public const UN_SUPPORT_COMMODITY = ['code' => '100019', 'msg' => 'UN SUPPORT COMMODITY'];
-
+    public const USER_DISABLED_OR_OVERDUE = ['code' => '100023', 'msg' => 'The user is either overdue or disabled. Please contact Zipto customer service promptly.'];
 
 
     /**

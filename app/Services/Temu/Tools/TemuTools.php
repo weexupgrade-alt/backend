@@ -2,7 +2,10 @@
 
 namespace App\Services\Temu\Tools;
 
+use App\Http\Controllers\Api\Temu\TemuController;
+use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
+use App\User;
 use App\Warehouse;
 use DomainException;
 use Exception;
@@ -16,6 +19,38 @@ use UnexpectedValueException;
 
 class TemuTools
 {
+    public static array $keepAliveUser = [];
+
+    /**
+     * @desc 检查用户是否被禁用
+     * @param string $userId
+     * @param string $routeName
+     * @param Request $request
+     * @return array
+     */
+    public static function checkUserDisabled(string $userId, string $routeName, Request $request): array
+    {
+        $user = User::where('id', $userId)->first();
+        $isDisabledOrLimited = $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
+        $isOrderRoute = in_array($routeName, ['temu.warehouse.order.create', 'temu.order.cancel', 'temu.warehouse.order.create.with.label']);
+
+        if ($isDisabledOrLimited) {
+            $response = [
+                'success' => false,
+                'errorCode' => TemuController::USER_DISABLED_OR_OVERDUE['code'],
+                'errorMsg' => TemuController::USER_DISABLED_OR_OVERDUE['msg'],
+                'result' => $isOrderRoute ? [
+                    'batchOrderNo' => $request->input('batchOrderNo'),
+                    'orderStatus' => 99
+                ] : [],
+                'serverTime' => time()
+            ];
+            return ['disabled' => true, 'response' => $response];
+        }
+        return ['disabled' => false, 'response' => []];
+    }
+
+
     /**
      * @desc 生成异步任务ID
      * @return string
