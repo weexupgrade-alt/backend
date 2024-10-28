@@ -6,9 +6,6 @@ use App\Helper;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Services\Temu\Abstract\TemuService;
-use App\Services\Temu\Tools\TemuTools;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
 
 class TemuQueryBatchOrderService extends TemuService
 {

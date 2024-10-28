@@ -456,6 +456,10 @@ class WarehousesStorage extends Storage implements Auditable
 
     public function tryRelease($from = null)
     {
+        Helper::writeLog('storage_release', 'try to release storage');
+        Helper::writeLog('storage_release', $this->toArray());
+        Helper::writeLog('storage_release', $from);
+
         if ($this->storageCommodity()->sum('mounted_count') > 0) {
             return;
         }
@@ -473,6 +477,8 @@ class WarehousesStorage extends Storage implements Auditable
         }
 
         $commodityId = $this->commodity_id;
+        $isTransport = $this->is_transport;
+
         // 如果是流通区，且存在未释放的密集区储位，不释放
         // 但是在转移的情况下，即使存在密集区储位，也应当释放
         if ($this->storage_area == Warehouse::AREA_RACK && !in_array($from, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER])) {
@@ -525,7 +531,7 @@ class WarehousesStorage extends Storage implements Auditable
         // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
         // 从密集区跨区域转移到流通区，也不能释放，否则库存无法安放
         if (
-            $this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
+            $isTransport == false && $commodityId && $this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
                 WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
@@ -537,7 +543,12 @@ class WarehousesStorage extends Storage implements Auditable
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->where('commodity_id', $commodityId)
                 ->first();
-            Helper::writeLog('debug', $containerRack);
+            Helper::writeLog('storage_release', [
+                'is_transport' => $this->is_transport,
+                'containerRack' => $containerRack,
+                'commodityId' => $commodityId,
+                'warehouseId' => $this->warehouse_id,
+            ]);
             if ($containerRack && $containerRack->getTotalMountedCountAttribute() == 0) {
                 $containerRack->tryRelease();
             }
@@ -606,15 +617,18 @@ class WarehousesStorage extends Storage implements Auditable
     {
         $backlogBySource = $this->backlogs->groupBy(['source', 'source_id']);
         $messageArr = [];
-        $orders = $backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER];
-        if (isset($orders)) {
-            $orderIds = OutboundOrder::select('orderId')
-                ->whereIn('id', $orders->keys())->pluck('orderId')
-                ->implode(", ");
-            $messageArr[] = ".商品：{$barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
+        $orderSources = [WarehousesStorageCommoditiesBacklog::SOURCE_ORDER, WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER];
+        foreach ($orderSources as $val) {
+            if (isset($backlogBySource[$val])) {
+                $orders = $backlogBySource[$val];
+                $orderIds = OutboundOrder::select('orderId')
+                    ->whereIn('id', $orders->keys())->pluck('orderId')
+                    ->implode(", ");
+                $messageArr[] = ".商品：{$barCode} 已经被 {$orderIds} 锁定，请先完成这些订单";
+                // 看是否有订单之外的 其他下架任务
+                unset($backlogBySource[$val]);
+            }
         }
-        // 看是否有订单之外的 其他下架任务
-        unset($backlogBySource[WarehousesStorageCommoditiesBacklog::SOURCE_ORDER]);
         if (count($backlogBySource) > 0) {
             $messageArr[] = ".商品：{$barCode} 有未完成的待办任务，请完成后再操作";
         }

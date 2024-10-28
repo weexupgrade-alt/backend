@@ -8,7 +8,6 @@ use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Business\TemuQueryDeliveryFeeCalcService;
-use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;

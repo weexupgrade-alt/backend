@@ -98,7 +98,6 @@ class OutboundOrdersController extends ApiController
     /**
      * @param $erpOrderId
      * @return \Illuminate\Http\JsonResponse
-     * @deprecated api 文档中： https://portal.zipto.cn/api-docs.html ，没有这个接口
      */
     public function erpShow($erpOrderId)
     {

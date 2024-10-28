@@ -6,7 +6,6 @@ use App\Commodity;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryEntries;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use App\WarehouseEntry;

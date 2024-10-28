@@ -476,7 +476,7 @@ class UserPanelServiceTest extends TestCase
                 ]
             ]))
         ]);
-        $this->expectExceptionMessage('用户初始化失败,请检查提交数据');
+        $this->expectExceptionMessage("The 'email' field must be a valid e-mail.");
         $userService->pushUser($user);
     }
     /**

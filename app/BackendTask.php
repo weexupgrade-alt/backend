@@ -21,6 +21,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $started_at
  * @property string|null $ended_at
  * @property string $download_url
+ * @property string $error_log_download_url
  */
 class BackendTask extends Model implements Auditable
 {
@@ -157,7 +158,7 @@ class BackendTask extends Model implements Auditable
     protected static function decoratedSelects()
     {
         $selects = ['id', 'type', 'status', 'user_type', 'user_id', 'progress_total', 'progress_current',
-            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at','is_read','download_url'];
+            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url', 'error_log_download_url'];
         return $selects;
     }
 

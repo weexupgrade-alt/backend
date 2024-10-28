@@ -212,6 +212,9 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements WithColumnLimi
             }
             DB::commit();
             return true;
+        } catch (LogicException $e) {
+            DB::rollBack();
+            throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();

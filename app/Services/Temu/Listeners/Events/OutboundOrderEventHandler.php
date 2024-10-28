@@ -7,7 +7,6 @@ use App\Exceptions\LogicException;
 use App\Jobs\Temu\OrderCancelStatus;
 use App\Jobs\Temu\OrderShippingInfoPush;
 use App\Jobs\Temu\OrderStatusChange;
-use App\LockableOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\OutboundOrder;
 

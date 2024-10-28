@@ -8,7 +8,6 @@ use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryEntryItems;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Temu\Abstract\TemuService;
-use App\Services\Internal\WarehouseEntryService;
 use App\Services\Temu\Tools\TemuTools;
 use App\WarehouseEntry;
 

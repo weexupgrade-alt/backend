@@ -366,7 +366,11 @@ class OutboundOrdersController extends BaseController
         }
 
         $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
-            return $query->whereIn('id', $idIn);
+            return $query->whereExists(function ($subQuery) use ($idIn) {
+                $subQuery->selectRaw('1')
+                         ->from(DB::raw('(VALUES ' . implode(',', array_map(function($id) { return "($id)"; }, $idIn)) . ') AS t(id)'))
+                         ->whereColumn('t.id', 'outbound_orders.id');
+            });
         });
 
         $returnParams = [
@@ -1192,7 +1196,7 @@ class OutboundOrdersController extends BaseController
         $query = BulkOutboundOrder::query()
             ->where('user_id', $user->id)
             ->where('warehouse_id', $warehouseId)
-            ->whereIn('type', $orderTypes)
+            ->whereIn('order_type', $orderTypes)
             ->whereHas('boxes', function ($boxQuery) {
                 $boxQuery->whereNull('label_image_url');
             });
