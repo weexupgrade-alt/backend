@@ -82,7 +82,7 @@ class OrderStatusCheck extends Command
 
         if (count($error) > 0) {
             $title = '【TEMU状态检查】发现以下问题' . PHP_EOL;
-            $msg = implode(PHP_EOL, $error);
+            $msg = implode(PHP_EOL . PHP_EOL, $error);
             $content = $title . $msg;
 
             // 输出到控制台
@@ -100,7 +100,7 @@ class OrderStatusCheck extends Command
                 // 两者都应该不为null 才对，抛出异常
                 return [
                     false,
-                    "表：{$table}，对应id：{$temuOrder->id}，系统订单id：{$order->id}，已经是：{$temuOrder->state} 状态，但是两个订单有一个没有被删除",
+                    "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，已经是：{$temuOrder->state} 状态，但是两个订单有一个没有被删除",
                 ];
             }
         }
@@ -109,7 +109,7 @@ class OrderStatusCheck extends Command
             if ($order->state != OutboundOrder::STATE_FINISHED) {
                 return [
                     false,
-                    "表：{$table}，对应id：{$temuOrder->id}，系统订单id：{$order->id}，两者状态不同：{$temuOrder->state}、{$order->state}",
+                    "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，两者状态不同：{$temuOrder->state}、{$order->state}",
                 ];
             }
         }
@@ -117,7 +117,15 @@ class OrderStatusCheck extends Command
             if (!in_array($order->state, [OutboundOrder::STATE_SORTED, OutboundOrder::STATE_WAITING_FOR_SHIP])) {
                 return [
                     false,
-                    "表：{$table}，对应id：{$temuOrder->id}，系统订单id：{$order->id}，两者状态不同：{$temuOrder->state}、{$order->state}",
+                    "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，两者状态不同：{$temuOrder->state}、{$order->state}",
+                ];
+            }
+        }
+        if ($temuOrder->state == TemuQueryBatchOrderList::STATE_ACCEPTED) {
+            if (!in_array($order->state, [OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_ACCOUNTING_INVENTORY, OutboundOrder::STATE_WAITING_FOR_SORT])) {
+                return [
+                    false,
+                    "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，两者状态不同：{$temuOrder->state}、{$order->state}",
                 ];
             }
         }

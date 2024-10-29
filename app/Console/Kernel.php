@@ -187,6 +187,7 @@ use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
+use App\Console\Commands\Sys\Temu\Check\OrderPushCheck;
 use App\Console\Commands\Sys\Temu\Check\OrderStatusCheck;
 use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
@@ -525,6 +526,7 @@ class Kernel extends ConsoleKernel
         // temu检查
         OrderStatusCheck::class, // 检查订单状态
         RePushErrorRequest::class, // 手动重试temu失败推送
+        OrderPushCheck::class, // 检查temu订单推送情况
     ];
 
     /**
@@ -642,6 +644,7 @@ class Kernel extends ConsoleKernel
 
         // temu 定时检查
         $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
+        $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
     }
 
     /**

@@ -1,0 +1,224 @@
+<?php
+
+namespace App\Console\Commands\Sys\Temu\Check;
+
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\OutboundOrder;
+use App\Services\Notify\Feishu;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+
+class OrderPushCheck extends Command
+{
+    protected $signature = 'sys:temu:check:order-push-check';
+
+    protected $description = '检查temu订单推送情况';
+
+    public function handle()
+    {
+        $error = [];
+        // 检查小包订单
+        TemuQueryBatchOrderList::query()
+            ->where('created_at', '>=', now()->startOfDay())
+            ->chunkById(500, function ($temuOrders) use (&$error) {
+                foreach ($temuOrders as $temuOrder) {
+                    // 查找原始订单，查看是否需要进行推送判断
+                    $order = OutboundOrder::query()
+                        ->where('id', $temuOrder->outbound_order_id)
+                        ->first();
+                    if (!$order) {
+                        // 这种情况会在另外一个脚本里面判断
+                        return;
+                    }
+                    // 这三种情况，理论上有可能还没开始进行推送，略过这三个状态
+                    if (in_array($order->state, [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_ACCOUNTING_INVENTORY])) {
+                        return;
+                    }
+
+                    // 检查订单推送情况
+                    $jsonSql = <<<SQL
+                        SELECT * FROM temu_query_push_success_logs
+                        WHERE append->>'temu_query_order_lists_id' = ?
+SQL;
+                    // 拿取此订单所有推送消息
+                    $result = collect(DB::select($jsonSql, [$temuOrder->id]));
+                    // 在这种情况下， 肯定有一个订单的推送
+                    $pushLog = $result->where('push_type', 'bg.certified.warehouse.order.shippingInfo.push')->first();
+                    if (!$pushLog) {
+                        // 没有查询到推送记录，那么进行报错
+                        $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有任何temu订单推送记录";
+                        return;
+                    }
+
+                    $statusPushLog = $result->where('push_type', 'bg.certified.warehouse.order.status.change');
+                    // 以下状态，至少有一个状态变更的推送
+                    if (in_array($order->state, [
+                        OutboundOrder::STATE_FINISHED,
+                        OutboundOrder::STATE_SORTED,
+                        OutboundOrder::STATE_UNCHARGED,
+                        OutboundOrder::STATE_CHARGING
+                    ])) {
+                        // 查看下是否有完成状态的推送
+                        if (!$statusPushLog->first()) {
+                            // 一个状态变更都没有，则报错
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有temu订单状态变更推送记录";
+                            return;
+                        }
+                    }
+
+                    // 以下状态至少有一个订单完成的状态推送
+                    if ($order->state == OutboundOrder::STATE_FINISHED) {
+                        // 循环一下找一下完成状态的推送
+                        $isFinishError = true;
+                        $statusPushLog->each(function ($log) use (&$isFinishError, &$error, $temuOrder, $order) {
+                            $append = $log->append;
+                            $request = $log->request;
+                            // 跳过其他状态的推送
+                            if ($append['toState'] != 'finished') {
+                                return;
+                            }
+                            // 找到推送了，看下推送状态是否正常
+                            if ($request['orderStatus'] != 50) {
+                                $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，pushId：{$log->push_id}，但是temu订单状态变更推送记录，request内的orderStatus 不是50";
+                            }
+                            $isFinishError = false;
+                        });
+                        if ($isFinishError) {
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                        }
+                    }
+
+                    // 看一下分拣完成的状态是否有推送，以下状态应该要推送一个分拣完成的状态变更
+                    if (in_array($order->state, [
+                        OutboundOrder::STATE_FINISHED,
+                        OutboundOrder::STATE_SORTED,
+                        OutboundOrder::STATE_UNCHARGED,
+                        OutboundOrder::STATE_CHARGING
+                    ])) {
+                        // 循环一下找一下完成状态的推送
+                        $isSortedError = true;
+                        $statusPushLog->each(function ($log) use (&$isSortedError, &$error, $temuOrder, $order) {
+                            $append = $log->append;
+                            $request = $log->request;
+                            // 跳过其他状态的推送
+                            if ($append['toState'] != 'sorted') {
+                                return;
+                            }
+                            // 找到推送了，看下推送状态是否正常
+                            if ($request['orderStatus'] != 30) {
+                                $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，pushId：{$log->push_id}，但是temu订单状态变更推送记录，request内的orderStatus 不是30";
+                            }
+                            $isSortedError = false;
+                        });
+                        if ($isSortedError) {
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                        }
+                    }
+                }
+            });
+
+        // 查看大宗面单
+        TemuQueryBulkBatchOrderList::query()
+            ->where('create_at', '>=', now()->startOfDay())
+            ->chunkById(500, function ($temuOrders) use (&$error) {
+                foreach ($temuOrders as $temuOrder) {
+                    // 查找原始订单，查看是否需要进行推送判断
+                    $order = OutboundOrder::query()
+                        ->where('id', $temuOrder->bulk_outbound_order_id)
+                        ->first();
+                    if (!$order) {
+                        // 这种情况会在另外一个脚本里面判断
+                        return;
+                    }
+                    // 这三种情况，理论上有可能还没开始进行推送，略过这三个状态
+                    if (in_array($order->state, [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_ACCOUNTING_INVENTORY])) {
+                        return;
+                    }
+
+                    // 检查订单推送情况
+                    $jsonSql = <<<SQL
+                        SELECT * FROM temu_query_push_success_logs
+                        WHERE append->>'temu_query_order_lists_id' = ?
+SQL;
+                    // 拿取此订单所有推送消息
+                    $result = collect(DB::select($jsonSql, [$temuOrder->id]));
+
+                    $statusPushLog = $result->where('push_type', 'bg.certified.warehouse.order.status.change');
+                    // 以下状态，至少有一个状态变更的推送
+                    if (in_array($order->state, [
+                        OutboundOrder::STATE_FINISHED,
+                        OutboundOrder::STATE_SORTED,
+                        OutboundOrder::STATE_UNCHARGED,
+                        OutboundOrder::STATE_CHARGING
+                    ])) {
+                        // 查看下是否有完成状态的推送
+                        if (!$statusPushLog->first()) {
+                            // 一个状态变更都没有，则报错
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有temu订单状态变更推送记录";
+                            return;
+                        }
+                    }
+
+                    // 以下状态至少有一个订单完成的状态推送
+                    if ($order->state == OutboundOrder::STATE_FINISHED) {
+                        // 循环一下找一下完成状态的推送
+                        $isFinishError = true;
+                        $statusPushLog->each(function ($log) use (&$isFinishError, &$error, $temuOrder, $order) {
+                            $append = $log->append;
+                            $request = $log->request;
+                            // 跳过其他状态的推送
+                            if ($append['toState'] != 'finished') {
+                                return;
+                            }
+                            // 找到推送了，看下推送状态是否正常
+                            if ($request['orderStatus'] != 50) {
+                                $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，pushId：{$log->push_id}，但是temu订单状态变更推送记录，request内的orderStatus 不是50";
+                            }
+                            $isFinishError = false;
+                        });
+                        if ($isFinishError) {
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                        }
+                    }
+
+                    // 看一下分拣完成的状态是否有推送，以下状态应该要推送一个分拣完成的状态变更
+                    if (in_array($order->state, [
+                        OutboundOrder::STATE_FINISHED,
+                        OutboundOrder::STATE_SORTED,
+                        OutboundOrder::STATE_UNCHARGED,
+                        OutboundOrder::STATE_CHARGING
+                    ])) {
+                        // 循环一下找一下完成状态的推送
+                        $isSortedError = true;
+                        $statusPushLog->each(function ($log) use (&$isSortedError, &$error, $temuOrder, $order) {
+                            $append = $log->append;
+                            $request = $log->request;
+                            // 跳过其他状态的推送
+                            if ($append['toState'] != 'sorted') {
+                                return;
+                            }
+                            // 找到推送了，看下推送状态是否正常
+                            if ($request['orderStatus'] != 30) {
+                                $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，pushId：{$log->push_id}，但是temu订单状态变更推送记录，request内的orderStatus 不是30";
+                            }
+                            $isSortedError = false;
+                        });
+                        if ($isSortedError) {
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                        }
+                    }
+                }
+            });
+
+        if (count($error) > 0) {
+            $title = '【TEMU订单推送】发现以下问题' . PHP_EOL;
+            $msg = implode(PHP_EOL . PHP_EOL, $error);
+            $content = $title . $msg;
+
+            // 输出到控制台
+            print_r($content);
+            Feishu::sendNotifyText($content, Feishu::LEVEL_ERROR);
+        }
+    }
+}
