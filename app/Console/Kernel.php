@@ -31,6 +31,7 @@ use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
+use App\Console\Commands\Manuals\Temu\RePushErrorRequest;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
@@ -523,6 +524,7 @@ class Kernel extends ConsoleKernel
 
         // temu检查
         OrderStatusCheck::class, // 检查订单状态
+        RePushErrorRequest::class, // 手动重试temu失败推送
     ];
 
     /**
