@@ -15,7 +15,7 @@ class OrderCancelRequest extends FormRequest
             'cwProviderCode' => 'required|string',
             'cwProviderName' => 'required|string',
             'cwCustomCode' => 'required|string',
-            'cwAppKey' => 'required|string',
+            'cwAppKey' => 'nullable|string',
             'cwAccessToken' => 'required|string',
             'platform' => 'required|string',
             'batchOrderNo' => 'required|string',
