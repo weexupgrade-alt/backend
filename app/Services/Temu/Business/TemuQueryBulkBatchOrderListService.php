@@ -16,7 +16,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
     /**
      * 保存大宗出库单的订单
      * @param TemuQueryBulkBatchOrderList $model
-     * @throws LogicException
+     * @throws LogicException|\ImagickException
      */
     public static function storeBulkOutboundOrder(TemuQueryBulkBatchOrderList $model): void
     {
@@ -49,11 +49,20 @@ class TemuQueryBulkBatchOrderListService extends TemuService
             ];
         });
 
+        // 这里处理一下图片旋转角度的问题
+        $imgRotateDegree = $batchOrder->img_rotate_degree ?? 0;
+        $labelImageBase64 = TemuTools::getRotateLabel(
+            $batchOrder->img_type,
+            $imgRotateDegree,
+            $batchOrder->shipping_label
+        );
+
+
         $boxes = [
             [
                 "_id" => $model->batch_order_no,
                 'items' => $items->values()->toArray(),
-                'label_image_base64' => $batchOrder->shipping_label,
+                'label_image_base64' => $labelImageBase64,
                 'tracking_no' => $batchOrder->tracking_number,
             ]
         ];
