@@ -455,7 +455,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $actions = array_merge($actions, ['edit', 'confirm']);
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
+            // 小包订单
             if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+                $actions[] = 'cancel-confirm';
+            } else if ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
