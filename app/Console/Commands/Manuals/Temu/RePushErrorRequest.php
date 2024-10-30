@@ -30,6 +30,8 @@ class RePushErrorRequest extends Command
 
         $hostArr = $this->getHost();
         $host = $hostArr['host'];
+        $temuHost = $hostArr['temu_host'];
+
         // 开始进行重新推送
         $response = Http::timeout(3)
             ->retry(3, 100)
@@ -37,6 +39,18 @@ class RePushErrorRequest extends Command
             ->post($host, $$errLog->request);
 
         $res = $response->json();
+
+        if ($errLog->push_type === config('temu.common_uri.token-info-push') && $res['success']) {
+            // 如果请求失败 会抛出异常 不会执行下面的代码
+            $logResponse = [
+                'status' => $response->status(),
+                'body' => $response->json()
+            ];
+            // 记录下成功推送日志
+            $this->saveSuccessLog($errLog->request, $logResponse, $errLog->append, $errLog->push_type, $host, $temuHost);
+            return ['success' => true, 'message' => 'success'];
+        }
+
         print_r($res);
     }
 }

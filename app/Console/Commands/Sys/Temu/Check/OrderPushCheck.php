@@ -120,7 +120,7 @@ SQL;
 
         // 查看大宗面单
         TemuQueryBulkBatchOrderList::query()
-            ->where('create_at', '>=', now()->startOfDay())
+            ->where('created_at', '>=', now()->startOfDay())
             ->chunkById(500, function ($temuOrders) use (&$error) {
                 foreach ($temuOrders as $temuOrder) {
                     // 查找原始订单，查看是否需要进行推送判断
