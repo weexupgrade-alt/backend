@@ -292,6 +292,7 @@ class BatchOutboundOrdersController extends BaseController
         $sortArea = $request->input('sortArea');
         $excludePickFailed = $request->input('excludePickFailed', false); // 排除拣货失败的出库单
         $orderType = $request->input('orderType'); // 订单类型，必填
+        $isRobotPickable = $request->input('isRobotPickable'); // 是否可机器人拣货
 
         if (in_array($orderType, BulkOutboundOrder::supportOrderTypes())) {
             // 大宗订单
@@ -305,6 +306,14 @@ class BatchOutboundOrdersController extends BaseController
             ->where('warehouse_id', $warehouseId)
             ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
             ->where('order_type', $orderType);
+
+        if ($isRobotPickable != null) {
+            if ($isRobotPickable === 'true') {
+                $query = $query->where('is_robot_pickable', true);
+            } else {
+                $query = $query->where('is_robot_pickable', '!=', true);
+            }
+        }
 
         if ($excludePickFailed === 'true') {
             $query = $query->whereNull('robot_pick_failed_at');

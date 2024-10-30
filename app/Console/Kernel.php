@@ -142,6 +142,7 @@ use App\Console\Commands\Ones\RepairOutboundOrderIsPackage;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
+use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToOutboundOrders;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
@@ -182,6 +183,7 @@ use App\Console\Commands\Sys\Robot\AutoCancelRobotJobs;
 use App\Console\Commands\Sys\Robot\CheckTimeoutJobs;
 use App\Console\Commands\Sys\Robot\RetryFailedRobotPutawayJobs;
 use App\Console\Commands\Sys\Robot\RetryRobotCallback;
+use App\Console\Commands\Sys\Robot\AutoCreateRobotPickBatch;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncUserState;
@@ -519,6 +521,8 @@ class Kernel extends ConsoleKernel
         HandleChangeTypeCancel::class, // 关闭所有产品大小转换的任务
         HandleCacheDatasTable::class, // 产品最终合并结束之后，处理data_caches表，将所有数据设置为从新缓存
         TempFixStageData::class, // 修复储位商品数据
+        UpdateIsRobotPickableToOutboundOrders::class, // 更新出库单是否可机器人拣选字段
+        AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次
     ];
 
     /**
@@ -633,6 +637,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:commodity-merge:check-merge-result --sendFeishu=1')->dailyAt('08:00')->runInBackground();
         $schedule->command('sys:commodity-merge:check-merge-result2 --sendFeishu=1')->dailyAt('08:30')->runInBackground();
         $schedule->command('sys:commodity-merge:check-merge-delete-result --sendFeishu=1')->dailyAt('09:00')->runInBackground();
+
+        $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('21:00');
     }
 
     /**
