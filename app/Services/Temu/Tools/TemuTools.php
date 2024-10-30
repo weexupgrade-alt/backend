@@ -517,6 +517,7 @@ class TemuTools
         if (strtolower($imgType) === 'png') {
             $rotatedImage = self::rotatePngImage($shippingLabel, $imgRotateDegree);
         } else {
+            // pdf,jpg 等图片都支持
             $rotatedImage = self::rotatePdfImage($shippingLabel, $imgRotateDegree);
         }
         return $rotatedImage;

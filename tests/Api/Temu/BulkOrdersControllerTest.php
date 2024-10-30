@@ -84,7 +84,6 @@ class BulkOrdersControllerTest extends FeatureTestCase
         $this->assertNotNull($orderList = TemuQueryBulkBatchOrderList::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList->bulkOutboundOrder);
         $this->assertEquals($orderList->bulkOutboundOrder->order_type, BulkOutboundOrder::TYPE_CUSTOMER_LABEL);
-
     }
     /**
      * @group Temu
@@ -132,6 +131,49 @@ class BulkOrdersControllerTest extends FeatureTestCase
 
         // 断言未重复创建逻辑层
         $this->assertEquals(1, TemuQueryBulkBatchOrder::count());
+    }
+    /**
+     * @group Temu
+     * 测试重复创建出库单失败 - 不支持的图片格式
+     */
+    public function testCreateTemuQueryBulkBatchOrderWrongImgTypeFail()
+    {
+        $commodity = factory(BulkCommodity::class)->create(
+            ['user_id' => $this->userId]
+        );
+        $batchData = [
+            'batchOrderNo' => $this->faker->numerify('test-batch-order-no-###'),
+            "createOrderTs" => Carbon::now()->timestamp,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "cwWarehouseCode" => "IL1",
+            "cwWarehouseRegionCode" => "US",
+            "logisticsProductList" => [],
+            "orderList" => [[
+                "cwSkuCode" => "{$commodity->SKU}",
+                "orderSn" => "o00001",
+                "qty" => "2"
+            ]],
+            "platform" => "Temu",
+            "carrierName" => "UPS_GRD",
+            "carrierService" => "UPS Next Day Air",
+            "trackingNumber" => "xxxxxxx",
+            "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "imgType" => "jpeg",
+            "imgRotateDegree" => "90",
+            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            'target_app_key' => $this->faker->word(),
+            "scene_id" => '57464976',
+        ];
+        $batchData['sign'] = TemuTools::makeSign($batchData);
+
+        $this->postJson(route('temu.warehouse.order.create.with.label'), $batchData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => false])
+            ->assertJsonFragment(['orderStatus' => 99]);
     }
     /**
      * @group Temu

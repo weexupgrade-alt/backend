@@ -51,12 +51,16 @@ class TemuQueryBulkBatchOrderListService extends TemuService
 
         // 这里处理一下图片旋转角度的问题
         $imgRotateDegree = $batchOrder->img_rotate_degree ?? 0;
+        // 图片类型只支持pdf和png
+        $imgType = strtolower($batchOrder->img_type);
+        if (!in_array($imgType, ['pdf', 'png'])) {
+            throw new LogicException('不支持的图片类型');
+        }
         $labelImageBase64 = TemuTools::getRotateLabel(
             $batchOrder->img_type,
             $imgRotateDegree,
             $batchOrder->shipping_label
         );
-
 
         $boxes = [
             [
