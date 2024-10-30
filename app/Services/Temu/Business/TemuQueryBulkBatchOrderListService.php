@@ -5,6 +5,7 @@ namespace App\Services\Temu\Business;
 use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Internal\Business\BulkOutboundOrderService;
@@ -54,7 +55,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
         // 图片类型只支持pdf和png
         $imgType = strtolower($batchOrder->img_type);
         if (!in_array($imgType, ['pdf', 'png'])) {
-            throw new LogicException('不支持的图片类型');
+            throw new LogicException(TemuController::UN_SUPPORT_LABEL_IMAGE_TYPE['msg'], TemuController::UN_SUPPORT_LABEL_IMAGE_TYPE['code']);
         }
         $labelImageBase64 = TemuTools::getRotateLabel(
             $batchOrder->img_type,
