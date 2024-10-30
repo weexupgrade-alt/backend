@@ -47,7 +47,7 @@ SQL;
                     $pushLog = $result->where('push_type', 'bg.certified.warehouse.order.shippingInfo.push')->first();
                     if (!$pushLog) {
                         // 没有查询到推送记录，那么进行报错
-                        $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有任何temu订单推送记录";
+                        $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有成功的temu订单推送记录";
                         return;
                     }
 
@@ -62,7 +62,7 @@ SQL;
                         // 查看下是否有完成状态的推送
                         if (!$statusPushLog->first()) {
                             // 一个状态变更都没有，则报错
-                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有temu订单状态变更推送记录";
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有成功的temu订单状态变更推送记录";
                             return;
                         }
                     }
@@ -85,7 +85,7 @@ SQL;
                             $isFinishError = false;
                         });
                         if ($isFinishError) {
-                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的{$order->state} 状态变更推送记录";
                         }
                     }
 
@@ -112,7 +112,7 @@ SQL;
                             $isSortedError = false;
                         });
                         if ($isSortedError) {
-                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的{$order->state} 状态变更推送记录";
                         }
                     }
                 }
@@ -155,7 +155,7 @@ SQL;
                         // 查看下是否有完成状态的推送
                         if (!$statusPushLog->first()) {
                             // 一个状态变更都没有，则报错
-                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有temu订单状态变更推送记录";
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有成功的temu订单状态变更推送记录";
                             return;
                         }
                     }
@@ -178,7 +178,7 @@ SQL;
                             $isFinishError = false;
                         });
                         if ($isFinishError) {
-                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的{$order->state} 状态变更推送记录";
                         }
                     }
 
@@ -205,7 +205,7 @@ SQL;
                             $isSortedError = false;
                         });
                         if ($isSortedError) {
-                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有{$order->state} 状态变更推送记录";
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的{$order->state} 状态变更推送记录";
                         }
                     }
                 }

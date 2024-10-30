@@ -36,7 +36,7 @@ class RePushErrorRequest extends Command
         $response = Http::timeout(3)
             ->retry(3, 100)
             ->withHeaders(['Content-Type' => 'application/json'])
-            ->post($host, $$errLog->request);
+            ->post($host, $errLog->request);
 
         $res = $response->json();
 
