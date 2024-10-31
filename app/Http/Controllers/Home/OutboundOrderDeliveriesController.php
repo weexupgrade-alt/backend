@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Home;
 
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -14,14 +15,19 @@ class OutboundOrderDeliveriesController extends BaseController
 {
     protected function resourceQuery()
     {
-        return BulkOutboundOrderDelivery::query()->whereHas('order', function ($query) {
+        return BulkOutboundOrderDelivery::query()
+            ->whereHas('order', function ($query) {
             $query->where('user_id', \Auth::user()->id);
         });
     }
 
     protected function findResource($id): BulkOutboundOrderDelivery
     {
-        return $this->resourceQuery()->find($id);
+        $delivery = $this->resourceQuery()->find($id);
+        if (!$delivery) {
+            throw new LogicException('找不到对应的出库订单,请检查订单是否已作废');
+        }
+        return $delivery;
     }
 
     public function edit($id)
