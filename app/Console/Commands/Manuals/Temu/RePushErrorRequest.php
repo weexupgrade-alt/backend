@@ -47,6 +47,9 @@ class RePushErrorRequest extends Command
 
         $res = $response->json();
 
+        // 打印输出出来，方便排查问题
+        print_r($res);
+
         if ($errLog->push_type === config('temu.common_uri.token-info-push') && $res['success']) {
             // 如果请求失败 会抛出异常 不会执行下面的代码
             $logResponse = [
@@ -55,9 +58,14 @@ class RePushErrorRequest extends Command
             ];
             // 记录下成功推送日志
             $this->saveSuccessLog($request, $logResponse, $errLog->append, $errLog->push_type, $host, $temuHost);
-            return ['success' => true, 'message' => 'success'];
+        } elseif ($res['success'] && $res['result']['success']) {
+            // 如果请求失败 会抛出异常 不会执行下面的代码
+            $logResponse = [
+                'status' => $response->status(),
+                'body' => $response->json()
+            ];
+            // 记录下成功推送日志
+            $this->saveSuccessLog($request, $logResponse, $errLog->append, $errLog->push_type, $host, $temuHost);
         }
-
-        print_r($res);
     }
 }
