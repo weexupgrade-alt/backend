@@ -20,21 +20,29 @@ class OrderPushCheck extends Command
         $error = [];
         // 检查小包订单
         TemuQueryBatchOrderList::query()
-            ->where('created_at', '>=', now()->startOfDay())
+            ->where('created_at', '>=', now()->subDays(2)->startOfDay())
             ->chunkById(500, function ($temuOrders) use (&$error) {
                 foreach ($temuOrders as $temuOrder) {
+
+                    print_r('batch_order_no：' . $temuOrder->batch_order_no);
+                    echo PHP_EOL;
+
                     // 查找原始订单，查看是否需要进行推送判断
                     $order = OutboundOrder::query()
                         ->where('id', $temuOrder->outbound_order_id)
                         ->withTrashed()
                         ->first();
+
+                    print_r('orderId：' . $order->orderId);
+                    echo PHP_EOL;
+
                     if (!$order) {
                         // 这种情况会在另外一个脚本里面判断
-                        return;
+                        continue;
                     }
                     // 这三种情况，理论上有可能还没开始进行推送，略过这三个状态
                     if (in_array($order->state, [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_ACCOUNTING_INVENTORY])) {
-                        return;
+                        continue;
                     }
 
                     // 检查订单推送情况
@@ -49,7 +57,7 @@ SQL;
                     if (!$pushLog) {
                         // 没有查询到推送记录，那么进行报错
                         $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有成功的temu订单推送记录";
-                        return;
+                        continue;
                     }
 
                     $statusPushLog = $result->where('push_type', 'bg.certified.warehouse.order.status.change');
@@ -64,7 +72,7 @@ SQL;
                         if (!$statusPushLog->first()) {
                             // 一个状态变更都没有，则报错
                             $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有成功的temu订单状态变更推送记录";
-                            return;
+                            continue;
                         }
                     }
 
@@ -138,7 +146,7 @@ SQL;
 
         // 查看大宗面单
         TemuQueryBulkBatchOrderList::query()
-            ->where('created_at', '>=', now()->startOfDay())
+            ->where('created_at', '>=', now()->subDays(2)->startOfDay())
             ->chunkById(500, function ($temuOrders) use (&$error) {
                 foreach ($temuOrders as $temuOrder) {
                     // 查找原始订单，查看是否需要进行推送判断
@@ -147,11 +155,11 @@ SQL;
                         ->first();
                     if (!$order) {
                         // 这种情况会在另外一个脚本里面判断
-                        return;
+                        continue;
                     }
                     // 这三种情况，理论上有可能还没开始进行推送，略过这三个状态
                     if (in_array($order->state, [OutboundOrder::STATE_DRAFT, OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_ACCOUNTING_INVENTORY])) {
-                        return;
+                        continue;
                     }
 
                     // 检查订单推送情况
@@ -174,7 +182,7 @@ SQL;
                         if (!$statusPushLog->first()) {
                             // 一个状态变更都没有，则报错
                             $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是没有成功的temu订单状态变更推送记录";
-                            return;
+                            continue;
                         }
                     }
 
@@ -240,7 +248,7 @@ SQL;
                             }
                         });
                         if ($isDeletedError) {
-                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单已经被删除，但是temu订单没有成功的推送删除状态变更的推送记录";
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单已经被删除，但是temu订单没有成功的推送删除状态变更的推送记录";
                         }
                     }
                 }
