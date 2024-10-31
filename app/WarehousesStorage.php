@@ -833,6 +833,7 @@ class WarehousesStorage extends Storage implements Auditable
             ->whereIn("{$storageBoxCommodityTable}.commodity_id", $commodityIds)
             ->where("{$storageTable}.warehouse_id", $warehouseId)
             ->where("{$storageBoxCommodityTable}.mounted_count", '>', 0)
+            ->where("{$storageBoxCommodityTable}.deleted_at", null)
             ->where("{$commodityWarehousesTable}.warehouse_id", $warehouseId)
             ->get()
             ->groupBy('commodity_id');

@@ -358,6 +358,7 @@ class LockableOrder extends AppModel
                 ])
             ) {
                 if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+                    $this->checkRobotPickable();
                     $this->labelImageWatermarkByKafka();
                 } else {
                     $this->markBarcodesToPDFByKafka();
