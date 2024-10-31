@@ -267,11 +267,7 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
             $row['user_id'] = $userId;
             $row['order_type'] = $this->orderType;
-            if (isset($row['is_package']) && $row['is_package'] == '是') {
-                $row['is_package'] = true;
-            } else {
-                $row['is_package'] = false;
-            }
+            $row['is_package'] = $data['is_package'];
             if (!empty($row['shipping_channel_key'])) {
                 $shippingChannel = ShippingChannel::get(
                     $row['shipping_channel_key'],
@@ -330,6 +326,9 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
             }
             DB::commit();
             return true;
+        } catch (LogicException $e) {
+            DB::rollBack();
+            throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();

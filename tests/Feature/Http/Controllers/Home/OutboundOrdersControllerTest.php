@@ -5,6 +5,7 @@ namespace Tests\Feature\Http\Controllers\Home;
 use App\BackendTask;
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseBindChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -687,5 +688,73 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->json('DELETE', 'home/outbound-orders/' . $outboundOrder->id, $body);
             $response->assertStatus(200);
         }
+    }
+    /**
+     * 测试撤回TEMU订单到草稿失败
+     * @group Temu
+     */
+    public function testCancelTemuOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+
+        $this->json('PATCH', 'home/outbound-orders/' . $outboundOrder->id . '/change-state', ['event' => 'cancel_confirm'])
+            ->assertStatus(400)
+            ->assertSee('该订单目已发送至TEMU，请在TEMU中操作。');
+    }
+    /**
+     * 测试作废TEMU订单失败
+     * @group Temu
+     */
+    public function testDeleteTemuOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+
+        $this->json('DELETE', 'home/outbound-orders/' . $outboundOrder->id)
+            ->assertStatus(422) // 该订单目已发送至TEMU，请在TEMU中操作。
+            ->assertSee('\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
+    }
+    /**
+     * 测试批量作废TEMU订单失败
+     * @group Temu
+     */
+    public function testBatchDeleteTemuOrderBlocked()
+    {
+        $shouldDelete = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+        $outboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $outboundOrder->save();
+        $shouldDelete->state = OutboundOrder::STATE_WAITING_FOR_SORT;
+        $shouldDelete->save();
+
+        $this->json(
+            'DELETE',
+            'home/outbound-orders/spread-batch-delete',
+            ['currentState' => OutboundOrder::STATE_WAITING_FOR_SORT,'preCheck' => false]
+        )
+            ->assertStatus(422) // 该订单目已发送至TEMU，请在TEMU中操作。
+            ->assertSee('u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
     }
 }

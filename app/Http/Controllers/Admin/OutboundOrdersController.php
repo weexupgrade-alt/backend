@@ -476,7 +476,11 @@ class OutboundOrdersController extends BaseController
         }
 
         $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
-            return $query->whereIn('id', $idIn);
+            return $query->whereExists(function ($subQuery) use ($idIn) {
+                $subQuery->selectRaw('1')
+                         ->from(DB::raw('(VALUES ' . implode(',', array_map(function($id) { return "($id)"; }, $idIn)) . ') AS t(id)'))
+                         ->whereColumn('t.id', 'outbound_orders.id');
+            });
         });
 
         $returnParams = [];
@@ -680,6 +684,10 @@ class OutboundOrdersController extends BaseController
 
         if (!$order) {
             return $this->response([], '未查找到订单', 404);
+        }
+        // TEMU订单不能修改渠道
+        if ($order->isTemuOrder()) {
+            return $this->response([], '此订单已经提交给TEMU，无法修改订单信息', 404);
         }
 
         try {

@@ -59,7 +59,7 @@ class LogisticsService extends Carrier
      */
     public static function getTrackingStatusV2($company, $warehouseId, $tracking)
     {
-        $url = config('services.logistics.server_uri') . '/v1/tracking-status/' . $company;
+        $url = config('services.logistics.server_uri') . '/v2/tracking-status/' . $company;
         $requestJson = json_encode([
             'tracking' => $tracking,
             'meta' => [

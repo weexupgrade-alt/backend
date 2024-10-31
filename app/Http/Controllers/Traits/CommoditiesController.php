@@ -15,6 +15,8 @@ use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\ExcelReader\CommodityReader;
+use App\Jobs\Temu\SkuInfoChangePush;
+use App\Models\TemuSkuMap;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
@@ -301,6 +303,10 @@ trait CommoditiesController
         unset($data['weight'], $data['length'], $data['width'], $data['height']);
 
         $commodity->update($data);
+        // temu商品信息变更推送-用户端
+        if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+            SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+        }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }

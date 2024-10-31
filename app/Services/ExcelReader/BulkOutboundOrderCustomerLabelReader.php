@@ -139,6 +139,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 //                throw new LogicException("Line: $rowIndex 参考号为「" . $row['reference_1'] . "」的订单已存在, 请检查后重新上传");
 //            }
 //
+
 //            $trackingExBoxes = BulkOutboundOrderDeliveryBox::query()
 //                ->where('tracking_no', $row['tracking_no'])
 //                ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
@@ -146,6 +147,29 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 //                ->exists();
 //            if ($trackingExBoxes) {
 //                throw new LogicException("Line: $rowIndex 运单号为「" . $row['tracking_no'] . "」的订单已存在, 请检查后重新上传");
+//            }
+//            if (in_array($this->order->order_type, BulkOutboundOrder::typesForScan())) {
+//                $trackingExBoxes = BulkOutboundOrderDeliveryBox::query()
+//                    ->where('tracking_no', $row['tracking_no'])
+//                    ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+//                    ->whereHas('delivery')
+//                    ->get();
+//                if ($trackingExBoxes->count() > 0) {
+//                    $errMsg = 'Tracking ' . $row['tracking_no'] . ' 已存在于以下订单: ';
+//                    $errCount = 0;
+//                    foreach ($trackingExBoxes as $_box) {
+//                        $delivery = $_box->delivery;
+//                        $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
+//                        if ($order) {
+//                            $errCount++;
+//                            $errMsg .= $order->orderId . ', ';
+//                        }
+//                    }
+//                    if ($errCount > 0) {
+//                        $errMsg = rtrim(rtrim($errMsg), ',');
+//                        throw new LogicException($errMsg);
+//                    }
+//                }
 //            }
 
             $this->delivery = new BulkOutboundOrderDelivery([
@@ -297,6 +321,9 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             }
             DB::commit();
             return true;
+        } catch (LogicException $e) {
+            DB::rollBack();
+            throw new LogicException($e->getMessage());
         } catch (Exception $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();

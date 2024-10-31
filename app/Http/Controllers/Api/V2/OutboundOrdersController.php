@@ -96,7 +96,6 @@ class OutboundOrdersController extends ApiController
     /**
      * @param $erpOrderId
      * @return \Illuminate\Http\JsonResponse
-     * @deprecated api 文档中： https://portal.zipto.cn/api-docs.html ，没有这个接口
      */
     public function erpShow($erpOrderId)
     {
@@ -143,6 +142,9 @@ class OutboundOrdersController extends ApiController
 
                 if ($orders->isNotEmpty()) {
                     foreach ($orders as $order) {
+                        if ($order->isTemuOrder()) {
+                            continue;
+                        }
                         $order->delete();
                         $res["orderIds"][] = $order->orderId;
                     }
@@ -496,14 +498,13 @@ class OutboundOrdersController extends ApiController
             }
             $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
             $data = [];
-            if (isset($result['status']) && isset($result['status_time'])) {
-                $data['delivery_description'] = $result['status_time'];
-                $data['delivery_status'] = $result['status'];
+            if (isset($result[0]['event_cn_description']) && isset($result[0]['event_time'])) {
+                $data['delivery_description'] = $result[0]['event_time'];
+                $data['delivery_status'] = $result[0]['event_cn_description'];
             }
             return response()->json($data, 200);
         }
 
         throw new LogicException('渠道不可用 请选择其他渠道');
     }
-
 }

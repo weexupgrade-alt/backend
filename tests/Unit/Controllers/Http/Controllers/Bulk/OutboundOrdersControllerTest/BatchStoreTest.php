@@ -316,7 +316,7 @@ class BatchStoreTest extends TestCase
         ]);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals('Line: 2 行之前并未创建订单, 请检查后重新上传', $content['message']);
+        $this->assertEquals('Line: 2 必须填写运单号', $content['message']);
     }
 
     /**
@@ -566,7 +566,7 @@ class BatchStoreTest extends TestCase
         ]);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals('Line: 2 行之前并未创建订单, 请检查后重新上传', $content['message']);
+        $this->assertEquals('Line: 2 必须填写收货地址1', $content['message']);
 
         // 创建一个表格
         $this->createSpeciallyExcel(

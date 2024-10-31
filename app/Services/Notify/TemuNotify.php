@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Services\Notify;
+
+use App\Helper;
+use App\Services\SnowflakeService;
+use Exception;
+
+class TemuNotify extends NotifyServer
+{
+    // temu请求我们的接口 -> 返回异常
+    protected static string $responseError = '【Temu-zipto响应temu请求异常】';
+
+    // 我们请求temu接口 -> 异常
+    protected static string $pushError = '【Temu-zipto推送变更信息异常】';
+
+    // temu 异步确认订单失败
+    protected static string $confirmWarn = '【Temu-zipto异步确认订单异常】';
+
+
+    /**
+     * @desc 发送正常请求响应异常通知
+     * @param string $content
+     * @param Exception $e
+     * @return void
+     */
+    public static function responseError(string $content, Exception $e): void
+    {
+        $msg = self::$responseError . "\n" . '异常信息：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
+        self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_RESPONSE], Feishu::LEVEL_ERROR);
+        self::saveResError($msg);
+    }
+
+    /**
+     * @desc 存储一份异常信息到日志
+     * zipto_response_error
+     * @param $content
+     * @return void
+     */
+    public static function saveResError($content): void
+    {
+        Helper::writeLog('temu_zipto_response_error', [
+            'append' => [
+                'request_id' => SnowflakeService::getInstance()->getRequestId(),
+            ],
+            'content' => $content,
+        ], 'error');
+    }
+
+
+
+    /**
+     * @desc 发送推送异常通知
+     * @param $content
+     * @return void
+     */
+    public static function pushError($content): void
+    {
+        $msg = self::$pushError . "\n" . $content;
+        self::sendInfo($msg, [Feishu::TAG_TEMU_ZIPTO_PUSH], Feishu::LEVEL_ERROR);
+    }
+
+    /**
+     * @desc 发送小包出库单异步确认失败通知
+     * @param $content
+     * @param Exception $e
+     * @param string $pushType
+     * @return void
+     */
+    public static function temuConfirmWarn($content, Exception $e, string $pushType): void
+    {
+        $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
+        self::sendInfo($msg, [Feishu::TAG_TEMU_CONFIRM_WARN], Feishu::LEVEL_WARN);
+        self::saveConfirmWarn($msg, $pushType);
+    }
+
+    /**
+     * @desc 保存异步确认小包订单警告日志
+     * @param string $content
+     * @param string $pushType
+     */
+    public static function saveConfirmWarn(string $content, string $pushType): void
+    {
+        Helper::writeLog('temu_zipto_confirm_warn', [
+            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
+            'content' => $content,
+        ], 'warning');
+    }
+}

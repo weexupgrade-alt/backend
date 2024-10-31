@@ -83,9 +83,8 @@ class CalculateUserUncharged extends Command
             }
         }
 
-        // 小包订单
+        // 所有未扣费订单，包含原小包 和 大宗
         $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)
-            ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
             ->get();
         foreach ($outBoundOrders as $order) {
             $table = $order->getPriceTable();

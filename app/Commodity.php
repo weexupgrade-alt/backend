@@ -86,6 +86,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'lower_than',
         'warehouse_id',
         'need_measure',
+        'unique_commodity_id'
     ];
 
     // 自定义审计器
@@ -97,7 +98,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
          * app/Services/ExcelReader/BulkCommodityReader.php
          * 中对 barCode 的校验添加了唯一性检查
          */
-        //'barCode' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'barCode' => ['nullable','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
          * app/Services/ExcelReader/CommodityReader.php

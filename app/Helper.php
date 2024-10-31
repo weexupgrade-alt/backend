@@ -268,7 +268,7 @@ class Helper
         $messageContent = config('message_template.' . $messageTemplateName . '.' . $local);
 
         foreach ($messageParams as $key => $value) {
-            if (in_array($value)) {
+            if (is_array($value)) {
                 continue;
             }
             $messageContent = str_replace(':' . $key, $value, $messageContent);
@@ -736,5 +736,20 @@ class Helper
             ]);
         }
         return $return;
+    }
+
+    
+    /**
+     * @desc   将数组的key转换为下划线命名
+     * @param  array  $preData
+     * @return array
+     */
+    public static function arrayKeyToSnake(array $preData): array
+    {
+        $data = [];
+        foreach ($preData as $key => $value) {
+            $data[snake_case($key)] = $value;
+        }
+        return $data;
     }
 }

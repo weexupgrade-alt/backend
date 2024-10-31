@@ -12,6 +12,7 @@ use App\BulkWarehouseStorage;
 use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Models\Temu\TemuQueryOrder;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
@@ -39,6 +40,7 @@ trait CurrencyStorage
             case ReturnPlanEntry::class:      // 退件计划
             case BulkOutboundOrder::class:    // 大宗出库单
             case OutboundOrder::class:        // 小包出库单
+            case TemuQueryOrder::class:       // 临时模拟订单
             case DirectOrder::class:          // 虚拟仓出库单
             case WarehousesStorageCommodity::class:  // 小宗储位
             case BulkStorageBoxItem::class:   // 大宗储位
