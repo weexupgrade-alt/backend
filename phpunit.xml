@@ -77,5 +77,8 @@
         <server name="FEISHU_GROUP_ID" value="abc"/>
         <server name="API_FOR_ROBOT_TOKEN" value="abc"/>
         <server name="API_FOR_ROBOT_TOKEN_OLD" value="abcold"/>
+        <server name="OSS_ENDPOINT" value="oss-cn-hongkong.aliyuncs.com"/>
+        <server name="OSS_BUCKET" value="zipto-stage"/>
+        <server name="OSS_DOMAINS" value="https://zipto-stage.oss-cn-hongkong.aliyuncs.com"/>
     </php>
 </phpunit>
