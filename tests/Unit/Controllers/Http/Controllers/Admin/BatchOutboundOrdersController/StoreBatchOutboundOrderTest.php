@@ -10,7 +10,10 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
+use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Support\Facades\Artisan;
 use SebastianBergmann\RecursionContext\InvalidArgumentException;
 use PHPUnit\Framework\ExpectationFailedException;
 use InvalidArgumentException as GlobalInvalidArgumentException;
@@ -271,5 +274,103 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
                 ->where('sort_with', BatchOutboundOrder::SORT_WITH_ROBOT)
                 ->count()
         );
+    }
+
+    public function testCheckRobotPickableIsTrue()
+    {
+        $order = $this->mockOrder(1, 'rack');
+
+        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        ->where([
+            'source_id'     => $order->id,
+        ])
+            ->orderByDesc('created_at')
+            ->get();
+
+        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        foreach ($backLogs as $backLog) {
+            $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
+            $backLog->save();
+            $backLog->container->container_id = $backLog->container_id;
+            $backLog->container->save();
+        }
+
+        $robotPickable = $order->checkRobotPickable();
+        $this->assertTrue($robotPickable);
+    }
+
+    public function testCheckRobotPickableNotTrue()
+    {
+        $order = $this->mockOrder(1, 'rack');
+
+        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        ->where([
+            'source_id'     => $order->id,
+        ])
+            ->orderByDesc('created_at')
+            ->get();
+
+        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        foreach ($backLogs as $backLog) {
+            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
+            $backLog->save();
+            $backLog->container->container_id = $backLog->container_id;
+            $backLog->container->save();
+        }
+
+        $robotPickable = $order->checkRobotPickable();
+        $this->assertNotTrue($robotPickable);
+    }
+
+    public function testUpdateIsRobotPickableToOutboundOrders()
+    {
+        $order = $this->mockOrder(1, 'rack');
+
+        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        ->where([
+            'source_id'     => $order->id,
+        ])
+            ->orderByDesc('created_at')
+            ->get();
+
+        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        foreach ($backLogs as $backLog) {
+            $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
+            $backLog->save();
+            $backLog->container->container_id = $backLog->container_id;
+            $backLog->container->save();
+        }
+        $this->assertNotTrue($order->is_robot_pickable);
+
+        Artisan::call('ones:update-is-robot-pickable-to-outbound-orders --confirm=yes');
+        $this->assertTrue($order->refresh()->is_robot_pickable);
+    }
+
+
+    public function testAutoCreateRobotPickBatch()
+    {
+        Queue::fake();
+        $order = $this->mockOrder(1, 'rack');
+
+        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+            ->where(['source_id' => $order->id,])
+            ->orderByDesc('created_at')
+            ->get();
+
+        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        foreach ($backLogs as $backLog) {
+            $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
+            $backLog->save();
+            $backLog->container->container_id = $backLog->container_id;
+            $backLog->container->save();
+        }
+
+        $order->checkRobotPickable();
+
+        Artisan::call('robot:robot-auto-create-pick-batch');
+        $order->refresh();
+        $this->assertNotNull($order->batch_id);
+        $this->assertEquals(OutboundOrder::STATE_SORTING, $order->state);
+        Queue::assertPushed(BatchOutboundOrderCreateRobotOrderJob::class);
     }
 }

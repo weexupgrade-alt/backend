@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Console\Commands\Sys\Robot;
+
+use App\Helper;
+use App\Commodity;
+use App\OrderItem;
+use App\Warehouse;
+use App\OutboundOrder;
+use App\BatchOutboundOrder;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
+use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
+use App\Services\Notify\Feishu;
+use Barryvdh\Reflection\DocBlock\Type\Collection;
+
+class AutoCreateRobotPickBatch extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'robot:robot-auto-create-pick-batch';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = '自动创建机器人拣货批次';
+
+    // 忽略的物流渠道 https://github.com/zipto/backend-app/issues/3234#issuecomment-2444362511
+    private $ignoreShippingChannelKeys = ['PAC_SS', 'ZIPTO_HD_LTL'];
+
+    private $ordersLimit = 100;
+
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return void
+     */
+    public function handle()
+    {
+        $warehouseId = 1; // 只有 IL1 启用机器人
+        $batchOutboundOrders = [];
+        Helper::writeLog('robot-auto-create-pick-batch', '开始执行自动创建机器人拣货批次脚本');
+
+        OutboundOrder::query()
+            ->where('warehouse_id', $warehouseId)
+            ->whereNotIn('shipping_channel_key', $this->ignoreShippingChannelKeys)
+            ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
+            ->where('is_robot_pickable', true)
+            ->orderBy('created_at', 'asc')
+            ->chunkById($this->ordersLimit, function ($orders) use ($warehouseId, &$batchOutboundOrders) {
+                Helper::writeLog('robot-auto-create-pick-batch', '自动创建机器人批次');
+                Helper::writeLog('robot-auto-create-pick-batch', '订单总数：' . $orders->count());
+
+                try {
+                    \DB::transaction(function () use ($orders, $warehouseId, &$batchOutboundOrders) {
+                        $areaRack = 0;
+                        $areaStack = 0;
+                        $availableOrders = new Collection();
+                        foreach ($orders as $order) {
+                            Helper::writeLog('robot-auto-create-pick-batch', '开始处理订单：' . $order->orderId . '，状态：' . $order->state . '， 渠道：' . $order->shipping_channel_key . ', 机器人可拣货：' . $order->is_robot_pickable);
+                            // 校验：如果订单有 label ，但是未打水印，不能创建批次
+                            // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
+                            // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
+                            if ($order->getAttribute('label_image_url') && strpos($order->getAttribute('label_image_url'), $order->orderId) !== false) {
+                                $order->labelImageWatermarkByKafka();
+                                Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . ' 正在打水印，无法创建批次');
+                                continue;
+                            }
+
+                            foreach ($order->items as $item) {
+                                // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                                if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                                    Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                                    continue;
+                                }
+
+                                // 统计发货区域
+                                $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                                if (Warehouse::AREA_RACK == $storageArea) {
+                                    $areaRack++;
+                                } elseif (Warehouse::AREA_STACK == $storageArea) {
+                                    $areaStack++;
+                                }
+                            }
+                            // 校验：如果订单状态不是等待拣货，则跳过
+                            try {
+                                if ($order->refresh()->state != OutboundOrder::STATE_WAITING_FOR_SORT) {
+                                    throw new \Exception("订单状态不是等待拣货");
+                                }
+                                $order->runEvent('sort');
+                            } catch (\Exception $e) {
+                                Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，状态更新失败, Exception：' . $e->getMessage());
+                                continue;
+                            }
+                            Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，状态更新成功');
+                            $availableOrders[] = $order;
+                        }
+                        // 如果有订单，则创建机器人拣货批次
+                        if (count($availableOrders) > 0) {
+                            // 创建机器人拣货批次
+                            $batch = new BatchOutboundOrder();
+                            $batch->batchable_type = OutboundOrder::class;
+                            $batch->bulk_print_state = null;
+                            $batch->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+
+                            // 流通区拣货
+                            if (0 != $areaRack && 0 == $areaStack) {
+                                $batch->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+                                // 密集区拣货
+                            } elseif (0 == $areaRack && 0 != $areaStack) {
+                                $batch->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+                                // 混合拣货
+                            } elseif (0 != $areaRack && 0 != $areaStack) {
+                                $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+                            }
+
+                            $batch->warehouse_id = $warehouseId;
+
+                            $batch->save();
+
+                            /** @psalm-suppress InvalidArgument */
+                            $batch->orders()->saveMany($availableOrders);
+
+                            $batchOutboundOrders[] = $batch;
+                            Helper::writeLog('robot-auto-create-pick-batch', '机器人批次 ' . $batch->id . ' 创建成功');
+                        }
+                    });
+                } catch (\Exception $e) {
+                    Feishu::sendNotifyText('自动创建机器批次失败，请检查错误日志：robot-auto-create-pick-batch', Feishu::LEVEL_ERROR, [
+                        Feishu::TAG_ROBOT
+                    ]);
+                    Helper::writeLog('robot-auto-create-pick-batch', '自动创建机器批次失败，数据库事务回滚，Exception：' . $e->getMessage());
+                }
+            });
+
+
+        Helper::writeLog('robot-auto-create-pick-batch', '已完成机器人批次创建，总数：' . count($batchOutboundOrders));
+
+        foreach ($batchOutboundOrders as $batchOutboundOrder) {
+            Helper::writeLog('robot-auto-create-pick-batch', '自动确认机器人批次：' . $batchOutboundOrder->id);
+            try {
+                // 给该批次上锁，状态更新完成以后解锁
+                Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
+
+                BatchOutboundOrderCreateRobotOrderJob::dispatch([
+                    'admin_id' => 0,
+                    'isHold' => false,
+                    'batch_outbound_order_id' => $batchOutboundOrder->id,
+                ]);
+            } catch (\Exception $e) {
+                Feishu::sendNotifyText('自动确认机器人批次失败，，请检查错误日志：robot-auto-create-pick-batch', Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_ROBOT
+                ]);
+                Helper::writeLog('robot-auto-create-pick-batch', '自动确认机器人批次失败，Exception：' . $e->getMessage());
+            }
+        }
+    }
+}

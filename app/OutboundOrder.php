@@ -397,7 +397,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function isTemuOrder(): bool
     {
-        if ($this->isSmallOrder()){
+        if ($this->isSmallOrder()) {
             return $this->temuBatchOrder()->exists();
         }
         return $this->temuBulkBatchOrder()->exists();
@@ -1664,6 +1664,33 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::observe(UserDisableObserver::class);
     }
 
+    /**
+     * 检查订单是否可以机器人拣货
+     * @return bool
+     */
+    public function checkRobotPickable()
+    {
+        // 只有 IL1 仓库支持机器人拣货
+        if ($this->warehouse_id != 1) {
+            return false;
+        }
+
+        if (!$this->is_robot_pickable) {
+            try {
+                foreach ($this->items as $item) {
+                    // 统计发货区域
+                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse->id);
+                    RobotOrderJob::checkStorageAvailable($this, $item->commodity_id, $storageArea);
+                }
+                $this->is_robot_pickable = true;
+                $this->save();
+            } catch (LogicException $e) {
+                // 无法使用机器人拣货
+                Helper::writeLog('outbound-orders-check-robot-pickable', $this->orderId . "\n" . $e->getMessage());
+            }
+        }
+        return $this->is_robot_pickable;
+    }
 
     /**
      * 当订单删除时，取消对应的机器人拣货作业
