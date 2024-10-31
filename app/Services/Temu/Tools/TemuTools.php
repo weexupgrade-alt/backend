@@ -33,7 +33,7 @@ class TemuTools
     {
         $user = User::where('id', $userId)->first();
         $isDisabledOrLimited = $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
-        $isOrderRoute = in_array($routeName, ['temu.warehouse.order.create', 'temu.warehouse.order.create.with.label']);
+        $isOrderRoute = in_array($routeName, ['temu.warehouse.order.create', 'temu.order.cancel', 'temu.warehouse.order.create.with.label']);
 
         if ($isDisabledOrLimited) {
             $response = [
