@@ -31,6 +31,7 @@ use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
 use App\Console\Commands\Manuals\Permissions\UpdateRolePermissions;
 use App\Console\Commands\Manuals\Sync\SyncEbayOrderByExcel;
 use App\Console\Commands\Manuals\Sync\SyncOrdersLogisticsStatusV2;
+use App\Console\Commands\Manuals\Temu\RePushErrorRequest;
 use App\Console\Commands\Manuals\User\ChangeContactInfo;
 use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
@@ -188,6 +189,8 @@ use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\Sync\SyncAliOrdersInfo;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
+use App\Console\Commands\Sys\Temu\Check\OrderPushCheck;
+use App\Console\Commands\Sys\Temu\Check\OrderStatusCheck;
 use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
@@ -522,7 +525,11 @@ class Kernel extends ConsoleKernel
         HandleCacheDatasTable::class, // 产品最终合并结束之后，处理data_caches表，将所有数据设置为从新缓存
         TempFixStageData::class, // 修复储位商品数据
         UpdateIsRobotPickableToOutboundOrders::class, // 更新出库单是否可机器人拣选字段
-        AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次
+        AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
+        // temu检查
+        OrderStatusCheck::class, // 检查订单状态
+        RePushErrorRequest::class, // 手动重试temu失败推送
+        OrderPushCheck::class, // 检查temu订单推送情况x
     ];
 
     /**
@@ -639,6 +646,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('sys:commodity-merge:check-merge-delete-result --sendFeishu=1')->dailyAt('09:00')->runInBackground();
 
         $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('21:00');
+        // temu 定时检查
+        $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
+        $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
     }
 
     /**
