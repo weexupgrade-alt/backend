@@ -23,7 +23,6 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
 use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
@@ -117,9 +116,12 @@ class ReturnPlanEntriesController extends BaseController
 
             //创建任务
             $user = Auth::guard('admin')->user();
+            $list = $ordersQuery->with('warehouse')->get();
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             $dataRedis['list'] = (new ReturnPlanEntryWriter(
-                $ordersQuery->with('warehouse')->get(),
-                AdminReturnPlanEntriesExcelWriter::$name
+                $list,
+                AdminReturnPlanEntriesExcelWriter::getExcelName($queryUserId ?: $user->id, $warehouse->code)
             ))->toDataArray();
             try {
                 $makeData = AdminReturnPlanEntriesExcelWriter::makeNew(
@@ -138,7 +140,10 @@ class ReturnPlanEntriesController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = AdminReturnPlanEntriesExcelWriter::$name;
+                $dataRedis['exportName'] = AdminReturnPlanEntriesExcelWriter::getExcelName(
+                    $queryUserId ?: $user->id,
+                    $warehouse->code
+                );
                 $res = (new AsyncTaskService())
                     ->redisLPush(AdminReturnPlanEntriesExcelWriter::TYPE, $dataRedis);
                 return $this->response([

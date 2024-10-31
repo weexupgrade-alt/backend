@@ -546,4 +546,13 @@ abstract class BackendTaskService
     {
         return $this->model->id;
     }
+
+    public static function getExcelName(string $userId = null, string $warehouseCode = null): string
+    {
+        $postfix = '.csv';
+        $date = time();
+        return ($userId ? $userId . '-' : null) .
+            ($warehouseCode ? $warehouseCode . '-' : null) .
+            $date . '—' . static::$name  . $postfix;
+    }
 }

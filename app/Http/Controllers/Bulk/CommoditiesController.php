@@ -19,8 +19,6 @@ use App\ModelLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\ExcelWriter\BulkCommodityStorageRecordsWriter;
 use App\Services\Inventory\StorageManager\StorageManager;

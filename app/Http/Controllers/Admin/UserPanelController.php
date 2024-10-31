@@ -23,10 +23,8 @@ use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\ExcelWriter\UserPanelExportWriter;
-use App\Services\ExcelWriter\UserStatementWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
@@ -1193,7 +1191,7 @@ class UserPanelController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;
+                $dataRedis['exportName'] = HostUserStatementsExcelWriter::getExcelName($query['user_id'] ?: $user->id);
                 $res = (new AsyncTaskService())
                     ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
                 return $this->response([

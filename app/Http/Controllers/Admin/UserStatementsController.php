@@ -111,10 +111,11 @@ class UserStatementsController extends BaseController
             $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $user = Auth::guard('admin')->user();
+            $fileName = HostUserStatementsExcelWriter::getExcelName($queryUserId ?: $user->id);
             try {
                 $dataRedis['list'] = (new UserStatementWriter(
                     $statementsQuery->get(),
-                    HostUserStatementsExcelWriter::$name
+                    $fileName
                 ))->toDataArray();
                 $makeData = HostUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -133,7 +134,7 @@ class UserStatementsController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;
+                $dataRedis['exportName'] = $fileName;
                 $res = (new AsyncTaskService())
                     ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
                 return $this->response([

@@ -10,15 +10,12 @@
 namespace App\Http\Controllers\ReturnPlan;
 
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
-use App\Services\ExcelWriter\BulkOutboundOrderWriter;
-use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\ExcelWriter\UserReturnPlanEntryWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
+use App\Warehouse;
 use DB;
 use Excel;
 use App\BulkCommodity;
@@ -126,7 +123,9 @@ class ReturnPlanEntriesController extends BaseController
         if ($request->input('exportExcel')) {
             $startTime = date('Y-m-d H:i:s', time());
             //创建任务
-            $dataRedis['exportName'] = UserReturnPlanEntryExcelWriter::$name;
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $dataRedis['exportName'] = UserReturnPlanEntryExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
             $dataRedis['list'] = (new UserReturnPlanEntryWriter(
                 ['resources' => $resourcesQuery->with('warehouse')->get()],
                 $dataRedis['exportName']

@@ -7,12 +7,12 @@ use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
 use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use Excel;
 use Carbon\Carbon;
@@ -145,7 +145,9 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['exportName'] = ReturnOrderHomeExcelWriter::$name;
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $data['exportName'] = ReturnOrderHomeExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
             $data['list'] = (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), $data['exportName']))->toDataArray();
             try {
                 $makeData = ReturnOrderHomeExcelWriter::makeNew(

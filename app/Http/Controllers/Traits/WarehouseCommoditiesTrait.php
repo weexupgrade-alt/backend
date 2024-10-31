@@ -218,11 +218,10 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $filenameTag = WarehouseCommoditiesHomeExcelWriter::$name;
-            $filename = $isUser ? (string)$userId . $filenameTag : $filenameTag;
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
+                    $filename = WarehouseCommoditiesHomeExcelWriter::getExcelName($userId ?: Auth::user()->id, $warehouse->code);
                     $dataRedis['list'] = (new WarehouseCommodityHomeWriter($data, $filename))->toDataArray();
                     $makeData = WarehouseCommoditiesHomeExcelWriter::makeNew(
                         [SnowflakeService::getInstance()->snowflake->id()],
@@ -265,7 +264,7 @@ trait WarehouseCommoditiesTrait
             }
             $user = Auth::guard('admin')->user();
             try {
-                $filename = WarehouseCommoditiesExcelWriter::$name;
+                $filename = WarehouseCommoditiesExcelWriter::getExcelName($user->id, $warehouse->code);
                 $dataRedis['list'] = (new WarehouseCommodityWriter($data, $filename))->toDataArray();
                 $makeData = WarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -568,10 +567,10 @@ trait WarehouseCommoditiesTrait
         if ($exportExcel) {
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $filename = $isUser ? (string)$userId . '-库存导出' : '仓库库存导出';
             $data = ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
+                    $filename = WarehouseCommoditiesHomeExcelWriter::getExcelName($userId, $warehouse->code);
                     $dataRedis['list'] = (new WarehouseCommodityHomeWriter($data, $filename))->toDataArray();
                     $makeData = WarehouseCommoditiesHomeExcelWriter::makeNew(
                         [SnowflakeService::getInstance()->snowflake->id()],
@@ -616,7 +615,7 @@ trait WarehouseCommoditiesTrait
             }
             $user = Auth::guard('admin')->user();
             try {
-                $filename = WarehouseCommoditiesExcelWriter::$name;
+                $filename = WarehouseCommoditiesExcelWriter::getExcelName($user->id, $warehouse->code);
                 $dataRedis['list'] = (new WarehouseCommodityWriter($data, $filename))->toDataArray();
                 $makeData = WarehouseCommoditiesExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],

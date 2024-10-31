@@ -15,6 +15,7 @@ use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\ExcelWriter\InventoryLogWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Carbon\Carbon;
@@ -113,9 +114,11 @@ class InventoryLogsController extends BaseController
                 $logsQuery->whereBetween('created_at', [$from, $to]);
                 $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
             }
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             $data['list'] = (new InventoryLogWriter(
                 $logsQuery->with('warehouse')->get(),
-                InventoryLogExcelWriter::$name
+                InventoryLogExcelWriter::getExcelName(Auth::user()->id, $warehouse->code)
             ))->toDataArray();
             try {
                 $makeData = InventoryLogExcelWriter::makeNew(
@@ -135,12 +138,12 @@ class InventoryLogsController extends BaseController
                     $startTime
                 );
                 $data['id'] = $makeData->getModelId();
-                $data['fileName'] = InventoryLogExcelWriter::$name;
+                $data['exportName'] = InventoryLogExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
                 $res = (new AsyncTaskService())
                     ->redisLPush(InventoryLogExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
-                    'taskName' => InventoryLogExcelWriter::$name,
+                    'taskName' => $data['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();

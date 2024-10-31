@@ -16,6 +16,7 @@ use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -148,6 +149,7 @@ trait WarehouseEntriesController
         $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request)->with('items');
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $countQuery = clone $resourcesQuery;
 
@@ -178,12 +180,14 @@ trait WarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             $startTime = date('Y-m-d H:i:s', time());
-            $exportName = ClientWarehouseEntryExcelWriter::$name;
+            $user = Auth::user();
+            $exportName = ClientWarehouseEntryExcelWriter::getExcelName($user->id, $warehouse->code);
             $entries = $resourcesQuery->limit(8000)->get();
             $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
-            $user = Auth::user();
             try {
                 $makeData = ClientWarehouseEntryExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
