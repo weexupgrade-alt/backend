@@ -4,6 +4,7 @@ namespace App\Console\Commands\Manuals\Temu;
 
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Models\Temu\TemuQueryPushErrorLog;
+use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Http;
 
@@ -32,11 +33,17 @@ class RePushErrorRequest extends Command
         $host = $hostArr['host'];
         $temuHost = $hostArr['temu_host'];
 
+        // 处理一下签名和时间戳
+        $request = $errLog->request;
+        unset($request['sign']);
+        $request['timestamp'] = time();
+        $request['sign'] = TemuTools::makeSign($request);
+
         // 开始进行重新推送
         $response = Http::timeout(3)
             ->retry(3, 100)
             ->withHeaders(['Content-Type' => 'application/json'])
-            ->post($host, $errLog->request);
+            ->post($host, $request);
 
         $res = $response->json();
 
@@ -47,7 +54,7 @@ class RePushErrorRequest extends Command
                 'body' => $response->json()
             ];
             // 记录下成功推送日志
-            $this->saveSuccessLog($errLog->request, $logResponse, $errLog->append, $errLog->push_type, $host, $temuHost);
+            $this->saveSuccessLog($request, $logResponse, $errLog->append, $errLog->push_type, $host, $temuHost);
             return ['success' => true, 'message' => 'success'];
         }
 

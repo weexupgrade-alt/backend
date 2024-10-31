@@ -26,6 +26,7 @@ class OrderPushCheck extends Command
                     // 查找原始订单，查看是否需要进行推送判断
                     $order = OutboundOrder::query()
                         ->where('id', $temuOrder->outbound_order_id)
+                        ->withTrashed()
                         ->first();
                     if (!$order) {
                         // 这种情况会在另外一个脚本里面判断
@@ -113,6 +114,23 @@ SQL;
                         });
                         if ($isSortedError) {
                             $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的{$order->state} 状态变更推送记录";
+                        }
+                    }
+
+                    // 如果订单被删除了， 那么应该有一个被删除的推送
+                    if (!is_null($order->deleted_at)) {
+                        // 循环一下找一下删除状态的推送
+                        $isDeletedError = true;
+                        $statusPushLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
+                            $request = $log->request;
+
+                            // 看下推送状态码是否正常
+                            if ($request['orderStatus'] == 99) {
+                                $isDeletedError = false;
+                            }
+                        });
+                        if ($isDeletedError) {
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单已经被删除，但是temu订单没有成功的推送删除状态变更的推送记录";
                         }
                     }
                 }
@@ -206,6 +224,23 @@ SQL;
                         });
                         if ($isSortedError) {
                             $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的{$order->state} 状态变更推送记录";
+                        }
+                    }
+
+                    // 如果订单被删除了， 那么应该有一个被删除的推送
+                    if (!is_null($order->deleted_at)) {
+                        // 循环一下找一下删除状态的推送
+                        $isDeletedError = true;
+                        $statusPushLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
+                            $request = $log->request;
+
+                            // 看下推送状态码是否正常
+                            if ($request['orderStatus'] == 99) {
+                                $isDeletedError = false;
+                            }
+                        });
+                        if ($isDeletedError) {
+                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单已经被删除，但是temu订单没有成功的推送删除状态变更的推送记录";
                         }
                     }
                 }
