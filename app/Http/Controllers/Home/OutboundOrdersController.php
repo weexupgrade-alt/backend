@@ -1047,24 +1047,20 @@ class OutboundOrdersController extends BaseController
 
     public function destroy($id)
     {
-        $order = $this->baseQuery->canDeleted()->find($id);
-        if ($order && $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-            if ($order) {
-                if ($order->isTemuOrder()) {
-                    throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
-                }
-                $order->delete();
-            }
+        $order = $this->baseQuery->find($id);
+        if (!$order) {
+            throw new LogicException('订单不存在或已作废: ' . $id);
+        }
+
+        if ($order->isTemuOrder()) {
+            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+        }
+
+        $orderToDelete = $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::find($id);
+        if ($orderToDelete->canDelete()) {
+            $orderToDelete->delete();
         } else {
-            $order = BulkOutboundOrder::find($id);
-            if ($order->isTemuOrder()) {
-                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
-            }
-            if ($order->canDelete()) {
-                $order->delete();
-            } else {
-                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
-            }
+            throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
         }
         return $this->response();
     }
