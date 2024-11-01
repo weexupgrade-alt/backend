@@ -85,8 +85,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
-        'need_measure',
-        'unique_commodity_id'
+        'need_measure'
     ];
 
     // 自定义审计器

@@ -98,6 +98,12 @@ class TemuTokenMiddleware
                 ]);
             }
 
+            // 检查用户是否被禁用
+            $checkUserDisabled = TemuTools::checkUserDisabled($userId, $routeName, $request);
+            if ($checkUserDisabled['disabled']) {
+                return response()->json($checkUserDisabled['response']);
+            }
+
             // 解析jwt数据&设置用户信息
             $user = User::where('id', $userId)->first();
             if (!$user) {

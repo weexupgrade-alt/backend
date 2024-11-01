@@ -2,7 +2,11 @@
 
 namespace App\Services\Temu\Tools;
 
+use App\Helper;
+use App\Http\Controllers\Api\Temu\TemuController;
+use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
+use App\User;
 use App\Warehouse;
 use DomainException;
 use Exception;
@@ -16,6 +20,38 @@ use UnexpectedValueException;
 
 class TemuTools
 {
+    public static array $keepAliveUser = [];
+
+    /**
+     * @desc 检查用户是否被禁用
+     * @param string $userId
+     * @param string $routeName
+     * @param Request $request
+     * @return array
+     */
+    public static function checkUserDisabled(string $userId, string $routeName, Request $request): array
+    {
+        $user = User::where('id', $userId)->first();
+        $isDisabledOrLimited = $user->isDisabled() || (!in_array($user->id, self::$keepAliveUser) && $user->isLimited());
+        $isOrderRoute = in_array($routeName, ['temu.warehouse.order.create', 'temu.order.cancel', 'temu.warehouse.order.create.with.label']);
+
+        if ($isDisabledOrLimited) {
+            $response = [
+                'success' => false,
+                'errorCode' => TemuController::USER_DISABLED_OR_OVERDUE['code'],
+                'errorMsg' => TemuController::USER_DISABLED_OR_OVERDUE['msg'],
+                'result' => $isOrderRoute ? [
+                    'batchOrderNo' => $request->input('batchOrderNo'),
+                    'orderStatus' => 99
+                ] : [],
+                'serverTime' => time()
+            ];
+            return ['disabled' => true, 'response' => $response];
+        }
+        return ['disabled' => false, 'response' => []];
+    }
+
+
     /**
      * @desc 生成异步任务ID
      * @return string
@@ -370,6 +406,8 @@ class TemuTools
                 $value = json_encode($value, JSON_UNESCAPED_UNICODE);
             } elseif (is_bool($value)) {
                 $value = $value ? 'true' : 'false';
+            } elseif (is_null($value)) {
+                $value = 'null';
             }
             $signSrcBuilder .= $key . $value;
         }
@@ -386,5 +424,102 @@ class TemuTools
     private static function md5(string $str): string
     {
         return hash('md5', $str);
+    }
+
+
+
+    /**
+     * base64图片旋转
+     * @param string $base64Image base64图片
+     * @param string $rotate 逆时针旋转角度
+     * @return string
+     */
+    public static function rotatePngImage(string $base64Image, string $rotate): string
+    {
+        $rotate = -intval($rotate);
+        // 去除base64头部
+        if (str_contains($base64Image, ',')) {
+            $base64Image = substr(strstr($base64Image, ','), 1);
+        }
+        // 替换空格
+        $base64Image = str_replace(' ', '+', $base64Image);
+        // 转换为图片
+        $image = imagecreatefromstring(base64_decode($base64Image));
+        ob_start();
+        $rotatedImage = imagerotate($image, $rotate, 0);
+        // 只支持png格式
+        imagepng($rotatedImage);
+        $imageData = ob_get_contents();
+        ob_end_clean();
+        return base64_encode($imageData);
+    }
+
+
+    /**
+     * @desc 保存图片
+     * @param string $base64
+     */
+    public static function saveImage(string $base64): void
+    {
+        $extension = Helper::getBase64Extension($base64);
+        $base64Md5 = md5($base64 . microtime());
+        $fileName = \Storage::disk('local')->path($base64Md5);
+        file_put_contents("$fileName.$extension", base64_decode($base64));
+    }
+
+
+    /**
+     * @desc 旋转pdf图片
+     * @param string $base64Image
+     * @param string $rotate
+     * @return string
+     * @throws \ImagickException
+     */
+    public static function rotatePdfImage(string $base64Image, string $rotate): string
+    {
+        $rotate = -intval($rotate);
+        // 去除base64头部
+        if (str_contains($base64Image, ',')) {
+            $base64Image = substr(strstr($base64Image, ','), 1);
+        }
+        // 替换空格
+        $base64Image = str_replace(' ', '+', $base64Image);
+        $imageData = base64_decode($base64Image);
+        $imagick = new \Imagick();
+        // 设置固定分辨率 防止图片旋转后变模糊
+        $imagick->setResolution(300, 300);
+        $imagick->readImageBlob($imageData);
+        // 不设置背景色
+        $backgroundColor = new \ImagickPixel('none');
+        $imagick->rotateImage($backgroundColor, $rotate);
+        // 设置图片质量
+        $imagick->setImageCompressionQuality(100);
+        $rotatedImage = base64_encode($imagick->getImageBlob());
+        $imagick->clear();
+        $imagick->destroy();
+        return $rotatedImage;
+    }
+
+    /**
+     * @desc 获取旋转后的图片
+     * @param string $imgType
+     * @param string $imgRotateDegree
+     * @param string $shippingLabel
+     * @return string
+     * @throws \ImagickException
+     */
+    public static function getRotateLabel(string $imgType, string $imgRotateDegree, string $shippingLabel): string
+    {
+        if ($imgRotateDegree == 0) {
+            return $shippingLabel;
+        }
+        // 不区分大小写
+        if (strtolower($imgType) === 'png') {
+            $rotatedImage = self::rotatePngImage($shippingLabel, $imgRotateDegree);
+        } else {
+            // pdf,jpg 等图片都支持
+            $rotatedImage = self::rotatePdfImage($shippingLabel, $imgRotateDegree);
+        }
+        return $rotatedImage;
     }
 }

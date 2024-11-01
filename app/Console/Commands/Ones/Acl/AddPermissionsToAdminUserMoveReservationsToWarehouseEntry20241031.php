@@ -135,8 +135,17 @@ class AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031 extends 
                                 'children' => []
                             ],
                         ],
-                    ],
-                    // 移动到头程单下面
+                    ]
+                ]
+            ],
+            [
+                'group' => 'warehouse-entries', // 表示 admin_permissions.php 中「一级权限组」的 key
+                'permission' => 'warehouse-entries', // 这一层级的 permission 表示 admin_permissions.php 中「一级权限组」的 key
+                'admin_attributes' => null, // 保持结构的字段
+                'attributes' => null, // 保持结构的字段
+                'effect' => 'allow', // 保持结构的字段
+                'ismenu' => true, // 保持结构的字段
+                'children' => [ // 表示 admin_permissions.php 中「一级权限组」的的 children
                     [
                         'group' => 'warehouse-entries',
                         'permission' => 'reservations-ndex',
