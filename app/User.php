@@ -416,12 +416,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
         // 用户自建ERP
         $users = [
-            82115,
-            81712,
-            82141,
-            81848,
-            81999,
-            82085,
+            // 2024-11-02 以下用户已全部禁用
+            // 82115,
+            // 81712,
+            // 82141,
+            // 81848,
+            // 81999,
+            // 82085,
+
+            83444,
         ];
 
         if (Helper::isStaging()) {
