@@ -12,7 +12,9 @@ use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
 use App\Rules\SnowflakeId;
 use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\AdminWarehouseEntryShowExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
+use App\Services\ExcelWriter\WarehouseEntryShowWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
@@ -321,6 +323,43 @@ trait AdminWarehouseEntriesController
 //                    }
                 });
             });
+        }
+        if (\request()->input('exportExcel') === 'true') {
+            $startTime = date('Y-m-d H:i:s', time());
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseEntry->warehouse_id);
+            $warehouseEntry->warehouse = $warehouse;
+            $user = Auth::guard('admin')->user();
+            $exportName = AdminWarehouseEntryShowExcelWriter::getExcelName($warehouseEntry->user_id, $warehouse->code);
+            $dataRedis['list'] = (new WarehouseEntryShowWriter($warehouseEntry, $exportName))->toDataArray();
+            try {
+                $makeData = AdminWarehouseEntryShowExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [$id],
+                        'concurrency' => AdminWarehouseEntryShowExcelWriter::$concurrency
+                    ],
+                    $startTime
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $exportName;
+                $res = (new AsyncTaskService())
+                    ->redisLPush(AdminWarehouseEntryShowExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'taskName' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    AdminWarehouseEntryShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException($e->getMessage());
+            }
         }
 
         return $this->response($warehouseEntry);
