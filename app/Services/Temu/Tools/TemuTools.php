@@ -42,7 +42,7 @@ class TemuTools
                 'errorMsg' => TemuController::USER_DISABLED_OR_OVERDUE['msg'],
                 'result' => $isOrderRoute ? [
                     'batchOrderNo' => $request->input('batchOrderNo'),
-                    'orderStatus' => 99
+                    'orderStatus' => $routeName === 'temu.order.cancel' ? 70 : 99
                 ] : [],
                 'serverTime' => time()
             ];

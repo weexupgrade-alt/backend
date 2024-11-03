@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Helper;
 use App\Http\Controllers\Home\BaseController;
+use App\Models\TemuSkuMap;
 use App\User;
 use App\UserBill;
 use App\Warehouse;
@@ -235,6 +236,15 @@ class HomeController extends BaseController
             ];
             $erpAccounts[] = $account;
         }
+
+        // 展示temu token
+         if ($temuUser = TemuSkuMap::where('user_id', Auth::user()->id)->first()) {
+             $temuToken = $temuUser->cw_access_token;
+             $erpAccounts[] = [
+                 'name' => 'Temu',
+                 'token' => $temuToken
+             ];
+         }
 
         return $this->response($erpAccounts);
     }
