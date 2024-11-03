@@ -41,6 +41,7 @@ use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\WeChatService;
+use App\Warehouse;
 use App\WxUser;
 use Carbon\Carbon;
 use Exception;
@@ -478,7 +479,9 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
             return $query->whereExists(function ($subQuery) use ($idIn) {
                 $subQuery->selectRaw('1')
-                         ->from(DB::raw('(VALUES ' . implode(',', array_map(function($id) { return "($id)"; }, $idIn)) . ') AS t(id)'))
+                         ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
+                            return "($id)";
+                         }, $idIn)) . ') AS t(id)'))
                          ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -493,6 +496,7 @@ class OutboundOrdersController extends BaseController
         $ids = $request->input('ids', null);
         $queryState = $request->input('queryState');
         $isPrinted = $request->input('is_printed', null);
+        $queryUserId = $request->input('queryUserId');
 
         $isQueryWarehouse = false;
 
@@ -520,8 +524,19 @@ class OutboundOrdersController extends BaseController
             }
             //创建任务
             $user = Auth::guard('admin')->user();
-            $dataRedis['list'] = (new OutboundOrderWriter($ordersQuery->with(['warehouse','items','items.commodity'])
-                ->get(), OutboundOrdersExcelWriter::$name, 'deleted' == $queryState))->toDataArray();
+            $list = $ordersQuery->with(['warehouse','items','items.commodity'])->get();
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $dataRedis['exportName'] = OutboundOrdersExcelWriter::getExcelName(
+                $queryUserId ?: $user->id,
+                $warehouse->code
+            );
+            $dataRedis['list'] = (new OutboundOrderWriter(
+                $list,
+                $dataRedis['exportName'],
+                'deleted' == $queryState
+            ))->toDataArray();
             try {
                 $makeData = OutboundOrdersExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -544,7 +559,6 @@ class OutboundOrdersController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = OutboundOrdersExcelWriter::$name;
                 $dataRedis['deleted'] = (bool)$queryState;
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())

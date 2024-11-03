@@ -8,9 +8,6 @@ use App\Http\Requests\Home\UserStatements\GetUserStatementsRequest;
 use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
-use App\Services\ExcelWriter\UserPanelExportWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use Illuminate\Http\Request;
@@ -74,7 +71,7 @@ class UserStatementsController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = ClientUserStatementsExcelWriter::$name;
+                $dataRedis['exportName'] = ClientUserStatementsExcelWriter::getExcelName(Auth::user()->id);
                 $res = (new AsyncTaskService())
                     ->redisLPush(ClientUserStatementsExcelWriter::TYPE, $dataRedis);
                 return $this->response([

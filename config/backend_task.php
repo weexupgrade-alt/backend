@@ -30,6 +30,7 @@ use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseEntryShowExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
@@ -325,6 +326,10 @@ return [
             'class'  => BulkOutboundOrderBoxExcelWriter::class,
             'name'   => BulkOutboundOrderBoxExcelWriter::$name,
         ],
+        WarehouseEntryShowExcelWriter::TYPE => [
+            'class'  => WarehouseEntryShowExcelWriter::class,
+            'name'   => WarehouseEntryShowExcelWriter::$name,
+        ],
         OutboundOrdersExcelReader::TYPE  => [
             'class'  => OutboundOrdersExcelReader::class,
             'name'   => OutboundOrdersExcelReader::$name,
@@ -381,6 +386,7 @@ return [
         BulkWarehouseCommoditiesExcelWriter::TYPE,
         BulkOutboundOrdersExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
+        WarehouseEntryShowExcelWriter::TYPE,
         //client
         CommoditiesExcelWriter::TYPE,
         ClientWarehouseEntryExcelWriter::TYPE,
@@ -415,7 +421,8 @@ return [
         BulkOutboundOrderTransferExcelReader::TYPE,
         BulkOutboundOrderBillToThirdExcelReader::TYPE,
         BulkOutboundOrderCustomerLabelExcelReader::TYPE,
-        ReturnPlanEntryExcelReader::TYPE
+        ReturnPlanEntryExcelReader::TYPE,
+        WarehouseEntryShowExcelWriter::TYPE,
     ],
 
     // 回调标识

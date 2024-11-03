@@ -121,7 +121,7 @@ trait CommoditiesController
             try {
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id . '-产品导出';
+                $dataRedis['exportName'] = CommoditiesExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
                 $list = $commoditiesQuery->get();
                 $model = new Warehouse();
                 foreach ($list as &$v) {

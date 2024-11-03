@@ -27,6 +27,7 @@ use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
@@ -46,6 +47,7 @@ use App\Services\SnowflakeService;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
+use App\Warehouse;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -368,7 +370,9 @@ class OutboundOrdersController extends BaseController
         $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
             return $query->whereExists(function ($subQuery) use ($idIn) {
                 $subQuery->selectRaw('1')
-                         ->from(DB::raw('(VALUES ' . implode(',', array_map(function($id) { return "($id)"; }, $idIn)) . ') AS t(id)'))
+                         ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
+                            return "($id)";
+                         }, $idIn)) . ') AS t(id)'))
                          ->whereColumn('t.id', 'outbound_orders.id');
             });
         });
@@ -400,12 +404,14 @@ class OutboundOrdersController extends BaseController
             $startTime = date('Y-m-d H:i:s', time());
             // 导出范围与查询范围统一为3个月内
             $user = Auth::user();
-            $dataRedis['exportName'] = OutboundOrdersHomeExcelWriter::$name;
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $dataRedis['exportName'] =  OutboundOrdersExcelWriter::getExcelName($user->id, $warehouse->code);
             $dataRedis['list'] = (new OutboundOrderWriter(
                 $ordersQuery->with('warehouse')->get(),
                 $dataRedis['exportName']
-            ))
-                ->toDataArray();
+            ))->toDataArray();
             try {
                 $makeData = OutboundOrdersHomeExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -1289,7 +1295,7 @@ class OutboundOrdersController extends BaseController
         $dataRedis['exportName'] = $order->orderId . BulkOutboundOrderBoxExcelWriter::$name;
         $dataRedis['list'] = (new BulkOutboundOrderBoxWriter(
             $data,
-            $order->orderId . $dataRedis['exportName'] . 'csv'
+            BulkOutboundOrderBoxExcelWriter::getExcelName($order->orderId)
         ))->toDataArray();
         try {
             /** @var AdminUser|null $user */
