@@ -23,6 +23,7 @@ use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
+use App\Console\Commands\Manuals\Export\NewExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
@@ -260,6 +261,7 @@ class Kernel extends ConsoleKernel
 
         // 导出
         ExportCommodityStorage::class,
+        NewExportCommodityStorage::class,
 
         // 导入
         ImportOSMOrder::class,
