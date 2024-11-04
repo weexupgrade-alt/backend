@@ -142,6 +142,7 @@ class UnloadingFullManager extends ChargeManager
         $discount = floatval($service->getOneDiscount(
             $this->chargeable->user_id,
             $this->chargeable->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this->chargeable),
             $chargeName,
             $this->chargeClass,
             UserPanelService::MODE_DEFAULT

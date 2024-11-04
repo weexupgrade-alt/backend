@@ -514,10 +514,10 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->creditPlusAmount() >= $amount;
     }
 
-    public function getDiscount($warehouseId, $name, $productType, $mode, $path = null)
+    public function getDiscount($warehouseId, $discountType, $name, $productType, $mode, $path = null)
     {
         $service = app('user_panel');
-        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $path);
+        return $service->getOneDiscount($this->id, $warehouseId, $discountType, $name, $productType, $mode, $path);
     }
 
     /**
@@ -535,6 +535,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $service->getDiscount(
             $this->id,
             $warehouseId,
+            UserPanelService::DISCOUNT_TYPE_DEFAULT,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
@@ -556,6 +557,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $service->getDiscount(
             $this->id,
             $warehouseId,
+            UserPanelService::DISCOUNT_TYPE_DEFAULT,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
