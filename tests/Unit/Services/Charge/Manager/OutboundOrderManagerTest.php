@@ -184,6 +184,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $address->postal_code = $item['postal_code'];
             $order->user = $this->user;
             $order->shipTo = $address;
+            $order->order_type = OutboundOrder::TYPE_OUTBOUND_ORDER;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->warehouse_id = $item['warehouse_id'];
