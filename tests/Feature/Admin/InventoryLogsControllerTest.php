@@ -259,7 +259,6 @@ class InventoryLogsControllerTest extends FeatureTestCase
             ]));
         $response->assertOk();
         $response->assertSee($log->id);
-
     }
 
     /**
