@@ -4,6 +4,7 @@ namespace Tests\Feature\Home;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Http\Controllers\Home\InventoryLogsController;
 use App\InventoryLog;
 use App\User;
 use App\Warehouse;
@@ -129,5 +130,50 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $responseArray = json_decode($responseContent, true);
         $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
         $this->assertTrue($res);
+    }
+
+    /**
+     * 测试零星上架
+     * @return void
+     */
+    public function testScatteredPutAwayAdd()
+    {
+        $log = factory(WarehouseInventoryLog::class)->create([
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $response = $this->signIn($this->user)
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
+                'changeMethod' => InventoryLogsController::SCATTERED_PUT_AWAY_ADD
+            ]));
+        $response->assertOk();
+        $response->assertSee($log->id);
+
+    }
+
+    /**
+     * 测试零星下架
+     * @return void
+     */
+    public function testScatteredPutAwaySub()
+    {
+        $log = factory(WarehouseInventoryLog::class)->create([
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+            'deduce_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $response = $this->signIn($this->user)
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
+                'changeMethod' => InventoryLogsController::SCATTERED_PUT_AWAY_SUB
+            ]));
+        $response->assertOk();
+        $response->assertSee($log->id);
     }
 }

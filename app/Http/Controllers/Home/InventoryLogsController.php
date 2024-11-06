@@ -3,14 +3,11 @@
 namespace App\Http\Controllers\Home;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
-use App\OldWarehouseInventoryLog;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommodityHomeExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\ExcelWriter\InventoryLogWriter;
 use App\Services\Notify\Feishu;
@@ -20,16 +17,15 @@ use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Excel;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use LogicException;
 
 class InventoryLogsController extends BaseController
 {
+    // 定义零散上架+ 和 零散上架- 字典
+    public const SCATTERED_PUT_AWAY_ADD = 'scattered-put-away-add';
+    public const SCATTERED_PUT_AWAY_SUB = 'scattered-put-away-sub';
     public function index(IndexRequest $request)
     {
         $queryType = $request->input('queryType');
@@ -80,6 +76,9 @@ class InventoryLogsController extends BaseController
             } else {
                 if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
                     $logsQuery->whereIn('change_method', $newChangeMethod);
+                } elseif (in_array($changeMethod, [self::SCATTERED_PUT_AWAY_ADD, self::SCATTERED_PUT_AWAY_SUB])) {
+                    $logsQuery->where('change_method', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY)
+                        ->where($changeMethod == self::SCATTERED_PUT_AWAY_ADD ? 'add_quantity' : 'deduce_quantity', '>', 0);
                 } else {
                     $logsQuery->where('change_method', $changeMethod);
                 }
