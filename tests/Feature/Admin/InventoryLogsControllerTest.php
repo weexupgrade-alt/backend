@@ -5,7 +5,6 @@ namespace Tests\Feature\Admin;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
-use App\Http\Controllers\Admin\InventoryLogsController;
 use App\InventoryLog;
 use App\User;
 use App\WarehouseInventoryLog;
@@ -256,7 +255,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()
             ->get(route('admin.inventory-logs.index', [
                 'warehouseId' => 1,
-                'changeMethod' => InventoryLogsController::SCATTERED_PUT_AWAY_ADD
+                'changeMethod' => WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD
             ]));
         $response->assertOk();
         $response->assertSee($log->id);
@@ -279,7 +278,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()
             ->get(route('admin.inventory-logs.index', [
                 'warehouseId' => 1,
-                'changeMethod' => InventoryLogsController::SCATTERED_PUT_AWAY_SUB
+                'changeMethod' => WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB
             ]));
         $response->assertOk();
         $response->assertSee($log->id);

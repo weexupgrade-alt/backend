@@ -4,7 +4,6 @@ namespace Tests\Feature\Home;
 
 use App\BackendTask;
 use App\Commodity;
-use App\Http\Controllers\Home\InventoryLogsController;
 use App\InventoryLog;
 use App\User;
 use App\Warehouse;
@@ -148,7 +147,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)
             ->get(route('home.inventory-logs.index', [
                 'warehouseId' => 1,
-                'changeMethod' => InventoryLogsController::SCATTERED_PUT_AWAY_ADD
+                'changeMethod' => WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD
             ]));
         $response->assertOk();
         $response->assertSee($log->id);
@@ -171,7 +170,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)
             ->get(route('home.inventory-logs.index', [
                 'warehouseId' => 1,
-                'changeMethod' => InventoryLogsController::SCATTERED_PUT_AWAY_SUB
+                'changeMethod' => WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB
             ]));
         $response->assertOk();
         $response->assertSee($log->id);

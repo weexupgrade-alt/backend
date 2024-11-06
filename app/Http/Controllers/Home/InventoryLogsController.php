@@ -23,9 +23,6 @@ use LogicException;
 
 class InventoryLogsController extends BaseController
 {
-    // 定义零散上架+ 和 零散上架- 字典
-    public const SCATTERED_PUT_AWAY_ADD = 'scattered-put-away-add';
-    public const SCATTERED_PUT_AWAY_SUB = 'scattered-put-away-sub';
     public function index(IndexRequest $request)
     {
         $queryType = $request->input('queryType');
@@ -76,9 +73,9 @@ class InventoryLogsController extends BaseController
             } else {
                 if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
                     $logsQuery->whereIn('change_method', $newChangeMethod);
-                } elseif (in_array($changeMethod, [self::SCATTERED_PUT_AWAY_ADD, self::SCATTERED_PUT_AWAY_SUB])) {
+                } elseif (in_array($changeMethod, [WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD, WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB])) {
                     $logsQuery->where('change_method', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY)
-                        ->where($changeMethod == self::SCATTERED_PUT_AWAY_ADD ? 'add_quantity' : 'deduce_quantity', '>', 0);
+                        ->where($changeMethod == WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD ? 'add_quantity' : 'deduce_quantity', '>', 0);
                 } else {
                     $logsQuery->where('change_method', $changeMethod);
                 }
