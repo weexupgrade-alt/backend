@@ -153,6 +153,10 @@ return [
             'b5e9c8b3d2f1g7h4b4d8f2g6h1j9k7a3b9c5d1e8f3f7b2e8a4c6d1f9b',
             '4b4d8f2g6h1j9k7a3b9c5d1e8f3f7b2e8a4c6d1f9b5e9c8b3d2f1g7h',
             '1j9k7a3b9c5d1e8f3f7b2e8a4c6d1f9b5e9c8b3d2f1g7h4b4d8f2g6h'
+        ],
+        'api_for_type' => [
+            'updateCommodities',//更新产品测量数据
+            'scanOutboundOrder',//扫码出库
         ]
     ],
 ];

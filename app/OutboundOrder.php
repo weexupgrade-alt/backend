@@ -34,6 +34,7 @@ use DNS1D;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -67,6 +68,7 @@ use Psr\Container\ContainerExceptionInterface;
  * @property mixed|null $dhl_packing_request_id
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
+ * @property array|null $state_table
  * @property MorphMany|HasManyThrough $deliveryItems
  * @protected int $item_count
  * @property      string|null $scan_order_at
@@ -3323,6 +3325,75 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * User: Yan
+     * DateTime: 2024/11/6
+     * @param $id
+     * @param array $params
+     * @return array
+     * @throws LogicException
+     * 几何设备扫描出库回调回填数据
+     */
+    public function callbackUpdate($order, array $params): array
+    {
+        // 不分类型查询出库单
+        //检查商品重量是否匹配渠道要求
+        $actualWeight = $params['weight'];
+
+        // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
+        // 因为出口易以客户传的重量扣费
+        if ($order->shipping_channel_key == "ZIPTO_USPS" && $order->weight) {
+            $actualWeight = max($actualWeight, $order->weight);
+        }
+
+        $actualLength =  $params['length'];
+        $actualWidth  = $params['width'];
+        $actualHeight = $params['height'];
+
+        if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
+            throw new LogicException('实际长宽高必须都为数字，请检查输入');
+        }
+
+        [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
+        //实际长宽高都填写的情况下进行校正
+        if (!Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+            [$actualLength, $actualWidth, $actualHeight] = Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
+        }
+
+        if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
+            throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
+        }
+
+        $order->validateOrderItems();
+        $order->validateShippingChannel(true, [
+            'width' => $actualWidth,
+            'length' => $actualLength,
+            'height' => $actualHeight,
+            'weight' => $actualWeight,
+        ]);
+
+        \DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+
+            $order->actual_weight = $actualWeight;
+            $order->actual_length = $actualLength;
+            $order->actual_width = $actualWidth;
+            $order->actual_height = $actualHeight;
+
+            // 保存扫码出库完成时间
+            $order->scan_order_at  = \Carbon\Carbon::now();
+            $order->dimension_unit = 'cm';
+            if ($order->state_table){
+                $order->state_table = array_merge($order->state_table, [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()]);
+            }else{
+                $order->state_table = [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()];
+            }
+            $order->save();
+        });
+
+        return [
+            'data' => $order
+        ];
+    }
 
 }
 

@@ -109,7 +109,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('scan-order/{id}/revert', 'ScanOrderController@revert')->name('admin.scan-order.revert');
     Route::patch('scan-order/{id}/apply-packing-material', 'ScanOrderController@applyPackingMaterial')->name('admin.scan-order.apply-packing-material');
     Route::get('scan-order', 'ScanOrderController@index')->name('admin.scan-order.index');
-
+    // 扫码出库-几何设备相关接口
+    Route::patch('geometry-scan-order/{id}', 'GeometryScanOrderController@update')->name('admin.geometry.scan-order.update');
 
     // 大宗订单 扫描出库
     // 和小包的 search 合并

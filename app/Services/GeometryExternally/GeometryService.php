@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Services\GeometryExternally;
+
+use App\Commodity;
+use App\Exceptions\LogicException;
+use App\OutboundOrder;
+
+class GeometryService
+{
+    /**
+     * @throws LogicException
+     */
+    public function uploadPost(array $params): bool
+    {
+        //根据type判断进入的业务
+        $type = $params['type'];
+        return match ($type) {
+            'updateCommodities' => $this->updateCommodities($params),//处理几何设备处理产品测量数据更新
+            'scanOutboundOrder' => $this->scanOutboundOrder($params),//处理几何设备处理出库订单
+            default => throw new LogicException('type 无效'),
+        };
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/11/6
+     * @param array $params
+     * @return bool
+     * 处理几何设备处理产品测量数据更新
+     * @throws LogicException
+     */
+    public function updateCommodities(array $params): bool
+    {
+        // 查询商品是否存在
+        $commodityInfo = Commodity::query()->where('barCode', $params['barcode'])->first();
+        if (!$commodityInfo) {
+            throw new LogicException('商品不存在');
+        }
+        /** @var Commodity $commodityInfo */
+        $commodityInfo->updateSizeAndWeight($params['length'], $params['height'], $params['width'], $params['weight']);
+        return true;
+    }
+
+    /**
+     * @throws LogicException
+     */
+    public function scanOutboundOrder(array $params): bool
+    {
+        //根据tracking查询到订单id
+        $orderInfo = OutboundOrder::decideTrashed()
+            ->where('orderId', $params['tracking'])
+            ->orWhere('tracking_no', $params['tracking'])->first();
+        if (!$orderInfo) {
+            throw new LogicException('订单不存在');
+        }
+        /** @var OutboundOrder $orderInfo */
+        return (bool)$orderInfo->callbackUpdate($orderInfo, $params);
+    }
+}

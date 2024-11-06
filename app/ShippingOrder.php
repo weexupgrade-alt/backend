@@ -98,6 +98,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const TYPE_VC = 'vc';                           // VC
     public const TYPE_OUTBOUND_ORDER = 'outbound_order'; // 小包订单
 
+    public const SCAN_OUTBOUND_AT = 'scan_outbound_at';//扫描出库时间
+    public const SCAN_MEASUREMENT_AT = 'scan_measurement_at';//扫描测量时间
 
     protected static $typeSourceMap = [
         self::TYPE_TRANSFER => [

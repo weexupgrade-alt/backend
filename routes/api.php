@@ -169,10 +169,11 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         'measure-upload-get',
         ['as' => 'api.v3.measure-upload-get', 'uses' => 'GeometryExternallyController@uploadGet']
     )->name('v3.measure-upload-get')->withoutMiddleware([ApiTokenMiddleware::class]);
+    // 几何业务接口
     Route::post(
         'measure-upload-post',
-        ['as' => 'api.v3.measure-upload-post', 'uses' => 'GeometryExternallyController@uploadPost']
-    )->name('v3.measure-upload-get')->withoutMiddleware([ApiTokenMiddleware::class]);
+        ['as' => 'api.v3.measure.upload.post', 'uses' => 'GeometryExternallyController@uploadPost']
+    )->name('api.v3.measure.upload.post')->withoutMiddleware([ApiTokenMiddleware::class]);
     Route::get(
         'measure-pic',
         ['as'   => 'api.v3.measure-pic', 'uses' => 'GeometryExternallyController@uploadImage']
