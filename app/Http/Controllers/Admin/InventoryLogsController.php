@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\DB;
 
 class InventoryLogsController extends BaseController
 {
-
     public function index(IndexRequest $request)
     {
         $queryUserId = $request->input('queryUserId');
