@@ -28,6 +28,7 @@ class Feishu
     public const TAG_TEMU_ZIPTO_RESPONSE = 'TEMU-temu请求zipto响应异常';
     public const TAG_TEMU_ZIPTO_PUSH = 'TEMU-zipto推送temu错误';
     public const TAG_TEMU_CONFIRM_WARN = 'TEMU-zipto异步确认订单失败';
+    public const TAG_TEMU_STATISTICS = 'TEMU-统计推送';
     public const TAG_USER = 'user';
     public const TAG_OUTBOUND_ORDER = 'outbound_order';
     public const TAG_WATERMARK = 'watermark';

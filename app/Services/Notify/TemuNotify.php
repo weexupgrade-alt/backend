@@ -17,6 +17,8 @@ class TemuNotify extends NotifyServer
     // temu 异步确认订单失败
     protected static string $confirmWarn = '【Temu-zipto异步确认订单异常】';
 
+    // temu 统计推送
+    protected static string $statistics = '【Temu-每日统计推送】';
 
     /**
      * @desc 发送正常请求响应异常通知
@@ -85,5 +87,30 @@ class TemuNotify extends NotifyServer
             'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
             'content' => $content,
         ], 'warning');
+    }
+
+    /**
+     * @desc 发送统计推送
+     * @param string $content
+     * @return void
+     */
+    public static function statisticsPush(string $content): void
+    {
+        $msg = self::$statistics . "\n" . $content . "\n" . '日志详情id：' . SnowflakeService::getInstance()->getRequestId();
+        self::sendInfo($msg, [Feishu::TAG_TEMU_STATISTICS], Feishu::LEVEL_INFO);
+        self::saveStatistics($msg);
+    }
+
+    /**
+     * @desc 保存统计推送日志
+     * @param string $content
+     * @return void
+     */
+    public static function saveStatistics(string $content): void
+    {
+        Helper::writeLog('temu_statistics', [
+            'append' => ['id' => SnowflakeService::getInstance()->getRequestId()],
+            'content' => $content,
+        ]);
     }
 }
