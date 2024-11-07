@@ -176,7 +176,7 @@ class OutboundOrdersController extends BaseController
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
             }
-            if (!$order->isState(BulkOutboundOrder::STATE_WAITING_FOR_SHIP)) {
+            if (!$order->isState(BulkOutboundOrder::STATE_SORTED)) {
                 $humanState = $order->state;
                 return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
             }
@@ -928,7 +928,7 @@ class OutboundOrdersController extends BaseController
             try {
                 if (
                     in_array($order->order_type, BulkOutboundOrder::typesForScan())
-                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP
+                    && $order->state === BulkOutboundOrder::STATE_WAITING_SORTED
                 ) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException("该订单必须通过扫描来发货。");

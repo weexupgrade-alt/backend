@@ -74,6 +74,7 @@ class RobotOrderJobCallbackTest extends TestCase
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
             'warehouse_id' => $batchOutboundOrder->warehouse_id,
             'stock_sufficiency' => true,
             'batch_id' => $batchOutboundOrder->id
@@ -176,7 +177,7 @@ class RobotOrderJobCallbackTest extends TestCase
             $xmlData
         )->assertStatus(200);
         $this->assertEquals(RobotOrderJob::STATE_SORTED, $orderJob->refresh()->state);
-        $this->assertEquals(BulkOutboundOrder::STATE_WAITING_FOR_SHIP, $bulkOutbound->refresh()->currentState());
+        $this->assertEquals(BulkOutboundOrder::STATE_SORTED, $bulkOutbound->refresh()->currentState());
     }
     /**
      * 测试机器人回调完成大宗拣货任务 - 缺货失败
