@@ -77,53 +77,71 @@ class AutoCreateRobotPickBatch extends Command
                 $batchAbleType = BulkOutboundOrder::class;
             } else {
                 $query = OutboundOrder::query()
+                    ->whereNotIn('shipping_channel_key', $this->ignoreShippingChannelKeys)
                     ->where('order_type', $orderType);
 
                 $batchAbleType = OutboundOrder::class;
             }
 
             $query->where('warehouse_id', $warehouseId)
-                ->whereNotIn('shipping_channel_key', $this->ignoreShippingChannelKeys)
+                ->where('state', OutboundOrder::STATE_WAITING_FOR_SORT)
                 ->where('is_robot_pickable', true)
                 ->orderBy('created_at', 'asc')
-                ->chunkById($this->ordersLimit, function ($orders) use ($warehouseId, &$batchOutboundOrders, $batchAbleType) {
+                ->chunkById($this->ordersLimit, function ($orders) use ($warehouseId, &$batchOutboundOrders, $batchAbleType, $orderType) {
                     Helper::writeLog('robot-auto-create-pick-batch', '自动创建机器人批次');
                     Helper::writeLog('robot-auto-create-pick-batch', '订单总数：' . $orders->count());
 
                     try {
-                        \DB::transaction(function () use ($orders, $warehouseId, &$batchOutboundOrders, $batchAbleType) {
+                        \DB::transaction(function () use ($orders, $warehouseId, &$batchOutboundOrders, $batchAbleType, $orderType) {
                             $areaRack = 0;
                             $areaStack = 0;
                             $availableOrders = new Collection();
                             foreach ($orders as $order) {
                                 Helper::writeLog('robot-auto-create-pick-batch', '开始处理订单：' . $order->orderId . '，状态：' . $order->state . '， 渠道：' . $order->shipping_channel_key . ', 机器人可拣货：' . $order->is_robot_pickable);
-                                // 校验：如果订单有 label ，但是未打水印，不能创建批次
-                                // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
-                                // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
-                                if ($order->getAttribute('label_image_url') && strpos($order->getAttribute('label_image_url'), $order->orderId) !== false) {
-                                    $order->labelImageWatermarkByKafka();
-                                    Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . ' 正在打水印，无法创建批次');
-                                    continue;
-                                }
 
-                                foreach ($order->items as $item) {
-                                    // 判断每个 sku 是否都库存充足，如果不充足，不能创建
-                                    if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
-                                        Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                                // 一件代发
+                                if ($orderType == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+                                    // 校验：如果订单有 label ，但是未打水印，不能创建批次
+                                    // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
+                                    // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
+                                    if ($order->getAttribute('label_image_url') && strpos($order->getAttribute('label_image_url'), $order->orderId) !== false) {
+                                        $order->labelImageWatermarkByKafka();
+                                        Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . ' 正在打水印，无法创建批次');
                                         continue;
                                     }
 
-                                    // 统计发货区域
-                                    /** @psalm-suppress RedundantCondition
-                                     *  @psalm-suppress TypeDoesNotContainNull
-                                    */
-                                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id); /** @phpstan-ignore-line */
-                                    if (Warehouse::AREA_RACK == $storageArea) {
-                                        $areaRack++;
-                                    } elseif (Warehouse::AREA_STACK == $storageArea) {
-                                        $areaStack++;
+                                    foreach ($order->items as $item) {
+                                        // 判断每个 sku 是否都库存充足，如果不充足，不能创建
+                                        if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
+                                            Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，SKU：' . $item->commodity->SKU . ' 库存不足,无法创建批次');
+                                            continue;
+                                        }
+
+                                        // 统计发货区域
+                                        /** @psalm-suppress RedundantCondition
+                                         *  @psalm-suppress TypeDoesNotContainNull
+                                        */
+                                        $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id); /** @phpstan-ignore-line */
+                                        if (Warehouse::AREA_RACK == $storageArea) {
+                                            $areaRack++;
+                                        } elseif (Warehouse::AREA_STACK == $storageArea) {
+                                            $areaStack++;
+                                        }
+                                    }
+                                } else {
+                                    // 平台自提
+                                    $commodityIds = $order->items->pluck('commodity_id')->unique();
+                                    foreach ($commodityIds as $commodityId) {
+                                        // 统计发货区域
+                                        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
+                                        if (Warehouse::AREA_RACK == $storageArea) {
+                                            $areaRack++;
+                                        } elseif (Warehouse::AREA_STACK == $storageArea) {
+                                            $areaStack++;
+                                        }
                                     }
                                 }
+
                                 // 校验：如果订单状态不是等待拣货，则跳过
                                 try {
                                     if ($order->refresh()->state != OutboundOrder::STATE_WAITING_FOR_SORT) {
