@@ -1210,7 +1210,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function updateSizeAndWeight($length, $height, $width, $weight)
     {
         $lengthArr = [$length, $width, $height];
-//        rsort($lengthArr);
+        rsort($lengthArr);
         $updateLength = max($this->length, $lengthArr[0]);
         $updateWidth = max($this->width, $lengthArr[1]);
         $updateHeight = max($this->height, $lengthArr[2]);
