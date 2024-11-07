@@ -1,10 +1,9 @@
 <?php
 
+namespace Tests\Feature\Admin;
 
-use App\Commodity;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;

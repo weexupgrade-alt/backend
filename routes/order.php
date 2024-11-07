@@ -57,7 +57,6 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
 
     Route::resource('outbound-order-delivery-boxes', 'OutboundOrderDeliveryBoxesController', ['as' => 'home']);
     Route::resource('outbound-orders', 'OutboundOrdersController', ['as' => 'home']);
-
 });
 
 

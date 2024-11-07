@@ -356,7 +356,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getItemCount()
     {
-        if ($this->isBulkOrder()){
+        if ($this->isBulkOrder()) {
             return $this->deliveryItems->sum('count');
         }
         return $this->items->sum('count');
@@ -3382,9 +3382,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 保存扫码出库完成时间
             $order->scan_order_at  = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
-            if ($order->state_table){
+            if ($order->state_table) {
                 $order->state_table = array_merge($order->state_table, [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()]);
-            }else{
+            } else {
                 $order->state_table = [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()];
             }
             $order->save();

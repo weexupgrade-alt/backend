@@ -70,7 +70,7 @@ class GeometryScanOrderController extends BaseController
 
         $res = [
             'success' => 0,
-            'fail' => 0
+            'fail'    => 0
         ];
 
         foreach ($ids as $id) {
@@ -86,7 +86,7 @@ class GeometryScanOrderController extends BaseController
                 try {
                     $this->bulkDoCharge($order);
                     $res['success'] += 1;
-                } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
+                } catch (ChargeException | UserStatementException | LogicException | InventoryException $e) {
                     $res['fail'] += 1;
                 }
             } else {
@@ -96,7 +96,7 @@ class GeometryScanOrderController extends BaseController
                     $res['success'] += 1;
                     // 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556
                     // $this->sendWeChatTpl($order);
-                } catch (ChargeException | UserStatementException | LogicException  | InventoryException $e) {
+                } catch (ChargeException | UserStatementException | LogicException | InventoryException $e) {
                     $res['fail'] += 1;
                     Helper::WriteLog('batch_charge', "OutbountOrderId:{$order->id},{$e->getMessage()}");
                     continue;
@@ -178,9 +178,9 @@ class GeometryScanOrderController extends BaseController
                 }
 
                 // 保存扫码出库完成时间
-                if ($order->state_table){
+                if ($order->state_table) {
                     $order->state_table = array_merge($order->state_table, [ShippingOrder::SCAN_OUTBOUND_AT => Carbon::now()->toDateTimeString()]);
-                }else{
+                } else {
                     $order->state_table = [ShippingOrder::SCAN_OUTBOUND_AT => Carbon::now()->toDateTimeString()];
                 }
                 $order->save();
@@ -212,7 +212,7 @@ class GeometryScanOrderController extends BaseController
     public function applyPackingMaterial($id, Request $request)
     {
         $materialId = $request->json('material_id');
-        $material   = PackingMaterial::find($materialId);
+        $material = PackingMaterial::find($materialId);
 
         if (!$material) {
             throw new LogicException(__("exceptions.package-not-found"));
