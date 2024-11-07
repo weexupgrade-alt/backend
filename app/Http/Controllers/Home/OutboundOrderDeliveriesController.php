@@ -7,6 +7,7 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
+use App\OutboundOrder;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -17,8 +18,8 @@ class OutboundOrderDeliveriesController extends BaseController
     {
         return BulkOutboundOrderDelivery::query()
             ->whereHas('order', function ($query) {
-            $query->where('user_id', \Auth::user()->id);
-        });
+                $query->where('user_id', \Auth::user()->id);
+            });
     }
 
     protected function findResource($id): BulkOutboundOrderDelivery
@@ -104,6 +105,9 @@ class OutboundOrderDeliveriesController extends BaseController
     public function addressSave(Request $request, $id)
     {
         $delivery = $this->findResource($id);
+        if (!$delivery->order->canChangeAddress()) {
+            return $this->response([], '当前订单不能修改地址', 422);
+        }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 
         if ($delivery->shipTo) {
