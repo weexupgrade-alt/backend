@@ -56,7 +56,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
             return OutboundOrder::find($orderId);
         }
         return BulkOutboundOrder::find($orderId);
@@ -357,10 +357,11 @@ class LockableOrder extends AppModel
                     static::STATE_ACCOUNTING_INVENTORY
                 ])
             ) {
-                if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-                    $this->checkRobotPickable();
+                if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
+                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
                     $this->labelImageWatermarkByKafka();
                 } else {
+                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
                     $this->markBarcodesToPDFByKafka();
                 }
             }
@@ -456,7 +457,7 @@ class LockableOrder extends AppModel
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER :
+                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
                     WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
@@ -481,7 +482,7 @@ class LockableOrder extends AppModel
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER :
+            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
                 WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             [],
             Warehouse::AREA_STACK

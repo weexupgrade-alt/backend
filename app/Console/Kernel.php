@@ -158,6 +158,7 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Fixtures\ExcelImportHump;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
+use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToCustomerOutboundOrders;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -390,6 +391,9 @@ class Kernel extends ConsoleKernel
 
         // 为未扣费订单追加 get-box-page-data 路由权限
         AddPermissionsToRoleNewGetBoxPageData2024101801::class,
+
+        // 更新平台自提出库单是否可机器人拣选字段
+        UpdateIsRobotPickableToCustomerOutboundOrders::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
