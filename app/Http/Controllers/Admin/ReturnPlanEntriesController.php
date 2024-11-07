@@ -113,7 +113,12 @@ class ReturnPlanEntriesController extends BaseController
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
-
+            //默认三个月
+            if (!$queryDateRange) {
+                $to = now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $ordersQuery->whereBetween('created_at', [$from, $to]);
+            }
             //创建任务
             $user = Auth::guard('admin')->user();
             $list = $ordersQuery->with('warehouse')->get();

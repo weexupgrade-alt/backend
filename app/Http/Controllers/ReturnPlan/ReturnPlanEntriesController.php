@@ -122,6 +122,10 @@ class ReturnPlanEntriesController extends BaseController
 
         if ($request->input('exportExcel')) {
             $startTime = date('Y-m-d H:i:s', time());
+            //默认三个月
+            $to = now()->endOfDay();
+            $from = $to->copy()->addMonths(-3)->startOfDay();
+            $resourcesQuery->whereBetween('created_at', [$from, $to]);
             //创建任务
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);

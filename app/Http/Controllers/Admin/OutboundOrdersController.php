@@ -497,7 +497,7 @@ class OutboundOrdersController extends BaseController
         $queryState = $request->input('queryState');
         $isPrinted = $request->input('is_printed', null);
         $queryUserId = $request->input('queryUserId');
-
+        $queryDateRange = $request->input('queryDateRange');
         $isQueryWarehouse = false;
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
@@ -521,6 +521,12 @@ class OutboundOrdersController extends BaseController
             $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
+            }
+            //默认三个月
+            if (!$queryDateRange) {
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $ordersQuery->whereBetween('created_at', [$from, $to]);
             }
             //创建任务
             $user = Auth::guard('admin')->user();

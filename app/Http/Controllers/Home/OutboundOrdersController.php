@@ -392,6 +392,7 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
+        $queryDateRange = $request->input('queryDateRange');
 
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
@@ -403,6 +404,11 @@ class OutboundOrdersController extends BaseController
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
             // 导出范围与查询范围统一为3个月内
+            if (!$queryDateRange) {
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $ordersQuery->whereBetween('created_at', [$from, $to]);
+            }
             $user = Auth::user();
             $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             /** @var Warehouse $warehouse */
