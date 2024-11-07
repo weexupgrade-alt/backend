@@ -11,6 +11,7 @@ use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
+use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -477,19 +478,73 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
 
-        // 打印分箱单，应当能看到 newBarcodes
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $order->deliveries->first()->id,
+
+    }
+
+    public function testPrintSubBoxList()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SHIP);
+
+        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+        ]);
+
+        // 假设该订单需要 商品20个数量
+        $deliveryItem = factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $this->bulkCommodity->id,
+            'count' => 20
+        ]);
+
+        // 分到两个箱子，各10个
+        $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
             'meta' => ['ups_label' => true]
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
-            'box_id' => $box->id,
+            'box_id' => $box1->id,
             'commodity_id' => $this->bulkCommodity->id,
-            'count' => 1,
+            'count' => 10,
         ]);
+
+        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+            'meta' => ['ups_label' => true]
+        ]);
+        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box2->id,
+            'commodity_id' => $this->bulkCommodity->id,
+            'count' => 10,
+        ]);
+
+        // 有三个新条码
+        factory(BulkOutboundOrderDeliveryItemNewBarcode::class)->create([
+            'item_id' => $deliveryItem->id,
+            'new_barcode' => 'new-barcode-1',
+            'count' => 5,
+        ]);
+        factory(BulkOutboundOrderDeliveryItemNewBarcode::class)->create([
+            'item_id' => $deliveryItem->id,
+            'new_barcode' => 'new-barcode-2',
+            'count' => 10,
+        ]);
+        factory(BulkOutboundOrderDeliveryItemNewBarcode::class)->create([
+            'item_id' => $deliveryItem->id,
+            'new_barcode' => 'new-barcode-3',
+            'count' => 5,
+        ]);
+
         $response = $this->adminSignIn()->getJson(route('admin.outbound-orders.print-subbox-list', ['id' => $order->id]));
-        $response->assertSee('67890');
-        $response->assertSee('101112');
+        $response->assertStatus(200);
+        # https://github.com/zipto/backend-app/issues/3264 新条码数量 要和 箱子货物数量一致
+        $response->assertSee('new-barcode-1 * 5');
+        $response->assertSee('new-barcode-2 * 5');
+        $response->assertSee('new-barcode-3 * 5');
     }
 
     /**
