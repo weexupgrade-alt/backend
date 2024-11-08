@@ -24,7 +24,7 @@ class GetOutboundOrderFeeRequest extends FormRequest
             'platform' => 'required|string',
             'batchOrderNo' => 'required|string',
             'trackingNumber' => 'required',
-            'cwAppKey' => 'string'
+            'cwAppKey' => 'nullable|string'
         ]);
     }
 

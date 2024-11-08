@@ -46,6 +46,7 @@ class TemuQueryBatchOrderList extends Model implements Auditable
     public const STATE_CANCELLED = 'cancelled'; // 60 订单取消成功
     public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
     public const DELETE_REASON_SYSTEM_ROLLBACK = 'system_rollback:label错误or追踪号错误';
+    public const DELETE_REASON_ADMIN_DELETE = 'admin_delete';
     public const DELETE_REASON_TEMU_OPERATION = 'temu_operation';
 
     protected $fillable = [

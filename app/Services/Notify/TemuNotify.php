@@ -17,6 +17,11 @@ class TemuNotify extends NotifyServer
     // temu 异步确认订单失败
     protected static string $confirmWarn = '【Temu-zipto异步确认订单异常】';
 
+    // temu 统计推送
+    protected static string $statistics = '【Temu-每日统计推送】';
+
+    // temu 管理员删除订单通知
+    protected static string $deleteOrderWarn = '【Temu-zipto管理员异步删除订单通知】';
 
     /**
      * @desc 发送正常请求响应异常通知
@@ -85,5 +90,58 @@ class TemuNotify extends NotifyServer
             'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
             'content' => $content,
         ], 'warning');
+    }
+
+
+    /**
+     * @desc 管理员删除temu订单通知
+     * @param $content
+     * @param Exception $e
+     * @param string $pushType
+     * @return void
+     */
+    public static function temuDeleteOrderWarn($content, Exception $e, string $pushType): void
+    {
+        $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage() . "\n" . '异常堆栈：' . $e->getTraceAsString();
+        self::sendInfo($msg, [Feishu::TAG_TEMU_ADMIN_DELETE_ORDER_WARN], Feishu::LEVEL_WARN);
+        self::saveDeleteOrderWarn($msg, $pushType);
+    }
+
+    /**
+     * @desc 保存管理员删除temu订单通知
+     * @param string $content
+     * @param string $pushType
+     */
+    public static function saveDeleteOrderWarn(string $content, string $pushType): void
+    {
+        Helper::writeLog('temu_zipto_admin_delete_order_warn', [
+            'append' => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
+            'content' => $content,
+        ], 'warning');
+    }
+
+    /**
+     * @desc 发送统计推送
+     * @param string $content
+     * @return void
+     */
+    public static function statisticsPush(string $content): void
+    {
+        $msg = self::$statistics . "\n" . $content . "\n" . '日志详情id：' . SnowflakeService::getInstance()->getRequestId();
+        self::sendInfo($msg, [Feishu::TAG_TEMU_STATISTICS], Feishu::LEVEL_INFO);
+        self::saveStatistics($msg);
+    }
+
+    /**
+     * @desc 保存统计推送日志
+     * @param string $content
+     * @return void
+     */
+    public static function saveStatistics(string $content): void
+    {
+        Helper::writeLog('temu_statistics', [
+            'append' => ['id' => SnowflakeService::getInstance()->getRequestId()],
+            'content' => $content,
+        ]);
     }
 }
