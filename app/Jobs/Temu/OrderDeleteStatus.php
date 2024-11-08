@@ -80,8 +80,8 @@ class OrderDeleteStatus implements ShouldQueue
         ];
 
         $pushType = 'outbound.order.admin.delete.change.push';
-        // 飞书推送警告
-        TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('小包单: ' . TemuQueryBatchOrderList::DELETE_REASON_ADMIN_DELETE), $pushType);
+        // 飞书推送删除警告
+        TemuNotify::temuDeleteOrderWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('小包单: ' . TemuQueryBatchOrderList::DELETE_REASON_ADMIN_DELETE), $pushType);
 
         // 删除出库单逻辑层
         $temuOrderList->delete_reason = $errorMessage;

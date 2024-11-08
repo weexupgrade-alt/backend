@@ -84,8 +84,8 @@ class BulkOrderDeleteStatus implements ShouldQueue
         ];
 
         $pushType = 'bulk.outbound.order.admin.delete.change.push';
-        // 飞书推送警告
-        TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('带面单: ' . TemuQueryBulkBatchOrderList::DELETE_REASON_ADMIN_DELETE), $pushType);
+        // 飞书推送删除警告
+        TemuNotify::temuDeleteOrderWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('带面单: ' . TemuQueryBulkBatchOrderList::DELETE_REASON_ADMIN_DELETE), $pushType);
 
         // 删除出库单逻辑层
         $temuBulkOrderList->delete_reason = $errorMessage;
