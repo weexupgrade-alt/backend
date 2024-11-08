@@ -507,12 +507,14 @@ class OutboundOrdersController extends BaseController
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
-        [$startDate, $endDate] = explode(' - ', $queryDateRange);
-        $from = Carbon::parse($startDate)->startOfDay();
-        $to = Carbon::parse($endDate)->endOfDay();
-        // 导出时限制查询范围不能超过三个月
-        if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
-            throw new LogicException('导出时间范围不能超过三个月');
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
+                throw new LogicException('导出时间范围不能超过三个月');
+            }
         }
         list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
