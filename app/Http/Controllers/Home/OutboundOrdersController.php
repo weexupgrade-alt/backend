@@ -404,7 +404,7 @@ class OutboundOrdersController extends BaseController
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
             // 导出范围与查询范围统一为3个月内
-            if (!$queryDateRange) {
+            if (!$queryDateRange && !$ids) {
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $ordersQuery->whereBetween('created_at', [$from, $to]);
