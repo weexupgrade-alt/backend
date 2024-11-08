@@ -726,36 +726,34 @@ class OutboundOrdersController extends BaseController
 
         // 大宗订单
         if (BulkOutboundOrder::class == get_class($order)) {
-            if ($order && $order->canAdminDelete()) {
-                $order->delete();
+            if (!$order->canAdminDelete()) {
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         } else {
             // 小包订单
-            if ($order->adminCanDelete()) {
-                DB::transaction(function () use ($order) {
-                    $order->delete();
-
-                    // 有对应的作业，则把作业更新为已分拣
-                    if (
-                        $robotOrderJob = RobotOrderJob::query()
-                            ->whereHas('tasks', function (Builder $query) use ($order) {
-                                $query->where('orderable_id', $order->id)
-                                    ->where('orderable_type', OutboundOrder::class);
-                            })
-                            ->orderByDesc('created_at')
-                            ->first()
-                    ) {
-                        $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
-                        $robotOrderJob->save();
-
-                        // 检查对应机器人拣货批次的完成情况
-                        $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
-                    }
-                });
-            } else {
+            if (!$order->adminCanDelete()) {
                 throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
+
+        DB::transaction(function () use ($order) {
+            $order->delete();
+            // 有对应的作业，则把作业更新为已作废
+            if (
+                $robotOrderJob = RobotOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
+                $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
+                $robotOrderJob->save();
+
+                // 检查对应机器人拣货批次的完成情况
+                $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
+            }
+        });
 
         return $this->response();
     }
