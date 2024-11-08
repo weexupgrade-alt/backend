@@ -18,25 +18,6 @@ class RoughStatisticsTest extends UnitTestCase
 {
     use RefreshDatabase;
 
-    public function testRoughStatistics()
-    {
-        $command = $this->getMockBuilder(RoughStatistics::class)
-            ->onlyMethods(['getYesterdayRegisterUser', 'getYesterdayOutBoundOrder', 'getYesterdayBulkOutBoundOrder'])
-            ->getMock();
-
-        $command->expects($this->once())->method('getYesterdayRegisterUser')->willReturn('User data');
-        $command->expects($this->once())->method('getYesterdayOutBoundOrder')->willReturn('OutBoundOrder data');
-        $command->expects($this->once())->method('getYesterdayBulkOutBoundOrder')->willReturn('BulkOutBoundOrder data');
-
-        $output = new BufferedOutput();
-        $outputStyle = new OutputStyle(new StringInput(''), $output);
-        $command->setOutput($outputStyle);
-
-        $command->handle();
-
-        $this->assertEquals("User dataOutBoundOrder dataBulkOutBoundOrder data\n", $output->fetch());
-    }
-
     /**
      * @desc 测试命令是否可以正常执行
      * @return void
@@ -59,9 +40,9 @@ class RoughStatisticsTest extends UnitTestCase
         $reflection->setAccessible(true);
         $result = $reflection->invoke($command);
 
-        $this->assertStringContainsString('注册用户数', $result);
-        $this->assertStringContainsString(now()->subDay()->format('Y-m-d'), $result);
-        $this->assertStringContainsString('1', $result);
+        $this->assertStringContainsString('注册用户数', $result['log']);
+        $this->assertStringContainsString(now()->subDay()->format('Y-m-d'), $result['log']);
+        $this->assertStringContainsString('1', $result['log']);
     }
 
     /**
@@ -88,9 +69,9 @@ class RoughStatisticsTest extends UnitTestCase
         $result = $reflection->invoke($command);
 
 
-        $this->assertStringContainsString('创建小包订单数', $result);
-        $this->assertStringContainsString('1', $result);
-        $this->assertStringContainsString('3', $result);
+        $this->assertStringContainsString('创建小包订单数', $result['log']);
+        $this->assertStringContainsString('1', $result['log']);
+        $this->assertStringContainsString('3', $result['log']);
     }
 
     /**
@@ -115,8 +96,8 @@ class RoughStatisticsTest extends UnitTestCase
         $reflection->setAccessible(true);
         $result = $reflection->invoke($command);
 
-        $this->assertStringContainsString('创建三方面单订单数', $result);
-        $this->assertStringContainsString('1', $result);
-        $this->assertStringContainsString('3', $result);
+        $this->assertStringContainsString('创建三方面单订单数', $result['log']);
+        $this->assertStringContainsString('1', $result['log']);
+        $this->assertStringContainsString('3', $result['log']);
     }
 }

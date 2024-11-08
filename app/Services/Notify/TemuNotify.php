@@ -123,13 +123,15 @@ class TemuNotify extends NotifyServer
     /**
      * @desc 发送统计推送
      * @param string $content
+     * @param string $log
      * @return void
      */
-    public static function statisticsPush(string $content): void
+    public static function statisticsPush(string $content, string $log): void
     {
         $msg = self::$statistics . "\n" . $content . "\n" . '日志详情id：' . SnowflakeService::getInstance()->getRequestId();
         self::sendInfo($msg, [Feishu::TAG_TEMU_STATISTICS], Feishu::LEVEL_INFO);
-        self::saveStatistics($msg);
+        $logSave = self::$statistics . "\n" . $log . "\n" . '日志详情id：' . SnowflakeService::getInstance()->getRequestId();
+        self::saveStatistics($logSave);
     }
 
     /**
