@@ -259,7 +259,7 @@ SQL;
                             $append = json_decode($log->append, true);
                             $request = json_decode($log->request, true);
                             // 跳过其他状态的推送
-                            if ($append['toState'] != 'waiting_for_ship') {
+                            if ($append['toState'] != 'sorted') {
                                 return;
                             }
                             // 找到推送了，看下推送状态是否正常
