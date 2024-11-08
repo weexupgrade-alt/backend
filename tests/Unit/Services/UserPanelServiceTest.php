@@ -22,6 +22,7 @@ use GuzzleHttp\Exception\ConnectException;
 use App\Services\UserPanel\UserPanelService;
 use App\StorageHistory;
 use App\WarehouseEntry;
+use App\WarehousesPutCommodityBatch;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -863,7 +864,13 @@ class UserPanelServiceTest extends TestCase
         });
         $entry = factory(WarehouseEntry::class)->create();
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
-        $storage = factory(StorageHistory::class)->create();
+        $batch = factory(WarehousesPutCommodityBatch::class)->create();
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($batch));
+        // 普通储位
+        $storage = factory(StorageHistory::class)->create(['type' => 'box']);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($storage));
+        // 批量转运
+        $transport = factory(StorageHistory::class)->create(['type' => 'transport_box']);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($transport));
     }
 }
