@@ -98,6 +98,15 @@ class ReturnPlanEntriesController extends BaseController
         $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
+        $exportExcel = $request->input('exportExcel');
+        [$startDate, $endDate] = explode(' - ', $queryDateRange);
+        $from = Carbon::parse($startDate)->startOfDay();
+        $to = Carbon::parse($endDate)->endOfDay();
+        // 导出时限制查询范围不能超过三个月
+        if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
+            throw new LogicException('导出时间范围不能超过三个月');
+        }
 
         $resourcesQuery = $this->getResourceQuery()
             ->where(['user_id' => Auth::user()->id])
@@ -123,9 +132,11 @@ class ReturnPlanEntriesController extends BaseController
         if ($request->input('exportExcel')) {
             $startTime = date('Y-m-d H:i:s', time());
             //默认三个月
-            $to = now()->endOfDay();
-            $from = $to->copy()->addMonths(-3)->startOfDay();
-            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+            if (!$queryDateRange) {
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $resourcesQuery->whereBetween('created_at', [$from, $to]);
+            }
             //创建任务
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
