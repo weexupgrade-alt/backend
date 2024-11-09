@@ -71,7 +71,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             $this->assertEquals($val, $address[$key]);
         }
         // 等待发货和完成的订单不能修改地址
-        $states = [BulkOutboundOrder::STATE_WAITING_FOR_SHIP, BulkOutboundOrder::STATE_FINISHED];
+        $states = [BulkOutboundOrder::STATE_WAITING_FOR_SHIP, BulkOutboundOrder::STATE_FINISHED, BulkOutboundOrder::STATE_UNCHARGED, BulkOutboundOrder::STATE_CHARGING];
         foreach ($states as $currState) {
             $bulkOrder->state = $currState;
             $bulkOrder->save();
@@ -79,7 +79,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             // 修改失败
             $this->postJson(route('home.outbound-order-delivery.address-save', $delivery->id), $data)
                 ->assertStatus(422)
-                ->assertSee('当前订单不能修改地址');
+                ->assertSee('不能修改地址');
         }
     }
     /**
@@ -113,7 +113,7 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             'postal_code' => $this->faker->numerify('######'),
         ];
 
-        $bulkOrder->state = OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP;
+        $bulkOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOrder->save();
         // 修改成功
         $this->postJson(route('home.outbound-order-delivery.address-save', $delivery->id), $data)
@@ -127,6 +127,6 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         // 修改失败
         $this->postJson(route('home.outbound-order-delivery.address-save', $delivery->id), $data)
             ->assertStatus(422)
-            ->assertSee('当前订单不能修改地址');
+            ->assertSee('不能修改地址');
     }
 }

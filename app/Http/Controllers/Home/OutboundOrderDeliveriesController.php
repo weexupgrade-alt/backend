@@ -106,7 +106,7 @@ class OutboundOrderDeliveriesController extends BaseController
     {
         $delivery = $this->findResource($id);
         if (!$delivery->order->canChangeAddress()) {
-            return $this->response([], '当前订单不能修改地址', 422);
+            return $this->response([], '当前订单已获取Label,不能修改地址', 422);
         }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 

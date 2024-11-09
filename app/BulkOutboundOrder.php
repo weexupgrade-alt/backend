@@ -911,7 +911,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     {
         // https://github.com/zipto/backend-app/issues/3242
         if ($this->order_type == self::TYPE_TRANSFER) {
-            if ($this->currentState() == self::STATE_WAITING_FOR_PACKING_SLIP) {
+            if ($this->currentState() == self::STATE_WAITING_FOR_TRACKING) {
                 // 判断 delivevery 是否是 FedEx 或 Ups，若是，且 delivery 下的 box 的 label_image_url 有值，则不允许修改地址
                 foreach ($this->deliveries as $delivery) {
                     if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
