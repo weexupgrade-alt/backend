@@ -444,10 +444,9 @@ class WarehouseStorageTask extends Model implements Auditable
                 'storage_area' => Warehouse::AREA_RACK,
                 'warehouse_id' => $this->warehouse_id,
             ])->first();
-            //源储位的数量要大于要转移的数量说明只转移部份库存到新的流通区储位
             //且目标储位和原来的流通区储位不是同一个流通区储位
-            if ($commodityRack && $commodityRack->id != $targetContainer->id && $commodityRack->getTotalMountedCountAttribute() > $this->count ) {
-                throw new LogicException("此商品已经有流通区储位 {$commodityRack->container_id} 不能部分库存再转入到流通区储位 {$targetContainer->container_id}");
+            if ($commodityRack && $commodityRack->id != $targetContainer->id) {
+                throw new LogicException("此商品已经有流通区储位 {$commodityRack->container_id} 不能部分库存再转入到新流通区储位 {$targetContainer->container_id}");
             }
         }
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
