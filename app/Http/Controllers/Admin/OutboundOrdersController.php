@@ -470,10 +470,11 @@ class OutboundOrdersController extends BaseController
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
             // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
                 throw new LogicException('导出时间范围不能超过三个月');
             }
             $ordersQuery->whereBetween('created_at', [$from, $to]);
+            $removeTime = true;
         }
 
         if (true === $isOutOfStock) {

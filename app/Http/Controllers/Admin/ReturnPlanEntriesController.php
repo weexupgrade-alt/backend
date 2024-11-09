@@ -68,16 +68,6 @@ class ReturnPlanEntriesController extends BaseController
         $removeTime = false;
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
-                throw new LogicException('导出时间范围不能超过三个月');
-            }
-            $removeTime = true;
-        }
         $ordersQuery = ReturnPlanEntry::query()
             ->orderBy('created_at', 'desc');
 
@@ -95,7 +85,16 @@ class ReturnPlanEntriesController extends BaseController
             });
             $removeTime = true;
         }
-
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException('导出时间范围不能超过三个月');
+            }
+            $removeTime = true;
+        }
         if ($queryUserId) {
             $ordersQuery->where('user_id', $queryUserId);
         }
