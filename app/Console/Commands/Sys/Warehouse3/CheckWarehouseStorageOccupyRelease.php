@@ -71,14 +71,6 @@ class CheckWarehouseStorageOccupyRelease extends Command
                     if (is_null($storage) || ($storage->commodity_id != $row->commodity_id && !$storage->is_transport)) {
                         /** @var Commodity $commodity */
                         $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->find($row->commodity_id);
-                        if(is_null($commodity)){
-                            var_dump($row);
-                            exit;
-                        }
-                        if (is_null($commodity)){
-                            var_dump($row->commodity_id);
-                            continue;
-                        }
                         if ($commodity->state === 'disabled') {
                             continue;
                         }
