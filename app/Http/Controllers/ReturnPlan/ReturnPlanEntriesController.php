@@ -100,6 +100,7 @@ class ReturnPlanEntriesController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $exportExcel = $request->input('exportExcel');
+        $removeTime = false;
         if ($queryDateRange) {
             [$startDate, $endDate] = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
@@ -108,8 +109,8 @@ class ReturnPlanEntriesController extends BaseController
             if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
                 throw new LogicException('导出时间范围不能超过三个月');
             }
+            $removeTime = true;
         }
-
         $resourcesQuery = $this->getResourceQuery()
             ->where(['user_id' => Auth::user()->id])
             ->where('warehouse_id', $warehouseId);
@@ -119,6 +120,7 @@ class ReturnPlanEntriesController extends BaseController
                 ->OrwhereHas('boxes', function ($query) use ($entryId) {
                     return $query->where('trackingNumber', $entryId);
                 });
+            $removeTime = true;
         }
 
         $countQuery = clone $resourcesQuery;
@@ -134,7 +136,7 @@ class ReturnPlanEntriesController extends BaseController
         if ($request->input('exportExcel')) {
             $startTime = date('Y-m-d H:i:s', time());
             //默认三个月
-            if (!$queryDateRange) {
+            if (!$removeTime) {
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $resourcesQuery->whereBetween('created_at', [$from, $to]);
