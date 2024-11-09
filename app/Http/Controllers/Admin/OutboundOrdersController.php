@@ -329,6 +329,7 @@ class OutboundOrdersController extends BaseController
         $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $customChannel = $request->input('custom_channel', null);
+        $exportExcel = $request->input('exportExcel', false);
 
         $isOutOfStock = $request->input('isOutOfStock', null);
         if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
@@ -339,13 +340,13 @@ class OutboundOrdersController extends BaseController
 
         $idIn = [0]; //放一个1占位
         $useIdIn = false;
-
+        // 精准查询移除时间限制
+        $removeTime = false;
 
         $ordersQuery = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
-
         $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport ? true : false);
         });
@@ -413,6 +414,7 @@ class OutboundOrdersController extends BaseController
             $idIn = array_merge($toArray, $idIn);
 
             $useIdIn = true;
+            $removeTime = true;
         }
 
         if ($queryShopName) {
@@ -455,6 +457,7 @@ class OutboundOrdersController extends BaseController
             })->pluck('id')->toArray(), $idIn);
 
             $useIdIn = true;
+            $removeTime = true;
         }
 
         if ($queryTrackingStatus) {
@@ -466,7 +469,10 @@ class OutboundOrdersController extends BaseController
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
-
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
+                throw new LogicException('导出时间范围不能超过三个月');
+            }
             $ordersQuery->whereBetween('created_at', [$from, $to]);
         }
 
@@ -487,7 +493,7 @@ class OutboundOrdersController extends BaseController
         });
 
         $returnParams = [];
-        return [$ordersQuery, $returnParams];
+        return [$ordersQuery, $returnParams, $removeTime];
     }
 
     /**
@@ -501,22 +507,13 @@ class OutboundOrdersController extends BaseController
         $queryState = $request->input('queryState');
         $isPrinted = $request->input('is_printed', null);
         $queryUserId = $request->input('queryUserId');
-        $queryDateRange = $request->input('queryDateRange');
         $isQueryWarehouse = false;
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
-                throw new LogicException('导出时间范围不能超过三个月');
-            }
-        }
-        list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+
+        list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
         // label 是否已打印筛选
         if ($isPrinted !== null) {
@@ -535,7 +532,7 @@ class OutboundOrdersController extends BaseController
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
             //默认三个月
-            if (!$queryDateRange) {
+            if (!$removeTime) {
                 $to = \now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $ordersQuery->whereBetween('created_at', [$from, $to]);
