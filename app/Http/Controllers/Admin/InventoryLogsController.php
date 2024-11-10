@@ -68,6 +68,9 @@ class InventoryLogsController extends BaseController
             } else {
                 if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
                     $logsQuery->whereIn('change_method', $newChangeMethod);
+                } elseif (in_array($changeMethod, [WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD, WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB])) {
+                    $logsQuery->where('change_method', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY)
+                        ->where($changeMethod == WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD ? 'add_quantity' : 'deduce_quantity', '>', 0);
                 } else {
                     $logsQuery->where('change_method', $changeMethod);
                 }
