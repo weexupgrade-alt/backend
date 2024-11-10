@@ -205,6 +205,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Ones\UpdateHostAdminUsertPermissionsIndex;
 use App\Console\Commands\Ones\UpdateHostPermissionsIndex;
+use App\Console\Commands\Ones\OutboundOrders\UpdateStateForSortedOutboundOders;
 
 class Kernel extends ConsoleKernel
 {
@@ -539,7 +540,10 @@ class Kernel extends ConsoleKernel
         // temu检查
         OrderStatusCheck::class, // 检查订单状态
         RePushErrorRequest::class, // 手动重试temu失败推送
-        OrderPushCheck::class, // 检查temu订单推送情况x
+        OrderPushCheck::class, // 检查temu订单推送情况
+
+        // 更新等待发货的平台自提订单为已分拣
+        UpdateStateForSortedOutboundOders::class,
     ];
 
     /**
