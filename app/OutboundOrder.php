@@ -446,6 +446,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
+        if (in_array($this->order_type, [OutboundOrder::TYPE_OUTBOUND_ORDER])) {
+            $actions[] = 'duplicate';
+        }
+
         if ($this->isBulkOrder()) {
             $actions = array_merge($actions, ['edit-mark']);
         }
@@ -458,7 +462,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 小包订单
             if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
-            } else if ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
@@ -1967,6 +1971,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->user->getDiscount(
             $this->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_CHANGE_BARCODE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
@@ -1984,6 +1989,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->user->getDiscount(
             $this->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_PACKING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
@@ -1996,6 +2002,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->user->getDiscount(
             $this->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_SHIPPING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_VENDOR,
@@ -2008,6 +2015,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->user->getDiscount(
             $this->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_HANDLE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
@@ -2020,6 +2028,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->user->getDiscount(
             $this->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_PICKUP_SELF,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT

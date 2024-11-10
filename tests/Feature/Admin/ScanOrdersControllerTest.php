@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BulkOutboundOrder;
 use App\Jobs\ChargeJob;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
@@ -295,5 +296,39 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $this->assertNull($order->actual_length);
         $this->assertNull($order->actual_width);
         $this->assertNull($order->actual_height);
+    }
+
+    /**
+     * 大宗出库撤销 - 成功
+     * @group OutboundOrders
+     */
+    public function testBulkScanOrdersRevertSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
+            'scan_order_at' => Carbon::now()
+        ]);
+        $order->changeState(BulkOutboundOrder::STATE_UNCHARGED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.revert', ['id' => $order->id]),
+        )->assertStatus(200);
+        $order->refresh();
+        // 订单状态回到已清点
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $order->state);
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
+            'scan_order_at' => Carbon::now()
+        ]);
+        $order->changeState(BulkOutboundOrder::STATE_UNCHARGED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.revert', ['id' => $order->id]),
+        )->assertStatus(200);
+        $order->refresh();
+        // 订单状态回到等待发货
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SHIP, $order->state);
     }
 }

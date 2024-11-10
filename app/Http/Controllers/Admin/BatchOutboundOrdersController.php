@@ -984,6 +984,12 @@ class BatchOutboundOrdersController extends BaseController
             }
         }
 
+        $pickListsCollections = collect($pickLists);
+        $groupedAndSorted = $pickListsCollections->groupBy('storage_area')->map(function ($group) {
+            return $group->sortBy('container_id');
+        });
+        $pickLists = $groupedAndSorted->sortKeys()->collapse();
+
         $html = view(
             'admin.batch-outbound-orders.pick-list',
             [
