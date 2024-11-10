@@ -72,7 +72,6 @@ class RoughStatistics extends Command
             'log' => $logMessage,
             'feiShu' => $feiShuMessage
         ];
-
     }
 
     /**
