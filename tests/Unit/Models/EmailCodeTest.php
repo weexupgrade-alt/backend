@@ -30,4 +30,23 @@ class EmailCodeTest extends TestCase
         //断言没有抛出异常
         $this->expectOutputString('');
     }
+
+    public function testSafeDelete()
+    {
+        $this->artisan('migrate');
+
+        $model = factory(EmailCode::class)->create();
+        $id = $model->id;
+
+        $model->delete();
+
+        $model = EmailCode::query()->find($id);
+
+        $this->assertEmpty($model);
+
+        // 查询出来已删除的数据
+        $model = EmailCode::query()->where('id', $id)->withTrashed()->first();
+        $this->assertNotEmpty($model);
+        $this->assertNotNull($model->deleted_at);
+    }
 }
