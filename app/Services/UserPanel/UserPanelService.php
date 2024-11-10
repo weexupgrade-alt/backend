@@ -10,6 +10,8 @@ use Carbon\Carbon;
 use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
+use App\ReturnOrder;
 use App\Warehouse;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
@@ -50,6 +52,14 @@ class UserPanelService
     public const TYPE_COMMON_COMMODITY = "common_commodity";
     public const TYPE_VIRTUAL_COMMODITY = "virtual_commodity";
     public const TYPE_RETURN_PLAN = "return_plan";
+
+    // 折扣类型
+    public const DISCOUNT_TYPE_DEFAULT = "default";
+    public const DISCOUNT_TYPE_OUTBOUND_ORDER = "outbound_order";
+    public const DISCOUNT_TYPE_CUSTOMER_LABEL = "customer_label";
+    public const DISCOUNT_TYPE_BILL_TO_THIRD = "bill_to_third";
+    public const DISCOUNT_TYPE_TRANSFER = "transfer";
+    public const DISCOUNT_TYPE_RETURN_ORDER = "return_order";
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
     public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
@@ -108,6 +118,45 @@ class UserPanelService
             self::NAME_PICKUP_SELF,
             self::NAME_LIVE_UNLOADING,
         ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的discount_type常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelDiscountTypeList(): array
+    {
+        return [
+            self::DISCOUNT_TYPE_DEFAULT,
+            self::DISCOUNT_TYPE_OUTBOUND_ORDER,
+            self::DISCOUNT_TYPE_CUSTOMER_LABEL,
+            self::DISCOUNT_TYPE_BILL_TO_THIRD,
+            self::DISCOUNT_TYPE_TRANSFER,
+            self::DISCOUNT_TYPE_RETURN_ORDER,
+        ];
+    }
+    /**
+     * 根据 model类型获取discount_type
+     * @param object $model
+     * @return string[]
+     */
+    public static function getDiscountTypeMap($model)
+    {
+        if ($model instanceof ReturnOrder) {
+            return  self::DISCOUNT_TYPE_RETURN_ORDER;
+        }
+        // 继承 OutboundOrder 为父类的判断要在这之前
+        if ($model instanceof OutboundOrder) {
+            $map = [
+                OutboundOrder::TYPE_OUTBOUND_ORDER => self::DISCOUNT_TYPE_OUTBOUND_ORDER,
+                OutboundOrder::TYPE_CUSTOMER_LABEL => self::DISCOUNT_TYPE_CUSTOMER_LABEL,
+                OutboundOrder::TYPE_BILL_TO_THIRD => self::DISCOUNT_TYPE_BILL_TO_THIRD,
+                OutboundOrder::TYPE_TRANSFER => self::DISCOUNT_TYPE_TRANSFER,
+            ];
+            return $map[$model->order_type];
+        }
+
+        return self::DISCOUNT_TYPE_DEFAULT;
     }
 
     /**
@@ -739,6 +788,7 @@ class UserPanelService
      * @param $userId
      * @param $warehouseId
      * @param $name
+     * @param $discountType
      * @param $productType
      * @param $mode
      * @return array|\ArrayAccess|mixed|string|null
@@ -747,10 +797,11 @@ class UserPanelService
      * 所以这里提出一个 getDiscount 函数，只从面板中获取某一个折扣。
      * 使得 从面板获取得的折扣，存在复用的可能。
      */
-    public function getDiscount($userId, $warehouseId, $name, $productType, $mode): mixed
+    public function getDiscount($userId, $warehouseId, $discountType, $name, $productType, $mode): mixed
     {
         $query = [
             "warehouse_id" => $warehouseId,
+            "discount_type" => $discountType,
             "name" => $name,
             "product_type" => $productType,
             "mode" => $mode,
@@ -764,9 +815,9 @@ class UserPanelService
         return $discount;
     }
 
-    public function getOneDiscount($userId, $warehouseId, $name, $productType, $mode, $path = null)
+    public function getOneDiscount($userId, $warehouseId, $discountType, $name, $productType, $mode, $path = null)
     {
-        $discount = $this->getDiscount($userId, $warehouseId, $name, $productType, $mode);
+        $discount = $this->getDiscount($userId, $warehouseId, $discountType, $name, $productType, $mode);
 
         $result = null;
         if ($discount) {

@@ -168,10 +168,27 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public static function ownPermissions($warehouse = null)
     {
         $permissions = [];
+        /** @var AdminUser $currentAdmin */
         $currentAdmin = Auth::guard('admin')->user();
 
-        if ($currentAdmin) {
-            $permissions = $currentAdmin->role->permissions($warehouse);
+        if ($currentAdmin) { /** @phpstan-ignore-line */
+            // 获取角色权限
+            $rolePermissions = $currentAdmin->role->rolePermissions()
+                ->where('warehouse_id', $warehouse->id)
+                ->where('ismenu', false)
+                ->pluck('permission');
+
+            // 获取管理员自定义权限
+            $adminUserPermissions = $currentAdmin->adminUserPermissions()
+                ->where('warehouse_id', $warehouse->id)
+                ->where('ismenu', false)
+                ->pluck('permission');
+
+            // 合并
+            $permissions = array_merge(
+                $rolePermissions->toArray(),
+                $adminUserPermissions->toArray()
+            );
         }
 
         return $permissions;

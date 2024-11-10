@@ -10,13 +10,19 @@ use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Tests\TestCase;
 use App\BulkCommodity;
+use App\BulkOutboundOrder;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
+use App\ReturnOrder;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Exception\ConnectException;
 use App\Services\UserPanel\UserPanelService;
+use App\StorageHistory;
+use App\WarehouseEntry;
+use App\WarehousesPutCommodityBatch;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -339,7 +345,14 @@ class UserPanelServiceTest extends TestCase
                 ]]
             ])),
         ]);
-        $result = $userService->getOneDiscount(80000, 1, 'handle', 'commodity', 'default');
+        $result = $userService->getOneDiscount(
+            80000,
+            1,
+            UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER,
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
         $this->assertEquals($config, $result);
     }
     /**
@@ -373,7 +386,15 @@ class UserPanelServiceTest extends TestCase
                 ]]
             ])),
         ]);
-        $result = $userService->getOneDiscount(80000, 1, 'handle', 'bulk_commodity', 'by_vendor', 'USPS_PM');
+        $result = $userService->getOneDiscount(
+            80000,
+            1,
+            UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER,
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_BY_VENDOR,
+            'USPS_PM'
+        );
         $this->assertEquals($config, $result);
     }
     /**
@@ -407,7 +428,14 @@ class UserPanelServiceTest extends TestCase
                 ]]
             ])),
         ]);
-        $result = $userService->getOneDiscount(80000, 1, 'handle', 'bulk_commodity', 'by_month');
+        $result = $userService->getOneDiscount(
+            80000,
+            1,
+            UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER,
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_BY_MONTH
+        );
         $this->assertEquals($discount, $result);
     }
     /**
@@ -419,7 +447,14 @@ class UserPanelServiceTest extends TestCase
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode(['data' => [[]]])),
         ]);
-        $result = $userService->getOneDiscount(80000, 1, 'handle', 'bulk_commodity', 'default');
+        $result = $userService->getOneDiscount(
+            80000,
+            1,
+            UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER,
+            UserPanelService::NAME_HANDLE,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_DEFAULT
+        );
         $this->assertEmpty($result);
     }
     /**
@@ -790,10 +825,52 @@ class UserPanelServiceTest extends TestCase
         $result = $user_panel->getDiscount(
             80000,
             1,
+            UserPanelService::DISCOUNT_TYPE_DEFAULT,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
         );
         $this->assertEquals($mockDiscount, $result);
+    }
+
+    /**
+     * 用户面板获取出库单折扣类型映射
+     * @group Unit/Services
+     */
+    public function testGetShippingOrderDiscountTypeMapSuccess()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+        });
+        $outboundOrder = factory(OutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER]);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER, UserPanelService::getDiscountTypeMap($outboundOrder));
+        $customerLabel = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_CUSTOMER_LABEL, UserPanelService::getDiscountTypeMap($customerLabel));
+        $billToThird = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_BILL_TO_THIRD, UserPanelService::getDiscountTypeMap($billToThird));
+        $transfer = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_TRANSFER]);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_TRANSFER, UserPanelService::getDiscountTypeMap($transfer));
+        $returnOrder = factory(ReturnOrder::class)->create();
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_RETURN_ORDER, UserPanelService::getDiscountTypeMap($returnOrder));
+    }
+    /**
+     * 用户面板获取默认折扣类型
+     * @group Unit/Services
+     */
+    public function testGetDefaultDiscountTypeMapSuccess()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+        });
+        $entry = factory(WarehouseEntry::class)->create();
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
+        $batch = factory(WarehousesPutCommodityBatch::class)->create();
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($batch));
+        // 普通储位
+        $storage = factory(StorageHistory::class)->create(['type' => 'box']);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($storage));
+        // 批量转运
+        $transport = factory(StorageHistory::class)->create(['type' => 'transport_box']);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($transport));
     }
 }
