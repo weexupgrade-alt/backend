@@ -64,10 +64,10 @@ class ReturnPlanEntriesController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-
+        // 精准查询移除时间限制
+        $removeTime = false;
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
-
         $ordersQuery = ReturnPlanEntry::query()
             ->orderBy('created_at', 'desc');
 
@@ -83,8 +83,18 @@ class ReturnPlanEntriesController extends BaseController
                 })
                     ->orWhereIn('entryId', $multiOrderIdOrTrackingNo);
             });
+            $removeTime = true;
         }
-
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException('导出时间范围不能超过三个月');
+            }
+            $removeTime = true;
+        }
         if ($queryUserId) {
             $ordersQuery->where('user_id', $queryUserId);
         }
@@ -113,7 +123,12 @@ class ReturnPlanEntriesController extends BaseController
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
-
+            //默认三个月
+            if (!$removeTime) {
+                $to = now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $ordersQuery->whereBetween('created_at', [$from, $to]);
+            }
             //创建任务
             $user = Auth::guard('admin')->user();
             $list = $ordersQuery->with('warehouse')->get();

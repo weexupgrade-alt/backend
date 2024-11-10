@@ -381,7 +381,7 @@ class OutboundOrdersController extends BaseController
             'startDate' => $startDate,
             'endDate' => $endDate,
         ];
-        return [$ordersQuery, $returnParams];
+        return [$ordersQuery, $returnParams, $removeTime];
     }
 
     /**
@@ -392,17 +392,23 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
+        $queryDateRange = $request->input('queryDateRange');
 
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
-        list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
         $ordersQuery->with(['items.commodity', 'shipTo', 'deliveryItems.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
             // 导出范围与查询范围统一为3个月内
+            if (!$queryDateRange && !$removeTime) {
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $ordersQuery->whereBetween('created_at', [$from, $to]);
+            }
             $user = Auth::user();
             $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             /** @var Warehouse $warehouse */
