@@ -479,7 +479,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function canExportSubox()
     {
-        if ($this->isSmallOrder()){
+        if ($this->isSmallOrder()) {
             return false;
         }
         return !in_array(
@@ -880,6 +880,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_SHIPPING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_VENDOR,
@@ -892,6 +893,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_HANDLE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
@@ -904,6 +906,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_PACKING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
@@ -1551,12 +1554,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         if ($orderType == self::TYPE_OUTBOUND_ORDER) {
             return OutboundOrder::class;
-        } elseif (in_array($orderType, [
+        } elseif (
+            in_array($orderType, [
             self::TYPE_CUSTOMER_LABEL,
             self::TYPE_BILL_TO_THIRD,
             self::TYPE_VC,
             self::TYPE_TRANSFER,
-        ])) {
+            ])
+        ) {
             return BulkOutboundOrder::class;
         } else {
             throw new LogicException('Invalid order type');
@@ -1612,5 +1617,4 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }
         return $ret;
     }
-
 }
