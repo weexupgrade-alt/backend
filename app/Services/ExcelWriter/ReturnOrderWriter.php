@@ -55,7 +55,7 @@ class ReturnOrderWriter extends DefaultWriter
             $row[] = implode(';', $code);
             $row[] = implode(';', $sku);
             $row[] = $item->created_at->format('Y-m-d H:i:s');
-            $row[] = $item->put_on_at ? $item->put_on_at->format('Y-m-d H:i:s') : '-';
+            $row[] = $item->put_on_at ?? '-';
 
             $res[] = $row;
         }
