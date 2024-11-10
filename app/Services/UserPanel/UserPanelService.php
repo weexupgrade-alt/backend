@@ -13,6 +13,8 @@ use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Warehouse;
+use App\WarehousesPutCommodityBatch;
+use App\WarehousesStorage;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -54,12 +56,14 @@ class UserPanelService
     public const TYPE_RETURN_PLAN = "return_plan";
 
     // 折扣类型
-    public const DISCOUNT_TYPE_DEFAULT = "default";
-    public const DISCOUNT_TYPE_OUTBOUND_ORDER = "outbound_order";
-    public const DISCOUNT_TYPE_CUSTOMER_LABEL = "customer_label";
-    public const DISCOUNT_TYPE_BILL_TO_THIRD = "bill_to_third";
-    public const DISCOUNT_TYPE_TRANSFER = "transfer";
-    public const DISCOUNT_TYPE_RETURN_ORDER = "return_order";
+    public const DISCOUNT_TYPE_DEFAULT = "default"; // 默认折扣
+    public const DISCOUNT_TYPE_OUTBOUND_ORDER = "outbound_order"; // 一件代发
+    public const DISCOUNT_TYPE_CUSTOMER_LABEL = "customer_label"; // 三方上传
+    public const DISCOUNT_TYPE_BILL_TO_THIRD = "bill_to_third";// 三方直连
+    public const DISCOUNT_TYPE_TRANSFER = "transfer"; // 批量中转
+    public const DISCOUNT_TYPE_RETURN_ORDER = "return_order"; // 退件订单
+    public const DISCOUNT_TYPE_RETURN_PLAN_STORAGE = "return_plan_storage"; // 退仓仓储
+    public const DISCOUNT_TYPE_NORMAL_STORAGE = "normal_storage"; // 普通仓储
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
     public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
@@ -138,10 +142,11 @@ class UserPanelService
     /**
      * 根据 model类型获取discount_type
      * @param object $model
-     * @return string[]
+     * @return string
      */
     public static function getDiscountTypeMap($model)
     {
+        // 退件折扣
         if ($model instanceof ReturnOrder) {
             return  self::DISCOUNT_TYPE_RETURN_ORDER;
         }
@@ -153,7 +158,18 @@ class UserPanelService
                 OutboundOrder::TYPE_BILL_TO_THIRD => self::DISCOUNT_TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_TRANSFER => self::DISCOUNT_TYPE_TRANSFER,
             ];
-            return $map[$model->order_type];
+            if (isset($map[$model->order_type])) {
+                return $map[$model->order_type];
+            }
+        }
+        // 大宗非转运,小包仓储,退仓储位折扣
+        if ($model instanceof WarehousesPutCommodityBatch) {
+            // 退仓储位来源类型
+            if ($model->parentBatch && $model->parentBatch->source == WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY) {
+                return self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE;
+            } else {
+                return self::DISCOUNT_TYPE_NORMAL_STORAGE;
+            }
         }
 
         return self::DISCOUNT_TYPE_DEFAULT;
