@@ -33,8 +33,30 @@
         </tr>
         <thead>
         <tbody>
+
         @php
             $boxNo = 1;
+            // 在循环箱子之前，先准备好所有新条码的数据
+            $allNewBarcodes = [];
+
+            // 并收集所有新条码
+            foreach ($boxes as $boxId => $items) {
+                foreach ($items as $item) {
+                    if (!empty($item['new_barcodes'])) {
+                        $barcode = $item['commodity']->barCode;
+                        if (!isset($allNewBarcodes[$barcode])) {
+                            $allNewBarcodes[$barcode] = [];
+                        }
+                        foreach ($item['new_barcodes'] as $new_barcode) {
+                            $allNewBarcodes[$barcode][] = [
+                                'barcode' => $new_barcode->new_barcode,
+                                'count' => $new_barcode['count'],
+                                'remaining' => $new_barcode['count']
+                            ];
+                        }
+                    }
+                }
+            }
         @endphp
         @foreach ($boxes as $boxId => $items)
             @php
@@ -48,10 +70,36 @@
                     <td>{{ $item['commodity']->SKU }}</td>
                     <td>{{ $item['commodity']->barCode }}</td>
                     <td>
-                        @foreach ($item['new_barcodes'] as $new_barcode)
-                            {{ $new_barcode->new_barcode }} * {{ $new_barcode['count'] }}
+                        @php
+                            $itemQuantity = $item['sum'];
+                            $remainingQuantity = $itemQuantity;
+                            $allocatedBarcodes = [];
+                            $barcode = $item['commodity']->barCode;
+
+                            if (isset($allNewBarcodes[$barcode])) {
+                                foreach ($allNewBarcodes[$barcode] as &$currentNewBarcode) {
+                                    if ($currentNewBarcode['remaining'] > 0 && $remainingQuantity > 0) {
+                                        $allocateCount = min($currentNewBarcode['remaining'], $remainingQuantity);
+
+                                        $allocatedBarcodes[] = [
+                                            'barcode' => $currentNewBarcode['barcode'],
+                                            'count' => $allocateCount
+                                        ];
+
+                                        $currentNewBarcode['remaining'] -= $allocateCount;
+                                        $remainingQuantity -= $allocateCount;
+                                    }
+
+                                    if ($remainingQuantity == 0) {
+                                        break;
+                                    }
+                                }
+                            }
+                        @endphp
+
+                        @foreach ($allocatedBarcodes as $allocated)
+                            {{ $allocated['barcode'] }} * {{ $allocated['count'] }}<br>
                         @endforeach
-                        <span> </span>
                     </td>
                     <td>{{ $item['sum'] }}</td>
                 </tr>
