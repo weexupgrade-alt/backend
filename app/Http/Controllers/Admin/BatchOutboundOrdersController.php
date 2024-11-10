@@ -610,7 +610,7 @@ class BatchOutboundOrdersController extends BaseController
                     $commodityIds = $order->items->pluck('commodity_id')->unique();
                     foreach ($commodityIds as $commodityId) {
                         // 统计发货区域
-                        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
+                        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId ?? $order->warehouse->id);
                         if (Warehouse::AREA_RACK == $storageArea) {
                             $areaRack++;
                         } elseif (Warehouse::AREA_STACK == $storageArea) {
