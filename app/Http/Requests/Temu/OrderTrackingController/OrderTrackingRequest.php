@@ -21,7 +21,7 @@ class OrderTrackingRequest extends FormRequest
             'cwProviderCode' => 'required|string',
             'cwProviderName' => 'required|string',
             'cwCustomCode' => 'required|string',
-            'cwAppKey' => 'string',
+            'cwAppKey' => 'nullable|string',
             'cwAccessToken' => 'required|string',
             'platform' => 'required|string'
         ]);
