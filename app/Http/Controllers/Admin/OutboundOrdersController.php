@@ -24,6 +24,8 @@ use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
+use App\Jobs\Temu\BulkOrderDeleteStatus;
+use App\Jobs\Temu\OrderDeleteStatus;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\Models\WarehousesStorageCommoditiesBacklog;
@@ -727,14 +729,22 @@ class OutboundOrdersController extends BaseController
         // 大宗订单
         if (BulkOutboundOrder::class == get_class($order)) {
             if ($order && $order->canAdminDelete()) {
-                $order->delete();
+                // 检查是不是temu订单
+                if ($order->isTemuOrder()) {
+                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state)->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
+                } else {
+                    $order->delete();
+                }
             }
         } else {
             // 小包订单
             if ($order->adminCanDelete()) {
                 DB::transaction(function () use ($order) {
-                    $order->delete();
-
+                    if ($order->isTemuOrder()) {
+                        OrderDeleteStatus::dispatch($order, $order->state, $order->state)->onQueue('temu:order-admin-delete-status')->afterCommit();
+                    } else {
+                        $order->delete();
+                    }
                     // 有对应的作业，则把作业更新为已分拣
                     if (
                         $robotOrderJob = RobotOrderJob::query()
