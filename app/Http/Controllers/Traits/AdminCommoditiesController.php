@@ -231,8 +231,7 @@ trait AdminCommoditiesController
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] =
-                    $warehouse->code . '-' . auth()->id() . '-' . AdminCommoditiesExcelWriter::$name;
+                $dataRedis['exportName'] = AdminCommoditiesExcelWriter::getExcelName($user->id, $warehouse->code);
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
                     ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);

@@ -10,12 +10,15 @@ use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseEntryShowExcelWriter;
 use App\Services\ExcelReader\BulkWarehouseEntryReader;
 use App\Services\ExcelReader\WarehouseEntryReader;
+use App\Services\ExcelWriter\WarehouseEntryShowWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -148,6 +151,7 @@ trait WarehouseEntriesController
         $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
         $resourcesQuery = $this->dealCommonQueries($request)->with('items');
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $countQuery = clone $resourcesQuery;
 
@@ -178,12 +182,14 @@ trait WarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             $startTime = date('Y-m-d H:i:s', time());
-            $exportName = ClientWarehouseEntryExcelWriter::$name;
+            $user = Auth::user();
+            $exportName = ClientWarehouseEntryExcelWriter::getExcelName($user->id, $warehouse->code);
             $entries = $resourcesQuery->limit(8000)->get();
             $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
-            $user = Auth::user();
             try {
                 $makeData = ClientWarehouseEntryExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -613,7 +619,43 @@ trait WarehouseEntriesController
                 ]);
             });
         }
-
+        if (\request()->input('exportExcel') === 'true') {
+            $startTime = date('Y-m-d H:i:s', time());
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseEntry->warehouse_id);
+            $warehouseEntry->warehouse = $warehouse;
+            $user = Auth::user();
+            $exportName = WarehouseEntryShowExcelWriter::getExcelName($user->id, $warehouse->code);
+            $dataRedis['list'] = (new WarehouseEntryShowWriter($warehouseEntry, $exportName))->toDataArray();
+            try {
+                $makeData = WarehouseEntryShowExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [$id],
+                        'concurrency' => WarehouseEntryShowExcelWriter::$concurrency
+                    ],
+                    $startTime
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $exportName;
+                $res = (new AsyncTaskService())
+                    ->redisLPush(WarehouseEntryShowExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'taskName' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    WarehouseEntryShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException($e->getMessage());
+            }
+        }
         return $this->response($warehouseEntry);
     }
 

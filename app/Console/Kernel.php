@@ -23,6 +23,7 @@ use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
+use App\Console\Commands\Manuals\Export\NewExportCommodityStorage;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
@@ -263,6 +264,7 @@ class Kernel extends ConsoleKernel
 
         // 导出
         ExportCommodityStorage::class,
+        NewExportCommodityStorage::class,
 
         // 导入
         ImportOSMOrder::class,
@@ -643,15 +645,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(PgStatStatementsCheck::class)->dailyAt('07:10');
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
-        // 检查产品合并的死锁情况
-        $schedule->command('sys:commodity-merge:check-deal-lock')->everyThirtyMinutes()->runInBackground();
-        $schedule->command('sys:commodity-merge:check-one-to-many-merge-result')->everyFourHours()->runInBackground();
-        $schedule->command('sys:commodity-merge:check-plan-state')->everyFourHours()->runInBackground();
         $schedule->command(CheckContainerSupplyCommand::class)->dailyAt("20:20");
-
-        $schedule->command('sys:commodity-merge:check-merge-result --sendFeishu=1')->dailyAt('08:00')->runInBackground();
-        $schedule->command('sys:commodity-merge:check-merge-result2 --sendFeishu=1')->dailyAt('08:30')->runInBackground();
-        $schedule->command('sys:commodity-merge:check-merge-delete-result --sendFeishu=1')->dailyAt('09:00')->runInBackground();
 
         $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('21:00');
         // temu 定时检查

@@ -2,6 +2,7 @@
 
 namespace Http\Controllers\Traits;
 
+use App\BackendTask;
 use App\WarehouseEntry;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
@@ -57,6 +58,38 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
 
         $response = $this->get(route($baseUrl, ['warehouse_entry' => $order->id]));
         $response->assertStatus(200);
+    }
+    /**
+     * @test export
+     * @group api-params-validate-query
+     * @group api-params-validate-query-23
+     * @return void
+     */
+    public function testShowExport(): void
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.warehouse-entries.show';
+
+        $order = factory(WarehouseEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+
+        $response = $this->get(route($baseUrl, ['warehouse_entry' => 'asd']));
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('id 必须是个整数', $content['message']);
+
+        $response = $this->get(route($baseUrl, ['warehouse_entry' => '-1']));
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
+
+        $response = $this->get(route($baseUrl, ['warehouse_entry' => $order->id, 'exportExcel' => 'true']));
+        $response->assertStatus(200);
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**

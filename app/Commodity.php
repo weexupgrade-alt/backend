@@ -1188,6 +1188,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where($entryTableName . '.warehouse_id', $warehouseId)
             ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
+            ->where(function ($query) use ($itemTableName) {
+                $query->orWhereRaw("{$itemTableName}.count = {$itemTableName}.mounted_count")
+                    ->orWhereRaw("{$itemTableName}.count = {$itemTableName}.real_count");
+            })
             ->count();
         if ($entryBoxItemCount > 0) {
             return false;

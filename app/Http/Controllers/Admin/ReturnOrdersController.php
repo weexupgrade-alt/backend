@@ -18,6 +18,7 @@ use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\Warehouse;
 use App\WarehouseEntriesStocktake;
 use App\WarehousesStorage;
 use Exception;
@@ -154,11 +155,14 @@ class ReturnOrdersController extends BaseController
                 $orders_query->where('created_at', '<', now())
                     ->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')
-                ->get(), ReturnOrderExcelWriter::$name))->toDataArray();
-            //创建任务
             /** @var AdminUser $user */
             $user = Auth::guard('admin')->user();
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $data['exportName'] = ReturnOrderExcelWriter::getExcelName($queryUserId ?: $user->id, $warehouse->code);
+            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')
+                ->get(), $data['exportName']))->toDataArray();
+            //创建任务
             try {
                 $makeData = ReturnOrderExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -181,7 +185,7 @@ class ReturnOrdersController extends BaseController
                     ->redisLPush(ReturnOrderExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
-                    'taskName' => ReturnOrderExcelWriter::$name,
+                    'taskName' => $data['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();

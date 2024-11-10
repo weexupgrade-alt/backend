@@ -18,6 +18,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
             trans('warehouse-commodities.in-stock-quantity'),//在库总数量
             trans('warehouse-commodities.shipping-quantity'),//在途数量
             trans('warehouse-commodities.out-of-stock-quantity'),//缺货数量
+            '非转运总数',
             //以下3个字段为合并大宗的字段
             '头程上架数',
             '小包转存数',
@@ -66,6 +67,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count,
                     $item->shipping_count,
                     $item->out_of_sotck_count,
+                    $item->in_stock_count_detail['non_transport'] ?? '0',
                     $item->in_stock_count_detail['bulk_warehouse_entry'],
                     $item->in_stock_count_detail['from_commodity'],
                     $item->in_stock_count_detail['return_plan_entry'],
@@ -91,6 +93,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                     $item->in_stock_count,
                     $item->shipping_count,
                     $item->out_of_sotck_count,
+                    $item->in_stock_count_detail['non_transport'] ?? '0',
                     $item->in_stock_count_detail['warehouse_entry_total']
                     ?? $item->in_stock_count_detail['bulk_warehouse_entry'],
                     $item->in_stock_count_detail['from_commodity'],
