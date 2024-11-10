@@ -105,6 +105,8 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
     Route::post('/confirm-clause', 'HomeController@confirmClause')->name('home.account.confirmed-clause');
 
     Route::get('/', 'HomeController@index')->name('user.dashboard');
+    // 保存已读系统信息
+    Route::post('save-system-notification-record', 'HomeController@saveSystemNotificationRecord')->name('home.save.system.notification.record');
 
     Route::namespace('Home')->group(function () {
         Route::get('/shipping-charge-calculator', 'ShippingChargeCalculateController@index')->name('user.shipping-charge-calculator.index');
