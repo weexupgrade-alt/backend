@@ -196,6 +196,7 @@ use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\Temu\Check\OrderPushCheck;
 use App\Console\Commands\Sys\Temu\Check\OrderStatusCheck;
+use App\Console\Commands\Sys\Temu\Statistics\RoughStatistics;
 use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
@@ -548,6 +549,9 @@ class Kernel extends ConsoleKernel
 
         // 更新等待发货的平台自提订单为已分拣
         UpdateStateForSortedOutboundOders::class,
+        OrderPushCheck::class, // 检查temu订单推送情况x
+        // temu统计
+        RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
     ];
 
     /**
@@ -659,6 +663,8 @@ class Kernel extends ConsoleKernel
         // temu 定时检查
         $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
+        // temu 统计
+        $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
     }
 
     /**

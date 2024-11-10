@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Temu;
 
 use App\Helper;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Http\Controllers\Controller;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
+use App\Services\Notify\TemuNotify;
 use App\Services\SnowflakeService;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Http\Request;
@@ -70,9 +72,12 @@ class AuthorizationController extends Controller
             return $push;
         } catch (\Exception $e) {
             DB::rollBack();
+            $message = $e->getMessage();
+            // 飞书通知
+            TemuNotify::responseError(TemuController::SEND_TOKEN_TO_TEMU_ERROR['msg'] . ':' . $message, $e);
             $response = [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $message
             ];
             $this->saveOriginResponse($request, $response);
             return $response;
