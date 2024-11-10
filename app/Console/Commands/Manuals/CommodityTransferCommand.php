@@ -46,7 +46,7 @@ class CommodityTransferCommand extends Command
         }
         fclose($handle);
 
-        $data = $sheets[0];
+        $data = $sheets;
         // 去掉第一行，因为第一行是表头
         array_shift($data);
         $this->line("共有" . count($data) . "条数据需要处理");
@@ -62,7 +62,9 @@ class CommodityTransferCommand extends Command
     public function start($data)
     {
         $result = true;
-        // 数据格式：仓库，产品条码，转移数量，转出储位区域，转出储位编号，转入储位区域，转入储位编号，产品发货区域（跨区转移变更发货区域需填写）
+        // 数据格式：仓库,产品条码,转移数量,转出储位区域,转出储位编号,转入储位区域,转入储位编号,产品发货区域（跨区转移变更发货区域需填写）
+        // 同区转移不需要填写转移数量，可为空。也不需要填写产品发货区域，为空
+        // 跨区转移需要填写转移数量，和产品发货区域
         // 1 ，8100100019，1，stack，1002，stack，1003，""
         // 1 ，8100100020，10，rack，1002，stack，1003，rack
         foreach ($data as $item) {
