@@ -14,8 +14,13 @@ use Faker\Generator as Faker;
 $factory->define(
     RobotOrderJobTask::class,
     function (Faker $faker) {
-        $commodity = factory(Commodity::class)->create();
-        $order = factory(OutboundOrder::class)->create(['user_id' => $commodity->user_id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => 1,
+        ]);
         $container = factory(WarehousesStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
         return [
             'job_id' => function () {
