@@ -122,7 +122,8 @@ class OrderStatusCheck extends Command
             }
         }
         if ($temuOrder->state == TemuQueryBatchOrderList::STATE_ACCEPTED) {
-            if (!in_array($order->state, [OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_ACCOUNTING_INVENTORY, OutboundOrder::STATE_WAITING_FOR_SORT])) {
+            // 一般情况下，temu订单状态为已接单，系统订单状态应该为待分拣 ，但是机器人拣货可能会卡在 sorting 状态
+            if (!in_array($order->state, [OutboundOrder::STATE_CONFIRMING, OutboundOrder::STATE_ACCOUNTING_INVENTORY, OutboundOrder::STATE_WAITING_FOR_SORT, OutboundOrder::STATE_SORTING])) {
                 return [
                     false,
                     "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，两者状态不同：{$temuOrder->state}、{$order->state}",
