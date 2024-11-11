@@ -1298,7 +1298,7 @@ class OutboundOrdersController extends BaseController
         }
         $startTime = date('Y-m-d H:i:s', time());
         //创建任务
-        $dataRedis['exportName'] = $order->orderId . BulkOutboundOrderBoxExcelWriter::$name;
+        $dataRedis['exportName'] = BulkOutboundOrderBoxExcelWriter::getExcelName($order->orderId);
         $dataRedis['list'] = (new BulkOutboundOrderBoxWriter(
             $data,
             BulkOutboundOrderBoxExcelWriter::getExcelName($order->orderId)
