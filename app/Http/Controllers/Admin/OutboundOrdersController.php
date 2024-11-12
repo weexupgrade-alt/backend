@@ -952,7 +952,7 @@ class OutboundOrdersController extends BaseController
             try {
                 if (
                     in_array($order->order_type, BulkOutboundOrder::typesForScan())
-                    && $order->state === BulkOutboundOrder::STATE_WAITING_SORTED
+                    && $order->state === BulkOutboundOrder::STATE_SORTED
                 ) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException("该订单必须通过扫描来发货。");
