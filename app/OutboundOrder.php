@@ -1559,7 +1559,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function appendShowAttribute()
     {
         $this->isUserDefinedChannelOrder = $this->isUserDefinedChannelOrder();
-        $this->hasScanOrderAt = $this->hasScanOrderAt();
         $this->trackUrl = $this->getTrackUrl();
         $this->shipping_channel_detail = $this->getShippingChannel();
         $this->label = null;
