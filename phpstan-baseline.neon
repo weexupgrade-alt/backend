@@ -741,7 +741,7 @@ parameters:
 
 		-
 			message: "#^Left side of && is always true\\.$#"
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Admin/OutboundOrdersController.php
 
 		-

@@ -372,16 +372,20 @@ class BatchOutboundOrder extends Model implements Auditable
         }
 
         // 推送机器人作业
-        $btask = BTaskRobotOrderJobNew::makeNew(
-            $this->robotOrderJobs()->pluck('id')->toArray(),
-            ($adminId == '0' ? new AdminUser() : AdminUser::query()->find($adminId)), //自动创建的机器人拣货批次的管理员ID是 0
-            [
-                'robotJobs' => $robotJobs,
-                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 2,
-            ]
-        );
+        if (count($robotJobs) > 0) {
+            $btask = BTaskRobotOrderJobNew::makeNew(
+                $this->robotOrderJobs()->pluck('id')->toArray(),
+                ($adminId == '0' ? new AdminUser() : AdminUser::query()->find($adminId)), //自动创建的机器人拣货批次的管理员ID是 0
+                [
+                    'robotJobs' => $robotJobs,
+                    'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 2,
+                ]
+            );
 
-        $btask->dispatch('robot');
+            $btask->dispatch('robot');
+        } else {
+            $this->checkIsRobotCompleted();
+        }
     }
 
     /**
