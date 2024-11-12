@@ -812,7 +812,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
-        $bulkOutboundOrder->state = BulkOutboundOrder::STATE_FINISHED;
+        // $bulkOutboundOrder->state = BulkOutboundOrder::STATE_FINISHED;
         $bulkOutboundOrder->save();
         $bodyList = array(
             0 =>

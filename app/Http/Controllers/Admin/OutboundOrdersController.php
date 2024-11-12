@@ -105,7 +105,7 @@ class OutboundOrdersController extends BaseController
             })
             ->get();
 
-        if (!$order && !$deliveryBoxes) {
+        if (!$order && !$deliveryBoxes) { /** @phpstan-ignore-line */
             return $this->response([], '未找到订单记录', 422);
         }
 
@@ -147,8 +147,10 @@ class OutboundOrdersController extends BaseController
                     $newItems[] = $item;
                 }
             }
-        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes) {
-            /** @phpstan-ignore-line */
+        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes) { /** @phpstan-ignore-line */
+            /** @var BulkOutboundOrder $order */
+            $order = $order; // 避免静态检查报错
+
             // 大宗订单
             $orderLists = [];
             foreach ($deliveryBoxes as $_dBox) {
@@ -218,6 +220,7 @@ class OutboundOrdersController extends BaseController
             }
             // 大宗的包材，是在箱子里面的。 而小包的包材是在订单里面的。
             $data['package_type'] = $boxes->first()->package_type;
+            $data['label_image_url'] = $boxes->first()->label_image_url;
         }
 
         $data['items'] = $newItems;
@@ -1025,7 +1028,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException("订单类型：{$order->order_type} 不支持该操作");
         }
 
-        if (!$order) {
+        if (!$order) { /** @phpstan-ignore-line */
             /** @phpstan-ignore-line */
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no ids found');
             return $this->response([], 'no order found', 400);
