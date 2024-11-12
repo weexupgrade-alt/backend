@@ -23,12 +23,6 @@ class OutboundOrderDeliveryBoxesController extends Controller
         return $this->response();
     }
 
-    public function editTracking($id)
-    {
-        $box = BulkOutboundOrderDeliveryBox::find($id);
-
-        return $this->response($box);
-    }
 
     public function uploadTracking($id, Request $request)
     {

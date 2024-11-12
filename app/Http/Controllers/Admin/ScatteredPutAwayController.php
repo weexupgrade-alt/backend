@@ -109,37 +109,4 @@ class ScatteredPutAwayController extends BaseController
         return $this->response($res);
     }
 
-//    public function update($id, Request $request)
-//    {
-//        $changeMethod = $request->input('change-method');
-//        $quantity = $request->input('quantity');
-//        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-//
-//        $this->validate($request, [
-//            'quantity' => 'required|numeric|min:1',
-//        ], [
-//            'quantity.required' => '请填写数量',
-//            'quantity.numeric' => '请填写正确的数量',
-//            'quantity.min' => '请填写正确的数量',
-//        ]);
-//
-//        $commodity = Commodity::find($id);
-//
-//        if (is_null($commodity)) {
-//            return $this->response([], '商品不存在', 400);
-//        }
-//
-//        if ($changeMethod == 'add') {
-//            $commodity->addCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
-//        } elseif ($changeMethod == 'deduce') {
-//            // @deprecated 零星下架入口已经不走这里了， 走 app/Http/Controllers/Admin/WarehouseStorageTaskController.php ->createScatterdDeduce
-//            try {
-//                $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
-//            } catch (InventoryException $e) {
-//                return $this->response([], $e->getMessage(), 400);
-//            }
-//        }
-//
-//        return $this->response();
-//    }
 }
