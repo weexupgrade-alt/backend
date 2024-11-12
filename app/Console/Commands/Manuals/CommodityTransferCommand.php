@@ -17,17 +17,25 @@ use Illuminate\Support\Facades\Storage;
  */
 class CommodityTransferCommand extends Command
 {
-    protected $signature = 'commodity:transfer-import {--file=}';
+    protected $signature = 'commodity:transfer-import {--file=} {--rule=}';
 
     protected $description = '产品库内转移批量处理';
 
     public function handle(): void
     {
         $file = $this->option('file');
+        $rule = $this->option('rule');
 
         if (!$file) {
             $this->error('请指定文件路径');
             return;
+        }
+
+        if ($rule) {
+            if (!method_exists($this, $rule)) {
+                $this->error('规则' . $rule . '不存在');
+                return;
+            }
         }
 
         try {
@@ -51,15 +59,139 @@ class CommodityTransferCommand extends Command
         array_shift($data);
         $this->line("共有" . count($data) . "条数据需要处理");
 
-        $this->start($data);
+        if ($rule) {
+            call_user_func([$this, $rule], $data);
+        } else {
+            $this->transferStart($data);
+        }
         Storage::delete("commodity_transfer_import.csv");
+    }
+
+    /**
+     * @return void
+     */
+    public function rule1($data)
+    {
+        $newStorages = [];
+        foreach ($data as $item) {
+            $barCode = $item[1];
+            $warehouseId = $item[0];
+            $count = $item[2];
+            $fromArea = $item[3];
+            if ($fromArea == '密集区') {
+                $fromArea = 'stack';
+            } elseif ($fromArea == '流通区') {
+                $fromArea = 'rack';
+            }
+            $fromContainerId = $item[4];
+            $toArea = $item[5];
+            if ($toArea == '密集区') {
+                $fromArea = 'stack';
+            } elseif ($toArea == '流通区') {
+                $fromArea = 'rack';
+            }
+            $toContainerId = $item[6];
+            $orderArea = $item[7];
+
+            $commodity = Commodity::query()->where([
+                'barCode' => $barCode,
+            ])->first();
+            if (!$commodity) {
+                $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$orderArea},{$toContainerId},{$orderArea}");
+                $this->error('条码为' . trim($barCode) . '的商品不存在');
+                continue;
+            }
+            //检查对应储位库存是否足够
+            $fromContainer = WarehousesStorage::query()->where([
+                'storage_area' => $fromArea,
+                'warehouse_id' => $warehouseId,
+                'container_id' => $fromContainerId,
+                'commodity_id' => $commodity->id,
+            ])->first();
+            if (!$fromContainer) {
+                $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$orderArea},{$toContainerId},{$orderArea}");
+                $this->error('条码为' . trim($barCode) . "，warehouseId：" . $warehouseId . ",转出储位：" . $fromArea . '-' . $fromContainerId . '不存在，请检查');
+                continue;
+            }
+            if ($fromContainer->storageCommodity()->sum('mounted_count') < $count) {
+                $realCount = $fromContainer->storageCommodity()->sum('mounted_count');
+                $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$orderArea},{$toContainerId},{$orderArea}");
+                $this->error('条码为' . trim($barCode) . "，warehouseId：" . $warehouseId . ",转出储位：" . $fromArea . '-' . $fromContainerId . '剩余库存不足' . $count . '(' . $realCount . ')' . '，请检查');
+                continue;
+            }
+
+            if ($toContainerId && $toArea) {
+                $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$orderArea},{$toContainerId},{$orderArea}");
+                continue;
+            }
+            //同区转移
+            //在10001-16000之间就是有储位的 转移的话就给并到一起
+            //在10001-16000之间没有储位，则在10001-16000之间取最小空闲储位来放
+            $existStorageLists = WarehousesStorage::query()->where([
+                'storage_area' => $fromArea,
+                'warehouse_id' => $warehouseId,
+                'commodity_id' => $commodity->id,
+            ])->whereRaw('container_id::int <= 16000 and container_id::int > 10000')
+                ->orderByRaw('container_id::int asc')->get();
+            if ($existStorageLists->isEmpty()) {
+                $freeQuery = WarehousesStorage::query()->where([
+                    'storage_area' => $fromArea,
+                    'warehouse_id' => $warehouseId,
+                ])->whereNull('commodity_id')
+                    ->whereRaw('container_id::int <= 16000 and container_id::int > 10000')
+                    ->orderByRaw('container_id::int asc');
+                if (isset($newStorages[$warehouseId][$fromArea])) {
+                    $freeQuery->whereNotIn('container_id', $newStorages[$warehouseId][$fromArea]);
+                }
+                $freeStorage = $freeQuery->first();
+                if ($freeStorage) {
+                    $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$freeStorage->storage_area},{$freeStorage->container_id},{$orderArea}");
+                    if (!isset($newStorages[$freeStorage->warehouse_id][$freeStorage->storage_area][$freeStorage->container_id])) {
+                        $newStorages[$freeStorage->warehouse_id][$freeStorage->storage_area][$freeStorage->container_id] = $freeStorage->container_id;
+                    }
+                } else {
+                    $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$orderArea},{$toContainerId},{$orderArea}");
+                    $this->error('条码为' . trim($barCode) . "，warehouseId：" . $warehouseId . ",转出储位：" . $fromArea . '-' . $fromContainerId . '没有空闲储位，请检查');
+                }
+            } else {
+                $isFind = false;
+                foreach ($existStorageLists as $storageInfo) {
+                    if ($storageInfo->storageCommodity()->sum('mounted_count') + $count <= $storageInfo->maxcount) {
+                        $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$storageInfo->storage_area},{$storageInfo->container_id},{$orderArea}");
+                        $isFind = true;
+                        break;
+                    }
+                }
+                if (!$isFind) {
+                    $freeQuery = WarehousesStorage::query()->where([
+                        'storage_area' => $fromArea,
+                        'warehouse_id' => $warehouseId,
+                    ])->whereNull('commodity_id')
+                        ->whereRaw('container_id::int <= 16000 and container_id::int > 10000')
+                        ->orderByRaw('container_id::int asc');
+                    if (isset($newStorages[$warehouseId][$fromArea])) {
+                        $freeQuery->whereNotIn('container_id', $newStorages[$warehouseId][$fromArea]);
+                    }
+                    $freeStorage = $freeQuery->first();
+                    if ($freeStorage) {
+                        $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$freeStorage->storage_area},{$freeStorage->container_id},{$orderArea}");
+                        if (!isset($newStorages[$freeStorage->warehouse_id][$freeStorage->storage_area][$freeStorage->container_id])) {
+                            $newStorages[$freeStorage->warehouse_id][$freeStorage->storage_area][$freeStorage->container_id] = $freeStorage->container_id;
+                        }
+                    } else {
+                        $this->line("{$warehouseId},{$barCode},{$count},{$fromArea},{$fromContainerId},{$orderArea},{$toContainerId},{$orderArea}");
+                        $this->error('条码为' . trim($barCode) . "，warehouseId：" . $warehouseId . ",转出储位：" . $fromArea . '-' . $fromContainerId . '没有空闲储位，请检查');
+                    }
+                }
+            }
+        }
     }
 
     /**
      * @param $data
      * @return bool
      */
-    public function start($data)
+    public function transferStart($data)
     {
         $result = true;
         // 数据格式：仓库,产品条码,转移数量,转出储位区域,转出储位编号,转入储位区域,转入储位编号,产品发货区域（跨区转移变更发货区域需填写）
@@ -78,7 +210,7 @@ class CommodityTransferCommand extends Command
             $orderArea = $item[7];
 
             // 首先校验条码能不能找到商品
-            $commodity = Commodity::where([
+            $commodity = Commodity::query()->where([
                 'barCode' => $barCode,
             ])->first();
             if (!$commodity) {
