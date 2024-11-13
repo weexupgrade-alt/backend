@@ -85,7 +85,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
-        'need_measure'
+        'need_measure' // https://github.com/zipto/backend-app/issues/3271#issuecomment-2472785133
     ];
 
     // 自定义审计器
@@ -1176,9 +1176,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function isFirstEntry($warehouseId)
     {
-        if (WarehouseEntryBoxItem::where('commodity_id', $this->id)->count() < 1) {
+        // need_measure 为 true 的商品为全仓库首次上架
+        if ($this->need_measure) {
             return true;
         }
+        // 优先查询是否有清点数据，有表示已有上架
+        $stockTakeCount = WarehouseEntriesStocktakeItem::query()->where([
+            'commodity_id' => $this->id,
+            'warehouse_id' => $warehouseId,
+        ])->count();
+        if ($stockTakeCount > 0) {
+            return false;
+        }
+        // 如果没有清点数据（储位2.0，3.0前的历史数据），查询是否有头程箱，且头程是否已经上架
         $itemTableName = (new WarehouseEntryBoxItem())->getTable();
         $boxTableName = (new WarehouseEntryBox())->getTable();
         $entryTableName = (new WarehouseEntry())->getTable();
@@ -1190,20 +1200,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
             ->where(function ($query) use ($itemTableName) {
+                // 头程箱子清点数量是否等于上架数量
                 $query->orWhereRaw("{$itemTableName}.count = {$itemTableName}.mounted_count")
                     ->orWhereRaw("{$itemTableName}.count = {$itemTableName}.real_count");
             })
             ->count();
         if ($entryBoxItemCount > 0) {
-            return false;
-        }
-        // 如果储位里面没有此商品，那么去查清点表里面是否有
-        // 去查询清点详情表是否有关于此商品的数据，
-        $stockTakeCount = WarehouseEntriesStocktakeItem::query()->where([
-            'commodity_id' => $this->id,
-            'warehouse_id' => $warehouseId,
-        ])->count();
-        if ($stockTakeCount > 0) {
             return false;
         }
         return true;
@@ -1216,10 +1218,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
-        $updateLength = max($this->length, $lengthArr[0]);
-        $updateWidth = max($this->width, $lengthArr[1]);
-        $updateHeight = max($this->height, $lengthArr[2]);
-        $updateWeight = max($this->weight, $weight);
+        if ($this->need_measure) {
+            // 全仓库首次上架，以传入的值为准  https://github.com/zipto/backend-app/issues/3271
+            list($updateLength, $updateWidth, $updateHeight) = $lengthArr;
+            $updateWeight = $weight;
+        } else {
+            // 非全仓库首次上架，其他仓库已测量过，以最大值为准
+            $updateLength = max($this->length, $lengthArr[0]);
+            $updateWidth = max($this->width, $lengthArr[1]);
+            $updateHeight = max($this->height, $lengthArr[2]);
+            $updateWeight = max($this->weight, $weight);
+        }
         $this->length = $updateLength;
         $this->width = $updateWidth;
         $this->height = $updateHeight;
@@ -1228,7 +1237,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
             // 数据变更，记录日志
             Helper::writeLog(
                 'update_size_and_weight',
-                `商品ID:{$this->id},BarCode:{$this->barCode},原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
+                `商品ID:{$this->id},BarCode:{$this->barCode},` . $this->need_measure ? '全仓库' : '非全仓库' . '首次上架;' . PHP_EOL .
+                `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
+                `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
             // 尺寸重量修正以后，将是否需要测量设置为 false
             $this->need_measure = false;

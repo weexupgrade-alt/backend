@@ -367,7 +367,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
-            'user_id' => $userId
+            'user_id' => $userId,
+            'need_measure' => false,
         ]);
         // 已上架数据
         $onShelfEntry = factory(WarehouseEntry::class)->create([
@@ -474,7 +475,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
-            'user_id' => $userId
+            'user_id' => $userId,
+            'need_measure' => false,
         ]);
         // 已上架数据
         $onShelfEntry = factory(WarehouseEntry::class)->create([

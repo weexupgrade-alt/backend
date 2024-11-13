@@ -13,6 +13,7 @@ use App\ReturnPlanEntryBox;
 use App\WarehouseEntriesStocktake;
 use App\WarehouseEntriesStocktakeItem;
 use App\WarehouseEntry;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class StockTakeManager
@@ -195,29 +196,25 @@ class StockTakeManager
     public static function validateFirstEntry($warehouseId, $commodity, $commodityData)
     {
         // 首次上架或者产品需要重新测量时需要输入尺寸重量
-        if ($commodity->isFirstEntry($warehouseId) || $commodity->need_measure) {
-            if (
-                !isset($commodityData['weight']) || intval($commodityData['weight']) <= 0
-                || !isset($commodityData['length']) || intval($commodityData['length']) <= 0
-                || !isset($commodityData['height']) || intval($commodityData['height']) <= 0
-                || !isset($commodityData['width']) || intval($commodityData['width']) <= 0
-            ) {
-                if ($commodity->need_measure) {
-                    throw new LogicException('产品尺寸重量发生变化，需要重新测量输入尺寸重量');
-                } else {
-                    throw new LogicException('产品首次上架需要输入尺寸重量');
-                }
+        if (
+            Arr::get($commodityData, 'weight', 0) <= 0 || Arr::get($commodityData, 'length', 0) <= 0
+            || Arr::get($commodityData, 'height', 0) <= 0 || Arr::get($commodityData, 'width', 0) <= 0
+        ) {
+            if ($commodity->need_measure) {
+                throw new LogicException('产品尺寸重量发生变化，需要重新测量输入尺寸重量');
+            } else {
+                throw new LogicException('产品首次上架需要输入尺寸重量');
             }
-            if (!isset($commodityData['confirmed_change']) || !$commodityData['confirmed_change']) {
-                // 未传确认修改参数
-                $weightChange = (intval($commodityData['weight']) - $commodity->weight) / max($commodity->weight, 1);
-                $lengthChange = (intval($commodityData['length']) - $commodity->length) / max($commodity->length, 1);
-                $heightChange = (intval($commodityData['height']) - $commodity->height) / max($commodity->height, 1);
-                $widthChange = (intval($commodityData['width']) - $commodity->width) / max($commodity->width, 1);
-                // 若变更尺寸重量小于原尺寸重量，则不会被更新，因此不取abs，也不做告警提示
-                if ($weightChange > 0.3 || $lengthChange > 0.3 || $heightChange > 0.3 || $widthChange > 0.3) {
-                    throw new LogicException('产品尺寸重量变化大于30%');
-                }
+        }
+        if (!Arr::get($commodityData, 'confirmed_change', false) && !$commodity->need_measure) {
+            // 未传确认修改参数,且不是全仓库首次上架
+            $weightChange = (intval($commodityData['weight']) - $commodity->weight) / max($commodity->weight, 1);
+            $lengthChange = (intval($commodityData['length']) - $commodity->length) / max($commodity->length, 1);
+            $heightChange = (intval($commodityData['height']) - $commodity->height) / max($commodity->height, 1);
+            $widthChange = (intval($commodityData['width']) - $commodity->width) / max($commodity->width, 1);
+            // 若变更尺寸重量小于原尺寸重量，则不会被更新，因此不取abs，也不做告警提示
+            if ($weightChange > 0.3 || $lengthChange > 0.3 || $heightChange > 0.3 || $widthChange > 0.3) {
+                throw new LogicException('产品尺寸重量变化大于30%');
             }
         }
     }

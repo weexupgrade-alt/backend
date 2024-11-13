@@ -12,16 +12,12 @@ use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Exception;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
 class StockTakeTest extends FeatureTestCase
 {
-    // 重置数据
-    use DatabaseTransactions;
-
     // 方便登陆
     use SignIn;
     use WithFaker;
@@ -53,7 +49,7 @@ class StockTakeTest extends FeatureTestCase
     public function testStockTakeBoxIdTest()
     {
         $url = route('admin.warehouse-storage.stock-take');
-        $commodity1 = factory(Commodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create(['need_measure' => false]);
         // 已上架数据
         $onShelfEntry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
@@ -158,8 +154,8 @@ class StockTakeTest extends FeatureTestCase
     {
         $url = route('admin.warehouse-storage.stock-take');
         // 整理头程数据
-        $commodity1 = factory(Commodity::class)->create();
-        $commodity2 = factory(Commodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create(['need_measure' => false]);
+        $commodity2 = factory(Commodity::class)->create(['need_measure' => false]);
         // 已上架数据
         $onShelfEntry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
@@ -288,7 +284,9 @@ class StockTakeTest extends FeatureTestCase
     public function testFirstEntryStockTakeFail()
     {
         // 整理头程数据
-        $commodity1 = factory(Commodity::class)->create();
+        $commodity1 = factory(Commodity::class)->create([
+            'need_measure' => false
+        ]);
         $this->assertTrue($commodity1->isFirstEntry(1));
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
@@ -381,10 +379,11 @@ class StockTakeTest extends FeatureTestCase
     {
         // 整理头程数据
         $commodity1 = factory(Commodity::class)->create([
-            'length' => 1,
-            'width' => 1,
-            'height' => 1,
-            'weight' => 1,
+            'length' => 100,
+            'width' => 100,
+            'height' => 100,
+            'weight' => 100,
+            'need_measure' => true  // 全仓库首次上架，以清点数据为准
         ]);
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
@@ -438,6 +437,7 @@ class StockTakeTest extends FeatureTestCase
             'width' => 22,
             'height' => 11,
             'weight' => 100,
+            'need_measure' => false
         ]);
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
@@ -486,7 +486,7 @@ class StockTakeTest extends FeatureTestCase
             'width' => 22,
             'height' => 11,
             'weight' => 100,
-            'need_measure' => true
+            'need_measure' => false // 非全仓库首次上架（只取大的）
         ]);
         $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
@@ -685,6 +685,7 @@ class StockTakeTest extends FeatureTestCase
     {
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
+            'need_measure' => false,
         ]);
         $warehouseEntry = factory(WarehouseEntry::class)->create([
             'user_id' => $bulkCommodity->user_id,
@@ -716,7 +717,7 @@ class StockTakeTest extends FeatureTestCase
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
-        // 此时产品 尺寸重量超过30%且未确认，应当无法清点
+        // 此时产品 当前仓库首次上架 尺寸重量超过30%且未确认，应当无法清点
         $this->adminSignIn()
             ->post(route('admin.warehouse-storage.stock-take'), $stockBody)
             ->assertStatus(422);
