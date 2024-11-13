@@ -191,27 +191,29 @@ class RobotOrderJob extends Model implements Auditable
     public static function checkStorageAvailable(BulkOutboundOrder|OutboundOrder $order, int $commodityId, string $storageArea)
     {
         // 读出下架方案
-        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
             ->where([
                 'source_id'     => $order->id,
                 'commodity_id'  => $commodityId,
                 'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
             ])
-            ->first();
+            ->get();
 
-        // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
-        if (Warehouse::AREA_RACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
-            throw new LogicException(
-                '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
-                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次'
-            );
-        }
-        // 密集区：储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID 的不能创建机器人拣货批次
-        if (Warehouse::AREA_STACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
-            throw new LogicException(
-                '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
-                . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次'
-            );
+        foreach ($backLogs as $backLog) {
+            // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
+            if (Warehouse::AREA_RACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
+                throw new LogicException(
+                    '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
+                    . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次'
+                );
+            }
+            // 密集区：储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID 的不能创建机器人拣货批次
+            if (Warehouse::AREA_STACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
+                throw new LogicException(
+                    '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
+                    . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次'
+                );
+            }
         }
     }
 
