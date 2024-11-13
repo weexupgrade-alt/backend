@@ -4,6 +4,10 @@ namespace App\Services\Logistics\Chukouyi;
 
 use App\Helper;
 
+/**
+ * FedEx
+ * @deprecated 出口易不再合作，已经在父类 DirectOrder 中记录了废弃日志
+ */
 class FedEx extends DirectOrder
 {
     protected static $accessTokenKey = 'fedex_access_token';

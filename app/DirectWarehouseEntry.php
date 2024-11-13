@@ -6,6 +6,9 @@ use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @deprecated
+ */
 class DirectWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -21,6 +24,8 @@ class DirectWarehouseEntry extends WarehouseEntry implements Auditable
     {
         parent::boot();
         self::observe(CreateDataTypeObserver::class);
+
+        Helper::deprecatedLog('DirectWarehouseEntry');
     }
 
     protected static function booted()

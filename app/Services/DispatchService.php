@@ -50,9 +50,11 @@ class DispatchService
      * 更新用户
      * data 数组元素，必填：user_id , 可选: email / mobile / mobile_country_code
      * 即： $data = ['user_id' => xxx, 'email' => xxx, 'mobile' => xxx, 'mobile_country_code' => xxx]
+     * @deprecated
      */
     public function updateUser($data)
     {
+        Helper::deprecatedLog('DispatchService::updateUser');
         return $this->request("User Update", "POST", "/user-version/update", [
             "json" => $data,
         ], 'data', 'throw');
