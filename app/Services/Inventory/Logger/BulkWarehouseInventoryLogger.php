@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkCommodity;
 use App\BulkWarehouseInventoryLog;
+use App\Helper;
 use App\Services\SnowflakeService;
 
 /**
@@ -15,6 +16,7 @@ class BulkWarehouseInventoryLogger
 
     public function __construct()
     {
+        Helper::deprecatedLog('BulkWarehouseInventoryLogger');
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
     }
 

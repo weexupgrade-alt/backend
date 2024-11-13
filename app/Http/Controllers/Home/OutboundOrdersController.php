@@ -661,6 +661,7 @@ class OutboundOrdersController extends BaseController
      */
     public function confirm(Request $request, $id)
     {
+        Helper::deprecatedLog('OutboundOrdersController@confirm');
         $order = $this->findById($id);
 
         try {

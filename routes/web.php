@@ -502,8 +502,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 大宗商品
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
     Route::get('bulk-commodities/storage/records', 'BulkCommoditiesController@storageRecords')->name('admin.bulk-commodities.storage-records');
-    // 废弃
-    // Route::get('bulk-commodities/discard/records', 'BulkCommoditiesController@discardRecords')->name('admin.bulk-commodities.discard-records');
 
     // 废弃
     // Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');

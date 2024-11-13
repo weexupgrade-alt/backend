@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
@@ -23,6 +24,7 @@ class BulkCommodityManager extends InventoryManager
     // 库存变更业务: 大宗产品转一般产品
     public function __construct(BulkCommodity $bulkCommodity)
     {
+        Helper::deprecatedLog('BulkCommodityManager');
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;
     }

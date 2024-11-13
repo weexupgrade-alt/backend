@@ -40,8 +40,15 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
 {
     use \App\Http\Controllers\Traits\CommoditiesController;
 
+    /**
+     * @param Request $request
+     * @return mixed
+     * @throws LogicException
+     * @deprecated
+     */
     public function addBarcodes(Request $request)
     {
+        Helper::deprecatedLog('Bulk.CommoditiesController.addBarcodes');
         $commodity = $this->findResourceById($request->input('id'));
         $barcodes = $request->input('barcodes');
 
@@ -76,6 +83,7 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
      */
     public function storageRecords(Request $request)
     {
+        Helper::deprecatedLog('Bulk.CommoditiesController.storageRecords');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $changeMethod = $request->input('changeMethod', '');
         $queryType = $request->input('queryType');

@@ -4,6 +4,7 @@ namespace App\Services\Inventory\Logger;
 
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\Helper;
 use App\Services\SnowflakeService;
 
 /**
@@ -15,6 +16,7 @@ class BulkWarehousePutAwayLogBuilder extends BulkWarehouseInventoryBuilder
 
     public function __construct()
     {
+        Helper::deprecatedLog('BulkWarehousePutAwayLogBuilder');
     }
 
     public static function getInstance()

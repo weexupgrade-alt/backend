@@ -537,6 +537,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
+        Helper::deprecatedLog('Commodity.deduceCount');
         if ($count > $this->totalCountByWarehouse($warehouseId)) {
             throw new InventoryException('库存不足');
         }

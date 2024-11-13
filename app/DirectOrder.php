@@ -134,5 +134,11 @@ class DirectOrder extends OutboundOrder implements Auditable
         static::addGlobalScope('order_type', function ($builder) {
             $builder->where('order_type', 'direct_order');
         });
+
+        /**
+         * @deprecated
+         * 如果这个模型有被调用到，那么会走到这里，留下日志
+         */
+        Helper::deprecatedLog('DirectOrder.Model');
     }
 }

@@ -305,6 +305,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
      */
     public function batch($id, Request $request)
     {
+        Helper::deprecatedLog('Admin.BulkWarehouseEntriesController.batch');
         if (empty($id)) {
             return $this->response([], '商品ID必传', 400);
         }

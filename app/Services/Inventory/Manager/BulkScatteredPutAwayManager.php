@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\BulkCommodity;
 use App\BulkWarehousesPutStorageBatch;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\BulkWarehouseManager;
@@ -20,6 +21,7 @@ class BulkScatteredPutAwayManager extends InventoryManager
     // 库存变更业务: 大宗零星上架「指定储位、不定指定储位」、大宗零星下架「指定储位」
     public function __construct(BulkCommodity $commodity)
     {
+        Helper::deprecatedLog('BulkScatteredPutAwayManager');
         $this->inventoryable = $commodity;
         $this->inventoryChangeCount = $commodity->transferCount;
     }

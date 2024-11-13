@@ -7,6 +7,7 @@ use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
+use App\Helper;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
@@ -30,6 +31,7 @@ class BulkCommoditiesController extends CommoditiesController
      */
     public function storageRecords(Request $request)
     {
+        Helper::deprecatedLog('Admin.BulkCommoditiesController.storageRecords');
         $this->validate($request, [
             'queryUserId' => 'integer',
         ]);
@@ -155,55 +157,4 @@ class BulkCommoditiesController extends CommoditiesController
         return $this->response($logs);
     }
 
-    // 废弃
-    // public function discardRecords(Request $request)
-    // {
-    //     $this->validate($request, [
-    //         'user_id' => 'integer',
-    //     ]);
-    //     $multiSkuOrBarCode = $request->input('multiSkuOrBarCode', null);
-    //     $userId = $request->input('user_id', null);
-    //     $container = $request->input('container', null);
-    //     $tracking = $request->input('tracking', null);
-    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
-
-    //     $query = BulkCommodityDiscardRecord::query()
-    //         ->with('storageContainer')
-    //         ->where('warehouse_id', $warehouseId);
-
-    //     if ($multiSkuOrBarCode) {
-    //         $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
-    //         $query->whereIn('barCode', $multiSkuOrBarCode);
-    //     }
-
-    //     if ($userId) {
-    //         $query->where('user_id', $userId);
-    //     }
-
-    //     if ($container) {
-    //         $query->whereHas('storageContainer', function (Builder $query) use ($container) {
-    //             $query->where('container_id', $container)
-    //                 ->orWhere('letter_container_id', $container);
-    //         });
-    //     }
-
-    //     if ($tracking) {
-    //         $query->where('tracking', $tracking);
-    //     }
-
-    //     /** @psalm-suppress UndefinedInterfaceMethod */
-    //     $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20))->toArray();
-    //     $data = $records['data'];
-
-    //     // 把返回的 container 替换为 join_container_id
-    //     $formatData = [];
-    //     foreach ($data as $record) {
-    //         $record['container'] = $record['storage_container']['join_container_id'] ?? $record['container'];
-    //         unset($record['storage_container']);
-    //         $formatData[] = $record;
-    //     }
-    //     $records['data'] = $formatData;
-
-    //     return $this->response($records);
-    // }
 }

@@ -36,8 +36,12 @@ class Helper
     }
 
     // 指定客户不验证出库订单参数，跳过tracking_no和label校验
+    /**
+     * @deprecated
+     */
     public static function isAPIV2PassValidateTrackingAndLabelUser()
     {
+        Helper::deprecatedLog('isAPIV2PassValidateTrackingAndLabelUser');
         $userId = 0;
         if (!app()->runningInConsole()) {
             $userId = \Auth::user()->id;
@@ -738,7 +742,7 @@ class Helper
         return $return;
     }
 
-    
+
     /**
      * @desc   将数组的key转换为下划线命名
      * @param  array  $preData
@@ -751,5 +755,51 @@ class Helper
             $data[snake_case($key)] = $value;
         }
         return $data;
+    }
+
+
+    public static function deprecatedLog($location)
+    {
+        // try catch 以防日志有任何错误，不影响业务
+        try {
+            // 获取调用栈信息
+            $trace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 5);
+            $caller = $trace[1];
+            $logData = [
+                'location' => $location, // 废弃的位置
+                'timestamp' => now(),
+                'url' => request()->fullUrl(),
+                'method' => request()->method(),
+                'is_console' => app()->runningInConsole(), // 是否在命令行、job 中运行
+            ];// 调用方信息
+            $logData['caller'] = [
+                'file' => $caller['file'] ?? '',
+                'line' => $caller['line'] ?? '',
+                'class' => $caller['class'] ?? '',
+                'function' => $caller['function'] ?? '',
+                'type' => $caller['type'] ?? '',
+                'args' => array_map(function ($arg) {
+                    if (is_object($arg)) {
+                        return get_class($arg);
+                    }
+                    if (is_array($arg)) {
+                        return json_encode($arg);
+                    }
+                    return $arg;
+                }, $caller['args'] ?? []),
+            ];// 调用链路(最多记录3层)
+            $logData['trace'] = array_map(function ($t) {
+                return [
+                    'file' => $t['file'] ?? '',
+                    'line' => $t['line'] ?? '',
+                    'class' => $t['class'] ?? '',
+                    'function' => $t['function'] ?? ''
+                ];
+            }, array_slice($trace, 1, 3));// 写入日志文件
+            Helper::writeLog('deprecated', $logData);
+        } catch (Exception $e) {
+            Helper::writeLog('deprecated', "deprecatedLog error: " . $e->getMessage() . " | " . $e->getTraceAsString());
+            Feishu::sendNotifyText("deprecatedLog error: " . $e->getMessage());
+        }
     }
 }

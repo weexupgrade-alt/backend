@@ -386,6 +386,7 @@ class BulkWarehouseInventoryBuilder
 
     public function __construct($saveType, $changeMethod, $changeType = null, $event = InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE)
     {
+        Helper::deprecatedLog('BulkWarehouseInventoryBuilder');
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
         $this->method = $changeMethod;
         $this->changeType = $changeType;
