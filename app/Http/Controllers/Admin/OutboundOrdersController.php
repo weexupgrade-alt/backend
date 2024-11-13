@@ -796,8 +796,8 @@ class OutboundOrdersController extends BaseController
      */
     public function finishSort($id)
     {
-        /** @var Outboundorder $order */
-        $order = OutboundOrder::find($id);
+        /** @var Outboundorder|BulkOutboundOrder $order */
+        $order = $this->getOneOrder($id);
 
         if (!$order) {
             /** @phpstan-ignore-line */
