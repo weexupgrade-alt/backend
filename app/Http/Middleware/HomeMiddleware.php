@@ -39,7 +39,8 @@ class HomeMiddleware
         'home.account.send-email-code',
         'home.account.change-email',
         'home.account.check-email-verify',
-        'home.account.send-email-verify'
+        'home.account.send-email-verify',
+        'home.save.system.notification.record',
     ];
 
     protected $limitedExcept = [
