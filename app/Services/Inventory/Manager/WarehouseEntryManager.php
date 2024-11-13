@@ -5,8 +5,8 @@ namespace App\Services\Inventory\Manager;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -95,8 +95,8 @@ class WarehouseEntryManager extends InventoryManager
     {
         // 修改清点单状态，
         $stockTakeId = $this->externalData['stocktake_id'];
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('没有查找到对应清点单');
         }
@@ -122,8 +122,8 @@ class WarehouseEntryManager extends InventoryManager
         } else {
             // 修改清点单详情的商品上架数量
             $stockTakeItemId = $this->externalData['stocktake_item_id'];
-            /** @var WarehouseEntriesStocktakeItem  $stockTakeItem */
-            $stockTakeItem = WarehouseEntriesStocktakeItem::query()->find($stockTakeItemId);
+            /** @var InboundOrderStocktakeItem  $stockTakeItem */
+            $stockTakeItem = InboundOrderStocktakeItem::query()->find($stockTakeItemId);
             if (empty($stockTakeItem)) {
                 throw new LogicException('清点详情不存在');
             }
@@ -164,7 +164,7 @@ class WarehouseEntryManager extends InventoryManager
             }
         }
 
-        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_FINISHED) {
+        if ($stockTake->status != InboundOrderStocktake::STATUS_FINISHED) {
             $stockTake->runEvent('finished');
         }
     }

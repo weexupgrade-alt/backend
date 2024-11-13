@@ -10,7 +10,7 @@ use App\WarehousesStorage;
 use App\Scopes\DataAccessScope;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Illuminate\Support\Facades\DB;
 use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
@@ -116,7 +116,7 @@ class RobotPutawayJobsAdminController extends Controller
             'equals' => ['source_type|source', 'source_id'],
         ];
 
-        $query = $this->chainQueryWithRequest(WarehouseEntriesStocktake::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(InboundOrderStocktake::query(), $request, $searchList);
         $res = $query->where('is_robot_job', true)
             ->orderByDesc('status')
             ->orderByDesc('created_at')
@@ -237,8 +237,8 @@ class RobotPutawayJobsAdminController extends Controller
             !in_array(
                 $sourceType,
                 [
-                    WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-                    WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
+                    InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+                    InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
                 ]
             )
         ) {
@@ -246,7 +246,7 @@ class RobotPutawayJobsAdminController extends Controller
         }
 
         /** @var StockTakeManager $managerClass */
-        $managerClass = WarehouseEntriesStocktake::getRobotStockTakeManager($sourceType);
+        $managerClass = InboundOrderStocktake::getRobotStockTakeManager($sourceType);
         // 机器人部分参数
         $toteId = $request->input('tote_id');
         /** @var RobotWarehouseEntriesStockTakeManager|RobotBulkWarehouseEntriesNonTransportStockTakeManager $manager */

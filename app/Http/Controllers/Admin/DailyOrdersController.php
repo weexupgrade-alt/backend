@@ -24,9 +24,9 @@ class DailyOrdersController extends BaseController
                     $q->select(
                         'v2_warehouses_storage_box_commodities.container_id as container_id',
                         'v2_warehouses_storage_box_commodities.count as count',
-                        'unique_commodities.*',
+                        'commodities.*',
                     )->leftJoin('v2_warehouses_storage_box_commodities', function ($join) use ($warehouseId) {
-                        $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'unique_commodities.id')
+                        $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'commodities.id')
                             ->where('v2_warehouses_storage_box_commodities.warehouse_id', $warehouseId);
                     });
                 }

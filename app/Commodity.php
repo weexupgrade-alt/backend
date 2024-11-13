@@ -52,7 +52,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use HasSnowflakePrimary;
 
 //    protected $table = 'v2_commodities';
-    protected $table = 'unique_commodities';
+//    protected $table = 'unique_commodities';
+    protected $table = 'commodities';
 
     protected $chargeManager = null;
     protected $inventoryManager = null;
@@ -1199,7 +1200,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
         // 如果储位里面没有此商品，那么去查清点表里面是否有
         // 去查询清点详情表是否有关于此商品的数据，
-        $stockTakeCount = WarehouseEntriesStocktakeItem::query()->where([
+        $stockTakeCount = InboundOrderStocktakeItem::query()->where([
             'commodity_id' => $this->id,
             'warehouse_id' => $warehouseId,
         ])->count();

@@ -15,8 +15,8 @@ use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 
 class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeManager
 {
@@ -116,7 +116,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
             $bin = RobotToteBin::occupy($item['bin_id']);
             // 创建清点
-            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem = new InboundOrderStocktakeItem();
             $stocktakeItem->stocktake_id = $this->stockTake->id;
             $stocktakeItem->commodity_id = $item['id'];
             $stocktakeItem->warehouse_id = $entry->warehouse_id;

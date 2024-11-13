@@ -10,12 +10,14 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property Commodity $commodity
  */
-class WarehouseEntriesStocktakeItem extends Model implements Auditable
+class InboundOrderStocktakeItem extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
 
-    protected $table = 'warehouse_entries_stocktake_item';
+    // old-model-name = WarehouseEntriesStocktakeItem
+    // old-table-name = warehouse_entries_stocktake_item
+    protected $table = 'inbound_order_stocktake_items';
 
     public function commodity()
     {

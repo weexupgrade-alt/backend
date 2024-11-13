@@ -32,7 +32,7 @@ use App\Services\SnowflakeService;
 use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseHandleItem;
 use App\WarehouseInventoryLog;

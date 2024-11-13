@@ -5,8 +5,8 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -100,7 +100,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 走请求去创建清点单
         $requestData = [
             'source_id' => $entryId,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => $containerStandard,
             'has_live_unloading_charge' => $hasLiveUnloadingCharge,
             'commodities' => [
@@ -114,7 +114,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $url = route('admin.warehouse-storage.stock-take');
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        $stockTake = WarehouseEntriesStocktake::query()->orderByDesc('id')->first();
+        $stockTake = InboundOrderStocktake::query()->orderByDesc('id')->first();
 
         return $stockTake->id;
     }
@@ -185,7 +185,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
-        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+        $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -212,7 +212,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
-        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+        $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -239,7 +239,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
-        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+        $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -265,7 +265,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         // 在上架前要进行清单，
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
-        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+        $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,

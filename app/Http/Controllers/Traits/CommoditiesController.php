@@ -72,7 +72,7 @@ trait CommoditiesController
         $query = $query->select(DB::raw("*,
     (
         select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-        where v2_commodity_warehouses.commodity_id = unique_commodities.id
+        where v2_commodity_warehouses.commodity_id = commodities.id
         and v2_commodity_warehouses.deleted_at IS NULL
         and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
@@ -222,8 +222,8 @@ trait CommoditiesController
 
         // 添加唯一性校验
 //        $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
-        $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
-        $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+        $rules['SKU'][] = Rule::unique('commodities')->whereNull('deleted_at');
+        $rules['barCode'][] = Rule::unique('commodities')->whereNull('deleted_at');
 //        $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
 
         $this->validate($request, $rules);
@@ -277,13 +277,13 @@ trait CommoditiesController
         $ignoreIds = [$commodity->id];
 
         // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('unique_commodities')
+        $rules['SKU'][] = Rule::unique('commodities')
             ->where(function (Builder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
             ->whereNull('deleted_at');
 
-        $rules['barCode'][] = Rule::unique('unique_commodities')
+        $rules['barCode'][] = Rule::unique('commodities')
             ->where(function (Builder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })

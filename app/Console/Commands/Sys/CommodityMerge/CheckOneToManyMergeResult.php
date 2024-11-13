@@ -25,7 +25,7 @@ use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseHandleItem;
 use Illuminate\Console\Command;
 
@@ -116,7 +116,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehouseHandleItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = WarehouseEntriesStocktakeItem::query()
+                $query = InboundOrderStocktakeItem::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {

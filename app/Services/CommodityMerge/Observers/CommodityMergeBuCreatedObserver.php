@@ -21,7 +21,7 @@ use App\ReturnPlanEntryError;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
 use Illuminate\Support\Facades\Cache;
@@ -73,7 +73,7 @@ class CommodityMergeBuCreatedObserver
             case WarehouseStorageTask::class: // 任务
             case ReturnPlanEntry::class: // 大宗退仓订单
             case ReturnOrder::class: // 小包退件订单
-            case WarehouseEntriesStocktake::class: // 清点单
+            case InboundOrderStocktake::class: // 清点单
             case ReturnPlanEntryError::class: // 异常货物等待处理状态
                 $commodityIds = BaseData::getBuCommodityIds($className, $model->id);
                 // 查看产品合并表，找到有需要合并的产品来进行最终合并

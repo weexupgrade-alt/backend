@@ -14,7 +14,7 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -117,11 +117,11 @@ class BaseData
                     ReturnPlanEntryError::STATE_BARCODE_CHANGED,
                 ],
             ],
-            WarehouseEntriesStocktake::class => [
+            InboundOrderStocktake::class => [
                 'finish' => [
-                    WarehouseEntriesStocktake::STATUS_CANCELED,
-                    WarehouseEntriesStocktake::STATUS_REJECTED,
-                    WarehouseEntriesStocktake::STATUS_FINISHED,
+                    InboundOrderStocktake::STATUS_CANCELED,
+                    InboundOrderStocktake::STATUS_REJECTED,
+                    InboundOrderStocktake::STATUS_FINISHED,
                 ],
             ],
         ];
@@ -205,7 +205,7 @@ class BaseData
             case BulkOutboundOrder::class:
             case ReturnOrder::class:
             case ReturnPlanEntry::class:
-            case WarehouseEntriesStocktake::class:
+            case InboundOrderStocktake::class:
                 $query = $modelName::query()
                     ->with(['items'])
                     ->where('id', $modelId)

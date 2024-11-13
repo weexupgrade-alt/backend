@@ -8,8 +8,8 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -64,13 +64,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
      */
     public function arrangeStockTakeData()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $item = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
@@ -387,13 +387,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertEquals($content['message'], '清点详情不存在');
 
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
@@ -524,7 +524,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
     {
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
-        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         // 开始进行上架操作
         // 整理测试数据
         $entry = factory(WarehouseEntry::class)->create([
@@ -749,7 +749,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ]
         ];
         $stockTake->refresh();
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $requestData['shelves_data'] = $shelvesData;
@@ -812,7 +812,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $requestData['shelves_data'] = $shelvesData;
 
         $stockTake->refresh();
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $this->adminSignIn()->post($url, $requestData)->assertOk();
@@ -854,10 +854,10 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
     public function testWarehouseEntryItemRealCount2Ok()
     {
         // 开始进行上架操作
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $commodity1 = factory(Commodity::class)->create([
@@ -866,12 +866,12 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
         ]);
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,

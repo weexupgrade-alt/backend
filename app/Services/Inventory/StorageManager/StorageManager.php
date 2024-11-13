@@ -11,7 +11,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\SortedSetTimeService;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehousesStorage;
@@ -138,12 +138,12 @@ class StorageManager
      */
     public static function validateStockTakeAndPutAwayDataAgree($stockTakeId, $shelvesData, $isTransport = false, $isTruck = false, $arrivedTruckCount = 0)
     {
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::query()->with('items')->find($stockTakeId);
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = InboundOrderStocktake::query()->with('items')->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('清点数据不存在！');
         }
-//        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_WAIT_PUT) {
+//        if ($stockTake->status != InboundOrderStocktake::STATUS_WAIT_PUT) {
 //            throw new LogicException('该清点记录不是等待上架状态');
 //        }
 
@@ -202,7 +202,7 @@ class StorageManager
 
             // 开始判断2
             /** @psalm-suppress UndefinedMagicPropertyFetch */
-            if ($stockTake->state == WarehouseEntriesStocktake::STATUS_FINISHED) {
+            if ($stockTake->state == InboundOrderStocktake::STATUS_FINISHED) {
                 throw new LogicException('请点状态已完成，不可以重复上架');
             }
 

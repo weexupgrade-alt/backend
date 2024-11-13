@@ -22,7 +22,7 @@ use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
 use App\StorageBox;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseHandleItem;
 use App\WarehousesPutCommodityBatch;
@@ -117,7 +117,7 @@ class CheckMergeEndCommodityId extends Command
 
         // warehouse_entries_stocktake_item
         $this->info('开始检查表：warehouse_entries_stocktake_item');
-        $query = WarehouseEntriesStocktakeItem::query()
+        $query = InboundOrderStocktakeItem::query()
             ->select(['warehouse_entries_stocktake_item.*'])
             ->leftJoin('unique_commodities', 'warehouse_entries_stocktake_item.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');

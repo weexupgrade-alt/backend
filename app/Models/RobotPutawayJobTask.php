@@ -8,7 +8,7 @@ use App\WarehousesStorage;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use App\Services\Notify\NotifyServer;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;

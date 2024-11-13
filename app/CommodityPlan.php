@@ -499,7 +499,7 @@ class CommodityPlan extends AppModel implements Auditable
             ]);
 
             // warehouse_entries_stocktake_item
-            $query = WarehouseEntriesStocktakeItem::query()
+            $query = InboundOrderStocktakeItem::query()
                 ->where('commodity_id', $bulkCommodityId);
             $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_entries_stocktake_item，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
             Helper::writeLog('commodity-run-merge', $sendStr);

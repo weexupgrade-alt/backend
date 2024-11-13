@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Models\WarehouseEntriesStockTakeBox;
+use App\Models\InboundOrderStocktakeBox;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
@@ -28,14 +28,16 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $status
  * @property ReturnPlanEntryBox $returnBox
  */
-class WarehouseEntriesStocktake extends Model implements Auditable
+class InboundOrderStocktake extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use StateMachine;
     use SoftDeletes;
 
-    protected $table = 'warehouse_entries_stocktake';
+    // old-model-name = WarehouseEntriesStocktake
+    // old-table-name = warehouse_entries_stocktake
+    protected $table = 'inbound_order_stocktakes';
 
     // 来源
     public const SOURCE_TYPE_WAREHOUSE_ENTRIES = 'entries';
@@ -207,12 +209,12 @@ class WarehouseEntriesStocktake extends Model implements Auditable
      */
     public function items(): HasMany
     {
-        return $this->hasMany(WarehouseEntriesStocktakeItem::class, 'stocktake_id');
+        return $this->hasMany(InboundOrderStocktakeItem::class, 'stocktake_id');
     }
 
     public function boxes()
     {
-        return $this->hasMany(WarehouseEntriesStocktakeBox::class, 'stocktake_id');
+        return $this->hasMany(InboundOrderStocktakeBox::class, 'stocktake_id');
     }
 
     public static function boot()

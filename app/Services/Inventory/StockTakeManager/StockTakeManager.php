@@ -10,8 +10,8 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use Illuminate\Support\Facades\DB;
 
@@ -86,14 +86,14 @@ class StockTakeManager
         /** @var AdminUser $user */
         $user = auth('admin')->user();
         // 主要的存储逻辑
-        $model = new WarehouseEntriesStocktake();
+        $model = new InboundOrderStocktake();
         $model->source_id = $this->sourceId;
         $model->source = $this->sourceType;
         $model->container_standard = $this->containerStandard;
         $model->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
         $model->is_robot_job = $this->isRobotJob;
         $model->user_id = $user->id;
-        $model->is_transport = $this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT ? true : false;
+        $model->is_transport = $this->sourceType == InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT ? true : false;
         $model->save();
 
         // 记录保存的模型
@@ -108,7 +108,7 @@ class StockTakeManager
     {
         // 大宗转运头程，是按照箱子清点的，比较特殊
         // 放在 BulkWarehouseEntriesTransportStockTakeManager 校验数据
-        if ($this->sourceType === WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
+        if ($this->sourceType === InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
             return;
         }
 
@@ -127,7 +127,7 @@ class StockTakeManager
      */
     public function handleFirstEntryData(): void
     {
-        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+        if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
             /** @var WarehouseEntry $entry */
             $entry = WarehouseEntry::findOrFail($this->sourceId);
             foreach ($this->commodities as $commodityData) {
@@ -145,7 +145,7 @@ class StockTakeManager
         }
 
         /** 大宗头程的首次上架修正长宽高重量 */
-        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
+        if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
             /** @var WarehouseEntry $entry */
             $entry = WarehouseEntry::findOrFail($this->sourceId);
             foreach ($this->commodities as $commodityData) {
@@ -162,7 +162,7 @@ class StockTakeManager
             }
         }
 
-        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+        if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN) {
             // 退仓计划 存在客户没有填写退仓计划，直接邮寄的情况，所以此处先拿取下退仓单
             $this->getEntry();
             $box = ReturnPlanEntryBox::query()->where('trackingNumber', $this->tracking)->first();

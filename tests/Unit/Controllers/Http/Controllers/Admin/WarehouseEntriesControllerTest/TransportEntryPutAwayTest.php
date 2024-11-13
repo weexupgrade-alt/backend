@@ -5,11 +5,11 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 use App\BulkStorageBoxMap;
 use App\Commodity;
 use App\InventoryLog;
-use App\Models\WarehouseEntriesStockTakeBox;
+use App\Models\InboundOrderStocktakeBox;
 use App\StorageBox;
 use App\StorageHistory;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -118,19 +118,19 @@ class TransportEntryPutAwayTest extends FeatureTestCase
     private function getStockTakeBoxData($entry, $warehouseEntryBoxs)
     {
         $userId = 80000;
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'source_id' => $entry->id,
             'is_transport' => true,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         //清点箱子
         $returnBoxItem = [];
         foreach ($warehouseEntryBoxs as $box) {
-            $stockTakeBoxItem = factory(WarehouseEntriesStockTakeBox::class)->create([
+            $stockTakeBoxItem = factory(InboundOrderStocktakeBox::class)->create([
                 'stocktake_id' => $stockTake->id,
                 'user_id' => $userId,
                 'box_id' => $box->id,

@@ -8,7 +8,7 @@ use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -70,7 +70,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'has_live_unloading_charge' => $this->faker->boolean,
         ];
 
@@ -124,7 +124,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -173,7 +173,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -235,7 +235,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
             "is_truck" => true,
@@ -295,7 +295,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -304,8 +304,8 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $warehouseEntryBox->refresh();
 
         // 同时有创建了清点记录
-        $stock = WarehouseEntriesStocktake::query()->where('source_id', $warehouseEntry->id)
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
+        $stock = InboundOrderStocktake::query()->where('source_id', $warehouseEntry->id)
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
             ->where('is_transport', false)
             ->first();
         $this->assertNotNull($stock);
@@ -354,6 +354,6 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals($warehouseEntry->refresh()->item_real_count, 100);
         $this->assertEquals($warehouseEntry->state, BulkWarehouseEntry::STATE_ON_SHELVES);
         $this->assertEquals($bulkWarehouseStorage->refresh()->commodity_id, $bulkCommodity->id);
-        $this->assertEquals($stock->refresh()->status, WarehouseEntriesStocktake::STATUS_FINISHED);
+        $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
     }
 }

@@ -9,15 +9,15 @@ use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
-use App\Models\WarehouseEntriesStockTakeBox;
+use App\Models\InboundOrderStocktakeBox;
 use App\Rules\SnowflakeId;
 use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\StorageManager\TransportShelvesManager;
 use App\Services\WeChatService;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -79,10 +79,10 @@ class WarehouseEntriesController extends BaseController
                 // 这里要分出来一个分支，如果是批量根据清点数据来进行储位推荐，那么这里要查出来多个清点单
                 if ($isBatch) {
                     $stockTakeIds = explode(',', $stockTakeId);
-                    $stockTakes = WarehouseEntriesStocktake::query()->whereIn('id', $stockTakeIds)->get();
+                    $stockTakes = InboundOrderStocktake::query()->whereIn('id', $stockTakeIds)->get();
 
                     // 查询所有清点详情
-                    $stockTakeItems = WarehouseEntriesStocktakeItem::query()
+                    $stockTakeItems = InboundOrderStocktakeItem::query()
                         ->whereIn('stocktake_id', $stockTakes->pluck('id')->toArray())
                         ->get();
 
@@ -114,8 +114,8 @@ class WarehouseEntriesController extends BaseController
                     }
                 } else {
                     // 走从清点单来查询推荐信息
-                    /** @var WarehouseEntriesStocktake $stockTake */
-                    $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+                    /** @var InboundOrderStocktake $stockTake */
+                    $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
                     if ($stockTake == null) {
                         throw new LogicException('没有查找到清点数据');
                     }
@@ -128,7 +128,7 @@ class WarehouseEntriesController extends BaseController
                     if (!$stockTake->is_transport) {
                         //非转运推荐
                         //count=0的清点不需要推荐储位
-                        $stockTakeItems = WarehouseEntriesStocktakeItem::query()->where('stocktake_id', $stockTakeId)->where("count", ">", 0)->get();
+                        $stockTakeItems = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->where("count", ">", 0)->get();
                         if ($stockTakeItems->isEmpty()) {
                             throw new LogicException('清点数据商品数据为空');
                         }
@@ -150,7 +150,7 @@ class WarehouseEntriesController extends BaseController
                             throw new LogicException('未找到对应的入库单，请核对');
                         }
                         //转运箱子详情表
-                        $stockTakeBoxs = WarehouseEntriesStockTakeBox::query()->with(['box' => function ($query) {
+                        $stockTakeBoxs = InboundOrderStocktakeBox::query()->with(['box' => function ($query) {
                             $query->select('id', 'boxId', 'state');
                         }])->where('stocktake_id', $stockTakeId)->select(['box_id', 'id', 'stocktake_id'])->get();
                         if ($stockTakeBoxs->isEmpty()) {

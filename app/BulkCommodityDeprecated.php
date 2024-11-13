@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * @deprecated
  * @property Collection $storageItems
  * @property int $return_scan
  * @property mixed $in_stock_count_detail
@@ -29,11 +30,12 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $has_container_stack
  * /
  */
-class BulkCommodity extends Commodity implements Auditable
+class BulkCommodityDeprecated extends Commodity implements Auditable
 {
 
 //    protected $table = 'v2_commodities';
-    protected $table = 'unique_commodities';
+//    protected $table = 'unique_commodities';
+    protected $table = 'commodities';
 
     /**
      * @todo 保留此方法。由于可能存在历史的关联数据，所以暂时先保留此方法。

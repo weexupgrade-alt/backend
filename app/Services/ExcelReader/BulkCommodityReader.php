@@ -122,8 +122,8 @@ class BulkCommodityReader extends DefaultValueBinder implements WithColumnLimit,
 
         // 添加唯一性校验
         $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
-        $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
-        $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+        $rules['SKU'][] = Rule::unique('commodities')->whereNull('deleted_at');
+        $rules['barCode'][] = Rule::unique('commodities')->whereNull('deleted_at');
         $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
 
         // 因为 category 需要根据中文名字来找到对应的 id，所以这里不需要验证 category_id，交给 onRow() 来处理
