@@ -9,5 +9,6 @@ $factory->define(BulkOutboundOrderDeliveryItemNewBarcode::class, function (Faker
         'item_id' => $faker->randomNumber(),
         'new_barcode' => $faker->word,
         'count' => $faker->randomNumber(),
+        'new_barcode_image_url' => null
     ];
 });
