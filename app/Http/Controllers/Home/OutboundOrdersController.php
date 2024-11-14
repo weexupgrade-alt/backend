@@ -1268,10 +1268,17 @@ class OutboundOrdersController extends BaseController
     /**
      * @throws LogicException
      */
-    public function exportSubBoxes($id)
+    public function exportSubBoxes($id): JsonResponse
     {
-        $order = BulkOutboundOrder::find($id);
-
+        $params = \request()->all();
+        if (isset($params['type']) && $params['type'] == 'outbound_order') {
+            $order = OutboundOrder::find($id);
+        } else {
+            $order = BulkOutboundOrder::find($id);
+        }
+        if (!$order) {
+            throw new LogicException('找不到订单' . $id);
+        }
         $data = [];
         foreach ($order->boxes as $key => $box) {
             foreach ($box->items as $k => $item) {
@@ -1298,7 +1305,7 @@ class OutboundOrdersController extends BaseController
         }
         $startTime = date('Y-m-d H:i:s', time());
         //创建任务
-        $dataRedis['exportName'] = $order->orderId . BulkOutboundOrderBoxExcelWriter::$name;
+        $dataRedis['exportName'] = BulkOutboundOrderBoxExcelWriter::getExcelName($order->orderId);
         $dataRedis['list'] = (new BulkOutboundOrderBoxWriter(
             $data,
             BulkOutboundOrderBoxExcelWriter::getExcelName($order->orderId)
