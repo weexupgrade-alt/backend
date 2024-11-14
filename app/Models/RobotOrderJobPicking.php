@@ -12,7 +12,7 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
  *
  * @package App\Models
  */
-class RobotOrderJobPick extends Model implements Auditable
+class RobotOrderJobPicking extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;

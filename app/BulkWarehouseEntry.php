@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 class BulkWarehouseEntry extends WarehouseEntry implements Auditable
 {
 
-    protected $table = 'v2_warehouse_entries';
+    protected $table = 'warehouse_entries';
 
     public function chargeDetails()
     {

@@ -1,10 +1,10 @@
 <?php
 
-use App\UserStatement;
+use App\DeprecatedUserStatement;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(UserStatement::class, function (Faker $faker) {
+$factory->define(DeprecatedUserStatement::class, function (Faker $faker) {
     return [
         'beforeAmount' => $faker->numberBetween(1,100),
         'afterAmount' => $faker->numberBetween(1,100),

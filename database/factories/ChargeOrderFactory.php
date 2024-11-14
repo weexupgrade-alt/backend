@@ -1,12 +1,12 @@
 <?php
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\User;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(AccountChargeOrder::class, function (Faker $faker) {
+$factory->define(ChargeOrder::class, function (Faker $faker) {
     return [
         'payment' => $faker->word(),
         'sub_payment_name' => $faker->randomElement(['bank', 'wechat']),

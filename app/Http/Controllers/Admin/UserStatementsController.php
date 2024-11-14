@@ -19,7 +19,7 @@ use App\Warehouse;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
-use App\UserStatement;
+use App\DeprecatedUserStatement;
 use App\OutboundOrder;
 use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\UserStatementWriter;
@@ -66,7 +66,7 @@ class UserStatementsController extends BaseController
 
         $exportExcel = $request->input('exportExcel', false);
 
-        $statementsQuery = UserStatement::orderBy('id', 'desc');
+        $statementsQuery = DeprecatedUserStatement::orderBy('id', 'desc');
 
         if ($queryOrderId) {
             $statementsQuery->where('order_id', $queryOrderId);

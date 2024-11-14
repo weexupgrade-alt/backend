@@ -130,14 +130,15 @@ class CheckWarehouseStorageRack extends Command
             $otherArea = Warehouse::AREA_RACK;
             $errTitle = '发货区域为密集区，无密集区储位但有流通区储位占用';
         }
+        $warehouseStorageTable = (new WarehousesStorage())->getTable();
         $list = WarehouseCommoditiesArea::query()
             ->selectRaw(
                 'distinct "warehouses_commodities_areas".commodity_id, "warehouses_commodities_areas".warehouse_id,"warehouses_commodities_areas".storage_area'
-            )->leftJoin('v2_warehouses_storages as w', function ($join) {
+            )->leftJoin("{$warehouseStorageTable} as w", function ($join) {
                 $join->on('w.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
                     ->on('w.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
                     ->on('w.storage_area', '=', 'warehouses_commodities_areas.storage_area');
-            })->rightJoin('v2_warehouses_storages as ws', function ($join) use ($otherArea) {
+            })->rightJoin("{$warehouseStorageTable} as ws", function ($join) use ($otherArea) {
                 $join->on('ws.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
                     ->on('ws.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
                     ->where('ws.storage_area', '=', $otherArea);

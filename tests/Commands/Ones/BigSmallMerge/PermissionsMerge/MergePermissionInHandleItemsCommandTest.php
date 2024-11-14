@@ -3,7 +3,7 @@
 namespace Tests\Commands\Ones\BigSmallMerge\PermissionsMerge;
 
 use App\Commodity;
-use App\WarehouseHandleItem;
+use App\DataScopePermission;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
@@ -36,7 +36,7 @@ class MergePermissionInHandleItemsCommandTest extends FeatureTestCase
         ];
 
         foreach ($needUpdates as $oldPermission => $newPermission) {
-            WarehouseHandleItem::create([
+            DataScopePermission::create([
                 'permission' => $oldPermission,
                 'handleable_id' => $this->faker()->randomNumber(),
                 'handleable_type' => Commodity::class,
@@ -49,7 +49,7 @@ class MergePermissionInHandleItemsCommandTest extends FeatureTestCase
 
         foreach ($needUpdates as $oldPermission => $newPermission) {
             $oldPermissionCountSql = "
-                SELECT count(*) as totalcount from warehouse_handle_items WHERE permission = '{$oldPermission}';
+                SELECT count(*) as totalcount from data_scope_permissions WHERE permission = '{$oldPermission}';
             ";
             $oldPermissionCount = DB::selectOne($oldPermissionCountSql);
             $this->assertEquals(0, $oldPermissionCount->totalcount);

@@ -4,7 +4,7 @@ namespace App;
 
 use App\Auditors\CommodityAuditor;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;

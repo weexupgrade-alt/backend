@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\ShippingOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
@@ -54,11 +54,11 @@ class OutboundTest extends \Tests\TestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
         // 绑定仓库渠道
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => 'UPS_CAD_GRD'
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => 'POST_CAD'
         ]);

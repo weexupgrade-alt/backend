@@ -11,7 +11,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -92,24 +92,24 @@ class InitOrderBacklogTest extends FeatureTestCase
         $this->artisan('ones:warehouse3:init-order-backlog')->assertSuccessful();
 
         // 断言都生成了 backlog
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityRack->id,
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
         ])->count());
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityStack->id,
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
         ])->count());
 
         // 再次运行，断言会跳过，还是各自只有一条 backlog 记录
         $this->artisan('ones:warehouse3:init-order-backlog')->assertSuccessful();
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityRack->id,
             'source_id' => $order->id,
         ])->count());
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityStack->id,
             'source_id' => $order->id,
         ])->count());

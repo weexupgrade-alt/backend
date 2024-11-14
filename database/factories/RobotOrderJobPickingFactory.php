@@ -8,14 +8,14 @@ use Carbon\Carbon;
 use App\Models\Robot;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobPick;
+use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotToteBin;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(
-    RobotOrderJobPick::class,
+    RobotOrderJobPicking::class,
     function (Faker $faker) {
         $robotOrderJobTask = \factory(RobotOrderJobTask::class)->create();
         $eventLog = \factory(RobotEventLog::class)->create();

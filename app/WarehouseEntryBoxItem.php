@@ -26,7 +26,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         // 'barCode',
     ];
 
-    protected $table = 'v2_warehouse_entry_box_items';
+    //protected $table = 'v2_warehouse_entry_box_items';
 
     public static function boot()
     {

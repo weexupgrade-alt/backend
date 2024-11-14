@@ -8,7 +8,7 @@ use App\Commodity;
 use App\DataSchema;
 use App\User;
 use App\Warehouse;
-use App\WarehouseHandleItem;
+use App\DataScopePermission;
 use Illuminate\Database\Eloquent\Scope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;

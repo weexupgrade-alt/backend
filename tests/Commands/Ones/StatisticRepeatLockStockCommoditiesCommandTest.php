@@ -16,7 +16,7 @@ use App\CommodityWarehouse;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Inventory\OrderBacklogLockJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -328,7 +328,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 123,
             'source' => WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
             'commodity_id' => $bulkCommodity->id,
@@ -605,9 +605,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'count' => 888,
@@ -663,9 +663,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
 
         // 订单数量1个，但锁定数量为888
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => $order->warehouse->id,
             'count' => 888,

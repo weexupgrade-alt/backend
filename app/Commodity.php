@@ -6,7 +6,7 @@ use App\Auditors\CommodityAuditor;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
@@ -247,7 +247,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function handleItems()
     {
-        return $this->morphMany(WarehouseHandleItem::class, 'handleable');
+        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function entryBoxItems()
@@ -1121,13 +1121,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
                     WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+                    WarehouseStorageCommodityBacklog::SOURCE_ORDER,
                     //大宗source平移过来
                     WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
                 ])
                 ->sum('count');
         }

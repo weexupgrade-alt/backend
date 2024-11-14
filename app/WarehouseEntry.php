@@ -106,7 +106,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public $arrivedTruckCount; // 卡车实到卡板数量
 
-    protected $table = 'v2_warehouse_entries';
+    //protected $table = 'v2_warehouse_entries';
 
     protected $casts = [
         'state_table' => 'array',
@@ -271,7 +271,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public function reservation()
     {
-        return $this->morphOne(Reservation::class, 'reservable');
+        return $this->morphOne(InboundOrderReservation::class, 'reservable');
     }
 
     public function temuEntry()
@@ -723,14 +723,14 @@ class WarehouseEntry extends AppModel implements Auditable
         $entryId = $this->entryId;
 
         if (0 === strpos($entryId, 'A')) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $this->user_id,
                 User::class,
                 $this->warehouse_id,
                 'warehouse-entries'
             );
             foreach ($this->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem(
+                DataScopePermission::createWarehouseHandleItem(
                     $item->commodity_id,
                     Commodity::class,
                     $this->warehouse_id,
@@ -739,14 +739,14 @@ class WarehouseEntry extends AppModel implements Auditable
             }
         }
         if (0 === strpos($entryId, 'BA')) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $this->user_id,
                 User::class,
                 $this->warehouse_id,
                 'bulk-warehouse-entries'
             );
             foreach ($this->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem(
+                DataScopePermission::createWarehouseHandleItem(
                     $item->commodity_id,
                     Commodity::class,
                     $this->warehouse_id,

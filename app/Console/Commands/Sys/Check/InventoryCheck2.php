@@ -26,9 +26,9 @@ class InventoryCheck2 extends Command
     private function getQueryByType($commodityId, $warehouseId, $oldTable = false)
     {
         if ($oldTable) {
-            $model = DB::table('v2_warehouse_inventory_log_histories');
+            $model = DB::table('warehouse_inventory_log_histories');
         } else {
-            $model = DB::table('v2_warehouse_inventory_logs');
+            $model = DB::table('warehouse_inventory_logs');
         }
         return $model->where([
             'commodity_id' => $commodityId,

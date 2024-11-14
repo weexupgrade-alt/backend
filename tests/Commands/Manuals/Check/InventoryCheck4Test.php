@@ -15,7 +15,7 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -118,10 +118,10 @@ class InventoryCheck4Test extends FeatureTestCase
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse_id,
             'count' => 1,
@@ -159,10 +159,10 @@ class InventoryCheck4Test extends FeatureTestCase
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse_id,
             'count' => 1,
@@ -174,7 +174,7 @@ class InventoryCheck4Test extends FeatureTestCase
             'serial_number' => 1,
         ]);
         $backlog->saveQuietly();
-        $backlog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+        $backlog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
         $backlog->saveQuietly();
         $this->artisan('inventory:check-4');
         $this->assertStringContainsString(
@@ -204,10 +204,10 @@ class InventoryCheck4Test extends FeatureTestCase
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse_id,
             'count' => 1,
@@ -219,7 +219,7 @@ class InventoryCheck4Test extends FeatureTestCase
             'serial_number' => 1,
         ]);
         $backlog->saveQuietly();
-        $backlog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+        $backlog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
         $backlog->saveQuietly();
         factory(WarehouseInventoryLog::class)->create([
             'commodity_id' => $commodity->id,
@@ -259,10 +259,10 @@ class InventoryCheck4Test extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $bulkOutboundOrder->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $bulkOutboundOrder->warehouse_id,
             'count' => 1,
@@ -274,7 +274,7 @@ class InventoryCheck4Test extends FeatureTestCase
             'serial_number' => 1,
         ]);
         $backlog->saveQuietly();
-        $backlog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+        $backlog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
         $backlog->saveQuietly();
 
         $this->artisan('inventory:check-4');
@@ -297,10 +297,10 @@ class InventoryCheck4Test extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $bulkOutboundOrder->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $bulkOutboundOrder->warehouse_id,
             'count' => 1,
@@ -312,7 +312,7 @@ class InventoryCheck4Test extends FeatureTestCase
             'serial_number' => 1,
         ]);
         $backlog->saveQuietly();
-        $backlog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+        $backlog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
         $backlog->saveQuietly();
 
         factory(BulkWarehouseInventoryLog::class)->create([

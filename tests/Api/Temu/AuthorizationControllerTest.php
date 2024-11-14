@@ -3,7 +3,7 @@
 namespace Tests\Api\Temu;
 
 use App\Models\TemuSkuMap;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;

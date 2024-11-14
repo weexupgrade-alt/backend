@@ -10,7 +10,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
 use App\User;

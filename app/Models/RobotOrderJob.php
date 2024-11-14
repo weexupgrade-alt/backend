@@ -191,11 +191,11 @@ class RobotOrderJob extends Model implements Auditable
     public static function checkStorageAvailable(BulkOutboundOrder|OutboundOrder $order, int $commodityId, string $storageArea)
     {
         // 读出下架方案
-        $backLog = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLog = WarehouseStorageCommodityBacklog::with('commodity')
             ->where([
                 'source_id'     => $order->id,
                 'commodity_id'  => $commodityId,
-                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             ])
             ->first();
 
@@ -299,7 +299,7 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function picks()
     {
-        return $this->hasMany(RobotOrderJobPick::class, 'job_id')->withTrashed();
+        return $this->hasMany(RobotOrderJobPicking::class, 'job_id')->withTrashed();
     }
 
     public function tote()

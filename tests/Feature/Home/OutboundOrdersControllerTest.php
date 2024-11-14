@@ -6,7 +6,7 @@ use App\BackendTask;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -37,7 +37,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $user = User::query()->first();
         $this->user = $user;
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
     }
 
     /**
@@ -307,7 +307,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $user = $order->user;
         $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
         // 绑定仓库对应渠道
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $this->signIn($user)->patchJson(
             route('home.outbound-orders.update', ['outbound_order' => $order->id]),
             [
@@ -413,7 +413,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $user = $order->user;
         $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
         // 绑定仓库对应渠道
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),

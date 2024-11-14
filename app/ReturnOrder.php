@@ -351,14 +351,14 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     public function performWarehouseHandleItems()
     {
-        WarehouseHandleItem::createWarehouseHandleItem(
+        DataScopePermission::createWarehouseHandleItem(
             $this->user_id,
             User::class,
             $this->warehouse_id,
             "return-orders"
         );
         foreach ($this->items as $item) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $item->commodity_id,
                 Commodity::class,
                 $this->warehouse_id,

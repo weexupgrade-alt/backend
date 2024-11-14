@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException as ExceptionsLogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\CommodityMerge\BaseData;
@@ -449,7 +449,7 @@ class CommodityPlan extends AppModel implements Auditable
 
             // 去各个业务表里面去批量替换大宗产品id
             // warehouses_storage_commodities_backlogs
-            $query = WarehousesStorageCommoditiesBacklog::query()
+            $query = WarehouseStorageCommodityBacklog::query()
                 ->where('commodity_id', $bulkCommodityId)
                 ->withTrashed();
             $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouses_storage_commodities_backlogs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
@@ -489,7 +489,7 @@ class CommodityPlan extends AppModel implements Auditable
             ]);
 
             // warehouse_handle_items
-            $query = WarehouseHandleItem::query()
+            $query = DataScopePermission::query()
                 ->where('handleable_type', 'App\BulkCommodity')
                 ->where('handleable_id', $bulkCommodityId);
             $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：warehouse_handle_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();

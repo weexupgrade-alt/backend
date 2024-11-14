@@ -12,7 +12,7 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Models\RobotOrderJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -157,12 +157,12 @@ class BatchOutboundOrderTest extends TestCase
             'storage_area' => $storage->storage_area,
         ]);
         // 下架方案
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             $bulkOutbound->warehouse_id,
             $item->count,
             $bulkOutbound->id,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
         );
         Queue::fake();
         $batchOutboundOrder->createRobotOrderJob(1, false);

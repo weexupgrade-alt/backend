@@ -121,7 +121,7 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
             ],
         ]);
 
-        // v2_warehouse_inventory_logs
+        // warehouse_inventory_logs
         factory(BulkWarehouseInventoryLog::class)->createMany([
             [
                 'container_id' => $container1->id,

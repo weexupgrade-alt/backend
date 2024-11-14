@@ -30,7 +30,7 @@ class InventoryController extends TemuController
             $cwSkuCodeList = $request->json('cwSkuCodeList');
 
             // 在库 包含大宗和小包,
-            // 以 unique_commodities 为主表v2_commodity_warehouses为附表。避免使用exists查询
+            // 以 unique_commodities 为主表commodity_warehouses为附表。避免使用exists查询
             $inStock = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
                 ->with([

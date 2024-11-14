@@ -1,10 +1,10 @@
 <?php
 
-use App\Reservation;
+use App\InboundOrderReservation;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(Reservation::class, function (Faker $faker) {
+$factory->define(InboundOrderReservation::class, function (Faker $faker) {
     return [
         'warehouse_id' => 1,
         'location' => $faker->word(),

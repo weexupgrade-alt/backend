@@ -5,7 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\WarehouseManager;
@@ -63,7 +63,7 @@ class BulkOutboundOrderManager extends InventoryManager
                 $this->inventoryChangeCount,
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
-                WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
                 "出库单单号：" . $this->order->orderId,
             );
         }
