@@ -41,7 +41,7 @@ class UserPanelService
     public const NAME_LIVE_UNLOADING = "live_unloading";
 
     public const MODE_DEFAULT = "default";
-    public const MODE_BY_MONTH = "by_month";
+    public const MODE_BY_MONTH = "by_month"; // 目前没有用到
     public const MODE_BY_VENDOR = "by_vendor";
     public const MODE_BY_CARGO = "by_cargo";
 
@@ -137,6 +137,8 @@ class UserPanelService
             self::DISCOUNT_TYPE_BILL_TO_THIRD,
             self::DISCOUNT_TYPE_TRANSFER,
             self::DISCOUNT_TYPE_RETURN_ORDER,
+            self::DISCOUNT_TYPE_NORMAL_STORAGE,
+            self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE,
         ];
     }
     /**

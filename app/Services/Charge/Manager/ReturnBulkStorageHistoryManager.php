@@ -231,13 +231,12 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
         $priceTable = $this->getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
-        // 目前退仓储位费暂无折扣
-        $returnDiscount = null;
+        $discount = $this->chargeable->getRawStorageChargeDiscount();
 
         /** @var WarehousesStorageCommodity $_boxItem */
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
-            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->commodity, $priceTable, $returnDiscount);
+            list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->commodity, $priceTable, $discount);
             $totalChargeMoney += $chargeMoney;
             $logMetaList[] = $logMeta;
 
