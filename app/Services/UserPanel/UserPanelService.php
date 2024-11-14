@@ -858,16 +858,17 @@ class UserPanelService
 
     public function pushCommodityHandleDiscounts08($userId)
     {
-        // 创建用户时触发，IL1仓库小包处理费折扣0.8
+        // 创建用户时触发，IL1仓库一件代发处理费折扣0.8
         $warehouseIds = Warehouse::where("code", "IL1")->pluck("id");
 
         foreach ($warehouseIds as $warehouseId) {
             $discount = $this->request("Discount", "POST", "/discounts/u/{$userId}/save", [
                 "json" => [
                     "warehouse_id" => $warehouseId,
-                    "name" => "handle",
+                    "name" => self::NAME_HANDLE,
+                    "discount_type" => self::DISCOUNT_TYPE_OUTBOUND_ORDER,
                     "product_type" => self::TYPE_COMMON_COMMODITY,
-                    "mode" => "default",
+                    "mode" => self::MODE_DEFAULT,
                     "config_draft" => [
                         "value" => 0.8
                     ],
@@ -981,8 +982,7 @@ class UserPanelService
             // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
             throw new LogicException("用户初始化失败,请检查提交数据");
         }
-        // 取消IL1自动生成的用户处理费折扣 https://github.com/zipto/backend-app/issues/3206
-        // $this->pushCommodityHandleDiscounts08($user->id);
+        $this->pushCommodityHandleDiscounts08($user->id);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $amount, $currency, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
