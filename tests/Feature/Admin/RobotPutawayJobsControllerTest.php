@@ -436,6 +436,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'commodities' => [
                     // 分两次清点同一商品，放在不同料箱
                     [
+                        'length' => $commodity->length,
+                        'width' => $commodity->width,
+                        'height' => $commodity->height,
+                        'weight' => $commodity->weight,
                         'box_id' => $this->faker->text(2500),
                         'id' => $commodity->id,
                         'bin_id' => $bin->id,
@@ -444,6 +448,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                     ],
                     // 分两次清点同一商品，清点数量为头程总数量的一半
                     [
+                        'length' => $commodity->length,
+                        'width' => $commodity->width,
+                        'height' => $commodity->height,
+                        'weight' => $commodity->weight,
                         'id' => $commodity->id,
                         'bin_id' => $bin2->id,
                         'count' => $entryBoxItem->count / 2,
@@ -603,12 +611,20 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
                 'has_live_unloading_charge' => $entry->has_live_unloading_charge,
                 'commodities' => [
                     [
+                        'length' => $commodity->length,
+                        'width' => $commodity->width,
+                        'height' => $commodity->height,
+                        'weight' => $commodity->weight,
                         'id' => $commodity->id,
                         'bin_id' => $bin->id,
                         'count' => 90,
                         'unqualified_count' => $unQualifiedCount,
                     ],
                     [
+                        'length' => $commodity->length,
+                        'width' => $commodity->width,
+                        'height' => $commodity->height,
+                        'weight' => $commodity->weight,
                         'id' => $commodity->id,
                         'bin_id' => $bin2->id,
                         'count' => 10,
