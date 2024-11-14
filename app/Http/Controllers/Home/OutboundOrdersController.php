@@ -1273,34 +1273,44 @@ class OutboundOrdersController extends BaseController
         $params = \request()->all();
         if (isset($params['type']) && $params['type'] == 'outbound_order') {
             $order = OutboundOrder::find($id);
-        } else {
-            $order = BulkOutboundOrder::find($id);
-        }
-        if (!$order) {
-            throw new LogicException('找不到订单' . $id);
-        }
-        $data = [];
-        foreach ($order->boxes as $key => $box) {
-            foreach ($box->items as $k => $item) {
-                if ($k == 0) {
-                    $packingMaterial = $box->packingMaterial;
-                    $row['boxId'] = $key + 1;
-                    $row['weight'] = $box->weight;
-                    $row['tracking'] = $box->tracking_no;
-                    $row['length'] = !empty($packingMaterial) ? $packingMaterial->length : '';
-                    $row['width'] = !empty($packingMaterial) ? $packingMaterial->width : '';
-                    $row['height'] = !empty($packingMaterial) ? $packingMaterial->height : '';
-                } else {
-                    $row['boxId'] = '';
-                    $row['weight'] = '';
-                    $row['tracking'] = '';
-                }
-
+            $data = [];
+            foreach ($order->items as $item) {
+                $row['boxId'] = 1;
+                $row['weight'] = $item->commodity->weight;
+                $row['tracking'] = $order->tracking_no;
+                $row['length'] = $item->commodity->length;
+                $row['width'] = $item->commodity->width;
+                $row['height'] = $item->commodity->height;
                 $row['barCode'] = $item->commodity->barCode;
                 $row['SKU'] = $item->commodity->SKU;
                 $row['count'] = $item->count;
-
                 $data[] = $row;
+            }
+        } else {
+            $order = BulkOutboundOrder::find($id);
+            $data = [];
+            foreach ($order->boxes as $key => $box) {
+                foreach ($box->items as $k => $item) {
+                    if ($k == 0) {
+                        $packingMaterial = $box->packingMaterial;
+                        $row['boxId'] = $key + 1;
+                        $row['weight'] = $box->weight;
+                        $row['tracking'] = $box->tracking_no;
+                        $row['length'] = !empty($packingMaterial) ? $packingMaterial->length : '';
+                        $row['width'] = !empty($packingMaterial) ? $packingMaterial->width : '';
+                        $row['height'] = !empty($packingMaterial) ? $packingMaterial->height : '';
+                    } else {
+                        $row['boxId'] = '';
+                        $row['weight'] = '';
+                        $row['tracking'] = '';
+                    }
+
+                    $row['barCode'] = $item->commodity->barCode;
+                    $row['SKU'] = $item->commodity->SKU;
+                    $row['count'] = $item->count;
+
+                    $data[] = $row;
+                }
             }
         }
         $startTime = date('Y-m-d H:i:s', time());
