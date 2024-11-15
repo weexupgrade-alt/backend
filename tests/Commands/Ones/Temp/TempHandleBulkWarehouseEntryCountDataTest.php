@@ -3,9 +3,9 @@
 namespace Ones\Temp;
 
 use App\Commodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -227,13 +227,13 @@ class TempHandleBulkWarehouseEntryCountDataTest extends TestCase
     public function testTempHandleBulkWarehouseEntryCountData()
     {
         // 构造测试内容
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1
         ]);
-        $box = factory(BulkWarehouseEntryBox::class)->create([
+        $box = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'box_id' => $box->id,
             'count' => 40,
             'commodity_id' => factory(Commodity::class)->create()->id

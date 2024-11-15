@@ -8,7 +8,6 @@ use Auth;
 use Excel;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
-use App\BulkWarehouseEntry;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseEntryBox;

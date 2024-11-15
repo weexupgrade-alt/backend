@@ -3,7 +3,6 @@
 namespace Http\Controllers\Api\V2\WarehouseEntriesController;
 
 use App\Commodity;
-use App\BulkWarehouseEntry;
 use App\User;
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
@@ -97,7 +96,7 @@ class StoreTest extends TestCase
         $response = $this->apiSignIn($user)->post($url, $request);
         $response->assertOk();
         // 看下头程单 item_count 数量是否正确
-        $entry = BulkWarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $entry = WarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
         $this->assertEquals(5, $entry->item_count);
     }
 

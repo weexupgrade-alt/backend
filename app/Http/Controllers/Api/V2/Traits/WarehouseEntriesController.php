@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\V2\Traits;
 
 use DB;
 use Auth;
-use App\BulkWarehouseEntry;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseEntryBox;
@@ -74,7 +73,7 @@ trait WarehouseEntriesController
         ];
 
         $warehouseEntryModelName = $this->getResourceModelName();
-        if ($warehouseEntryModelName == BulkWarehouseEntry::class) {
+        if ($warehouseEntryModelName == WarehouseEntry::class) {
             $data['is_transport'] = !!$isTransport;
         }
 

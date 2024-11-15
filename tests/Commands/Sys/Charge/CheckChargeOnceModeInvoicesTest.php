@@ -3,7 +3,6 @@
 namespace Tests\Commands\Sys\Charge;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\ChargeDetail;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -113,9 +112,9 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
         $detail->save();
         $this->checkTestInvoices($entry);
 
-        $entry = factory(BulkWarehouseEntry::class)->create();
+        $entry = factory(WarehouseEntry::class)->create();
         $detail = factory(ChargeDetail::class)->create([
-            'chargeable_type' => BulkWarehouseEntry::class,
+            'chargeable_type' => WarehouseEntry::class,
             'chargeable_id' => $entry->id
         ]);
         $detail->paid_at = '2024-07-02 01:00:00';

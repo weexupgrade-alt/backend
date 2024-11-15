@@ -3,7 +3,7 @@
 namespace Tests\Commands\Ones\CommodityMergePreprocess;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
+use App\WarehouseEntry;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Models\WarehouseStorageTask;
@@ -14,7 +14,6 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;

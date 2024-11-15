@@ -3,9 +3,9 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -54,24 +54,24 @@ class ExportSkuTest extends TestCase
             ])
         ];
         // 组织一下测试数据
-        $order = factory(BulkWarehouseEntry::class)->create([
+        $order = factory(WarehouseEntry::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
-        $box = factory(BulkWarehouseEntryBox::class)->create([
+        $box = factory(WarehouseEntryBox::class)->create([
            'entry_id' => $order->id,
         ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodityList['com1']->id,
         ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodityList['com2']->id,
         ]);
         $order->load('items');
         $order = collect([$order]);
-        $entries = BulkWarehouseEntry::getFirstPutOnTimeBatch($order);
+        $entries = WarehouseEntry::getFirstPutOnTimeBatch($order);
 
         $export = (new WarehouseEntryWriter($entries, '大宗头程单导出'));
         $exportData = $export->toDataArray();

@@ -20,11 +20,12 @@ use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Facades\DB;
 
 /**
+ * @deprecated
  * @property int $arrived_truck_count
  * @property Collection $boxes
  * @property bool $is_truck
  */
-class BulkWarehouseEntry extends WarehouseEntry implements Auditable
+class BulkWarehouseEntryDeprecated extends WarehouseEntry implements Auditable
 {
 
     protected $table = 'warehouse_entries';

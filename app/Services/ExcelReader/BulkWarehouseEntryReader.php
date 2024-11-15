@@ -3,7 +3,7 @@
 namespace App\Services\ExcelReader;
 
 use App\Commodity;
-use App\BulkWarehouseEntry;
+use App\WarehouseEntry;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 
 class BulkWarehouseEntryReader extends WarehouseEntryReader
@@ -29,7 +29,7 @@ class BulkWarehouseEntryReader extends WarehouseEntryReader
 
     public function newEntry()
     {
-        return BulkWarehouseEntry::class;
+        return WarehouseEntry::class;
     }
 
     public function commodityQuery()

@@ -4,9 +4,9 @@ namespace Tests\Feature\Bulk;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -82,7 +82,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testFilterZeroBoxEntry()
     {
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'user_id' => $this->user->id,
             'is_transport' => true,
             'warehouse_id' => 1,
@@ -91,7 +91,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
         ]);
-        factory(BulkWarehouseEntryBox::class)->create([
+        factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
             'order_id' => $order->id // 假设已经被前面的订单发走了
         ]);

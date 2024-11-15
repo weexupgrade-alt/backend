@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkWarehouseEntry;
 use App\User;
 use App\InboundOrderStocktake;
 use App\WarehouseEntry;

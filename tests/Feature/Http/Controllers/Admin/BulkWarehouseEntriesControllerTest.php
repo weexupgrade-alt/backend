@@ -5,9 +5,8 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Helper;
 use App\WarehouseEntry;
@@ -44,9 +43,9 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
     public function testSearch()
     {
         $entryId = 'BA827932303150018';
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
         $warehouseEntry->entryId = $entryId;
-        $warehouseEntry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $bodyList = array(
             0 =>
@@ -70,8 +69,8 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testPrint()
     {
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
-        factory(BulkWarehouseEntryBox::class)->create([
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
         $bodyList = array(
@@ -101,7 +100,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testCountDetail()
     {
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
         $bodyList = array(
             0 =>
                 array(
@@ -125,12 +124,12 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
     public function testChangeState()
     {
         $ids = [];
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
-        $warehouseEntry->state = BulkWarehouseEntry::STATE_CONFIRMED;
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry->state = WarehouseEntry::STATE_CONFIRMED;
         $warehouseEntry->save();
         $ids[] = $warehouseEntry->id;
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
-        $warehouseEntry->state = BulkWarehouseEntry::STATE_RESERVED;
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry->state = WarehouseEntry::STATE_RESERVED;
         $warehouseEntry->save();
         $ids[] = $warehouseEntry->id;
         $bodyList = array(
@@ -245,7 +244,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testShow()
     {
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
         $bodyList = array(
             0 =>
                 array(),
@@ -266,7 +265,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testShowDeleted()
     {
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
         $warehouseEntry->delete();
 
         $response = $this->adminSignIn()->json('GET', 'admin/bulk-warehouse-entries/' . $warehouseEntry->id);
@@ -283,7 +282,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create();
+        $warehouseEntry = factory(WarehouseEntry::class)->create();
         $bodyList = array(
             0 =>
                 array(),

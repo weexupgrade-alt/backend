@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Requests\Admin\UserStatementsController\BillRequest;
@@ -36,7 +35,7 @@ class UserStatementsController extends BaseController
     {
         $order = null;
         if (substr($id, 0, 2) == 'BA') {
-            $order = BulkWarehouseEntry::where('entryId', $id)->first();
+            $order = WarehouseEntry::where('entryId', $id)->first();
         }
         if (!$order && substr($id, 0, 2) == 'RP') {
             $order = ReturnPlanEntry::where('entryId', $id)->first();

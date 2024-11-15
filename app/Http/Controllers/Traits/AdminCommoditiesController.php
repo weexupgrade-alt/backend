@@ -87,7 +87,7 @@ trait AdminCommoditiesController
                 ->distinct()
                 ->union($bulkOutboundUserIds);
 
-            $bulkWarehouseUserIds = \App\BulkWarehouseEntry::select('user_id')
+            $bulkWarehouseUserIds = \App\WarehouseEntry::select('user_id')
                 ->where('warehouse_id', $warehouseId)
                 ->distinct()
                 ->union($returnPlanUserIds)

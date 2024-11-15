@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -40,7 +40,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
             \DB::transaction(function () use ($arrive, $entry) {
                 foreach ($arrive as $key => $item) {
-                    $boxItem = BulkWarehouseEntryBoxItem::find($key);
+                    $boxItem = WarehouseEntryBoxItem::find($key);
                     $boxItem->real_count = $item;
                     $boxItem->save();
                 }

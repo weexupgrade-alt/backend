@@ -11,9 +11,10 @@ use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property BulkWarehouseEntry $entry
+ * @deprecated
+ * @property WarehouseEntry $entry
  */
-class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
+class BulkWarehouseEntryBoxItemDeprecated extends WarehouseEntryBoxItem implements Auditable
 {
     protected $table = 'warehouse_entry_box_items';
 }

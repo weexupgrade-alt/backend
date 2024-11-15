@@ -4,8 +4,6 @@ namespace App\Services\CommodityMerge\Observers;
 
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBoxItem;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -46,7 +44,6 @@ class CommodityMergeBuCreatedObserver
     {
         $className = get_class($model);
         switch ($className) {
-            case BulkWarehouseEntryBoxItem::class:
             case WarehouseEntryBoxItem::class:
             case BulkOutboundOrderDeliveryItem::class:
             case WarehouseStorageTask::class:
@@ -66,7 +63,6 @@ class CommodityMergeBuCreatedObserver
         switch ($className) {
             // 被删除，去查询业务正在使用的产品
             case WarehouseEntry::class: // 小包头程
-            case BulkWarehouseEntry::class: // 大宗头程
             case OutboundOrder::class: // 小包出库单
             case BulkOutboundOrder::class: // 大宗出库单
             case WarehouseStorageTask::class: // 任务

@@ -11,8 +11,8 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageBoxMap;
 use App\BulkStorageHistory;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
@@ -285,11 +285,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+        $bulkWarehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'order_id' => $order->id
         ]);
 
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'count' => 100,
             'created_at' => now(),
             'updated_at' => now(),
@@ -435,11 +435,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
 
-            $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            $bulkWarehouseEntryBox = factory(WarehouseEntryBox::class)->create([
                 'order_id' => $order->id
             ]);
 
-            factory(BulkWarehouseEntryBoxItem::class)->create([
+            factory(WarehouseEntryBoxItem::class)->create([
                 'count' => 1,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -607,11 +607,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'container_id' => $container,
         ]);
 
-        $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+        $bulkWarehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'order_id' => $order->id
         ]);
 
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'count' => 100,
             'created_at' => now(),
             'updated_at' => now(),

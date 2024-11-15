@@ -4,9 +4,6 @@ namespace Tests\Api\Robot;
 
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
@@ -1113,14 +1110,14 @@ class RobotPutawayJobCallbackTest extends TestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(BulkWarehouseEntryBox::class)->create([
+        $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $entryBox->id,
             'count' => 10,
@@ -1190,7 +1187,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => BulkWarehouseEntry::class,
+            'orderable_type' => WarehouseEntry::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem->count,
         ]);
@@ -1203,13 +1200,13 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => BulkWarehouseEntry::class,
+            'orderable_type' => WarehouseEntry::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem2->count,
         ]);
 
         // 可重复上架，但不扣费
-        $entry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
         $entry->save();
         // Stocktake 待上架状态
         $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;

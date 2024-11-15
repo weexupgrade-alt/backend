@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Commodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use Illuminate\Http\Request;
@@ -16,16 +16,16 @@ class BulkWarehouseEntriesController extends ApiController
 
     protected function getResourceModelName()
     {
-        return BulkWarehouseEntry::class;
+        return WarehouseEntry::class;
     }
 
     protected function getWarehouseEntryBoxModelName()
     {
-        return BulkWarehouseEntryBox::class;
+        return WarehouseEntryBox::class;
     }
 
     protected function getWarehouseEntryBoxItemModelName()
     {
-        return BulkWarehouseEntryBoxItem::class;
+        return WarehouseEntryBoxItem::class;
     }
 }

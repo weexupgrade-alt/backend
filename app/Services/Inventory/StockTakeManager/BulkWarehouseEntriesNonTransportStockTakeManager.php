@@ -3,7 +3,6 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
-use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
@@ -14,7 +13,7 @@ use App\WarehouseEntry;
  */
 class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
 {
-    /** @var BulkWarehouseEntry $entry  */
+    /** @var WarehouseEntry $entry  */
     public $entry = null;
 
     /** 是否卡车属性 */
@@ -50,7 +49,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
     public function getEntry()
     {
         if ($this->entry == null) {
-            $this->entry = BulkWarehouseEntry::query()->find($this->sourceId);
+            $this->entry = WarehouseEntry::query()->find($this->sourceId);
             if ($this->entry == null) {
                 throw new LogicException('根据来源id未查找到对应订单');
             }

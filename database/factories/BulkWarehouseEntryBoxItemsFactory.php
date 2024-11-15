@@ -1,13 +1,13 @@
 <?php
 
 use App\Commodity;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(BulkWarehouseEntryBoxItem::class, function (Faker $faker) {
+$factory->define(WarehouseEntryBoxItem::class, function (Faker $faker) {
     return [
         'count' => $faker->randomNumber(),
         'state' => $faker->word(),
@@ -19,7 +19,7 @@ $factory->define(BulkWarehouseEntryBoxItem::class, function (Faker $faker) {
             return factory(Commodity::class)->create()->id;
         },
         'box_id' => function () {
-            return factory(BulkWarehouseEntryBox::class)->create()->id;
+            return factory(WarehouseEntryBox::class)->create()->id;
         },
         'data_type' => 'bulk_commodity',
     ];

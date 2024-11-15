@@ -2,7 +2,6 @@
 
 namespace App\Services\CommodityMerge;
 
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\PublishCancelException;
 use App\Helper;

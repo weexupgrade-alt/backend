@@ -4,7 +4,6 @@ namespace App\Services\CommodityMerge;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
 use App\Exceptions\PublishCancelException;
 use App\Helper;
@@ -54,7 +53,7 @@ class BaseData
     {
         return [
             WarehouseEntry::class => self::MODEL_WAREHOUSE_ENTRY, // 小包头程
-            BulkWarehouseEntry::class => self::MODEL_BULK_WAREHOUSE_ENTRY, // 大宗头程
+//            WarehouseEntry::class => self::MODEL_BULK_WAREHOUSE_ENTRY, // 大宗头程
             OutboundOrder::class => self::MODEL_OUTBOUND, // 小包出库单
             BulkOutboundOrder::class => self::MODEL_BULK_OUTBOUND, // 大宗出库单
             WarehouseStorageTask::class => self::MODEL_TASK, // 任务
@@ -77,12 +76,6 @@ class BaseData
                 'finish' => [
                     WarehouseEntry::STATE_ON_SHELVES,
                     WarehouseEntry::SHOW_STATE_DELETED,
-                ],
-            ],
-            BulkWarehouseEntry::class => [
-                'finish' => [
-                    BulkWarehouseEntry::STATE_ON_SHELVES,
-                    BulkWarehouseEntry::SHOW_STATE_DELETED,
                 ],
             ],
             OutboundOrder::class => [
@@ -200,7 +193,6 @@ class BaseData
     {
         switch ($modelName) {
             case WarehouseEntry::class:
-            case BulkWarehouseEntry::class:
             case OutboundOrder::class:
             case BulkOutboundOrder::class:
             case ReturnOrder::class:
@@ -307,71 +299,6 @@ class BaseData
                         });
 //                        ->each(function ($entry) use (&$result, $commodityId) {
 //                        });
-                    return $result;
-                }
-            ],
-            self::MODEL_BULK_WAREHOUSE_ENTRY => [
-                'func' => function () use ($commodityId) {
-                    $result = [];
-                    // 查询小包头程单， 产品是否被业务占用
-                    BulkWarehouseEntry::query()
-                        ->with('items')
-                        ->whereNotIn('state', [WarehouseEntry::SHOW_STATE_DELETED])
-                        ->whereHas('items', function ($query) use ($commodityId) {
-                            return $query->where('commodity_id', $commodityId);
-                        })
-                        ->chunkById(1000, function ($entrys) use (&$result, $commodityId) {
-                            foreach ($entrys as $entry) {
-                                // 属于白名单 直接返回
-                                $key = $entry->entryId . '_' . $commodityId;
-                                if (Redis::zscore('white_data_sorted_set', $key) !== null) {
-                                    Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，大宗头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . 0);
-                                    return ;
-                                }
-                                // 大宗头程单这里比较特殊，大宗头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
-                                // @phpstan-ignore-next-line
-                                if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
-                                    $result[] = [
-                                        'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
-                                        'modelId' => $entry->id,
-                                        'state' => $entry->state,
-                                        'createdAt' => $entry->created_at,
-                                    ];
-                                } else {
-                                    // 新增一个白名单，对应头程的对应SKU手动设置上架百分比
-                                    $whiteList = [
-                                        [
-                                            'id' => 'BA824632110220002',
-                                            'commodityId' => '97694',
-                                            'rate' => 0.1,
-                                        ]
-                                    ];
-                                    // 这时候状态就是 已上架的状态，查看对应产品的上架数量是否和已上架一致
-                                    $commodityItem = $entry->items->filter(function ($item) use ($commodityId) {
-                                        return $item->commodity_id == $commodityId;
-                                    });
-                                    // 默认上架百分比
-                                    $rate = 0.8;
-                                    // 查看当前头程和产品是否处于白名单当中
-                                    $white = collect($whiteList)->filter(function ($data) use ($entry, $commodityId) {
-                                        return $data['id'] == $entry->entryId && $data['commodityId'] == $commodityId;
-                                    })->first();
-                                    if ($white) {
-                                        $rate = $white['rate'];
-                                        Helper::writeLog('commodity-merge-bu-check', '触发白名单机制，大宗头程编号：' . $entry->entryId . '；对应产品：' . $commodityId . '；使用的上架百分比：' . $rate);
-                                    }
-                                    if ($commodityItem->sum('mounted_count') < ($commodityItem->sum('count') * $rate)) {
-                                        // 计划数量和上架数量不一致，这种情况也记录下来
-                                        $result[] = [
-                                            'modelName' => self::MODEL_BULK_WAREHOUSE_ENTRY,
-                                            'modelId' => $entry->id,
-                                            'state' => $entry->state,
-                                            'createdAt' => $entry->created_at,
-                                        ];
-                                    }
-                                }
-                            }
-                        });
                     return $result;
                 }
             ],

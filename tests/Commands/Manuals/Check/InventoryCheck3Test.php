@@ -10,9 +10,6 @@ use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
@@ -290,13 +287,13 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testBulkEntry()
     {
-        $entries = factory(BulkWarehouseEntry::class, 2)->create([
-            'state' => BulkWarehouseEntry::STATE_ON_SHELVES,
+        $entries = factory(WarehouseEntry::class, 2)->create([
+            'state' => WarehouseEntry::STATE_ON_SHELVES,
         ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'mounted_count' => 1,
-            'box_id' => factory(BulkWarehouseEntryBox::class)->create([
+            'box_id' => factory(WarehouseEntryBox::class)->create([
                 'entry_id' => $entries->first()->id
             ])
         ]);
@@ -309,10 +306,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => "头程号：" . $entries->first()->entryId,
         ]);
 
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'mounted_count' => 1,
-            'box_id' => factory(BulkWarehouseEntryBox::class)->create([
+            'box_id' => factory(WarehouseEntryBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
         ]);

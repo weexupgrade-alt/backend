@@ -3,7 +3,6 @@
 namespace App\Services\Inventory\StorageManager;
 
 use App\BulkStorageBoxMap;
-use App\BulkWarehouseEntryBox;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
@@ -211,7 +210,7 @@ class StorageManager
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->whereIn('id', $shelvesBoxList)
                 ->each(function ($box) {
-                    if ($box->state == BulkWarehouseEntryBox::STATE_CHECKED) {
+                    if ($box->state == WarehouseEntryBox::STATE_CHECKED) {
                         throw new LogicException('箱子ID：' . $box->id . '；已经上架过了，不可以重复上架');
                     }
                 });

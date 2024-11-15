@@ -4,7 +4,6 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\Helper;
@@ -201,8 +200,8 @@ class InventoryCheck3 extends Command
     private function checkBulkEntry($remark, $commodityId)
     {
         $entryId = str_replace("头程号：", '', $remark);
-        /** @var BulkWarehouseEntry $entry */
-        $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
+        /** @var WarehouseEntry $entry */
+        $entry = WarehouseEntry::where('entryId', $entryId)->first();
 
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
@@ -290,7 +289,7 @@ class InventoryCheck3 extends Command
     private function checkBulkReturnPlan($remark, $commodityId, $addQuantity)
     {
         $entryId = str_replace("头程号：", '', $remark);
-        /** @var BulkWarehouseEntry $entry */
+        /** @var WarehouseEntry $entry */
         $entry = ReturnPlanEntry::where('entryId', $entryId)->first();
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             if ($commodityId == $item->commodity_id) {

@@ -6,9 +6,6 @@ use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
@@ -69,12 +66,6 @@ class DataTypeSelector
             case BulkCommodityWarehouse::class:
                 // bulk_warehouse_inventory_logs
             case BulkWarehouseInventoryLog::class:
-                //bulk_warehouse_entries
-            case BulkWarehouseEntry::class:
-                //bulk_warehouse_entry_boxes
-            case BulkWarehouseEntryBox::class:
-                //bulk_warehouse_entry_box_items
-            case BulkWarehouseEntryBoxItem::class:
                 //bulk_storage_histories
             case BulkStorageHistory::class:
                 //bulk_warehouses_put_commodity_batch

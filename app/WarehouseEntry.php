@@ -884,7 +884,7 @@ class WarehouseEntry extends AppModel implements Auditable
             // TODO 上架后弹出label和打印拣货单时使用
             // 非BulkWarehouseEntryBox主键，客户自定义的箱子唯一标识名
             $buildBox->setMeta('boxId', $box['boxId']);
-            $buildBox->setMeta('box', BulkWarehouseEntryBox::find($box['entryBoxIds'][0]));
+            $buildBox->setMeta('box', WarehouseEntryBox::find($box['entryBoxIds'][0]));
             $buildBox->setMeta('key', $this->boxes->search(function ($item, $key) use ($box) {
                 return $item->boxId == $box['boxId'];
             }));
@@ -1041,7 +1041,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
         //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
         //注意ReturnPlanEntry也继承此类。而ReturnPlanEntry是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [WarehouseEntry::class, BulkWarehouseEntry::class])) {
+        if (in_array(get_called_class(), [WarehouseEntry::class])) {
             self::observe(CreateDataTypeObserver::class);
         }
         self::observe(UserDisableObserver::class);

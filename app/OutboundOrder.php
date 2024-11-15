@@ -2082,7 +2082,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function releaseEntryBox()
     {
-        $boxes = BulkWarehouseEntryBox::where('order_id', $this->id)->get();
+        $boxes = WarehouseEntryBox::where('order_id', $this->id)->get();
         foreach ($boxes as $box) {
             $box->holdOrder(null);
         }
@@ -2094,7 +2094,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($boxIds) {
             if ($dryHold) {
                 // 准备关联到当前订单的头程箱子是否已经关联到其他订单
-                $box = BulkWarehouseEntryBox::whereIn('id', $boxIds)
+                $box = WarehouseEntryBox::whereIn('id', $boxIds)
                     ->where('order_id', '!=', $this->id)
                     ->first();
                 if ($box) {
@@ -2106,7 +2106,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 释放所有已关联当前订单的的头程箱子
             $this->releaseEntryBox();
             // 关联指定头程箱子到当前订单
-            $boxes = BulkWarehouseEntryBox::whereIn('id', $boxIds)->get();
+            $boxes = WarehouseEntryBox::whereIn('id', $boxIds)->get();
             foreach ($boxes as $box) {
                 $box->holdOrder($this->id);
             }
@@ -2760,7 +2760,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $boxes = $deliveryData['boxes'];
                 $items = [];
                 foreach ($boxes as $box) {
-                    $box = BulkWarehouseEntryBox::find($box['box_id']);
+                    $box = WarehouseEntryBox::find($box['box_id']);
                     if (!$box->validateTransport($box['items'], true)) {
                         throw new LogicException("Invalid bulk outbound order box params.");
                     }

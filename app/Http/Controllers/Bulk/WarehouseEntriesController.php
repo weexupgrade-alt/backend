@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Bulk;
 
 use App\Commodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use Illuminate\Http\Request;

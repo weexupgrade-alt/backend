@@ -4,7 +4,6 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\Helper;
 use App\AdminUser;
-use App\BulkWarehouseEntry;
 use Carbon\Carbon;
 use App\Commodity;
 use App\WarehouseEntry;
@@ -205,7 +204,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
         $storageManager->exclusiveBatchStorageLock(
             StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             $entry->id,
-            BulkWarehouseEntry::class,
+            WarehouseEntry::class,
             $this->adminUser->id,
             $entry->warehouse_id,
             array_values($holdStorages)

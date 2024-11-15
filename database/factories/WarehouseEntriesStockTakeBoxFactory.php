@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\BulkWarehouseEntryBox;
 use App\Models\InboundOrderStocktakeBox;
 use App\WarehouseEntryBox;
 use Faker\Generator as Faker;

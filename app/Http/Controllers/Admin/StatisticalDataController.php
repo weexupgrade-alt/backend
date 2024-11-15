@@ -11,7 +11,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntryBoxItem;
 use App\Commodity;
 use App\Http\Requests\Admin\StatisticalDataController\BulkOutboundOrdersRequest;
 use App\Http\Requests\Admin\StatisticalDataController\OutboundOrdersRequest;

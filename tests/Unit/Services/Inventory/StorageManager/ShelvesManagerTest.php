@@ -4,7 +4,6 @@ namespace Tests\Unit\Services\Inventory\StorageManager;
 
 use App\AdminUser;
 use App\Commodity;
-use App\BulkWarehouseEntry;
 use App\BulkWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\WarehouseEntry;
@@ -91,7 +90,7 @@ class ShelvesManagerTest extends FeatureTestCase
         $sourceType = ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $sourceId = '123123';
         $commodity = factory(Commodity::class)->create();
-        $entry = factory(BulkWarehouseEntry::class)->create();
+        $entry = factory(WarehouseEntry::class)->create();
         $manager = new ShelvesManager('bulk_commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
         $count = WarehouseEntry::query()->where("id", $entry->id)->count();
         $this->assertEquals($count, 1);
