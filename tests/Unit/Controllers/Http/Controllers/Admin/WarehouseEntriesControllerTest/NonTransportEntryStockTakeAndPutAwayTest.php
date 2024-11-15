@@ -57,6 +57,10 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'entry_type' => BulkWarehouseEntry::TYPE_FULL
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 2,
+            'width' => 3,
+            'height' => 4,
             'user_id' => $this->user->id,
         ]);
         $stockBody = [
@@ -100,6 +104,10 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
     public function testCouldStockTakeMultiTimes()
     {
         $bulkCommodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 2,
+            'width' => 3,
+            'height' => 4,
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
@@ -145,6 +153,10 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
     public function testStockTakeAndFirstEntry()
     {
         $bulkCommodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 2,
+            'width' => 3,
+            'height' => 4,
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
@@ -202,6 +214,10 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
     public function testCanOnlyEditIsTruckWhenFirstStockTake()
     {
         $bulkCommodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 2,
+            'width' => 3,
+            'height' => 4,
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
@@ -261,6 +277,10 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
     public function testStockTakeAndPutaway()
     {
         $bulkCommodity = factory(Commodity::class)->create([
+            'weight' => 1,
+            'length' => 2,
+            'width' => 3,
+            'height' => 4,
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
