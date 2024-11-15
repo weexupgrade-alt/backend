@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
 use Cache;
@@ -377,7 +377,7 @@ class LockableOrder extends AppModel
     {
         \DB::transaction(function () {
             foreach ($this->items as $item) {
-                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                WarehouseStorageCommodityBacklog::cancelByCondition([
                     'commodity_id' => $item->commodity->id,
                     'warehouse_id' => $this->warehouse_id,
                     'source_id' => $this->id,
@@ -452,13 +452,13 @@ class LockableOrder extends AppModel
             Helper::writeLog('item_lock', $item->lock_status);
             $item->save();
             $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockRack');
-            WarehousesStorageCommoditiesBacklog::generate(
+            WarehouseStorageCommodityBacklog::generate(
                 $item->commodity->id,
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
-                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
             $this->areaRack++; // 统计发货区域
@@ -477,13 +477,13 @@ class LockableOrder extends AppModel
         Helper::writeLog('item_lock', $item->lock_status);
         $item->save();
         $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockStack');
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $item->commodity->id,
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
-                WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             [],
             Warehouse::AREA_STACK
         );

@@ -4,7 +4,7 @@ namespace App;
 
 use OwenIt\Auditing\Contracts\Auditable;
 
-class UserStatementRecord extends AppModel implements Auditable
+class DeprecatedUserStatementRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 

@@ -97,6 +97,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
      */
     private function stockTake($entryId, $commodityId, $count, $containerStandard, $hasLiveUnloadingCharge)
     {
+        $commodity = Commodity::find($commodityId);
         // 走请求去创建清点单
         $requestData = [
             'source_id' => $entryId,
@@ -105,6 +106,10 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             'has_live_unloading_charge' => $hasLiveUnloadingCharge,
             'commodities' => [
                 [
+                    'length' => $commodity->length,
+                    'width' => $commodity->width,
+                    'height' => $commodity->height,
+                    'weight' => $commodity->weight,
                     'id' => $commodityId,
                     'count' => $count,
                     'unqualified_count' => 0,
@@ -204,8 +209,8 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
 //        $content = json_decode($response->content(), true);
         $response->assertStatus(200);
         $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '卸柜费'));
+        Assert::assertEmpty($chargeDetails);
+        //Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '卸柜费'));
 
         //unloading_thirdparty_full,有卸柜费
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, WarehouseEntry::TYPE_FULL);

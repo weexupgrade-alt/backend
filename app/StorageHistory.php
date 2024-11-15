@@ -52,7 +52,7 @@ class StorageHistory extends Model implements Auditable
         'currency',
     ];
 
-    protected $table = 'v2_storage_histories';
+    //protected $table = 'v2_storage_histories';
 
     public function container()
     {

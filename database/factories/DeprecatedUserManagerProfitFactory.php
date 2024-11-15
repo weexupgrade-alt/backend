@@ -1,11 +1,11 @@
 <?php
 
-use App\UserManagerProfit;
+use App\DeprecatedUserManagerProfit;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(UserManagerProfit::class, function (Faker $faker) {
+$factory->define(DeprecatedUserManagerProfit::class, function (Faker $faker) {
     return [
         'orderable_type' => $faker->word(),
         'orderable_id' => $faker->randomNumber(),

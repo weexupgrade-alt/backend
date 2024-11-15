@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Http\Requests\Home\ShippingChannelsController\AllRequest;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Warehouse;
 use DB;
 use Auth;
@@ -34,7 +34,7 @@ class ShippingChannelsController extends BaseController
         // 根据当前仓库拿取对应仓库绑定的渠道
         $channelKeys = [];
         if ($warehouseId) {
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
         // 如果是上传箱唛场景，那么返回箱唛支持的渠道
@@ -125,7 +125,7 @@ class ShippingChannelsController extends BaseController
         );
 
         // 拿取仓库绑定渠道
-        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
 
         // 在这里筛选仓库绑定渠道
         foreach ($channels as $k => $channel) {

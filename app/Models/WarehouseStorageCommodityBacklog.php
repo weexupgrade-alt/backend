@@ -28,7 +28,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property WarehousesStorage $container
  * @property Commodity $commodity
  */
-class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
+class WarehouseStorageCommodityBacklog extends Model implements Auditable
 {
     use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
@@ -93,16 +93,16 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
             case WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY:
                 $name = '零星下架';
                 break;
-            case WarehousesStorageCommoditiesBacklog::SOURCE_ORDER:
+            case WarehouseStorageCommodityBacklog::SOURCE_ORDER:
                 $name = '订单出库';
                 break;
-            case WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD:
+            case WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD:
                 $name = '小包弃置';
                 break;
-            case WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER:
+            case WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER:
                 $name = '大宗非转运订单';
                 break;
-            case WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD:
+            case WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD:
                 $name = '大宗弃置';
                 break;
         }
@@ -150,10 +150,10 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         if ($containers->isEmpty() && in_array($source, WarehouseStorageTask::transferSource())) {
             $commodity = Commodity::find($commodityId);
             $totalStack = $commodity->totalCountByWarehouse($warehouseId, Warehouse::AREA_STACK);
-            $totalBacklog = WarehousesStorageCommoditiesBacklog::where([
+            $totalBacklog = WarehouseStorageCommodityBacklog::where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
-                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
                 'storage_area' => Warehouse::AREA_STACK
             ])->sum('count');
             $available = $totalStack - $totalBacklog;
@@ -306,8 +306,8 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
                 }
                 $batchDeduceCount = min($batchAvailable, $count);
                 $totalDeduceCount += $batchDeduceCount;
-                $backlog = new WarehousesStorageCommoditiesBacklog([
-                    'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                $backlog = new WarehouseStorageCommodityBacklog([
+                    'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
                     'source' => $source,
                     'source_id' => $sourceId,
                     'warehouses_storages_id' => $container->id,
@@ -541,12 +541,12 @@ class WarehousesStorageCommoditiesBacklog extends Model implements Auditable
         return in_array($source, [
             WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
             WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE,
-            WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
 
             WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
             WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
             WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
         ]);
     }
 }

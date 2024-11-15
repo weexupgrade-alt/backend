@@ -11,7 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property string $pay_state
  */
-class AccountChargeOrder extends Model implements Auditable
+class ChargeOrder extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;

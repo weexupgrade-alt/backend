@@ -8,7 +8,7 @@ use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\WarehouseInventoryLog;
@@ -72,8 +72,8 @@ class InventoryCheck4 extends Command
                 $this->info($totalCount);
 
                 // 一次性查出所有订单的下架方案，减少查询次数
-                $backlogs = WarehousesStorageCommoditiesBacklog::whereIn('source_id', $orders->pluck('id'))
-                    ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM)
+                $backlogs = WarehouseStorageCommodityBacklog::whereIn('source_id', $orders->pluck('id'))
+                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_CONFIRM)
                     ->get()->groupBy('source_id');
 
                 foreach ($orders as $order) {

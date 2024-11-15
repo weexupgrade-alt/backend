@@ -9,9 +9,9 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property int $warehouse_id
  * @property string $channel_key
- * @property bool $status
+ * @property bool $statusWarehouseBindChannel
  */
-class WarehouseBindChannel extends Model implements Auditable
+class WarehouseShippingChannel extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 

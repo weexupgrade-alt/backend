@@ -4,7 +4,7 @@ namespace Sys;
 
 use App\Commodity;
 use App\Console\Commands\Sys\CalculateUserUncharged;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
@@ -108,7 +108,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $warehouse->currency = Warehouse::CURRENCY_CAD;
         $warehouse->save();
         // 绑定仓储渠道
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => 'UPS_CAD_GRD',
         ]);
@@ -185,7 +185,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $warehouse->currency = Warehouse::CURRENCY_USD;
         $warehouse->save();
         // 绑定仓储渠道
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => 'UPS_GRD',
         ]);

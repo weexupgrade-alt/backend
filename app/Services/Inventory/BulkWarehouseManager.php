@@ -14,7 +14,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
@@ -317,18 +317,18 @@ class BulkWarehouseManager
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
-        $backLogs = WarehousesStorageCommoditiesBacklog::where([
+        $backLogs = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
             'source' => $sourceType,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->get();
 
         Helper::writeLog('backlog', $backLogs);
         if ($backLogs->isEmpty()) {
             $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
-            if ($sourceType == WarehousesStorageCommoditiesBacklog::SOURCE_ORDER) {
+            if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
                 /** @var OutboundOrder $order */
                 $order = OutboundOrder::find($sourceId);
                 $message = "订单 {$sourceId}, {$order->orderId} 未有下架方案";
@@ -359,7 +359,7 @@ class BulkWarehouseManager
 //            $remainNeedCount = $needCount;
             foreach ($backLogs as $backLog) {
                 // 修改下架方案状态
-                $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
                 $backLog->save();
                 Helper::writeLog('backlog', $backLog);
 
@@ -385,7 +385,7 @@ class BulkWarehouseManager
                 $log->setAfterMaxCount($maxCount);
                 $log->setCommodity($commodity);
                 $log->setMeta($meta);
-                if ($backLog->source == WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
+                if ($backLog->source == WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
                     $bulkOrder = BulkOutboundOrder::find($backLog->source_id);
                     $log->setOrderId($backLog->source_id);
                     $log->setOrderNo($bulkOrder->orderId);

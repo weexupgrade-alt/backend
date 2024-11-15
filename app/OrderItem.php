@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;

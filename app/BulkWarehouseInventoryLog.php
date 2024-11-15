@@ -19,7 +19,7 @@ namespace App;
  */
 class BulkWarehouseInventoryLog extends WarehouseInventoryLog
 {
-    protected $table = 'v2_warehouse_inventory_logs';
+    protected $table = 'warehouse_inventory_logs';
 
     public function logable()
     {

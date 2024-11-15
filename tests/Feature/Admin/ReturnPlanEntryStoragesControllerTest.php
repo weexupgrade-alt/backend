@@ -17,7 +17,7 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\StorageBox;
 use App\StorageHistory;
 use App\User;
@@ -206,9 +206,9 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     public function testDeleteNonTransportStorageWhileLockByBacklog()
     {
         list($bulkCommodity, $box) = $this->factoryData('box', false);
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 123,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'count' => 1,

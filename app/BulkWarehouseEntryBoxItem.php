@@ -15,5 +15,5 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class BulkWarehouseEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 {
-    protected $table = 'v2_warehouse_entry_box_items';
+    protected $table = 'warehouse_entry_box_items';
 }

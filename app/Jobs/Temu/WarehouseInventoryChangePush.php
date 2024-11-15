@@ -26,7 +26,7 @@ class WarehouseInventoryChangePush implements ShouldQueue
     use TemuHttp;
     use LogService;
 
-    private WarehouseInventoryLog $data;        // v2_warehouse_entries 表的数据
+    private WarehouseInventoryLog $data;        // warehouse_entries 表的数据
 
 
     /**

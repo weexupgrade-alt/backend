@@ -96,6 +96,10 @@ class StockTakeTest extends FeatureTestCase
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
+                    'length' => $commodity1->length,
+                    'width' => $commodity1->width,
+                    'height' => $commodity1->height,
+                    'weight' => $commodity1->weight,
                     'id' => $commodity1->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
@@ -127,6 +131,10 @@ class StockTakeTest extends FeatureTestCase
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
+                    'length' => $commodity1->length,
+                    'width' => $commodity1->width,
+                    'height' => $commodity1->height,
+                    'weight' => $commodity1->weight,
                     'id' => $commodity1->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
@@ -202,12 +210,20 @@ class StockTakeTest extends FeatureTestCase
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
+                    'length' => $commodity1->length,
+                    'width' => $commodity1->width,
+                    'height' => $commodity1->height,
+                    'weight' => $commodity1->weight,
                     'id' => $commodity1->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
                     'box_id' => $entryBox->boxId,
                 ],
                 [
+                    'length' => $commodity2->length,
+                    'width' => $commodity2->width,
+                    'height' => $commodity2->height,
+                    'weight' => $commodity2->weight,
                     'id' => $commodity2->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,

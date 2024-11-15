@@ -22,7 +22,7 @@ class WarehouseInventoryLog extends InventoryLog
     // 定义零星上架 + 和 零星上架- 字典
     public const SCATTERED_PUT_AWAY_ADD = 'scattered-put-away-add';
     public const SCATTERED_PUT_AWAY_SUB = 'scattered-put-away-sub';
-    protected $table = 'v2_warehouse_inventory_logs';
+    //protected $table = 'v2_warehouse_inventory_logs';
 
     protected $fillable = [
         'storage_area',

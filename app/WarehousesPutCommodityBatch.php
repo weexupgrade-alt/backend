@@ -22,7 +22,7 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
     use SoftDeletes;
     use CurrencyStorage;
 
-    protected $table = 'v2_warehouse_putaway_commodity_batches';
+    protected $table = 'warehouse_putaway_commodity_batches';
 
     protected $chargeManager = null;
 

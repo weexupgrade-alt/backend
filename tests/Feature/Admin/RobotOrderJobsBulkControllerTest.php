@@ -11,7 +11,7 @@ use App\BulkOutboundOrderDeliveryItem;
 use Tests\FeatureTestCase;
 use App\Models\RobotToteBin;
 use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobPick;
+use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use Database\Seeders\TestingSeeder;
@@ -153,17 +153,17 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
             'delivery_id' => $delivery->id,
         ]);
 
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'label_sn' => 'P10001'
         ]);
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'label_sn' => 'P10001'
         ]);
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'label_sn' => 'P10002'
@@ -203,7 +203,7 @@ class RobotOrderJobsBulkControllerTest extends FeatureTestCase
         $bin = factory(RobotToteBin::class)->create([
             'label_sn' => 'T001',
         ]);
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'bin_id' => $bin->id,

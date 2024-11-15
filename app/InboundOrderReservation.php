@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class Reservation extends Model implements Auditable
+class InboundOrderReservation extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -30,7 +30,7 @@ class Reservation extends Model implements Auditable
 
     public static function checkTimeRange($warehouseId, $location, $start, $end, $excludeId = null)
     {
-        $query = Reservation::with('reservable')->where('location', $location)
+        $query = InboundOrderReservation::with('reservable')->where('location', $location)
             ->where('warehouse_id', $warehouseId)
             ->where(function ($query) use ($start, $end) {
                 $query->whereBetween('start_at', [$start, $end])

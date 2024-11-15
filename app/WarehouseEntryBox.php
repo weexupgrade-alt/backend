@@ -25,7 +25,7 @@ class WarehouseEntryBox extends Model implements Auditable
 
     protected $fillable = ['boxId'];
 
-    protected $table = 'v2_warehouse_entry_boxes';
+    //protected $table = 'v2_warehouse_entry_boxes';
 
     public static function boot()
     {

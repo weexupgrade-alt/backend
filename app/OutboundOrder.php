@@ -10,7 +10,7 @@ use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\Models\OrderLogistics;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
@@ -1464,7 +1464,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function performWarehouseHandleItems()
     {
-        WarehouseHandleItem::createWarehouseHandleItem(
+        DataScopePermission::createWarehouseHandleItem(
             $this->user_id,
             User::class,
             $this->warehouse_id,
@@ -1472,7 +1472,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         );
 
         foreach ($this->items as $item) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $item->commodity_id,
                 Commodity::class,
                 $this->warehouse_id,
@@ -1482,7 +1482,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         foreach ($this->deliveries as $delivery) {
             foreach ($delivery->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem(
+                DataScopePermission::createWarehouseHandleItem(
                     $item->commodity_id,
                     Commodity::class,
                     $this->warehouse_id,

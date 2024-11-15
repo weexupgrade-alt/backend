@@ -5,7 +5,7 @@ namespace App\Console\Commands\Manuals;
 use App\AdminUser;
 use App\Commodity;
 use App\Imports\CommodityScatterImport;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
@@ -144,7 +144,7 @@ class CommodityScatterImportCommand extends Command
                         WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
                         false,
                     );
-                    WarehousesStorageCommoditiesBacklog::generate(
+                    WarehouseStorageCommodityBacklog::generate(
                         $task->commodity_id,
                         $task->warehouse_id,
                         $task->count,
