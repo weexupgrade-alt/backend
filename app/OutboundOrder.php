@@ -530,7 +530,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
 
-        if ($this->isBulkOrder() && $this->state != self::STATE_FINISHED && $backendTaskMark['action'] !== 'delete') {
+        if ($this->isBulkOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete') {
             $actions[] = 'delete';
         }
 
