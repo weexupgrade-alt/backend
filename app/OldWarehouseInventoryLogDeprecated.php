@@ -5,6 +5,7 @@ namespace App;
 use App\Services\DataType\Scopes\DataTypeScope;
 
 /**
+ * @deprecated
  * @property int $commodity_id
  * @property int $warehouse_id
  * @property int $add_quantity
@@ -14,7 +15,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
  * @property string $request_id
  * @property string $remark
  */
-class OldWarehouseInventoryLog extends WarehouseInventoryLog
+class OldWarehouseInventoryLogDeprecated  extends WarehouseInventoryLog
 {
     protected $table = 'v1_warehouse_inventory_logs';
 

@@ -5,6 +5,7 @@ namespace App;
 use App\Services\DataType\Scopes\DataTypeScope;
 
 /**
+ * @deprecated
  * @property array $meta
  * @property int $commodity_id
  * @property int $warehouse_id
@@ -18,7 +19,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
  * @property string $entry_no
  * @property string $request_id
  */
-class OldBulkWarehouseInventoryLog extends BulkWarehouseInventoryLog
+class OldBulkWarehouseInventoryLogDeprecated extends BulkWarehouseInventoryLog
 {
     protected $table = 'v1_bulk_warehouse_inventory_logs';
 
