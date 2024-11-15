@@ -101,10 +101,8 @@ class BoxItem extends Model
         });
 
         self::updated(function ($batch) {
-            // 小包箱子物品 或 大宗非转运 箱子物品, 如果增加库存，那么需要 触发增加库存事件
             if (
-                $batch->mounted_count > $batch->getOriginal('mounted_count')
-                && ($batch instanceof WarehousesStorageCommodity || ($batch->contaiener && $batch->container->is_transport === false))
+                $batch->container && $batch->container->is_transport === false
             ) {
                 Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:' . $batch->id . '|' . $batch->commodity_id);
                 BusinessEventsInventory::availableIncreaseEvent(

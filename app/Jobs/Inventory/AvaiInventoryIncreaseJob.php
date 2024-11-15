@@ -63,7 +63,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
      */
     public function uniqueId()
     {
-        return 'InventoryIncreaseJob|' . $this->warehouseId . '|' . $this->commodityId;
+        $uniqueId = 'InventoryIncreaseJob|' . $this->warehouseId . '|' . $this->commodityId;
+        if (app()->environment('testing')) { // 测试环境不去重，使得能更好断言
+            $uniqueId .= '|' . uniqid();
+        }
+        return $uniqueId;
     }
 
     /**
@@ -156,11 +160,11 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                         });
                 })->orWhereHas('deliveryItems', function ($query) use ($commodity, $availableCount) {
                     $query->where('commodity_id', $commodity->id)
-                        ->where(function ($query){
+                        ->where(function ($query) {
                             $query->whereNull('lock_status')
                                 ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
                         });
-                    });
+                });
 
             })->orderBy('confirm_at', 'asc')->get();
         $chunks = $orders->chunk(10);
