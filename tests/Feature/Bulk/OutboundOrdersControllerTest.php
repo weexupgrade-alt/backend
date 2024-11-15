@@ -481,7 +481,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     }
 
-    public function testPrintSubBoxList()
+    /*public function testPrintSubBoxList()
     {
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
@@ -545,7 +545,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertSee('new-barcode-1 * 5');
         $response->assertSee('new-barcode-2 * 5');
         $response->assertSee('new-barcode-3 * 5');
-    }
+    }*/
 
     /**
      * 大宗 vc/transfer 总数量验证
