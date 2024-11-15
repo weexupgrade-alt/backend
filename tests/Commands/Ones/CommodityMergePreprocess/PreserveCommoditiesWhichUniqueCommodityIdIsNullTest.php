@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Ones\CommodityMergePreprocess;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\User;
@@ -43,7 +42,7 @@ class PreserveCommoditiesWhichUniqueCommodityIdIsNullTest extends FeatureTestCas
 //                    ]);
 //                    $usersCommodities[$user->id]['commodities'][] = $commodity;
 //                } else {
-//                    $bulkCommodity = factory(BulkCommodity::class)->create([
+//                    $bulkCommodity = factory(Commodity::class)->create([
 //                        'user_id' => $user->id,
 //                        'barCode' => $this->faker()->numerify('###########'),
 //                    ]);

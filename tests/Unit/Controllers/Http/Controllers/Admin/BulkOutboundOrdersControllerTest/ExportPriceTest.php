@@ -2,12 +2,11 @@
 
 namespace Http\Controllers\Admin\BulkOutboundOrdersControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
-use App\Commodity;
 use App\OrderAddress;
 use App\PackingMaterial;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
@@ -108,10 +107,10 @@ class ExportPriceTest extends TestCase
      */
     public function testExportPrice()
     {
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
            'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
            'user_id' => 80000,
         ]);
         // 整理一下数据

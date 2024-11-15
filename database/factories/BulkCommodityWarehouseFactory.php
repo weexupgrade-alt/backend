@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\Warehouse;
 use Faker\Generator as Faker;
@@ -17,7 +17,7 @@ $factory->define(BulkCommodityWarehouse::class, function (Faker $faker) {
         'updated_at' => Carbon::now(),
         'data_type' => 'bulk_commodity',
         'commodity_id' => function () {
-            return factory(BulkCommodity::class)->create()->id;
+            return factory(Commodity::class)->create()->id;
         },
     ];
 });

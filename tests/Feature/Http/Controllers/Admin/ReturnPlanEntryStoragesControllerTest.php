@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
@@ -138,7 +138,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     //2024-06-14 暂时注释大转小报错单元测试，等重实现大宗加上储位3.0后再看是否需要来调整此处理
     /*public function testDeletePlan()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $containerBox = factory(BulkWarehouseStorage::class)->create([

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Bulk;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
@@ -27,7 +27,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $user->save();
 
         $this->user = $user;
-        factory(BulkCommodity::class)->createMany([
+        factory(Commodity::class)->createMany([
             [
                 'user_id' => $user->id,
                 'barCode' => 'BARCODE001',

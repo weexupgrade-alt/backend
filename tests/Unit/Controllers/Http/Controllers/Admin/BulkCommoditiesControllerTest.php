@@ -2,9 +2,8 @@
 
 namespace Http\Controllers\Admin;
 
-use App\BulkCommodity;
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
+use App\BulkWarehouseInventoryLog;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Traits\SignIn;
@@ -33,17 +32,17 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
         // 在这里构造一些warehouse_entries表的数据用来测试，数据加上后使用admin来请求对应的接口加上批量查询的参数，然后断言返回的数据是否正确
         // 1. 构造数据
         $arrData = [
-            'commodity1' => factory(BulkCommodity::class)->create([
+            'commodity1' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_001',
                 'barCode' => 'BARCODE_001',
                 'user_id' => 80000,
             ]),
-            'commodity2' => factory(BulkCommodity::class)->create([
+            'commodity2' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_002',
                 'barCode' => 'BARCODE_002',
                 'user_id' => 80000,
             ]),
-            'commodity3' => factory(BulkCommodity::class)->create([
+            'commodity3' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_003',
                 'barCode' => 'BARCODE_003',
                 'user_id' => 80000,
@@ -86,17 +85,17 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
     public function testStorageQuery(): void
     {
         $arrData = [
-            'commodity1' => factory(BulkCommodity::class)->create([
+            'commodity1' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_001',
                 'barCode' => 'BARCODE_001',
                 'user_id' => 80000,
             ]),
-            'commodity2' => factory(BulkCommodity::class)->create([
+            'commodity2' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_002',
                 'barCode' => 'BARCODE_002',
                 'user_id' => 80000,
             ]),
-            'commodity3' => factory(BulkCommodity::class)->create([
+            'commodity3' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_003',
                 'barCode' => 'BARCODE_003',
                 'user_id' => 80000,

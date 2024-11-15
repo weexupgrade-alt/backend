@@ -2,14 +2,13 @@
 
 namespace Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkOutboundOrderDeliveryTempItem;
-use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -126,7 +125,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     public function testShowQuery(): void
     {
         // 整理数据
-        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'warehouse_id' => 1,
             'order_type' => 'transfer',
@@ -202,12 +201,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     public function testIndexBatchReferenceQuery(): void
     {
         $arrData = [
-            'commodity1' => factory(BulkCommodity::class)->create([
+            'commodity1' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_001',
                 'barCode' => 'BARCODE_001',
                 'user_id' => 80000,
             ]),
-            'commodity2' => factory(BulkCommodity::class)->create([
+            'commodity2' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_002',
                 'barCode' => 'BARCODE_002',
                 'user_id' => 80000,
@@ -265,12 +264,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
     public function testIndexBatchSkuQuery(): void
     {
         $arrData = [
-            'commodity1' => factory(BulkCommodity::class)->create([
+            'commodity1' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_001',
                 'barCode' => 'BARCODE_001',
                 'user_id' => 80000,
             ]),
-            'commodity2' => factory(BulkCommodity::class)->create([
+            'commodity2' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_002',
                 'barCode' => 'BARCODE_002',
                 'user_id' => 80000,

@@ -2,7 +2,6 @@
 
 namespace Tests\Http\Controllers\Api\V1;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\StorageBox;
 use App\User;
@@ -33,7 +32,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
-        $commodity = factory(BulkCommodity::class)->create(['user_id' => 80000]);
+        $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v1/bulk-commodities', [

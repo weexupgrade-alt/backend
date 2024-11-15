@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -36,7 +36,7 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
      */
     public function testWeight()
     {
-        $commodity = factory(BulkCommodity::class)->create();
+        $commodity = factory(Commodity::class)->create();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);

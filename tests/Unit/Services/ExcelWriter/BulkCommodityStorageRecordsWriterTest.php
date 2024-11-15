@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\ExcelWriter;
 
 use App\BackendTask;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseInventoryLog;
 use App\InventoryLog;
 use App\User;
@@ -43,7 +43,7 @@ class BulkCommodityStorageRecordsWriterTest extends FeatureTestCase
          */
         $token = auth('web')->login($user);
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $user->id
         ]);
 

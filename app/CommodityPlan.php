@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException as ExceptionsLogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Services\CommodityMerge\BaseData;

@@ -3,7 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\Audit;
-use App\BulkCommodity;
+use App\Commodity;
 use App\CommodityChangeLog;
 use App\Exceptions\LogicException;
 use App\User;
@@ -33,10 +33,10 @@ class BulkCommodityTest extends FeatureTestCase
     public function testGetBulkCommodityAreaSuccess()
     {
         // 没有设置发货区域
-        $this->assertNull(BulkCommodity::getOutboundAreaStatic(1432432432, 1));
+        $this->assertNull(Commodity::getOutboundAreaStatic(1432432432, 1));
 
         // 设置了发货区域
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 
@@ -48,19 +48,19 @@ class BulkCommodityTest extends FeatureTestCase
         $this->assertEquals(Warehouse::AREA_STACK, $bulkCommodity->getOutboundArea(1));
 
         // 更新发货区域
-        BulkCommodity::updateOutboundAreaStatic($bulkCommodity->id, 1, Warehouse::AREA_RACK);
+        Commodity::updateOutboundAreaStatic($bulkCommodity->id, 1, Warehouse::AREA_RACK);
         $this->assertEquals(Warehouse::AREA_RACK, $bulkCommodity->getOutboundArea(1));
 
         // 更新一个不存在的区域
-        BulkCommodity::updateOutboundAreaStatic($bulkCommodity->id, 1, 'mixed');
+        Commodity::updateOutboundAreaStatic($bulkCommodity->id, 1, 'mixed');
 
         // 更新一个没有商品区域的商品
-        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+        $bulkCommodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $this->expectException(LogicException::class); // 断言会抛出 LogicException 异常
         $this->expectExceptionMessage("找不到商品{$bulkCommodity1->id}在仓库1的发货区域"); // 断言异常消息包含指定的文本
-        BulkCommodity::updateOutboundAreaStatic($bulkCommodity1->id, 1, Warehouse::AREA_RACK);
+        Commodity::updateOutboundAreaStatic($bulkCommodity1->id, 1, Warehouse::AREA_RACK);
     }
 
     /**
@@ -74,7 +74,7 @@ class BulkCommodityTest extends FeatureTestCase
         // config()->set('audit.console', true);
         // config()->set('audit.enabled', true);
 
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => User::query()->first()->id,
         ]);
 
@@ -86,7 +86,7 @@ class BulkCommodityTest extends FeatureTestCase
         // $this->assertEquals(
         //     2,
         //     Audit::query()
-        //         ->where('auditable_type', BulkCommodity::class)
+        //         ->where('auditable_type', Commodity::class)
         //         ->where('auditable_id', $commodity->id)
         //         ->count()
         // );

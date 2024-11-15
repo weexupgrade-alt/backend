@@ -2,11 +2,10 @@
 
 namespace Tests\Commands\Sys\Warehouse3;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -70,7 +69,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
      */
     public function testRackContainerWithMultiBulkCommodity()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class, 2)->create([
@@ -127,7 +126,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
      */
     public function testBulkStorageWithMultiCommodity()
     {
-        $bulks = factory(BulkCommodity::class, 2)->create([
+        $bulks = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
         $containerId = $this->faker->randomNumber();
@@ -212,7 +211,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
      */
     public function testBulkStorageAreaDiff()
     {
-        $commodities = factory(BulkCommodity::class, 2)->create([
+        $commodities = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
 

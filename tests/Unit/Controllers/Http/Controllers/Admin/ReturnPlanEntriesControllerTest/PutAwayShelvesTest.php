@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -36,7 +36,7 @@ class PutAwayShelvesTest extends UnitTestCase
         $userId = 80000;
         $warehouseId = 1;
         $trackingNumber = 'tracking-number-001';
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 

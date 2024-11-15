@@ -2,7 +2,7 @@
 
 namespace Tests\Commands\Ones\BulkWarehouse3;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
@@ -19,16 +19,16 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
     public static function crateContainerHasMuiltSkus(int $userId)
     {
         // 构造大宗商品
-        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+        $bulkCommodity1 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+        $bulkCommodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $bulkCommodity3 = factory(BulkCommodity::class)->create([
+        $bulkCommodity3 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $bulkCommodity4 = factory(BulkCommodity::class)->create([
+        $bulkCommodity4 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
 
@@ -109,13 +109,13 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
             // mock 储位之前存放商品的弃置记录
             [
                 'container_id' => $container1->id,
-                'barCode' => factory(BulkCommodity::class)->create([
+                'barCode' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->barCode,
             ],
             [
                 'container_id' => $container1->id,
-                'barCode' => factory(BulkCommodity::class)->create([
+                'barCode' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->barCode,
             ],
@@ -142,13 +142,13 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
             // mock 储位之前存放商品的出入库记录
             [
                 'container_id' => $container1->id,
-                'commodity_id' => factory(BulkCommodity::class)->create([
+                'commodity_id' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->id,
             ],
             [
                 'container_id' => $container1->id,
-                'commodity_id' => factory(BulkCommodity::class)->create([
+                'commodity_id' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->id,
             ],

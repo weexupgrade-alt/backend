@@ -2,11 +2,10 @@
 
 namespace GenearlParameterValidation;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
-use App\Commodity;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
@@ -258,7 +257,7 @@ class GeneralParameterValidationTest extends TestCase
             'delivery_id' => $delivery->id,
             'tracking_no' => '123',
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 
@@ -637,7 +636,7 @@ class GeneralParameterValidationTest extends TestCase
     {
         $user = User::query()->find(80000);
         $url = route('api.v1.bulk-OutboundOrders.store');
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         // 主要验证前半段的参数验证是否准确，后续由于没有传label_image 所以会报一个 422的错误，
@@ -700,7 +699,7 @@ class GeneralParameterValidationTest extends TestCase
     {
         $url = route('api.v2.bulk-OutboundOrders.storeCustomerLabel');
         $user = User::query()->find(80000);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 

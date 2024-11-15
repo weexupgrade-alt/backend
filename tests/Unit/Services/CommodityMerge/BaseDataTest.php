@@ -2,14 +2,13 @@
 
 namespace CommodityMerge;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
-use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -34,7 +33,7 @@ class BaseDataTest extends UnitTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 

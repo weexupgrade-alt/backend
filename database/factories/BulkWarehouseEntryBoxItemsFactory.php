@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use Faker\Generator as Faker;
@@ -16,7 +16,7 @@ $factory->define(BulkWarehouseEntryBoxItem::class, function (Faker $faker) {
         'mounted_count' => $faker->randomNumber(),
         'real_count' => $faker->randomNumber(),
         'commodity_id' => function () {
-            return factory(BulkCommodity::class)->create()->id;
+            return factory(Commodity::class)->create()->id;
         },
         'box_id' => function () {
             return factory(BulkWarehouseEntryBox::class)->create()->id;

@@ -2,12 +2,11 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;

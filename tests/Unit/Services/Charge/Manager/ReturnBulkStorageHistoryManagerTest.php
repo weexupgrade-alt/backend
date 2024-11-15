@@ -2,14 +2,13 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Charge\Schedule\ScheduleReturnBulkStorageHistory;
 use App\StorageBox;
@@ -34,6 +33,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试周期扣费调用的费用
@@ -41,8 +41,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
     public function testChargeItemsPeriodically()
     {
         $methods = [
-           'getStorageCharge',
-           'extraCharge'
+            'getStorageCharge',
+            'extraCharge'
         ];
         $mock = $this->getMockBuilder(ReturnBulkStorageHistoryManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
         foreach ($methods as $methodName) {
@@ -50,6 +50,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         }
         $mock->chargeItemsPeriodically();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费
@@ -79,8 +80,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
-           'parent_batch_id' => $bulkPutBatch->id,
-           'commodity_id' => $commodity->id,
+            'parent_batch_id' => $bulkPutBatch->id,
+            'commodity_id' => $commodity->id,
         ]);
         $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
             'commodity_id' => $commodity->id,
@@ -91,7 +92,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
             'storage_area' => $bulkWarehouseStorage->storage_area,
             'put_on_at' => Carbon::now()->subDays(100),
-            'last_executed_at'=>Carbon::now()->subDays(100),
+            'last_executed_at' => Carbon::now()->subDays(100),
         ]);
         $bulkStorageHistory = factory(StorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -110,6 +111,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $charge = $manager->getStorageCharge();
         $this->assertEquals(3.04, $charge->price());
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费
@@ -142,8 +144,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
-           'parent_batch_id' => $bulkPutBatch->id,
-           'commodity_id' => $commodity->id,
+            'parent_batch_id' => $bulkPutBatch->id,
+            'commodity_id' => $commodity->id,
         ]);
 
         $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
@@ -155,7 +157,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
             'storage_area' => $bulkWarehouseStorage->storage_area,
             'put_on_at' => Carbon::now()->subDays(100),
-            'last_executed_at'=>Carbon::now()->subDays(100),
+            'last_executed_at' => Carbon::now()->subDays(100),
         ]);
         $bulkStorageHistory = factory(StorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -174,6 +176,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $charge = $manager->getStorageCharge();
         $this->assertEquals(0.14, $charge->price());
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费 - 通用设置
@@ -201,8 +204,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
-           'parent_batch_id' => $bulkPutBatch->id,
-           'commodity_id' => $commodity->id,
+            'parent_batch_id' => $bulkPutBatch->id,
+            'commodity_id' => $commodity->id,
         ]);
 
         $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
@@ -214,7 +217,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
             'storage_area' => $bulkWarehouseStorage->storage_area,
             'put_on_at' => Carbon::now()->subDays(400),
-            'last_executed_at'=>Carbon::now()->subDays(100),
+            'last_executed_at' => Carbon::now()->subDays(100),
         ]);
         $bulkStorageHistory = factory(StorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -233,6 +236,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $charge = $manager->getStorageCharge();
         $this->assertEquals(17.55, $charge->price());
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费 - 通用加元设置
@@ -263,8 +267,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
-           'parent_batch_id' => $bulkPutBatch->id,
-           'commodity_id' => $commodity->id,
+            'parent_batch_id' => $bulkPutBatch->id,
+            'commodity_id' => $commodity->id,
         ]);
 
         $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
@@ -276,7 +280,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
             'storage_area' => $bulkWarehouseStorage->storage_area,
             'put_on_at' => Carbon::now()->subDays(400),
-            'last_executed_at'=>Carbon::now()->subDays(100),
+            'last_executed_at' => Carbon::now()->subDays(100),
         ]);
         $bulkStorageHistory = factory(StorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -295,6 +299,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $charge = $manager->getStorageCharge();
         $this->assertEquals(0.63, $charge->price());
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费异常
@@ -305,10 +310,10 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
-           'warehouse_id' => 1,
-           'type' => WarehousesStorage::TYPE_BOX,
-           'is_transport' => false,
-           'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'is_transport' => false,
+            'user_id' => $this->user->id,
         ]);
         $bulkStorageBox = factory(StorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
@@ -318,8 +323,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
-           'parent_batch_id' => $bulkPutBatch->id,
-           'commodity_id' => $commodity->id,
+            'parent_batch_id' => $bulkPutBatch->id,
+            'commodity_id' => $commodity->id,
         ]);
         $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
             'commodity_id' => $commodity->id,
@@ -343,30 +348,31 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
         $manager->getStorageCharge();
     }
-   /**
-    * @group Unit/Services/Charge/Manager
-    * 测试获取仓储费 - 上架数量为0
-    */
+
+    /**
+     * @group Unit/Services/Charge/Manager
+     * 测试获取仓储费 - 上架数量为0
+     */
     public function testGetStorageChargeZeroSuccess()
     {
         $commodity = factory(Commodity::class)->create([
-           'user_id' => $this->user->id
+            'user_id' => $this->user->id
         ]);
         $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
-           'warehouse_id' => 1,
-           'is_transport' => false,
-           'type' => WarehousesStorage::TYPE_BOX,
-           'user_id' => $commodity->user_id,
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'type' => WarehousesStorage::TYPE_BOX,
+            'user_id' => $commodity->user_id,
         ]);
         $bulkStorageBox = factory(StorageBox::class)->create([
-           'container_id' => $bulkWarehouseStorage->id,
+            'container_id' => $bulkWarehouseStorage->id,
         ]);
         $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
             'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
-           'parent_batch_id' => $bulkPutBatch->id,
-           'commodity_id' => $commodity->id,
+            'parent_batch_id' => $bulkPutBatch->id,
+            'commodity_id' => $commodity->id,
         ]);
         $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
             'commodity_id' => $commodity->id,
@@ -378,7 +384,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
             'storage_area' => $bulkWarehouseStorage->storage_area,
             'put_on_at' => Carbon::now()->subDays(90),
-            'last_executed_at'=>Carbon::now()->subDays(90),
+            'last_executed_at' => Carbon::now()->subDays(90),
         ]);
 
         $schedule = Mockery::mock(ScheduleReturnBulkStorageHistory::class)->makePartial();
@@ -389,6 +395,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $charge = $manager->getStorageCharge();
         $this->assertEquals(0, $charge->price());
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取旺季附加费
@@ -414,8 +421,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
-           'parent_batch_id' => $bulkPutBatch->id,
-           'commodity_id' => $commodity->id,
+            'parent_batch_id' => $bulkPutBatch->id,
+            'commodity_id' => $commodity->id,
         ]);
         factory(WarehousesStorageCommodity::class)->create([
             'commodity_id' => $commodity->id,
@@ -426,7 +433,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
             'storage_area' => $bulkWarehouseStorage->storage_area,
             'put_on_at' => Carbon::now()->subDays(400),
-            'last_executed_at'=>Carbon::now()->subDays(100),
+            'last_executed_at' => Carbon::now()->subDays(100),
         ]);
         factory(StorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,

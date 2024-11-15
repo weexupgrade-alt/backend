@@ -4,7 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\BackendTask;
 use App\BatchOutboundOrder;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -13,7 +13,6 @@ use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -554,7 +553,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBulkStoreBatchOrderSuccess()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
@@ -596,7 +595,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBulkStoreRobotBatchOrderSuccess()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
@@ -656,7 +655,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBulkStoreRobotBatchOrderFail()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([

@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Ones\CommodityMergePreprocess;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\UniqueCommodity;
@@ -43,7 +42,7 @@ class DeleteCommoditiesWhichUserIsDisabledTest extends FeatureTestCase
 //                    ]);
 //                    $usersCommodities[$user->id]['commodities'][] = $commodity;
 //                } else {
-//                    $bulkCommodity = factory(BulkCommodity::class)->create([
+//                    $bulkCommodity = factory(Commodity::class)->create([
 //                        'user_id' => $user->id,
 //                    ]);
 //                    // 唯一表创建建对应的产品

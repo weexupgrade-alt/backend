@@ -8,7 +8,7 @@ use App\BulkOutboundOrderDeliveryBoxItem;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\User;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -77,7 +77,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testCreateOutboundOrdersMergeSkuItems()
     {
         Queue::fake();
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id
         ]);
         $response = $this->withHeaders([
@@ -133,7 +133,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function testStoreWithMaterial()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id
         ]);
         $data = [
@@ -243,7 +243,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
