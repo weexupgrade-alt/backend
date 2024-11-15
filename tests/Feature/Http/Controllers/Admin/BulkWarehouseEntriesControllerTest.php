@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseEntry;
@@ -312,7 +312,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //        $isTransport = false;
 //        $count = 1;
 //        $userId = 80000;
-//        $commodity = factory(BulkCommodity::class)->create([
+//        $commodity = factory(Commodity::class)->create([
 //            'user_id' => $userId
 //        ]);
 //        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
@@ -389,7 +389,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //        );
 //
 //        /*******************场景二*************************/
-//        $commodity = factory(BulkCommodity::class)->create([
+//        $commodity = factory(Commodity::class)->create([
 //            'user_id' => $userId
 //        ]);
 //        // 已上架数据
@@ -471,7 +471,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //        );
 //
 //        /********************场景三**********************************/
-//        $commodity = factory(BulkCommodity::class)->create([
+//        $commodity = factory(Commodity::class)->create([
 //            'user_id' => $userId
 //        ]);
 //        // 已上架数据

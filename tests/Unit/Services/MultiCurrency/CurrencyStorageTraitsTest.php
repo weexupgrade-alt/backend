@@ -2,14 +2,13 @@
 
 namespace MultiCurrency;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkStorageHistory;
 use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
@@ -228,7 +227,7 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
      */
     public function testBulkWarehousePutCommodityBatch()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkCommodity = factory(Commodity::class)->create();
 
         $bulkWarehousePutStorageBatch = new BulkWarehousesPutStorageBatch();
         $bulkWarehousePutStorageBatch->user_id = $this->user_id;

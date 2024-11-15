@@ -3,11 +3,10 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BatchOutboundOrder;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\Commodity;
 use App\CommodityWarehouse;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
@@ -347,7 +346,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBulkWaitSortWithFilter()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $bulkOrder = factory(BulkOutboundOrder::class)->create([

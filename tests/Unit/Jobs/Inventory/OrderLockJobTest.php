@@ -2,14 +2,13 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\OrderLockJob;
@@ -352,7 +351,7 @@ class OrderLockJobTest extends FeatureTestCase
 
     public function prepareBulkOrderData()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 

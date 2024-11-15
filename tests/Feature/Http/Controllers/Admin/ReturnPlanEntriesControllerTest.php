@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseInventoryLog;
@@ -137,7 +137,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
 //    public function testWarehousePlan()
 //    {
 //        $this->mockMessageServer();
-//        $bulkCommodity = factory(BulkCommodity::class)->create([
+//        $bulkCommodity = factory(Commodity::class)->create([
 //            'barcode' => 'X0039LDC5X',
 //        ]);
 //        $bulkStorageBox = factory(BulkStorageBox::class)->create();
@@ -221,7 +221,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
 //
 //        $bulkCommodities = [];
 //        for ($i = 0; $i < 5; $i++) {
-//            $bulkCommodities[] = factory(BulkCommodity::class)->create([
+//            $bulkCommodities[] = factory(Commodity::class)->create([
 //                'user_id' => 80000,
 //            ]);
 //        }
@@ -306,7 +306,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
 //        $this->mockDispatch([], [$container->toArray()]);
 //        $barCodes = [];
 //        for ($i = 0; $i < 5; $i++) {
-//            $bulkCommodity = factory(BulkCommodity::class)->create([
+//            $bulkCommodity = factory(Commodity::class)->create([
 //                'user_id' => 80000,
 //                'barcode' => 'random_barcode' . $i
 //            ]);

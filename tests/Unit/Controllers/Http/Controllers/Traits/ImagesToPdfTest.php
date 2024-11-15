@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Traits;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\User;
@@ -136,7 +136,7 @@ class ImagesToPdfTest extends TestCase
                 [
                     'items' => [
                         [
-                            'id' => factory(BulkCommodity::class)->create([
+                            'id' => factory(Commodity::class)->create([
                                 'user_id' => 80000,
                             ])->id,
                             'count' => 10,
@@ -184,7 +184,7 @@ class ImagesToPdfTest extends TestCase
                 [
                     'items' => [
                         [
-                            'id' => factory(BulkCommodity::class)->create([
+                            'id' => factory(Commodity::class)->create([
                                 'user_id' => 80000,
                             ])->id,
                             'count' => 10,
@@ -215,7 +215,7 @@ class ImagesToPdfTest extends TestCase
                 [
                     'items' => [
                         [
-                            'id' => factory(BulkCommodity::class)->create([
+                            'id' => factory(Commodity::class)->create([
                                 'user_id' => 80000,
                             ])->id,
                             'count' => 10,

@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
@@ -56,7 +56,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'is_truck' => $this->faker->boolean,
             'entry_type' => BulkWarehouseEntry::TYPE_FULL
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $stockBody = [
@@ -99,7 +99,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testCouldStockTakeMultiTimes()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
@@ -144,7 +144,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testStockTakeAndFirstEntry()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
@@ -201,7 +201,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testCanOnlyEditIsTruckWhenFirstStockTake()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
@@ -260,7 +260,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testStockTakeAndPutaway()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $warehouseEntry = factory(BulkWarehouseEntry::class)->create([

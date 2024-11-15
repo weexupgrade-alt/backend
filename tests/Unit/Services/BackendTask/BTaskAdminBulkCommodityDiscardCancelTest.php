@@ -3,7 +3,7 @@
 namespace Tests\Services\BackendTask;
 
 use App\AdminUser;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 use Database\Seeders\AdminUserSeeder;
@@ -36,7 +36,7 @@ use Tests\FeatureTestCase;
 //         $this->mockUserPanel([]);
 //         $this->seed(AdminUserSeeder::class);
 //         $user = AdminUser::find(1);
-//         $bulkCommodity = factory(BulkCommodity::class)->create();
+//         $bulkCommodity = factory(Commodity::class)->create();
 //         $discard = factory(BulkCommodityDiscard::class)->create([
 //             'commodity_id' => $bulkCommodity->id,
 //             'user_id' => 1,
@@ -56,7 +56,7 @@ use Tests\FeatureTestCase;
 //         $this->mockUserPanel([]);
 //         $this->seed(AdminUserSeeder::class);
 //         $user = AdminUser::find(1);
-//         $bulkCommodity = factory(BulkCommodity::class)->create();
+//         $bulkCommodity = factory(Commodity::class)->create();
 //         $discard = factory(BulkCommodityDiscard::class)->create([
 //             'commodity_id' => $bulkCommodity->id,
 //             'user_id' => 1,

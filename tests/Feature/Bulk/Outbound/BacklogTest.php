@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Bulk\Outbound;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -92,7 +92,7 @@ class BacklogTest extends FeatureTestCase
 
     public function testOutboundBackLog()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         list($container, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2021-01-01', '2021-01-02');
@@ -144,7 +144,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function testBacklogBySpecifyContainer()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create(['user_id' => $this->user->id]);
+        $bulkCommodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         list($container1, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2022-01-01', '2022-02-02');
         list($container2, ,) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2023-01-01', '2023-02-02');
 
@@ -174,7 +174,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function testBulkTransfer()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create(['user_id' => $this->user->id]);
+        $bulkCommodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         list($container1, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2022-01-01', '2022-02-02');
         list($containerStack, ,) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_STACK, '2023-01-01', '2023-02-02');
         $source = $this->faker->randomElement([  // 只要是这些任务当中的1个，都应该从密集区下架
@@ -209,7 +209,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function testStackFirst()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create(['user_id' => $this->user->id]);
+        $bulkCommodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         list($containerRack, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2022-01-01', '2022-02-02');
         list($containerStack, ,) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_STACK, '2023-01-01', '2023-02-02');
 

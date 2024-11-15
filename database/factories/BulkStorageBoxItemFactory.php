@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\Warehouse;
@@ -28,7 +28,7 @@ $factory->define(BulkStorageBoxItem::class, function (Faker $faker) {
             $faker->numberBetween(361, 999)
         ])),
         'commodity_id' => function () {
-            return factory(BulkCommodity::class)->create()->id;
+            return factory(Commodity::class)->create()->id;
         },
         'box_id' => function () {
             return factory(BulkStorageBox::class)->create()->id;

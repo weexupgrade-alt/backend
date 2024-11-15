@@ -2,7 +2,7 @@
 
 namespace Tests\Commands\Manuals\Check;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -15,7 +15,6 @@ use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -44,7 +43,7 @@ class InventoryCheck3Test extends FeatureTestCase
     use DatabaseTransactions;
 
     private Commodity $commodity;
-    private BulkCommodity $bulkCommodity;
+    private Commodity $bulkCommodity;
 
     public function setUp(): void
     {
@@ -91,7 +90,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'box_id' => $box->id,
         ]);
 
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $containerData = [

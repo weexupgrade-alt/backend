@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\User;
@@ -42,7 +42,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testCouldNotReStockTack()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'length' => 3,
             'width' => 2,

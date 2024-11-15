@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
@@ -39,10 +39,10 @@ class RobotPutawayJobsBulkControllerTest extends FeatureTestCase
     // public function testRobotWarehouseEntrySearchSuccess()
     // {
     //     $userId = 80000;
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $userId
     //     ]);
-    //     $bulkCommodity2 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity2 = factory(Commodity::class)->create([
     //         'user_id' => $userId
     //     ]);
     //     $entry = factory(BulkWarehouseEntry::class)->create();
@@ -102,7 +102,7 @@ class RobotPutawayJobsBulkControllerTest extends FeatureTestCase
     // public function testMakeRobotPutawayJobSuccess()
     // {
     //     $userId = 80000;
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $userId
     //     ]);
     //     // 已上架数据

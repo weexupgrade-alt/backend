@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutStorageBatch;
@@ -43,7 +43,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
 
     public function testPutAway()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(WarehousesStorage::class)->create([
@@ -88,7 +88,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
         $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
         $orderId = $snowflake->id();
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([

@@ -2,14 +2,13 @@
 
 namespace Tests\Commands\Ones\BulkWarehouse3;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityWarehouse;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\User;
@@ -43,7 +42,7 @@ class InitOrderBacklogTest extends FeatureTestCase
      */
     public function testHandle()
     {
-        $commodityRack = factory(BulkCommodity::class)->create([
+        $commodityRack = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(WarehouseCommoditiesArea::class)->create([
@@ -51,7 +50,7 @@ class InitOrderBacklogTest extends FeatureTestCase
             'commodity_id' => $commodityRack->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $commodityStack = factory(BulkCommodity::class)->create([
+        $commodityStack = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(WarehouseCommoditiesArea::class)->create([

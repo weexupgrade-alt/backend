@@ -2,12 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityPlan;
 use App\Models\WarehouseStorageTask;
 use App\UniqueCommodity;
@@ -79,7 +78,7 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
     {
         $userId = $this->userId;
         $warehouseId = $this->warehouseId;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
         $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([

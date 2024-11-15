@@ -2,9 +2,8 @@
 
 namespace Http\Controllers\Bulk\WarehouseEntriesController;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
 use App\Commodity;
+use App\BulkWarehouseEntry;
 use App\User;
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
@@ -65,10 +64,10 @@ class StoreTest extends TestCase
 //        $user = User::query()->find(80000);
 //        $url = route('bulk.warehouse-entries.batch-store');
 //        // 整理一下数据
-//        $commodity1 = factory(BulkCommodity::class)->create([
+//        $commodity1 = factory(Commodity::class)->create([
 //            'user_id' => 80000,
 //        ]);
-//        $commodity2 = factory(BulkCommodity::class)->create([
+//        $commodity2 = factory(Commodity::class)->create([
 //            'user_id' => 80000,
 //        ]);
 //        // 整理导入的xlsx文件
@@ -200,10 +199,10 @@ class StoreTest extends TestCase
         $user = User::query()->find(80000);
         $url = route('bulk.warehouse-entries.store');
         // 整理一下数据
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 

@@ -2,13 +2,12 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
-use App\Commodity;
 use App\Jobs\Temu\BulkOrderConfirmStatus;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -76,10 +75,10 @@ class BulkOrderConfirmStatusTest extends FeatureTestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+        $bulkCommodity2 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([

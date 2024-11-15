@@ -2,11 +2,10 @@
 
 namespace Tests\Commands\Sys\Warehouse3;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\StorageBox;
 use App\User;
 use App\Warehouse;
@@ -81,7 +80,7 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
      */
     public function testlBulkBatchWithoutContainer()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -154,7 +153,7 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
      */
     public function testBulkContainerWithoutBatch()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkWarehouseStorage::class)->create([
