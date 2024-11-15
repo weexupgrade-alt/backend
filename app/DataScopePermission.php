@@ -7,7 +7,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class WarehouseHandleItem extends Model implements Auditable
+class DataScopePermission extends Model implements Auditable
 {
     use HasSnowflakePrimary;
 

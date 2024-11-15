@@ -10,7 +10,7 @@ use App\BulkCommodityDiscardRecord;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
@@ -119,7 +119,7 @@ class BulkCommodityDiscard extends AppModel implements Auditable
                     $deduceCount,
                     InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
                     $this->id,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+                    WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
                     "弃置订单：{$this->id}",
                     ["discard_id" => $this->id]
                 );
@@ -185,12 +185,12 @@ class BulkCommodityDiscard extends AppModel implements Auditable
             $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'bulk-commodity-discard-confirm');
 
             // 生成下架方案，
-            WarehousesStorageCommoditiesBacklog::generate(
+            WarehouseStorageCommodityBacklog::generate(
                 $this->commodity_id,
                 $this->warehouse_id,
                 $this->count,
                 $this->id,
-                WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD
+                WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD
             );
             Commodity::releaseLock($lock, $this->commodity_id, 'bulk-commodity-discard-confirm');
         });
@@ -201,10 +201,10 @@ class BulkCommodityDiscard extends AppModel implements Auditable
      */
     public function backlogs()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'source_id', 'id')
-            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD)
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'source_id', 'id')
+            ->where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD)
             ->whereColumn('commodity_id', 'commodity_id')
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
 
     /**
@@ -221,11 +221,11 @@ class BulkCommodityDiscard extends AppModel implements Auditable
 
             // 存在下架方案则删除下架方案
             if ($this->backlogs->count() > 0) {
-                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                WarehouseStorageCommodityBacklog::cancelByCondition([
                     'commodity_id' => $this->commodity->id,
                     'warehouse_id' => $this->warehouse_id,
                     'source_id' => $this->id,
-                    'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD
+                    'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD
                 ]);
             }
             $this->delete();

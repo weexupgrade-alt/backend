@@ -17,5 +17,5 @@ class BulkStorageBox extends StorageBox implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $table = 'v2_warehouses_storage_boxes';
+    protected $table = 'warehouses_storage_boxes';
 }

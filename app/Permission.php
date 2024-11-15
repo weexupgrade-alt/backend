@@ -53,7 +53,7 @@ class Permission
             static::resource_permission(ReturnOrder::class),
             static::resource_permission(InventoryLog::class, ['index']),
             static::resource_permission(OutboundOrder::class),
-            static::resource_permission(UserStatement::class, ['index']),
+            static::resource_permission(DeprecatedUserStatement::class, ['index']),
             [
                 'key' => 'account',
                 'name' => '账号管理',

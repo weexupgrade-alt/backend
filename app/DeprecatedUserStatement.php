@@ -7,7 +7,7 @@ use Carbon\Carbon;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class UserStatement extends AppModel implements Auditable
+class DeprecatedUserStatement extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;

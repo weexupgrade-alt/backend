@@ -30,7 +30,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class BulkWarehouseStorage extends WarehousesStorage
 {
     // 设置表名
-    protected $table = 'v2_warehouses_storages';
+    protected $table = 'warehouses_storages';
 
     public function bulkWarehouseLogs()
     {

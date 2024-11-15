@@ -15,7 +15,7 @@ use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;

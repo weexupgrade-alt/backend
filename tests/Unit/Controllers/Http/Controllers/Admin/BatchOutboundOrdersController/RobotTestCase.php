@@ -11,7 +11,7 @@ use App\Models\RobotOrderJobTask;
 use App\Models\RobotTote;
 use App\Models\RobotToteBin;
 use App\Models\RobotUser;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\StorageBox;
@@ -199,9 +199,9 @@ class RobotTestCase extends FeatureTestCase
             'storage_area' => $storageArea,
         ]);
 
-        $backlog = new WarehousesStorageCommoditiesBacklog([
+        $backlog = new WarehouseStorageCommodityBacklog([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse_id,
             'count' => 1,

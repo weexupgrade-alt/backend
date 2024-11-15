@@ -16,7 +16,7 @@ use App\ChargeDetail;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\RecommendWarehouseStorage;
@@ -25,7 +25,7 @@ use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseHandleItem;
+use App\DataScopePermission;
 use Illuminate\Console\Command;
 
 class CheckOneToManyMergeResult extends Command
@@ -81,7 +81,7 @@ class CheckOneToManyMergeResult extends Command
                     ->toArray();
 
                 // 去不同的表里面去查询是否还存在旧的产品id
-                $query = WarehousesStorageCommoditiesBacklog::query()
+                $query = WarehouseStorageCommodityBacklog::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->withTrashed()
                     ->exists();
@@ -106,7 +106,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehouseStoragePutawayHoldLog，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = WarehouseHandleItem::query()
+                $query = DataScopePermission::query()
                     ->where('handleable_type', 'App\BulkCommodity')
                     ->whereIn('handleable_id', $oldBulkCommodityIds)
                     ->exists();

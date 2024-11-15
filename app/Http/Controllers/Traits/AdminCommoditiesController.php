@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\CommodityChangeLog;
 use App\CommodityPlan;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
@@ -56,15 +57,16 @@ trait AdminCommoditiesController
         $isEnabled = $request->input('isEnabled');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
+        $commodityWarehouseTable = (new CommodityWarehouse())->getTable();
         $commoditiesQuery = Commodity::query()
             ->orderBy('created_at')
             ->orderBy('id');
 
         $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-        (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-        where v2_commodity_warehouses.commodity_id = commodities.id
-        and v2_commodity_warehouses.deleted_at IS NULL
-        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+        (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+        where {$commodityWarehouseTable}.commodity_id = commodities.id
+        and {$commodityWarehouseTable}.deleted_at IS NULL
+        and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
         // https://github.com/zipto/backend-app/issues/2758
         $specialWarehouse = Warehouse::byCode('ON1');
@@ -137,10 +139,10 @@ trait AdminCommoditiesController
                 if (!empty($commodityIds)) {
                     $commodities = Commodity::query()
                         ->select(DB::raw("*,
-                            (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-                            where v2_commodity_warehouses.commodity_id = v2_commodities.id
-                            and v2_commodity_warehouses.deleted_at IS NULL
-                            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"))
+                            (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+                            where {$commodityWarehouseTable}.commodity_id = v2_commodities.id
+                            and {$commodityWarehouseTable}.deleted_at IS NULL
+                            and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"))
                         ->whereIn('id', $commodityIds)
                         ->paginate(request('perPage', 50));
 

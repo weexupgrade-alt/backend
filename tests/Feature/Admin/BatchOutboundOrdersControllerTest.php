@@ -16,7 +16,7 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
@@ -624,13 +624,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_STACK,
         ]);
         // 下架方案 - 校验储位ID是否可以使用机器人时使用
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->make([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->make([
             'id' => $this->faker->unique()->randomNumber(),
             'source_id' => $bulkOutbound->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $bulkOutbound->warehouse_id,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             'count' => 1,
             'container_id' => 1,
             'batch_id' => 1,

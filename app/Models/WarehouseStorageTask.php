@@ -330,7 +330,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function backLogs()
     {
-        return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->with(['container'])->get();
+        return WarehouseStorageCommodityBacklog::where('source_id', $this->id)->with(['container'])->get();
     }
 
     /**
@@ -502,16 +502,16 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             } else {
                 // 跨区域转移，先找到下架方案
-                $backLogs = WarehousesStorageCommoditiesBacklog::where([
+                $backLogs = WarehouseStorageCommodityBacklog::where([
                     'commodity_id' => $this->commodity_id,
                     'warehouse_id' => $this->warehouse_id,
                     'source_id' => $this->id,
                     'source' => $this->source_type,
-                    'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                    'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
                 ])->get();
                 foreach ($backLogs as $backLog) {
                     // 修改下架方案状态
-                    $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                    $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
                     $backLog->save();
                     // 批次扣减库存，及释放储位，同时创建一个在目标储位的新批次
                     $batch = $backLog->batch;
@@ -856,7 +856,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 $sourceType == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER ||
                 $sourceType == self::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER
             ) {
-                WarehousesStorageCommoditiesBacklog::generate(
+                WarehouseStorageCommodityBacklog::generate(
                     $commodityId,
                     $warehouseId,
                     $transferCount,
@@ -992,7 +992,7 @@ class WarehouseStorageTask extends Model implements Auditable
             });
 
             if (!in_array($this->source_type, $putAwayCommoditySource)) {
-                WarehousesStorageCommoditiesBacklog::generate(
+                WarehouseStorageCommodityBacklog::generate(
                     $this->commodity_id,
                     $this->warehouse_id,
                     $this->count,
@@ -1089,11 +1089,11 @@ class WarehouseStorageTask extends Model implements Auditable
             'warehouse_id' => $warehouseId,
             'status' => [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT],
         ])->whereNotIn('source_type', $sourceType)->get();
-        $existBackLog = WarehousesStorageCommoditiesBacklog::where([
+        $existBackLog = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER
         ])->get();
         $messageArr = [];
         if ($existTask->isNotEmpty()) {

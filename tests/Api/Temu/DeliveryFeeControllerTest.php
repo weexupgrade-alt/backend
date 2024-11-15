@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Jobs\Temu\DeliveryFeeCalcPush;
 use App\Models\Temu\TemuQueryDeliveryFeeCalc;
 use App\Models\TemuSkuMap;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -49,7 +49,7 @@ class DeliveryFeeControllerTest extends FeatureTestCase
         ]);
         $channelKey = 'FedEx_GRD';
         $warehouse = Warehouse::first();
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
 
         $queryData = [
             "batchGroupId" => "CWBA01240604740177387283820544",

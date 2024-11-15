@@ -19,7 +19,7 @@ use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\PackingMaterial;
 use App\User;
@@ -126,7 +126,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 应该能正常锁定到库存：
         $this->assertEquals($order->items->first()->lock_status, OrderItem::SKU_SUFFINCIENCY);
         // 应该有生成了下架方案
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
             ->where('commodity_id', $bulk->id)
             ->where('warehouse_id', $order->warehouse_id)
             ->where('source_id', $order->id)
@@ -207,7 +207,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
         // 库存充足，生成了下架方案
         $this->assertTrue($order->refresh()->stock_sufficiency);
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
             ->where('commodity_id', $bulk->id)
             ->where('warehouse_id', $order->warehouse_id)
             ->where('source_id', $order->id)
@@ -651,7 +651,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
         // 库存充足，生成了下架方案
         $this->assertTrue($order->refresh()->stock_sufficiency);
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
             ->where('commodity_id', $bulk->id)
             ->where('warehouse_id', $order->warehouse_id)
             ->where('source_id', $order->id)

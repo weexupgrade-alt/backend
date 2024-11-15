@@ -2,7 +2,7 @@
 
 namespace Tests\Unit;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Address;
 use App\BatchOutboundOrder;
 use App\BulkCommodity;
@@ -28,8 +28,8 @@ use App\UserArrearageNotice;
 use App\UserBill;
 use App\UserEmployee;
 use App\UserEmployeeRole;
-use App\UserManagerProfit;
-use App\UserStatement;
+use App\DeprecatedUserManagerProfit;
+use App\DeprecatedUserStatement;
 use App\Warehouse;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -42,7 +42,7 @@ class SnowFlakeIdTest extends TestCase
 {
     public function testAccountChargeOrders()
     {
-        $item = factory(AccountChargeOrder::class)->create(['user_id' => 81001]);
+        $item = factory(ChargeOrder::class)->create(['user_id' => 81001]);
     }
 
 //    public function testAddress()
@@ -159,12 +159,12 @@ class SnowFlakeIdTest extends TestCase
 
     public function testUserManagerProfit()
     {
-        $item = factory(UserManagerProfit::class)->create();
+        $item = factory(DeprecatedUserManagerProfit::class)->create();
     }
 
     public function testUserStatement()
     {
-        $item = factory(UserStatement::class)->create(['user_id' => 81001]);
+        $item = factory(DeprecatedUserStatement::class)->create(['user_id' => 81001]);
     }
 
     public function testWarehouse()

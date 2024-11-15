@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class UserManagerProfit extends Model implements Auditable
+class DeprecatedUserManagerProfit extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;

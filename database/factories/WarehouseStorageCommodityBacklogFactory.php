@@ -1,13 +1,13 @@
 <?php
 
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehousesStorageCommoditiesBacklog::class, function (Faker $faker) {
+$factory->define(WarehouseStorageCommodityBacklog::class, function (Faker $faker) {
     return [
         'status' => 'draft',
-        'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+        'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
         'source_id' => 1,
         'container_id' => 1,
         'commodity_id' => 1,

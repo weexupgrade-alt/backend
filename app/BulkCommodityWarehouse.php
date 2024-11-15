@@ -19,7 +19,7 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $table = 'v2_commodity_warehouses';
+    protected $table = 'commodity_warehouses';
 
     protected $fillable = [
         'id',

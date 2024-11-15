@@ -10,7 +10,7 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\Manager\CommodityManager;
 use App\Services\Inventory\WarehouseManager;
@@ -124,9 +124,9 @@ class WarehouseManagerTest extends FeatureTestCase
         $container->save();
         $commodity->addWarehouseMountedCount(100, 1);
         // 构造 下架方案
-        WarehousesStorageCommoditiesBacklog::create([
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+        WarehouseStorageCommodityBacklog::create([
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CONFIRM,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'source_id' => $orderId,
             'container_id' => $container->container_id,
             'commodity_id' => $commodity->id,
@@ -146,7 +146,7 @@ class WarehouseManagerTest extends FeatureTestCase
             1,
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             $orderId,
-            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             [],
         );
 

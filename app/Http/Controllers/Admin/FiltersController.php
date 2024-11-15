@@ -20,7 +20,7 @@ use App\ReturnPlanEntryError;
 use App\ScanOutboundOrder;
 use App\SupportTicket;
 use App\User;
-use App\UserStatement;
+use App\DeprecatedUserStatement;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorageCommodity;
@@ -47,7 +47,7 @@ class FiltersController extends BaseController
             'bulk-outbound-orders:3' => BulkOutboundOrder::class, // 大宗订单列表
             'support-tickets:1' => SupportTicket::class, // 工单列表
             'messages:0' => Message::class, // 站内消息列表
-            'user-statements:1' => UserStatement::class, // 金额流水列表
+            'user-statements:1' => DeprecatedUserStatement::class, // 金额流水列表
             'return-plan-entries:3' => ReturnPlanEntry::class, // 退仓入库清单
             'return-plan-entries:5' => ReturnPlanEntryError::class, // 异常货物列表
             'commodity-discard:0' => CommodityDiscard::class, // 一件代发弃置订单列表

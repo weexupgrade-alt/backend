@@ -5,7 +5,7 @@ namespace Tests\Feature\Bulk\Outbound;
 use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\StorageBox;
 use App\User;
@@ -108,17 +108,17 @@ class BacklogTest extends FeatureTestCase
         $container->take_batch_id = $batch1->id;
         $container->take_batch_time = $batch1->put_on_at;
         $container->save();
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             2,
             123,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
         );
 
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+        $backlogs = WarehouseStorageCommodityBacklog::where([
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'source_id' => 123
@@ -149,18 +149,18 @@ class BacklogTest extends FeatureTestCase
         list($container2, ,) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2023-01-01', '2023-02-02');
 
         // 指定从 container2 下架, 那么虽然 $container 拥有更早的批次，但还是会从 $container2 下架
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             2,
             123,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
             [$container2->id]
         );
 
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+        $backlogs = WarehouseStorageCommodityBacklog::where([
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'source_id' => 123
@@ -183,7 +183,7 @@ class BacklogTest extends FeatureTestCase
             WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
             WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
         ]);
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             2,
@@ -192,7 +192,7 @@ class BacklogTest extends FeatureTestCase
             [$containerStack->id]
         );
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
+        $backlogs = WarehouseStorageCommodityBacklog::where([
             'source' => $source,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
@@ -218,11 +218,11 @@ class BacklogTest extends FeatureTestCase
             WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
             WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
             WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
         ]);
 
         // 那么此时如果下架3个，会有3条记录，其中1、2 是从密集区储位下架的，3是从流通区储位下架的
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             3,
@@ -231,7 +231,7 @@ class BacklogTest extends FeatureTestCase
         );
 
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
+        $backlogs = WarehouseStorageCommodityBacklog::where([
             'source' => $source,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,

@@ -5,7 +5,7 @@ namespace App\Console\Commands\Ones\BulkWarehouse3;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseStorage;
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Console\Command;
@@ -58,8 +58,8 @@ class InitOrderBacklogCheck extends Command
             Helper::writeLog($log, '开始校验订单：' . $order->id . '-' . $order->orderId);
             // 1. 如果 stock_订单为缺货，那么应当没有下架方案
             if ($order->stock_sufficiency !== true) {
-                $existBacklog = WarehousesStorageCommoditiesBacklog::where('source_id', $order->id)
-                    ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+                $existBacklog = WarehouseStorageCommodityBacklog::where('source_id', $order->id)
+                    ->where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
                     ->exists();
                 if ($existBacklog) {
                     $message = '订单：' . $order->id . '-' . $order->orderId . '为缺货，已经存在下架方案，不符合预期';
@@ -75,9 +75,9 @@ class InitOrderBacklogCheck extends Command
                         $orderErr = true;
                         Helper::writeLog($log, $message);
                     }
-                    $backlogCount = WarehousesStorageCommoditiesBacklog::where('source_id', $order->id)
+                    $backlogCount = WarehouseStorageCommodityBacklog::where('source_id', $order->id)
                         ->where('commodity_id', $item->commodity->id)
-                        ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+                        ->where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
                         ->sum('count');
                     if ($backlogCount != $item->count) {
                         $message = "订单： . $order->id . $order->orderId 的 sku: {$item->commodity->SKU} {$item->commodity->id} 应下架数量为：{$item->count}，但实际锁定数量为：{$backlogCount} ，不符合预期";

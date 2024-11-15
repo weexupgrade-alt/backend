@@ -26,7 +26,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
     use TemuHttp;
     use LogService;
 
-    private array $data;   // v2_warehouse_entries
+    private array $data;   // warehouse_entries
 
     /**
      * @desc 备货入库委托单收货数量回传
@@ -107,7 +107,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
 
         $this->sendRequest($request, [
             'user_id' => $temuEntry->user_id,
-            'v2_warehouse_entries' => $this->data,
+            'warehouse_entries' => $this->data,
             'temu_query_entries' => $temuEntry,
         ], $uri);
     }

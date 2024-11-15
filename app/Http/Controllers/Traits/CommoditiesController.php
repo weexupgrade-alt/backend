@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\AdminUser;
 use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\CommoditiesController\EditRequest;
@@ -62,6 +63,7 @@ trait CommoditiesController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
+        $commodityWarehouseTable = (new CommodityWarehouse())->getTable();
         $query = Commodity::query();
 
         if ($full) {
@@ -70,10 +72,10 @@ trait CommoditiesController
 
         $query = $query->select(DB::raw("*,
     (
-        select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-        where v2_commodity_warehouses.commodity_id = commodities.id
-        and v2_commodity_warehouses.deleted_at IS NULL
-        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+        select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+        where {$commodityWarehouseTable}.commodity_id = commodities.id
+        and {$commodityWarehouseTable}.deleted_at IS NULL
+        and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
         $commoditiesQuery = $query->where('user_id', Auth::user()->id)
             ->orderBy('created_at')

@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Notify\Feishu;
 use Carbon\Carbon;
@@ -79,8 +79,8 @@ class BoxItem extends Model
 
     public function backlogsDraft()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'batch_id')
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
 
 

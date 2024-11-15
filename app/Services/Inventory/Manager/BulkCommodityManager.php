@@ -6,7 +6,7 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
@@ -91,11 +91,11 @@ class BulkCommodityManager extends InventoryManager
     {
         $bulkCommodity = $this->inventoryable;
 
-        $firstBacklog = WarehousesStorageCommoditiesBacklog::where([
+        $firstBacklog = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $this->inventoryable->id,
             'warehouse_id' => $this->externalData['warehouse_id'],
             'source_id' => $this->externalData['source_id'],
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CONFIRM,
         ])->oldest('put_on_at')->first();
 
         MessageHelper::notifyBulkCommodityToCommon(
