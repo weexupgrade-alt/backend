@@ -51,9 +51,6 @@ class WarehouseEntryBox extends Model implements Auditable
         });
     }
 
-    protected static function booted()
-    {
-    }
 
     public function items()
     {

@@ -962,11 +962,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
         Commodity::observe(UserDisableObserver::class);
     }
 
-//    protected static function booted()
-//    {
-//        static::addGlobalScope(new DataTypeScope());
-//    }
-
     /**
      * 通过长宽高重量来获取当前货物类型
      */

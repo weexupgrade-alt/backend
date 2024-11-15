@@ -87,8 +87,4 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
         self::observe(CreateDataTypeObserver::class);
     }
 
-    protected static function booted()
-    {
-        //static::addGlobalScope(new DataTypeScope());
-    }
 }

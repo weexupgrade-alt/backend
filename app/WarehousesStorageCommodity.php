@@ -339,8 +339,4 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
         });
     }
 
-    protected static function booted(): void
-    {
-        //static::addGlobalScope(new DataTypeScope());
-    }
 }

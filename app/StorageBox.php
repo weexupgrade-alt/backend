@@ -154,8 +154,4 @@ class StorageBox extends Model implements Auditable
         self::observe(CreateDataTypeObserver::class);
     }
 
-    protected static function booted(): void
-    {
-        //static::addGlobalScope(new DataTypeScope());
-    }
 }

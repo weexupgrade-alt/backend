@@ -668,10 +668,6 @@ class WarehousesStorage extends Storage implements Auditable
         });
     }
 
-    protected static function booted(): void
-    {
-        //static::addGlobalScope(new DataTypeScope());
-    }
 
     /**
      * 获得商品转移推荐储位

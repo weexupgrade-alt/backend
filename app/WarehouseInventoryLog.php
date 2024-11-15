@@ -250,10 +250,6 @@ class WarehouseInventoryLog extends InventoryLog
             ->latest('id')->first();
     }
 
-    protected static function booted(): void
-    {
-        //static::addGlobalScope(new DataTypeScope());
-    }
 
     /**
      * 通过 container_id 关联查询对应的 join_container_id 储位编号

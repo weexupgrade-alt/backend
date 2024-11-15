@@ -22,8 +22,4 @@ class OldBulkWarehouseInventoryLog extends BulkWarehouseInventoryLog
 {
     protected $table = 'v1_bulk_warehouse_inventory_logs';
 
-    protected static function booted(): void
-    {
-        // 重写 覆盖
-    }
 }

@@ -40,10 +40,6 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         self::observe(CommodityMergeBuCreatedObserver::class);
     }
 
-    protected static function booted()
-    {
-    }
-
     public function commodity()
     {
         return $this->belongsTo(Commodity::class)->withTrashed();
