@@ -3,7 +3,6 @@
 namespace App\Services\Inventory\StorageManager;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -455,7 +454,7 @@ class ShelvesManager
     public function getNewStorage($warehouseId, $warehouseArea, $withoutGlobalScopes = [], $containerIsNullException = true)
     {
         if (!$this->isTransport) {
-            /** @var Commodity|BulkCommodity|null $commodity */
+            /** @var Commodity|null $commodity */
             $commodity = Commodity::query()->find($this->commodityId);
             if (empty($commodity)) { //大转小，这里还拿不到 $commodity , 所以从任务中取用户
                 /** @var WarehouseStorageTask $task */

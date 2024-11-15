@@ -3,7 +3,6 @@
 namespace App\Scopes;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\Commodity;
 use App\DataSchema;
 use App\User;
@@ -34,7 +33,7 @@ class DataAccessScope implements Scope
         $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
-        $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class, BulkCommodity::class]);
+        $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class,]);
         $key = $isUserClass ? "id" : "user_id";
         $key = $model->getTable() . '.' . $key;
 
@@ -51,7 +50,7 @@ class DataAccessScope implements Scope
             return;
         }
 
-        // User、Commodity、BulkCommodity
+        // User、Commodity
         // true: 限制按仓库访问，筛选仓库可看的客户或产品数据返回
         // false: 不限制按仓库访问，「向下」按客户归属筛选数据返回
         $permissions = $this->warehouseDataFilters($currentWarehouse);

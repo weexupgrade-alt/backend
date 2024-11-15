@@ -9,7 +9,6 @@
 
 namespace App\Http\Controllers\WeChat;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\Commodity;
@@ -79,7 +78,7 @@ class SearchController extends Controller
         $barCode = $request->input('barCode');
         $categoryId = $request->input('categoryId');
 
-        $commoditiesQuery = BulkCommodity::where('user_id', Auth::user()->id)->orderBy('id');
+        $commoditiesQuery = Commodity::where('user_id', Auth::user()->id)->orderBy('id');
 
 
         if ($barCode) {

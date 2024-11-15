@@ -57,8 +57,6 @@ class WarehouseHandleItem extends Model implements Auditable
             $d = '.users-access';
         } elseif ($handleableType == Commodity::class) {
             $d = '.commodities-access';
-        } elseif ($handleableType == BulkCommodity::class) {
-            $d = '.bulk-commodities-access';
         } else {
             throw new LogicException("Unknown  warehouse handle item.");
         }

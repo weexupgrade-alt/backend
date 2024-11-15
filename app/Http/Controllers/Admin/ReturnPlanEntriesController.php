@@ -9,7 +9,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;

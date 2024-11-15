@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityChangeLog;
 use App\CommodityPlan;
@@ -55,7 +54,7 @@ trait AdminCommoditiesController
         $name = $request->input('name');
         $q = $request->input('q');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $commoditiesQuery = Commodity::query()
             ->orderBy('created_at')
@@ -261,7 +260,7 @@ trait AdminCommoditiesController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $commodity = Commodity::query()->find($id);
-//        if ($this->getResourceModelName() == BulkCommodity::class) {
+//        if ($this->getResourceModelName() == Commodity::class) {
         $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
 //        }
 

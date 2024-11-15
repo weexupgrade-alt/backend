@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
 use App\Commodity;

@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\BulkCommodityDiscardRecord;
 use Illuminate\Support\Facades\DB;
-use App\BulkCommodity;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
 use App\Models\WarehousesStorageCommoditiesBacklog;
@@ -146,7 +145,7 @@ class BulkCommodityDiscard extends AppModel implements Auditable
     }
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class)->withTrashed();
+        return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
     /**

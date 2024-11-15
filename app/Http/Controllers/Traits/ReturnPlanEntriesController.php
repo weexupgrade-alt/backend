@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkCommodity;
 use App\Helper;
 use DB;
 use Auth;

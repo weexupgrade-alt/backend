@@ -2,7 +2,7 @@
 
 namespace App\Jobs\Temu;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
@@ -62,7 +62,7 @@ class BulkOrderConfirmStatus implements ShouldQueue
                 });
                 $inSufficientCommodities = [];
                 foreach ($commodityNeeds as $commodityId => $needCount) {
-                    $commodity = BulkCommodity::find($commodityId);
+                    $commodity = Commodity::find($commodityId);
                     list($availableCount, $total, $lockCount) = $commodity->getAvailableCount($bulkOutboundOrder->warehouse_id);
                     if ($needCount > $availableCount) {
                         $inSufficientCommodities[] = "缺货信息: 缺货商品sku：$commodity->SKU, 订单需要商品数：$needCount, 实际可用库存数：$availableCount";

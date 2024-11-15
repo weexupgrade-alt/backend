@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Scan;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Helper;
 use Illuminate\Console\Command;
@@ -58,7 +57,7 @@ class VerifyOssFileUrl extends Command
             }
         });
         // 大宗产品
-        BulkCommodity::whereNotNull('image')->chunk(500, function ($commodities) {
+        Commodity::whereNotNull('image')->chunk(500, function ($commodities) {
             foreach ($commodities as $commodity) {
                 $this->verifyUrl($commodity);
             }

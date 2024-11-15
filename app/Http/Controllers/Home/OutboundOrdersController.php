@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -777,7 +776,7 @@ class OutboundOrdersController extends BaseController
                 'refNo' => 'string|max:255',
             ]);
 
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
@@ -968,7 +967,7 @@ class OutboundOrdersController extends BaseController
                 'refNo' => 'string|max:255',
             ]);
 
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
@@ -1197,7 +1196,7 @@ class OutboundOrdersController extends BaseController
     public function lackLabelOrders(Request $request)
     {
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $user = Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 

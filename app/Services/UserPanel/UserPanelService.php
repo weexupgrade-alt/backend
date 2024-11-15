@@ -7,7 +7,6 @@ use App\User;
 use DB;
 use App\Helper;
 use Carbon\Carbon;
-use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
@@ -340,8 +339,6 @@ class UserPanelService
     {
         if ($productType == Commodity::class) {
             $productType = 'commodity';
-        } elseif ($productType == BulkCommodity::class) {
-            $productType = 'bulk_commodity';
         }
 
         $user = User::query()->findOrFail($userId);

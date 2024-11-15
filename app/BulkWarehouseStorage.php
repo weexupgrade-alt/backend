@@ -40,7 +40,7 @@ class BulkWarehouseStorage extends WarehousesStorage
     public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta)
     {
         try {
-            $commodity = BulkCommodity::findOrFail($commodityId);
+            $commodity = Commodity::findOrFail($commodityId);
             $warehouse = Warehouse::findOrFail($warehouseId);
 
             \DB::transaction(function () use ($commodity, $warehouse, $addCount, $logMeta) {

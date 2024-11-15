@@ -4,7 +4,6 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\Helper;
 use App\AdminUser;
-use App\BulkCommodity;
 use App\BulkWarehouseEntry;
 use Carbon\Carbon;
 use App\Commodity;
@@ -49,8 +48,8 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
             }
             $shelveManager = new ShelvesManager('bulk_commodity', $item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT, $entry->id);
             // ShelvesManager中会检查商品是否存在
-            /** @var BulkCommodity $commodity */
-            $commodity = BulkCommodity::find($item['id']);
+            /** @var Commodity $commodity */
+            $commodity = Commodity::find($item['id']);
             $allWarehouseStorages = $shelveManager->getAvailableWarehouseStorage();
             // 检查储位是否可用
             if (!$allWarehouseStorages || $allWarehouseStorages->sum('can_count') < 1) {

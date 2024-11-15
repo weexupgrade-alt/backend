@@ -18,7 +18,7 @@ class DimensionsObserver
         $this->model = $model;
 
         // 对尺寸进行向上取整
-        if (get_class($model) == \App\Commodity::class || get_class($model) == \App\BulkCommodity::class) {
+        if (get_class($model) == \App\Commodity::class) {
             list($model->length, $model->width, $model->height) = Helper::fixAllDimensions($model->length, $model->width, $model->height, 'commodity', $model);
         }
 

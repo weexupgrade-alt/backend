@@ -9,7 +9,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkWarehouseEntryBoxItem;

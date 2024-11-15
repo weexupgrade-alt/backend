@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
 use App\BulkWarehouseStorage;
@@ -38,10 +37,10 @@ class BulkScatteredPutAwayController extends BaseController
     public function query(QueryRequest $request)
     {
         $barCode = $request->input('barCode', null);
-        $warehouseId = $request->input('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $whereCommodity = ['barCode' => $barCode];
         //找到对应商品
-        $commodity = BulkCommodity::where($whereCommodity)->first();
+        $commodity = Commodity::where($whereCommodity)->first();
         if (empty($commodity)) {
             return $this->response([], '条码对应商品不存在', 422);
         }
@@ -168,8 +167,8 @@ class BulkScatteredPutAwayController extends BaseController
             $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
             $count = request('count');
 
-            /** @var BulkCommodity $commodity */
-            $commodity = BulkCommodity::find($commodityId);
+            /** @var Commodity $commodity */
+            $commodity = Commodity::find($commodityId);
 
             $availableCount = $commodity->availableCount($warehouse_id);
             if ($count > $availableCount) {
@@ -228,7 +227,7 @@ class BulkScatteredPutAwayController extends BaseController
         /** @var BulkWarehouseStorage $container */
         $container = $putOnItem->container();
 
-        /** @var BulkCommodity $commodity */
+        /** @var Commodity $commodity */
         $commodity = $putOnItem->commodity;
 
         $bulkWarehouseBox = BulkWarehouseBox::putAwayBuild(

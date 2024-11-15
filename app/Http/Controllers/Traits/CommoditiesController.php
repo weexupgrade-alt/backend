@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Traits;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -58,7 +57,7 @@ trait CommoditiesController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $needStorage = $request->input('needStorage');
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
@@ -245,7 +244,7 @@ trait CommoditiesController
         $commodity = $this->createCommodity($data);
 
         // 异常货物认领
-//        if ($this->getResourceModelName() == BulkCommodity::class) {
+//        if ($this->getResourceModelName() == Commodity::class) {
         $commodity->fetchReturnPlanEntryError();
 //        }
 
@@ -327,7 +326,7 @@ trait CommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $commodity = Commodity::query()->find($id);
         if ($commodity) {

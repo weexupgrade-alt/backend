@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Bulk;
 
 use App\AdminUser;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -54,7 +54,7 @@ class OutboundOrdersController extends BaseController
 
     protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
     {
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');

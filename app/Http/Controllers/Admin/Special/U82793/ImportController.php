@@ -114,7 +114,7 @@ class ImportController extends BaseController
         $notfound = false;
 
         foreach ($boxes as $box) {
-            $count = \App\BulkCommodity::where("SKU", $box["sku"])->count();
+            $count = \App\Commodity::where("SKU", $box["sku"])->count();
             if ($count != 1) {
                 Helper::writeLog("import-" . static::USER_ID . "-from-csv", $box["sku"] . " 不存在的SKU，跳过创建...");
                 $errors[] = [
@@ -190,7 +190,7 @@ class ImportController extends BaseController
     {
         $notfound = false;
         foreach ($boxes as $key => $box) {
-            $commodity = \App\BulkCommodity::query()
+            $commodity = \App\Commodity::query()
                 ->withoutDisabled()
                 ->where("SKU", $box["sku"])
                 ->where("user_id", static::USER_ID)
@@ -266,7 +266,7 @@ class ImportController extends BaseController
                         $entryBox->entry_id = $warehouseEntry->id;
                         $entryBox->save();
 
-                        $commodity = \App\BulkCommodity::where("user_id", static::USER_ID)
+                        $commodity = \App\Commodity::where("user_id", static::USER_ID)
                             ->where("SKU", $box["sku"])
                             ->first();
                         $boxItem = new \App\BulkWarehouseEntryBoxItem([

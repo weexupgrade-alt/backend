@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscard;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
@@ -46,7 +45,6 @@ class FiltersController extends BaseController
             'bulk-warehouse-entries:3' => WarehouseEntry::class, // 大宗头程入库管理
             'bulk-warehouse-storages:3' => BulkCommodityWarehouse::class, // 大宗库存列表
             'bulk-outbound-orders:3' => BulkOutboundOrder::class, // 大宗订单列表
-            'bulk-commodities:1' => BulkCommodity::class, // 大宗产品列表
             'support-tickets:1' => SupportTicket::class, // 工单列表
             'messages:0' => Message::class, // 站内消息列表
             'user-statements:1' => UserStatement::class, // 金额流水列表

@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\BulkStorageHistory;
@@ -104,9 +103,9 @@ class BulkWarehouseManager
 
                     $maxCount += $count;
                     // 这个 锁定下放到这里
-                    $lock = BulkCommodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
+                    $lock = Commodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
                     // 拿取一些商品信息
-                    $commodity = BulkCommodity::query()->where('id', $boxItem->commodity_id)->firstOrFail();
+                    $commodity = Commodity::query()->where('id', $boxItem->commodity_id)->firstOrFail();
                     $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
                     $beforeQuantity = $commodityWarehouse->total_mounted_count;
                     $beforeMaxCount = $container->maxcount !== null ? $container->maxcount : 0;
@@ -161,7 +160,7 @@ class BulkWarehouseManager
                     $commodity->addWarehouseMountedCount($count, $warehouseId);
 
                     // 在这一步接触锁定
-                    BulkCommodity::releaseLock($lock, $commodityId, 'putAway');
+                    Commodity::releaseLock($lock, $commodityId, 'putAway');
                 }
             }
             return $container;
@@ -178,7 +177,7 @@ class BulkWarehouseManager
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
-        $lock = BulkCommodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
+        $lock = Commodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
 
         $container = DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now, $containerType) {
             // 替换下变量名，更容易理解。
@@ -223,7 +222,7 @@ class BulkWarehouseManager
                 $nextPaidAt = null;
             }
 
-            $commodity = BulkCommodity::where('id', $commodityId)->firstOrFail();
+            $commodity = Commodity::where('id', $commodityId)->firstOrFail();
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
             $beforeQuantity = $commodityWarehouse->total_mounted_count;
             $beforeMaxCount = $container->maxcount;
@@ -284,7 +283,7 @@ class BulkWarehouseManager
             return $container;
         });
 
-        BulkCommodity::releaseLock($lock, $commodityId, 'putAway');
+        Commodity::releaseLock($lock, $commodityId, 'putAway');
 
         return [
             'container_id' => $container->container_id,
@@ -302,8 +301,8 @@ class BulkWarehouseManager
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
-        /** @var BulkCommodity|null $commodity */
-        $commodity = BulkCommodity::find($commodityId);
+        /** @var Commodity|null $commodity */
+        $commodity = Commodity::find($commodityId);
 
         if (!$commodity) {
             throw new InventoryException('找不到产品' . $commodityId);
@@ -483,8 +482,8 @@ class BulkWarehouseManager
 //        /** @var BulkOutboundOrder $order */
 //        $order = BulkOutboundOrder::find($sourceId);
 //
-//        /** @var BulkCommodity $commodity */
-//        $commodity = BulkCommodity::find($commodityId);
+//        /** @var Commodity $commodity */
+//        $commodity = Commodity::find($commodityId);
 //
 //        // 储位数变更
 //        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);

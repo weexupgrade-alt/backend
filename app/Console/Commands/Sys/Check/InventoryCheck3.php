@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
@@ -185,8 +184,8 @@ class InventoryCheck3 extends Command
 //            if ($commodityId == $item->commodity_id) {
 //                return true;
 //            }
-//            /** @var BulkCommodity $commodity*/
-//            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+//            /** @var Commodity $commodity*/
+//            $commodity = Commodity::withTrashed()->find($commodityId);
 //            if (
 //                $this->commodityForUnique[$commodity->unique_commodity_id] &&
 //                $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
@@ -297,8 +296,8 @@ class InventoryCheck3 extends Command
             if ($commodityId == $item->commodity_id) {
                 return true;
             }
-            /** @var BulkCommodity $commodity*/
-            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+            /** @var Commodity $commodity*/
+            $commodity = Commodity::withTrashed()->find($commodityId);
             if (
                 $this->commodityForUnique[$commodity->unique_commodity_id]
             ) {

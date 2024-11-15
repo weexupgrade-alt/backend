@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelReader;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\UniqueCommodity;
 use Illuminate\Support\Facades\Validator;
@@ -102,7 +102,7 @@ class BulkCommodityReader extends DefaultValueBinder implements WithColumnLimit,
             throw new LogicException("Line: $rowIndex " . $error);
         }
 
-        $this->commodity = new BulkCommodity($row);
+        $this->commodity = new Commodity($row);
         $this->commodity->save();
 
         // 往「唯一产品」表插入一份
@@ -118,7 +118,7 @@ class BulkCommodityReader extends DefaultValueBinder implements WithColumnLimit,
 
     public function rules(): array
     {
-        $rules = BulkCommodity::$rules;
+        $rules = Commodity::$rules;
 
         // 添加唯一性校验
         $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');

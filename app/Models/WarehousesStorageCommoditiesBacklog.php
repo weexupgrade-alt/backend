@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;

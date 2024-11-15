@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;

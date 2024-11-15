@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
@@ -106,7 +105,7 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
 //            }
 //
 //            $data = $bulkCommodity->toArray();
-//            $attributes = BulkCommodity::changeAbleColumns();
+//            $attributes = Commodity::changeAbleColumns();
 //
 //            // 筛选能够作为转化参数的数据
 //            $data = array_filter($data, function ($v, $key) use ($attributes) {
@@ -141,7 +140,7 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
 
         $data = $commodity->toArray();
 
-        $attributes = BulkCommodity::changeAbleColumns();
+        $attributes = Commodity::changeAbleColumns();
 
         // 筛选能够作为转化参数的数据
         $data = array_filter($data, function ($v, $key) use ($attributes) {
@@ -150,7 +149,7 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
 
         foreach ($barcodes as $barcode) {
             $data['barCode'] = trim($barcode);
-            $newCommodity = new BulkCommodity($data);
+            $newCommodity = new Commodity($data);
             $newCommodity->save();
         }
 
@@ -167,7 +166,7 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $changeMethod = $request->input('changeMethod', '');
         $queryType = $request->input('queryType');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
@@ -181,7 +180,7 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
 
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
-            $commodityQuery = BulkCommodity::query();
+            $commodityQuery = Commodity::query();
             if (count($multiSkuOrBarCode) > 1) {
                 $commodityQuery->whereIn('barCode', $multiSkuOrBarCode)
                     ->orWhereIn('SKU', $multiSkuOrBarCode);

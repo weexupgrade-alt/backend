@@ -74,7 +74,7 @@ class SystemReconcile extends Command
             // \App\ReturnPlanEntry::class,
             // \App\BulkStorageHistory::class,
             // \App\Commodity::class,
-            // \App\BulkCommodity::class,
+            // \App\Commodity::class,
         ];
 
         /** @var AppModel $class */

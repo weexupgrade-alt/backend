@@ -26,7 +26,7 @@ class InboundOrderStocktakeItem extends Model implements Auditable
 
     public function bulkCommodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withoutGlobalScope(DataTypeScope::class);
+        return $this->belongsTo(Commodity::class, 'commodity_id')->withoutGlobalScope(DataTypeScope::class);
     }
 
     /**

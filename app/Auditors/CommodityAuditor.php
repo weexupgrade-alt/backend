@@ -26,7 +26,7 @@ class CommodityAuditor extends Auditor implements AuditDriver
     public function audit(Auditable $model): Audit
     {
         // 获取模型的变更数据
-        /** @var \App\Commodity|\App\BulkCommodity $model */
+        /** @var \App\Commodity $model */
         $oldData = $model->getOriginal();
         $newData = $model->getAttributes();
 

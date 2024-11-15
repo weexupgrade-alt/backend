@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
@@ -21,7 +20,7 @@ class BulkCommodityManager extends InventoryManager
     private $commodity;
 
     // 库存变更业务: 大宗产品转一般产品
-    public function __construct(BulkCommodity $bulkCommodity)
+    public function __construct(Commodity $bulkCommodity)
     {
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;

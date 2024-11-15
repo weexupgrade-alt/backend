@@ -2,7 +2,7 @@
 
 namespace App\Services\CommodityMerge;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
@@ -498,7 +498,7 @@ class BaseData
                         ->chunkById(1000, function ($errorOrders) use (&$result, $commodityId) {
                             foreach ($errorOrders as $errorOrder) {
                                 // 这里去手动查询对应产品，查看能否和 $commodityId 对应上
-                                $bulkCommodity = BulkCommodity::query()
+                                $bulkCommodity = Commodity::query()
                                     ->where('barCode', $errorOrder->new_barcode)
                                     ->first();
                                 if ($bulkCommodity->id == $commodityId) {

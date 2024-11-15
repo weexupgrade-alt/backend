@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -21,7 +21,7 @@ class CommodityDiscardController extends BaseController
     //         'multiSkuOrBarCode' => 'string',
     //     ]);
     //     $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
     //     $query = BulkCommodityDiscard::with('commodity')->where('warehouse_id', $warehouseId)->where('user_id', Auth::user()->id);
 
     //     if ($request->has('state')) {
@@ -76,7 +76,7 @@ class CommodityDiscardController extends BaseController
     // {
     //     $query = $this->getQueries($request);
     //     $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
-    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
     //     foreach ($records as &$record) {
     //         $record['commodity']['total_mounted_count'] = $record->commodity->warehouseMountedCountRealTime($warehouseId);
     //     }
@@ -103,12 +103,12 @@ class CommodityDiscardController extends BaseController
     //         'warehouseId' => 'integer',
     //     ]);
     //     $count = $request->input('count');
-    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
     //     $commodityDiscard = BulkCommodityDiscard::find($id);
     //     if (empty($commodityDiscard) || $commodityDiscard->state != BulkCommodityDiscard::STATE_DRAFT || $commodityDiscard->user_id != Auth::user()->id) {
     //         return $this->response([], '当前状态不能修改', 400);
     //     }
-    //     $commodity = BulkCommodity::find($commodityDiscard->commodity_id);
+    //     $commodity = Commodity::find($commodityDiscard->commodity_id);
     //     $warehouseMountedCount = $commodity->availableCount($warehouseId);
     //     if ($count > $warehouseMountedCount) {
     //         return $this->response([], '商品库存不足(只能从非转运储位,且未锁定库存中弃置)', 400);
@@ -127,11 +127,11 @@ class CommodityDiscardController extends BaseController
     //         'count' => 'integer',
     //     ]);
     //     $commodityId = $request->input('commodityId');
-    //     /** @var BulkCommodity $commodity */
-    //     /** @psalm-var  BulkCommodity $commodity */
-    //     $commodity = BulkCommodity::find($commodityId);
+    //     /** @var Commodity $commodity */
+    //     /** @psalm-var  Commodity $commodity */
+    //     $commodity = Commodity::find($commodityId);
     //     $count = $request->get('count', 0);
-    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+    //     $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
     //     $warehouseMountedCount = $commodity->availableCount($warehouseId);
     //     Helper::writeLog('debug', 'DISCARD start: comId=' . $commodityId . '| count=' . $count . '| wId=' . $warehouseId . '| warehouseMountedCount=' . $warehouseMountedCount);

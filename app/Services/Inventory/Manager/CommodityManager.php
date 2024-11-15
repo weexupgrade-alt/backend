@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -33,7 +32,7 @@ class CommodityManager extends InventoryManager
         $this->inventoryChangeCount = $commodity->transferCount;
     }
 
-    public function setBulkCommodity(BulkCommodity $bulkCommodity)
+    public function setBulkCommodity(Commodity $bulkCommodity)
     {
         $this->bulkCommodity = $bulkCommodity;
     }

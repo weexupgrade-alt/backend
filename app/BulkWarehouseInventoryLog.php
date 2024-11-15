@@ -15,7 +15,7 @@ namespace App;
  * @property string $order_no
  * @property string $entry_no
  * @property string $request_id
- * @property BulkCommodity $commodity|null
+ * @property Commodity $commodity|null
  */
 class BulkWarehouseInventoryLog extends WarehouseInventoryLog
 {

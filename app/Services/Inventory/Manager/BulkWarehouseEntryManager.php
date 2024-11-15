@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseStorage;
@@ -22,7 +22,7 @@ use App\WarehouseEntry;
 class BulkWarehouseEntryManager extends InventoryManager
 {
     // 库存变更业务: 大宗产品 头程入库
-    public function __construct(BulkCommodity $commodity)
+    public function __construct(Commodity $commodity)
     {
         $this->inventoryable = $commodity;
 //        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);

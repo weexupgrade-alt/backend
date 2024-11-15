@@ -2,7 +2,6 @@
 
 namespace App\Services\CommodityMerge\Observers;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkWarehouseEntry;
@@ -37,7 +36,7 @@ class CommodityMergeBuCreatedObserver
         // 根据创建的产品拿取对应的产品合并锁，查看当前产品是否正在合并
         $lock = Cache::get($cacheKey);
         if ($lock) {
-            /** @var Commodity|BulkCommodity|null $commodity */
+            /** @var Commodity|null $commodity */
             $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->withTrashed()->find($commodityId);
             throw new LogicException("产品SKU：{$commodity->SKU}，正在进行合并，在此期间暂时不能进行业务操作");
         }

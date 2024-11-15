@@ -77,7 +77,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read \App\AdminUser|null $adminUser
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkCommodity[] $bulkCommodities
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $bulkCommodities
  * @property-read int|null $bulk_commodities_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrder[] $bulkOutboundOrders
  * @property-read int|null $bulk_outbound_orders_count
@@ -318,7 +318,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function bulkCommodities()
     {
-        return $this->hasMany(BulkCommodity::class);
+        return $this->hasMany(Commodity::class);
     }
 
     public function adminUser()

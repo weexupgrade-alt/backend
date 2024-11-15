@@ -78,7 +78,7 @@ class LockableOrder extends AppModel
             $availableCount = $totalCount - $commodity->sortingCountByWarehouse($warehouse_id);
             return $availableCount;
         } else {
-            $bulkCommodity = BulkCommodity::find($commodity_id);
+            $bulkCommodity = Commodity::find($commodity_id);
             $availableCount = $bulkCommodity->availableCount($warehouse_id);
             return $availableCount;
         }
@@ -126,7 +126,7 @@ class LockableOrder extends AppModel
         $canLockSufficiency = true;
         $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
         foreach ($commodityNeeds as $_cId => $_needCount) {
-            $commodity = $this->isOrder() ? Commodity::find($_cId) : BulkCommodity::find($_cId);
+            $commodity = Commodity::find($_cId);
             if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
                 Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
                 $canLockSufficiency = false;

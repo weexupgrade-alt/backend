@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
