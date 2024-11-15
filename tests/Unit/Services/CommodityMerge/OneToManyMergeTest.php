@@ -2,13 +2,12 @@
 
 namespace CommodityMerge;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityPlan;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\UniqueCommodity;
@@ -27,10 +26,10 @@ class OneToManyMergeTest extends UnitTestCase
     public function testMergeState()
     {
         $userId = 80000;
-        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+        $bulkCommodity1 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+        $bulkCommodity2 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
         $commodity = factory(Commodity::class)->create([
@@ -86,12 +85,12 @@ class OneToManyMergeTest extends UnitTestCase
 //        ]);
 //
 //        // 生成两个大宗产品
-//        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+//        $bulkCommodity1 = factory(Commodity::class)->create([
 //            'user_id' => $userId,
 //            'SKU' => $sku,
 //            'barCode' => 20000,
 //        ]);
-//        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+//        $bulkCommodity2 = factory(Commodity::class)->create([
 //            'user_id' => $userId,
 //            'SKU' => $sku,
 //            'barCode' => 30000,
@@ -263,7 +262,7 @@ class OneToManyMergeTest extends UnitTestCase
 //
 //        $plan1->oneToManyMerge();
 //
-//        $newBigCommodity = BulkCommodity::query()->where('SKU', $sku)->get();
+//        $newBigCommodity = Commodity::query()->where('SKU', $sku)->get();
 //        $this->assertCount(1, $newBigCommodity);
 //
 //        $newLog = BulkWarehouseInventoryLog::query()
@@ -339,12 +338,12 @@ class OneToManyMergeTest extends UnitTestCase
 //        $userId = 80000;
 //
 //        // 生成两个大宗产品
-//        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+//        $bulkCommodity1 = factory(Commodity::class)->create([
 //            'user_id' => $userId,
 //            'SKU' => $sku,
 //            'barCode' => 20000,
 //        ]);
-//        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+//        $bulkCommodity2 = factory(Commodity::class)->create([
 //            'user_id' => $userId,
 //            'SKU' => $sku,
 //            'barCode' => 30000,
@@ -509,7 +508,7 @@ class OneToManyMergeTest extends UnitTestCase
 //
 //        $plan1->oneToManyMerge();
 //
-//        $newBigCommodity = BulkCommodity::query()->where('SKU', $sku)->get();
+//        $newBigCommodity = Commodity::query()->where('SKU', $sku)->get();
 //
 //        $this->assertCount(1, $newBigCommodity);
 //

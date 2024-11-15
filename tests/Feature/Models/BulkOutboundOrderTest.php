@@ -4,7 +4,7 @@ namespace Tests\Feature\Models;
 
 use App\BackendTask;
 use App\BatchOutboundOrder;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -52,7 +52,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testSubBoxes()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'weight' => $this->faker->numberBetween(1, 100),
             'length' => $this->faker->numberBetween(1, 100),
             'width' => $this->faker->numberBetween(1, 100),
@@ -124,7 +124,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testBulkOutboundOrderDeleteAndCancelRobotOrderJob()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $batchOutboundOrder = factory(BatchOutboundOrder::class)->create();
@@ -155,7 +155,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testDeduceInventorySuccess()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 

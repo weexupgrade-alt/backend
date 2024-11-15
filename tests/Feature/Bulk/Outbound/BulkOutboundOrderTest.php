@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Bulk\Outbound;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -58,7 +58,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
     public function testTryLockItems()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([
@@ -145,7 +145,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
     public function testThirdOrder()
     {
         \Queue::fake();
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -239,7 +239,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testTransferOrderSuccess()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -378,7 +378,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testVCTransferOrderNotEnoughSuccess()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -562,7 +562,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
     public function testTransferOrderNonTransportSuccess()
     {
         factory(PackingMaterial::class, 3)->create();
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 

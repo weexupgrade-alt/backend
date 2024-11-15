@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
@@ -46,10 +46,10 @@ class ExportSkuTest extends TestCase
     {
         $this->adminSignIn();
         $commodityList = [
-            'com1' => factory(BulkCommodity::class)->create([
+            'com1' => factory(Commodity::class)->create([
                 'user_id' => 80000,
             ]),
-            'com2' => factory(BulkCommodity::class)->create([
+            'com2' => factory(Commodity::class)->create([
                 'user_id' => 80000,
             ])
         ];

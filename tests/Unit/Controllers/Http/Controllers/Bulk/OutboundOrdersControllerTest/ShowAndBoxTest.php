@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -120,7 +120,7 @@ class ShowAndBoxTest extends TestCase
     public function testShowQuery(): void
     {
         // 整理数据
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
@@ -165,7 +165,7 @@ class ShowAndBoxTest extends TestCase
     public function testGetBoxPageData()
     {
         // 整理数据
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
@@ -84,7 +84,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //         0 =>
     //             array(),
     //     );
-    //     $commodity = factory(BulkCommodity::class)->create();
+    //     $commodity = factory(Commodity::class)->create();
     //     // 构造仓储货物
     //     $storageArea = Warehouse::AREA_RACK;
     //     $container = factory(BulkWarehouseStorage::class)->create([

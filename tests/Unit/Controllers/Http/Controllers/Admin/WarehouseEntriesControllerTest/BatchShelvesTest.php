@@ -2,12 +2,11 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutStorageBatch;
-use App\Commodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -164,13 +163,13 @@ class BatchShelvesTest extends UnitTestCase
         $warehouseId = 1;
         $url = 'admin.bulk-warehouse-entries.recommend';
         // 三个商品
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $commodity3 = factory(BulkCommodity::class)->create([
+        $commodity3 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -353,8 +352,8 @@ class BatchShelvesTest extends UnitTestCase
         $batchUrl = 'admin.return-plan-entries.put-away-batch-shelves';
         // 根据推荐回来的储位，开始整理上架数据
         $shelvesData = $content['data']['data'];
-        foreach ($shelvesData as $k=>&$datum) {
-            if ($datum['storage_area'] != Warehouse::AREA_STACK){
+        foreach ($shelvesData as $k => &$datum) {
+            if ($datum['storage_area'] != Warehouse::AREA_STACK) {
                 unset($shelvesData[$k]);
             }
             $datum['count'] = $datum['stock_count'];

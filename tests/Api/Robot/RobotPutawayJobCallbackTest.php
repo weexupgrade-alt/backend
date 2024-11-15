@@ -2,7 +2,6 @@
 
 namespace Tests\Api\Robot;
 
-use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntry;
@@ -1111,7 +1110,7 @@ class RobotPutawayJobCallbackTest extends TestCase
     public function testRobotBulkWarehouseEntryNonTransferPutawayJobCompleteSuccess()
     {
         $userId = 80000;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
         $entry = factory(BulkWarehouseEntry::class)->create([

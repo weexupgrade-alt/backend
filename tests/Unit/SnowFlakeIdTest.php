@@ -5,7 +5,7 @@ namespace Tests\Unit;
 use App\ChargeOrder;
 use App\Address;
 use App\BatchOutboundOrder;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryTempBox;
@@ -64,7 +64,7 @@ class SnowFlakeIdTest extends TestCase
     public function testBulkOutboundOrderDelivery()
     {
         //        $boxitem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
-        //            'commodity_id' => BulkCommodity::first()->id
+        //            'commodity_id' => Commodity::first()->id
         //        ]);
         $tempbox = factory(BulkOutboundOrderDeliveryTempBox::class)->create();
         $tempitem = factory(BulkOutboundOrderDeliveryTempItem::class)->create();

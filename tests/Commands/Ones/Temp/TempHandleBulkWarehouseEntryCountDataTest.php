@@ -2,7 +2,7 @@
 
 namespace Ones\Temp;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseEntryBoxItem;
@@ -236,7 +236,7 @@ class TempHandleBulkWarehouseEntryCountDataTest extends TestCase
         factory(BulkWarehouseEntryBoxItem::class)->create([
             'box_id' => $box->id,
             'count' => 40,
-            'commodity_id' => factory(BulkCommodity::class)->create()->id
+            'commodity_id' => factory(Commodity::class)->create()->id
         ]);
 
         $this->artisan('ones:temp:temp-handle-bulk-warehouse-entry-count-data');

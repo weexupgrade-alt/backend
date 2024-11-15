@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -15,7 +15,6 @@ use App\BulkWarehouseEntry;
 use App\BulkWarehouseEntryBox;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\StorageBox;
@@ -47,7 +46,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
 
     public function factoryBaseData()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([
@@ -234,7 +233,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
      */
     public function testDeleteStorageSuccess()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $containerBox = factory(BulkWarehouseStorage::class)->create([

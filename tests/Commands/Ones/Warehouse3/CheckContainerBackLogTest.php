@@ -2,11 +2,10 @@
 
 namespace Tests\Commands\Ones\Warehouse3;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\StorageBox;
 use App\User;
@@ -100,7 +99,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
      */
     public function testCheckBulkStorageWithWrongTakeBatchId()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([
@@ -214,7 +213,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
      */
     public function testCheckBulkStorageWithWrongLockCount()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([
@@ -330,7 +329,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
      */
     public function testCheckBulkStorageWithWrongContainerTakeBatchId()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([

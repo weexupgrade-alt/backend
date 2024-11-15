@@ -3,13 +3,12 @@
 namespace Tests\Feature\Service\Logistics;
 
 use App;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
-use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -143,7 +142,7 @@ class LogisticsServiceTest extends FeatureTestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([

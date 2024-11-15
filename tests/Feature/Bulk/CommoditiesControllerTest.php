@@ -3,7 +3,7 @@
 namespace Tests\Feature\Bulk;
 
 use App\BackendTask;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
@@ -41,7 +41,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $user->save();
 
         $this->user = $user;
-        factory(BulkCommodity::class)->createMany([
+        factory(Commodity::class)->createMany([
             [
                 'user_id' => $user->id,
                 'barCode' => 'BARCODE001',
@@ -114,7 +114,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      */
     public function testGetBulkCommoditiesMultiSkuOrBarCodeFilterSuccess()
     {
-        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $bulkCommodities = Commodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
         $params = [
             'barCode' => $bulkCommodities->barCode,
             'isEnabled' => 'true',
@@ -244,7 +244,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             },
         ]);
 
-        $commodity = factory(BulkCommodity::class)->make([
+        $commodity = factory(Commodity::class)->make([
             'user_id' => $this->user->id,
             'barCode' => $barcode,
             'state' => 'enabled',

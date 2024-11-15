@@ -4,12 +4,11 @@ namespace Tests\Unit\Services;
 
 use App\User;
 use App\Warehouse;
-use App\Commodity;
 use Carbon\Carbon;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Tests\TestCase;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
@@ -183,7 +182,7 @@ class UserPanelServiceTest extends TestCase
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode(['data' => $product])),
         ]);
-        $result = $userService->getStatedProducts('active', 80000, 1, BulkCommodity::class);
+        $result = $userService->getStatedProducts('active', 80000, 1, Commodity::class);
         $this->assertEquals($product, $result);
     }
     /**

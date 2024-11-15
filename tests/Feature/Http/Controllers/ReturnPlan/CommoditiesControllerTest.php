@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\ReturnPlan;
 
-use App\BulkCommodity;
+use App\Commodity;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -57,7 +57,7 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function testShow()
     {
         $this->hostUserLoginBefore();
-        $commodity = factory(BulkCommodity::class)->create(['user_id' => 80000]);
+        $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
         $bodyList = array(
             0 =>
                 array(),

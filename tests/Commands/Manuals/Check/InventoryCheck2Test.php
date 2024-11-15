@@ -2,9 +2,8 @@
 
 namespace Tests\Commands\Manuals\Check;
 
-use App\BulkCommodity;
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
+use App\BulkWarehouseInventoryLog;
 use App\InventoryLog;
 use App\StorageBox;
 use App\User;
