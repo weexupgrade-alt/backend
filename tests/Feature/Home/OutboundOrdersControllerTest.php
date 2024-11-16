@@ -4,7 +4,6 @@ namespace Tests\Feature\Home;
 
 use App\BackendTask;
 use App\Commodity;
-use App\BulkCommodity;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseBindChannel;
@@ -510,7 +509,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
@@ -553,7 +552,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
@@ -595,7 +594,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
