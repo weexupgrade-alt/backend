@@ -25,18 +25,18 @@ class ClearBulkCommodityData extends Command
 
         foreach ($modelList as $modelName => $toModelName) {
             // 修改 charge_detail
-            $query = DB::table('charge_detail')
-                ->where('chargeable_type', $modelName);
-
-            $this->info('开始处理：charge_detail for ' . $modelName);
-            // 首先拿取出来这次修改的id数，方便后续回溯
-            Helper::writeLog('clear-data-and-rename-log', '准备批量修改 charge_detail 表，将其中的 ' . $modelName . ' 修改为：' . $toModelName);
-            Helper::writeLog('clear-data-and-rename-log', '改动的id列表为：');
-            Helper::writeLog('clear-data-and-rename-log', json_encode($query->pluck('id')->toArray()));
-            $query->update([
-                'chargeable_type' => $toModelName
-            ]);
-            Helper::writeLog('clear-data-and-rename-log', 'charge_detail 表修改完毕');
+//            $query = DB::table('charge_detail')
+//                ->where('chargeable_type', $modelName);
+//
+//            $this->info('开始处理：charge_detail for ' . $modelName);
+//            // 首先拿取出来这次修改的id数，方便后续回溯
+//            Helper::writeLog('clear-data-and-rename-log', '准备批量修改 charge_detail 表，将其中的 ' . $modelName . ' 修改为：' . $toModelName);
+//            Helper::writeLog('clear-data-and-rename-log', '改动的id列表为：');
+//            Helper::writeLog('clear-data-and-rename-log', json_encode($query->pluck('id')->toArray()));
+//            $query->update([
+//                'chargeable_type' => $toModelName
+//            ]);
+//            Helper::writeLog('clear-data-and-rename-log', 'charge_detail 表修改完毕');
 
 
             // 修改  audits_2024
@@ -94,17 +94,17 @@ class ClearBulkCommodityData extends Command
             Helper::writeLog('clear-data-and-rename-log', 'warehouse_inventory_log_histories 表修改完毕');
 
             // reconcile_logs
-            $query = DB::table('reconcile_logs')
-                ->where('logable_type', $modelName);
-
-            $this->info('开始处理：reconcile_logs for ' . $modelName);
-            Helper::writeLog('clear-data-and-rename-log', '准备批量修改 reconcile_logs 表，将其中的 ' . $modelName . ' 修改为：' . $toModelName);
-            Helper::writeLog('clear-data-and-rename-log', '改动的id列表为：');
-            Helper::writeLog('clear-data-and-rename-log', json_encode($query->pluck('id')->toArray()));
-            $query->update([
-                'logable_type' => $toModelName,
-            ]);
-            Helper::writeLog('clear-data-and-rename-log', 'reconcile_logs 表修改完毕');
+//            $query = DB::table('reconcile_logs')
+//                ->where('logable_type', $modelName);
+//
+//            $this->info('开始处理：reconcile_logs for ' . $modelName);
+//            Helper::writeLog('clear-data-and-rename-log', '准备批量修改 reconcile_logs 表，将其中的 ' . $modelName . ' 修改为：' . $toModelName);
+//            Helper::writeLog('clear-data-and-rename-log', '改动的id列表为：');
+//            Helper::writeLog('clear-data-and-rename-log', json_encode($query->pluck('id')->toArray()));
+//            $query->update([
+//                'logable_type' => $toModelName,
+//            ]);
+//            Helper::writeLog('clear-data-and-rename-log', 'reconcile_logs 表修改完毕');
         }
     }
 }
