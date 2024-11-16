@@ -249,6 +249,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX
         ])->whereNull('deleted_at')
             ->where('is_transport', false)
             ->where('stock_sufficiency', true)
@@ -282,6 +283,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX
             ])
         ) {
             return false;
