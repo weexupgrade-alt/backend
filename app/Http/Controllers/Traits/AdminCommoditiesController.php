@@ -58,13 +58,14 @@ trait AdminCommoditiesController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $commodityWarehouseTable = (new CommodityWarehouse())->getTable();
+        $commodityTable = (new Commodity())->getTable();
         $commoditiesQuery = Commodity::query()
             ->orderBy('created_at')
             ->orderBy('id');
 
         $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
         (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
-        where {$commodityWarehouseTable}.commodity_id = commodities.id
+        where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id
         and {$commodityWarehouseTable}.deleted_at IS NULL
         and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
@@ -140,7 +141,7 @@ trait AdminCommoditiesController
                     $commodities = Commodity::query()
                         ->select(DB::raw("*,
                             (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
-                            where {$commodityWarehouseTable}.commodity_id = v2_commodities.id
+                            where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id
                             and {$commodityWarehouseTable}.deleted_at IS NULL
                             and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"))
                         ->whereIn('id', $commodityIds)
@@ -283,13 +284,14 @@ trait AdminCommoditiesController
 //        }
 
         // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('commodities')
+        $commodityTable = (new Commodity())->getTable();
+        $rules['SKU'][] = Rule::unique($commodityTable)
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
             ->whereNull('deleted_at');
 
-        $rules['barCode'][] = Rule::unique('commodities')
+        $rules['barCode'][] = Rule::unique($commodityTable)
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
