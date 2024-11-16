@@ -16,6 +16,7 @@ class ClearBulkCommodityData extends Command
 
     public function handle()
     {
+        DB::statement('SET statement_timeout = 0;');
         $modelList = [
             'App\BulkCommodity' => 'App\Commodity',
             'App\BulkWarehouseEntry' => 'App\WarehouseEntry',
@@ -40,17 +41,17 @@ class ClearBulkCommodityData extends Command
 
 
             // 修改  audits_2024
-            $query = DB::table('audits_2024')
-                ->where('auditable_type', $modelName);
-
-            $this->info('开始处理：auditable_type for ' . $modelName);
-            Helper::writeLog('clear-data-and-rename-log', '准备批量修改 audits_2024 表，将其中的 ' . $modelName . ' 修改为：' . $toModelName);
-            Helper::writeLog('clear-data-and-rename-log', '改动的id列表为：');
-            Helper::writeLog('clear-data-and-rename-log', json_encode($query->pluck('id')->toArray()));
-            $query->update([
-                'auditable_type' => $toModelName,
-            ]);
-            Helper::writeLog('clear-data-and-rename-log', 'audits_2024 表修改完毕');
+//            $query = DB::table('audits_2024')
+//                ->where('auditable_type', $modelName);
+//
+//            $this->info('开始处理：auditable_type for ' . $modelName);
+//            Helper::writeLog('clear-data-and-rename-log', '准备批量修改 audits_2024 表，将其中的 ' . $modelName . ' 修改为：' . $toModelName);
+//            Helper::writeLog('clear-data-and-rename-log', '改动的id列表为：');
+//            Helper::writeLog('clear-data-and-rename-log', json_encode($query->pluck('id')->toArray()));
+//            $query->update([
+//                'auditable_type' => $toModelName,
+//            ]);
+//            Helper::writeLog('clear-data-and-rename-log', 'audits_2024 表修改完毕');
 
 
             // warehouse_handle_items

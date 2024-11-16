@@ -56,12 +56,6 @@ class VerifyOssFileUrl extends Command
                 $this->verifyUrl($commodity);
             }
         });
-        // 大宗产品
-        Commodity::whereNotNull('image')->chunk(500, function ($commodities) {
-            foreach ($commodities as $commodity) {
-                $this->verifyUrl($commodity);
-            }
-        });
 
         $count = count($this->notFound);
         if ($count > 0) {
