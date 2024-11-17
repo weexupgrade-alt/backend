@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Warehouse;

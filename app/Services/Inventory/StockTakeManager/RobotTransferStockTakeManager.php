@@ -11,7 +11,7 @@ use App\Models\RobotToteBin;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\Models\WarehouseStorageRobotTask;
 
 class RobotTransferStockTakeManager extends StockTakeManager
@@ -106,7 +106,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
         ]);
         foreach ($this->commodities as $item) {
             // 创建清点详情
-            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem = new InboundOrderStocktakeItem();
             $stocktakeItem->stocktake_id = $this->stockTake->id;
             $stocktakeItem->commodity_id = $item['id'];
             $stocktakeItem->warehouse_id = $this->warehouseId;

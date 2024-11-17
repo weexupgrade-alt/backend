@@ -3,14 +3,13 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 
 /**
@@ -143,7 +142,7 @@ class ReturnPlanStockTakeManager extends StockTakeManager
                 $bulk = Commodity::find($commodity['id']);
                 throw new LogicException('该商品不在用户创建的退仓计划中：条码' . $bulk['barCode']);
             }
-            $modelItem = new WarehouseEntriesStocktakeItem();
+            $modelItem = new InboundOrderStocktakeItem();
             $modelItem->stocktake_id = $this->stockTake->id;
             $modelItem->commodity_id = $commodity['id'];
             $modelItem->warehouse_id = $entry->warehouse_id;

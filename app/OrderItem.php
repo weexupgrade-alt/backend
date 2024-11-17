@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property string $lock_status
- * @property \App\Commodity|\App\BulkCommodity $commodity
+ * @property \App\Commodity $commodity
  */
 class OrderItem extends CommonOrderItem implements Auditable
 {
@@ -42,8 +42,8 @@ class OrderItem extends CommonOrderItem implements Auditable
 
     public function getStocktakeAttribute()
     {
-        return WarehouseEntriesStocktake::query()
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER)
+        return InboundOrderStocktake::query()
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER)
             ->where('source_id', $this->id)
             ->first();
     }
@@ -56,8 +56,8 @@ class OrderItem extends CommonOrderItem implements Auditable
     // 关联清点表
     public function stockTake()
     {
-        return $this->hasOne(WarehouseEntriesStocktake::class, 'source_id', 'id')
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER);
+        return $this->hasOne(InboundOrderStocktake::class, 'source_id', 'id')
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER);
     }
 
     /**

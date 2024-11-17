@@ -6,7 +6,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderItem;
@@ -149,9 +149,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         list($order, $orderItem, $containerRack, $containerStack) = $this->prepare();
 
         // 假设在有下架任务的情况下，发起补货，应当抛出异常，并明确告知具体的下架任务类型
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $orderItem->commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -232,7 +232,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($task->warehouse_id, $containerRack->warehouse_id);
 
         // 断言存在一条对应的 backlog
-        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $backlog = WarehouseStorageCommodityBacklog::first();
         $this->assertEquals($backlog->commodity_id, $containerRack->commodity_id);
         $this->assertEquals($backlog->warehouse_id, $containerRack->warehouse_id);
 
@@ -285,7 +285,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
 
         // 测试一个小转大的取消
         $task = factory(WarehouseStorageTask::class)->create([
@@ -420,9 +420,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -521,7 +521,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -704,7 +704,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -818,9 +818,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,

@@ -2,7 +2,7 @@
 
 namespace App\Services\AsyncTask\ExcelReader;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\ReturnPlanEntry;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;

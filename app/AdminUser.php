@@ -101,7 +101,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     public function profits()
     {
-        return $this->hasMany(UserManagerProfit::class);
+        return $this->hasMany(DeprecatedUserManagerProfit::class);
     }
 
     public function getWarehouseCodeAttribute()

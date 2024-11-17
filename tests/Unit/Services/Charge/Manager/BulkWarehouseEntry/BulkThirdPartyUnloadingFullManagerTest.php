@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use Mockery;
 use App\Helper;
-use App\BulkWarehouseEntry;
+use App\WarehouseEntry;
 use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingFullManager;
 
@@ -43,7 +43,7 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
     public function testGetUnloadingCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING') as $item) {
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $manager = new UnloadingFullManager($entry);
@@ -59,7 +59,7 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
     public function testGetLiveUnloadingCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_LIVE_UNLOADING') as $item) {
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->has_live_unloading_charge = true;
             $entry->currency = $item['currency'];
@@ -76,7 +76,7 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
     public function testGetUnloadingBoxesCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_BOXES') as $item) {
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
@@ -97,7 +97,7 @@ class BulkThirdPartyUnloadingFullManagerTest extends FeatureTestCase
     public function testGetUnloadingSkusCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);

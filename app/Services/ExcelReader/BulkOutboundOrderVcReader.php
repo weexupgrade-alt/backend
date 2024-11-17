@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelReader;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
@@ -199,7 +199,7 @@ class BulkOutboundOrderVcReader implements WithColumnLimit, ToCollection, WithHe
 
     public function commodityQuery()
     {
-        return BulkCommodity::query();
+        return Commodity::query();
     }
 
     public function getRowCount(): int

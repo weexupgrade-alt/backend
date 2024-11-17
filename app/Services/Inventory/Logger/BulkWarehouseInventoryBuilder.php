@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
@@ -289,9 +288,9 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param Commodity|BulkCommodity $commodity
+     * @param Commodity $commodity
      */
-    public function setCommodity(Commodity|BulkCommodity $commodity): void
+    public function setCommodity(Commodity $commodity): void
     {
         $this->commodity = $commodity;
     }
@@ -442,7 +441,7 @@ class BulkWarehouseInventoryBuilder
         $this->changedStorages = $changedStorages;
     }
 
-    public function checkAndSaveOld(BulkWarehouseInventoryLog $new, array $old, BulkCommodity|BulkWarehouseStorage $logable)
+    public function checkAndSaveOld(BulkWarehouseInventoryLog $new, array $old, Commodity|BulkWarehouseStorage $logable)
     {
         if (!$this->saveToOld) {
             return;

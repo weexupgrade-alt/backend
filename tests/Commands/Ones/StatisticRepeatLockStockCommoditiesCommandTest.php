@@ -2,7 +2,7 @@
 
 namespace Tests\Commands\Ones;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
@@ -11,12 +11,11 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Inventory\OrderBacklogLockJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -206,7 +205,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
 
         // 以下检测大宗的：
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([
@@ -288,7 +287,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
     public function testCanDeduceCount()
     {
         // 以下检测大宗的：
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -328,7 +327,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 123,
             'source' => WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
             'commodity_id' => $bulkCommodity->id,
@@ -385,7 +384,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
     public function testCheckBulkOrderBackLogWhenOrderSuffiencyButItemNotSuffiency()
     {
         \Queue::fake();
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -457,7 +456,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
      */
     public function testCheckBulkOrderBackLogWhenContainerInsuffiency()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
@@ -538,7 +537,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
      */
     public function testCheckBulkOrderBackLogWhenWaitSupply()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
@@ -605,9 +604,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'count' => 888,
@@ -631,7 +630,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
      */
     public function testCheckBulkOrderBackLogWhenLockCountNotEqualOrderCount()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $order = factory(BulkOutboundOrder::class)->create([
@@ -663,9 +662,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
 
         // 订单数量1个，但锁定数量为888
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => $order->warehouse->id,
             'count' => 888,

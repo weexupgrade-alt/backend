@@ -18,7 +18,7 @@ use App\User;
 use App\Warehouse;
 use DB;
 use Excel;
-use App\BulkCommodity;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
@@ -97,7 +97,7 @@ class ReturnPlanEntriesController extends BaseController
     {
         $state = $request->input('state');
         $entryId = $request->input('entryId', null);
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $exportExcel = $request->input('exportExcel');
         $removeTime = false;

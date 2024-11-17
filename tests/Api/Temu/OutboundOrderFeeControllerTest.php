@@ -2,7 +2,6 @@
 
 namespace Tests\Api\Temu;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -150,7 +149,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
             'delivery_id' => $delivery->id,
             'type' => 'box',
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $outboundOrder->user_id,
             'weight' => 10,
             'length' => 10,

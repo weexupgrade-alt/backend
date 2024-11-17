@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Bulk;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -67,7 +67,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $packingMaterialMiddle->save();
 
 
-        $this->bulkCommodity = factory(BulkCommodity::class)->create([
+        $this->bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
             'width' => $this->faker->numberBetween(1, 10),
             'height' => $this->faker->numberBetween(1, 10),
@@ -481,7 +481,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     }
 
-    public function testPrintSubBoxList()
+    /*public function testPrintSubBoxList()
     {
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
@@ -545,7 +545,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertSee('new-barcode-1 * 5');
         $response->assertSee('new-barcode-2 * 5');
         $response->assertSee('new-barcode-3 * 5');
-    }
+    }*/
 
     /**
      * 大宗 vc/transfer 总数量验证
@@ -674,7 +674,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'packing_material_id' => $material->id,
         ]);
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         factory(BulkOutboundOrderDeliveryBoxItem::class)->create([

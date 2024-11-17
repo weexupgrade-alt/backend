@@ -4,7 +4,6 @@ namespace App\Console\Commands\Sys\Currency;
 
 use App\BulkOutboundOrder;
 use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -52,7 +51,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
     protected array $schemeTwoModelClass = [
         WarehousesStorageCommodity::class,
         WarehouseEntry::class,
-        //BulkWarehouseEntry::class,
+        //WarehouseEntry::class,
         ReturnOrder::class,
         ReturnPlanEntry::class,
         BulkStorageHistory::class,
@@ -85,7 +84,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
 
         // 无法从订单确认一定有费用的表   采用方案一来检测
         // WarehouseEntry       小包头程入库单
-        // BulkWarehouseEntry   大宗头程入库单
+        // WarehouseEntry   大宗头程入库单
         // ReturnPlanEntry      退仓计划
         // BulkStorageHistory    大宗储位收费
         // WarehousesStorageCommodity   大宗储位
@@ -334,15 +333,6 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 }
                 $returnData['warehouse_id'] = $warehouseEntry->warehouse_id;
                 $returnData['currency'] = $warehouseEntry->currency;
-                $returnData['state'] = true;
-                break;
-            case BulkWarehouseEntry::class:  // 大宗头程
-                $bulkWarehouseEntry = BulkWarehouseEntry::query()->find($chargeDetail->chargeable_id);
-                if (!$this->dataIsNull($bulkWarehouseEntry, $chargeDetail)) {
-                    break;
-                }
-                $returnData['warehouse_id'] = $bulkWarehouseEntry->warehouse_id;
-                $returnData['currency'] = $bulkWarehouseEntry->currency;
                 $returnData['state'] = true;
                 break;
             case ReturnOrder::class:  // 退件订单

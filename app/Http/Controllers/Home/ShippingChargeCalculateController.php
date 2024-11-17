@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Warehouse;
 use Auth;
 use App\Commodity;
@@ -59,7 +59,7 @@ class ShippingChargeCalculateController extends BaseController
         // 根据当前仓库拿取对应仓库绑定的渠道
         $channelKeys = [];
         if ($warehouseId) {
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
         foreach ($channels as $key => $channel) {

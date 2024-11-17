@@ -8,7 +8,7 @@ use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -142,7 +142,7 @@ class LockableOrderTest extends FeatureTestCase
         $order->tryLockItems();
         $this->assertEquals(OrderItem::SKU_SUFFINCIENCY, $item->refresh()->lock_status);
         $this->assertEquals(Warehouse::AREA_STACK, $order->refresh()->sort_area);
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where([
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'source_id' => $order->id,

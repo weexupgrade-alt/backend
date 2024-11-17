@@ -2,10 +2,8 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\Helper;
@@ -14,8 +12,8 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
@@ -185,8 +183,8 @@ class InventoryCheck3 extends Command
 //            if ($commodityId == $item->commodity_id) {
 //                return true;
 //            }
-//            /** @var BulkCommodity $commodity*/
-//            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+//            /** @var Commodity $commodity*/
+//            $commodity = Commodity::withTrashed()->find($commodityId);
 //            if (
 //                $this->commodityForUnique[$commodity->unique_commodity_id] &&
 //                $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
@@ -202,8 +200,8 @@ class InventoryCheck3 extends Command
     private function checkBulkEntry($remark, $commodityId)
     {
         $entryId = str_replace("头程号：", '', $remark);
-        /** @var BulkWarehouseEntry $entry */
-        $entry = BulkWarehouseEntry::where('entryId', $entryId)->first();
+        /** @var WarehouseEntry $entry */
+        $entry = WarehouseEntry::where('entryId', $entryId)->first();
 
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
@@ -291,14 +289,14 @@ class InventoryCheck3 extends Command
     private function checkBulkReturnPlan($remark, $commodityId, $addQuantity)
     {
         $entryId = str_replace("头程号：", '', $remark);
-        /** @var BulkWarehouseEntry $entry */
+        /** @var WarehouseEntry $entry */
         $entry = ReturnPlanEntry::where('entryId', $entryId)->first();
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             if ($commodityId == $item->commodity_id) {
                 return true;
             }
-            /** @var BulkCommodity $commodity*/
-            $commodity = BulkCommodity::withTrashed()->find($commodityId);
+            /** @var Commodity $commodity*/
+            $commodity = Commodity::withTrashed()->find($commodityId);
             if (
                 $this->commodityForUnique[$commodity->unique_commodity_id]
             ) {

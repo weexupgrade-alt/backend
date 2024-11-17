@@ -2,7 +2,7 @@
 
 namespace Tests\Commands\Ones\CommodityMergePreprocess;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -29,11 +29,11 @@ class InsertUniqueCommoditiesTest extends FeatureTestCase
     // public function testInsertUniqueCommodities()
     // {
     //     // Insert test data into v2_commodities table
-    //     $commodities = factory(BulkCommodity::class, 10)->create([
+    //     $commodities = factory(Commodity::class, 10)->create([
     //         'user_id' => $this->user->id
     //     ]);
 
-    //     $deletedCommodities = factory(BulkCommodity::class, 10)->create([
+    //     $deletedCommodities = factory(Commodity::class, 10)->create([
     //         'user_id' => $this->user->id
     //     ]);
 

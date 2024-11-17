@@ -4,7 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\BatchOutboundOrder;
 use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobPick;
+use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -326,7 +326,7 @@ class CancelRobotSortTest extends RobotTestCase
             ->orderBy('id')
             ->pluck('id');
 
-            \factory(RobotOrderJobPick::class)->create([
+            \factory(RobotOrderJobPicking::class)->create([
                 'job_id' => $orderJobIds[0]
             ]);
 

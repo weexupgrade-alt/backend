@@ -35,7 +35,7 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     //    108 到达海外仓 货物到达海外仓签收后推送该状态。
     //    109 备货完成 海外仓入库完成后推送该状态。
 
-    private array $data;   // v2_warehouse_entries
+    private array $data;   // warehouse_entries
     private string $fromState;                  // 转换前的状态
     private string $toState;                  // 转换到的状态
 
@@ -103,7 +103,7 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
         }
         $this->sendRequest($request, [
             'user_id' => $temuEntry->user_id,
-            'v2_warehouse_entries' => $this->data,
+            'warehouse_entries' => $this->data,
             'temu_query_entries' => $temuEntry,
             'fromState' => $this->fromState,
             'toState' => $this->toState,

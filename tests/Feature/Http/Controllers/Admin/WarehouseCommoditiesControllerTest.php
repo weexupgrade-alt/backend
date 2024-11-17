@@ -3,9 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BackendTask;
-use App\BulkCommodity;
-use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\StorageBox;
 use App\User;

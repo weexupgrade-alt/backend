@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
@@ -52,7 +52,7 @@ trait MessagesController
         foreach ($messages['data'] as $key => $message) {
             $content = json_decode($message['content']);
             if ($content->template == 'bulk_to_common') {
-                $bulkCommodity = BulkCommodity::withTrashed()->where('barCode', $content->params->origin_barcode)->first();
+                $bulkCommodity = Commodity::withTrashed()->where('barCode', $content->params->origin_barcode)->first();
                 if ($bulkCommodity) {
                     if (!empty($content->params->source_position) && is_array($content->params->source_position)) {
                         // 从源储位:source_position中的:tracking中拿出:count件到储位:position

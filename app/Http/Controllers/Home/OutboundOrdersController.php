@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -17,7 +16,7 @@ use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\OrderLogistics;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -746,7 +745,7 @@ class OutboundOrdersController extends BaseController
                 $shippingChannelKey = $orderData['shipping_channel_key'];
                 $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
                 // 校验仓库是否可用该渠道
-                WarehouseBindChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
+                WarehouseShippingChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
 
                 $orderData = array_merge($orderData, [
                     'shipping_channel_meta' => $shippingChannelMeta,
@@ -777,7 +776,7 @@ class OutboundOrdersController extends BaseController
                 'refNo' => 'string|max:255',
             ]);
 
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
@@ -919,7 +918,7 @@ class OutboundOrdersController extends BaseController
                     }
 
                     // 校验仓库是否可用该渠道
-                    WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
+                    WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
 
                     $shippingChannelMeta = null;
 
@@ -968,7 +967,7 @@ class OutboundOrdersController extends BaseController
                 'refNo' => 'string|max:255',
             ]);
 
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
@@ -1197,7 +1196,7 @@ class OutboundOrdersController extends BaseController
     public function lackLabelOrders(Request $request)
     {
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $user = Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 

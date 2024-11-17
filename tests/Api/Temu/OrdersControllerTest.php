@@ -7,7 +7,7 @@ use App\Jobs\Temu\OrderConfirmStatus;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
@@ -53,7 +53,7 @@ class OrdersControllerTest extends FeatureTestCase
         ]);
         $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels.IL1'));
         $warehouse = Warehouse::first();
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
 
         $batchData = [
             "batchOrderNo" => $batchNo,

@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\ReturnPlanEntry;
@@ -134,7 +134,7 @@ class ClaimBarcodeTest extends TestCase
             'count' => 1,
         ]);
 
-        $commodity = factory(BulkCommodity::class)->make([
+        $commodity = factory(Commodity::class)->make([
             'user_id' => $userId,
             'barCode' => $barcode,
             'state' => 'enabled',
@@ -158,7 +158,7 @@ class ClaimBarcodeTest extends TestCase
         $userId = 80000;
         $warehouseId = 1;
         $trackingNumber = 'tracking-number-001';
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -182,7 +182,7 @@ class ClaimBarcodeTest extends TestCase
             'box_id' => $entryBox->id,
             'mounted_count' => 2,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
         //创建异常货物

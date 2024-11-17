@@ -2,7 +2,7 @@
 
 use App\BulkStorageBox;
 use App\BulkStorageBoxMap;
-use App\BulkWarehouseEntryBox;
+use App\WarehouseEntryBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 $factory->define(BulkStorageBoxMap::class, function (Faker $faker) {
     return [
         'bulk_warehouse_entry_box_id' => function () {
-            return factory(BulkWarehouseEntryBox::class)->create()->id;
+            return factory(WarehouseEntryBox::class)->create()->id;
         },
         'bulk_storage_box_id' => function () {
             return factory(BulkStorageBox::class)->create()->id;

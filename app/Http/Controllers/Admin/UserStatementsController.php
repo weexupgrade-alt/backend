@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Requests\Admin\UserStatementsController\BillRequest;
@@ -19,7 +18,7 @@ use App\Warehouse;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
-use App\UserStatement;
+use App\DeprecatedUserStatement;
 use App\OutboundOrder;
 use App\Exceptions\LogicException;
 use App\Services\ExcelWriter\UserStatementWriter;
@@ -36,7 +35,7 @@ class UserStatementsController extends BaseController
     {
         $order = null;
         if (substr($id, 0, 2) == 'BA') {
-            $order = BulkWarehouseEntry::where('entryId', $id)->first();
+            $order = WarehouseEntry::where('entryId', $id)->first();
         }
         if (!$order && substr($id, 0, 2) == 'RP') {
             $order = ReturnPlanEntry::where('entryId', $id)->first();
@@ -66,7 +65,7 @@ class UserStatementsController extends BaseController
 
         $exportExcel = $request->input('exportExcel', false);
 
-        $statementsQuery = UserStatement::orderBy('id', 'desc');
+        $statementsQuery = DeprecatedUserStatement::orderBy('id', 'desc');
 
         if ($queryOrderId) {
             $statementsQuery->where('order_id', $queryOrderId);

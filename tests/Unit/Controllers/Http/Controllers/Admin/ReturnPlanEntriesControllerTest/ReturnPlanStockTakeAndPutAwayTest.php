@@ -2,11 +2,11 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\User;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -42,7 +42,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testCouldNotReStockTack()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'length' => 3,
             'width' => 2,
@@ -69,7 +69,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
             'count' => 10,
         ]);
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), [
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'tracking' => $box->trackingNumber,
             'commodities' => [
                 [
@@ -100,7 +100,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
         $url = route('admin.warehouse-storage.get-stock-take');
         $requestData = [
             'tracking' => $tracking,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertOk();
@@ -109,7 +109,7 @@ class ReturnPlanStockTakeAndPutAwayTest extends FeatureTestCase
         // 传一个不存在的 tracking， 应当查不到
         $requestData = [
             'tracking' => 'unexist_tracking',
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
         ];
         $this->adminSignIn()->get($url . '?' . http_build_query($requestData))->assertStatus(422);
     }

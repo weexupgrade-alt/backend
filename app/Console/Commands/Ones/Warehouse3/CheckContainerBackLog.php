@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Ones\Warehouse3;
 
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\WarehousesStorage;
@@ -79,9 +79,9 @@ class CheckContainerBackLog extends Command
 
         // 从储位的角度来看，如果其为 null 了，那么锁定的数量，应当等于当前的库存数量
         if ($container->take_batch_id === null) {
-            $lockCount = WarehousesStorageCommoditiesBacklog::where([
+            $lockCount = WarehouseStorageCommodityBacklog::where([
                 'warehouses_storages_id' => $container->id,
-                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             ])->sum('count');
             if ($lockCount !== $container->getTotalMountedCountAttribute()) {
                 $message = '储位：' . $container->id . ' ' . $container->container_id . ' 最老批次为 null，但当前锁定数量：' . $lockCount . ' 库存数量：' . $container->getTotalMountedCountAttribute();

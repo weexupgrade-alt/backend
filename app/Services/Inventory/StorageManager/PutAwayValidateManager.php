@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\StorageManager;
 
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
@@ -524,10 +523,6 @@ class PutAwayValidateManager
         $commodity = Commodity::query()->find($commodityId);
         if (!is_null($commodity)) {
             return $commodity;
-        }
-        $bulkCommodity = BulkCommodity::query()->find($commodityId);
-        if (!is_null($bulkCommodity)) {
-            return $bulkCommodity;
         }
         throw new LogicException("找不到：{$commodityId}的商品,请确认商品存在或是否有权限");
     }

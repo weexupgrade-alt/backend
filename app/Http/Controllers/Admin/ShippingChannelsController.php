@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Helper;
 use App\Http\Requests\Admin\ShippingChannelsController\BatchQueryWarehouseChannelsRequest;
 use App\Http\Requests\Admin\ShippingChannelsController\IndexRequest;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Setting;
 use App\ShippingChannel;
 use App\Warehouse;
@@ -21,7 +21,7 @@ class ShippingChannelsController extends Controller
 
         $channelKeys = [];
         if ($warehouseId) {
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
         $channelsConfig = config('shipping.channels');
@@ -65,7 +65,7 @@ class ShippingChannelsController extends Controller
                 continue;
             }
 
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
             foreach ($channelsConfig as $key => $config) {
                 if (!in_array($key, $channelKeys)) {
                     continue;

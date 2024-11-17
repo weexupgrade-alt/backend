@@ -19,7 +19,7 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehousesStorage;
 use Exception;
 use Illuminate\Support\Facades\Auth;
@@ -111,7 +111,7 @@ class ReturnOrdersController extends BaseController
                         ->whereNull('deleted_at')
                         ->whereHas('items', function ($query) {
                             $query->whereHas('stockTake', function ($query2) {
-                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                                $query2->whereIn('status', InboundOrderStocktake::getStockingStatus());
                             });
                         });
                     break;

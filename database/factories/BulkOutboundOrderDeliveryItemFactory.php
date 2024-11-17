@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
@@ -15,7 +15,7 @@ $factory->define(BulkOutboundOrderDeliveryItem::class, function (Faker $faker) {
         },
         'count' => $faker->randomNumber(),
         'commodity_id' => function () {
-            return factory(BulkCommodity::class)->create()->id;
+            return factory(Commodity::class)->create()->id;
         },
         'lock_status' => null,
     ];

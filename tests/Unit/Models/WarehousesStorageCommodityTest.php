@@ -4,7 +4,7 @@ namespace Tests\Unit\Models;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\StorageBox;
 use App\User;

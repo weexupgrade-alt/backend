@@ -25,14 +25,14 @@ class WarehouseEntryBox extends Model implements Auditable
 
     protected $fillable = ['boxId'];
 
-    protected $table = 'v2_warehouse_entry_boxes';
+    //protected $table = 'v2_warehouse_entry_boxes';
 
     public static function boot()
     {
         parent::boot();
         //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
         //注意ReturnPlanEntryBox也继承此类。而ReturnPlanEntryBox是不需要注册DataTypeObserver的
-        if (in_array(get_called_class() ,[WarehouseEntryBox::class,BulkWarehouseEntryBox::class])) {
+        if (in_array(get_called_class() ,[WarehouseEntryBox::class])) {
             self::observe(CreateDataTypeObserver::class);
         }
 

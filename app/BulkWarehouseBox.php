@@ -112,7 +112,7 @@ class BulkWarehouseBox
             // 传commodity则直接使用该commodity
             // 传barcode则根据当前归属仓库查询产品
             if (!isset($barcode['commodity'])) {
-                $barcode['commodity'] = BulkCommodity::query()
+                $barcode['commodity'] = Commodity::query()
                     ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                     ->where('barCode', $barcode['barcode'])
                     ->first();

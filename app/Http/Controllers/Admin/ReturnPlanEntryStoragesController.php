@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkWarehouseStorage;
 use App\BulkStorageBox;
@@ -112,7 +111,7 @@ class ReturnPlanEntryStoragesController extends BaseController
     {
         $containerId = $request->get('container_id', '');
         $storageArea = $request->get('storage_area', null);
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $query = StorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);

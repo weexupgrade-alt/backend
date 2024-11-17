@@ -3,7 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
 use App\BatchOutboundOrder;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -242,7 +242,7 @@ class BatchSortWithRobotTest extends RobotTestCase
             }
             $batchOutboundOrder->save();
 
-            $bulkCommodity = factory(BulkCommodity::class)->create();
+            $bulkCommodity = factory(Commodity::class)->create();
             $bulkOutbound = factory(BulkOutboundOrder::class)->create([
                 'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
                 'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,

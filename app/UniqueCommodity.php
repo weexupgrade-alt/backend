@@ -28,7 +28,7 @@ class UniqueCommodity extends AppModel implements Auditable
     use SoftDeletes;
     use HasSnowflakePrimary;
 
-    protected $table = 'unique_commodities';
+    protected $table = 'commodities';
 
     protected $fillable = [
         'SKU',

@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -62,7 +62,7 @@ class StoreCustomerLabelTest extends TestCase
 
         $url = route('api.v2.bulk-OutboundOrders.storeCustomerLabel');
         $user = User::query()->find(80000);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 

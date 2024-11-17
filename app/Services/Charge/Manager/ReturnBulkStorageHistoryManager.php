@@ -2,7 +2,6 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;

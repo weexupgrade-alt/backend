@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Bulk;
 
 use App\BackendTask;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -296,7 +296,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testStore()
     {
         $bodyList = [];
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'state' => 'enabled',
             'user_id' => 80000,
         ]);
@@ -320,7 +320,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ),
             'orderType' => 'customer_label',
         );
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'state' => 'enabled',
             'user_id' => 80000,
         ]);
@@ -376,7 +376,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ),
             'orderType' => 'bill_to_third',
         );
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bodyList[] = array(
@@ -459,7 +459,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testUpdate()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'state' => 'enabled',
             'user_id' => 80000,
         ]);
@@ -499,7 +499,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $requestIds[] = $bulkOutboundOrder->id;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bodyList[] = array(
@@ -548,7 +548,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $requestIds[] = $bulkOutboundOrder->id;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bodyList[] = array(

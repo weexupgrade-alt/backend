@@ -13,7 +13,7 @@ use App\CommodityWarehouse;
 use App\Helper;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotPutawayJobTask;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
@@ -22,9 +22,9 @@ use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
 use App\StorageBox;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntryBoxItem;
-use App\WarehouseHandleItem;
+use App\DataScopePermission;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -54,7 +54,7 @@ class CheckMergeEndCommodityId extends Command
         // 挨着去所有表里面去检查
         $this->info('开始检查表：warehouses_storage_commodities_backlogs');
         // warehouses_storage_commodities_backlogs
-        $query = WarehousesStorageCommoditiesBacklog::query()
+        $query = WarehouseStorageCommodityBacklog::query()
             ->select(['warehouses_storage_commodities_backlogs.*'])
             ->leftJoin('unique_commodities', 'warehouses_storage_commodities_backlogs.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id')
@@ -101,7 +101,7 @@ class CheckMergeEndCommodityId extends Command
 
         // warehouse_handle_items
         $this->info('开始检查表：warehouse_handle_items');
-        $query = WarehouseHandleItem::query()
+        $query = DataScopePermission::query()
             ->select(['warehouse_handle_items.*'])
             ->whereIn('handleable_type', ['App\Commodity', 'App\BulkCommodity'])
             ->leftJoin('unique_commodities', 'warehouse_handle_items.handleable_id', '=', 'unique_commodities.id')
@@ -117,7 +117,7 @@ class CheckMergeEndCommodityId extends Command
 
         // warehouse_entries_stocktake_item
         $this->info('开始检查表：warehouse_entries_stocktake_item');
-        $query = WarehouseEntriesStocktakeItem::query()
+        $query = InboundOrderStocktakeItem::query()
             ->select(['warehouse_entries_stocktake_item.*'])
             ->leftJoin('unique_commodities', 'warehouse_entries_stocktake_item.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');

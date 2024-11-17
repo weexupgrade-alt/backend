@@ -18,7 +18,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
 use Tests\Traits\SignIn;
 use App\Commodity;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 
 class ShippingChannelConfigTest extends \Tests\TestCase
 {
@@ -812,11 +812,11 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
         // 绑定仓库渠道
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => $shippingChannel->getAttribute('key')
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
             'channel_key' => $shippingChannel->getAttribute('key')
         ]);

@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
 use App\BulkWarehouseBox;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -10,7 +9,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
@@ -33,7 +32,7 @@ class CommodityManager extends InventoryManager
         $this->inventoryChangeCount = $commodity->transferCount;
     }
 
-    public function setBulkCommodity(BulkCommodity $bulkCommodity)
+    public function setBulkCommodity(Commodity $bulkCommodity)
     {
         $this->bulkCommodity = $bulkCommodity;
     }
@@ -44,11 +43,11 @@ class CommodityManager extends InventoryManager
         $this->warehouseManager = new WarehouseManager();
 
         // 取得最老的上架时间，作为大宗批次的上架时间
-        $firstBacklog = WarehousesStorageCommoditiesBacklog::where([
+        $firstBacklog = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $this->inventoryable->id,
             'warehouse_id' => $this->externalData['warehouse_id'],
             'source_id' => $this->externalData['source_id'],
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->oldest('put_on_at')->first();
 
         // 或许需要找到更好的统一办法
@@ -102,11 +101,11 @@ class CommodityManager extends InventoryManager
     {
         $commodity = $this->inventoryable;
 
-        $firstBacklog = WarehousesStorageCommoditiesBacklog::where([
+        $firstBacklog = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $this->inventoryable->id,
             'warehouse_id' => $this->externalData['warehouse_id'],
             'source_id' => $this->externalData['source_id'],
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CONFIRM,
         ])->oldest('put_on_at')->first();
 
         MessageHelper::notifyCommodityToBulk(
