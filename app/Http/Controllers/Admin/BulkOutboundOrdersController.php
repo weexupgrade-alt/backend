@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\BackendTask;
 use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 

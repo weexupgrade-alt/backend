@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrderDeliveryItem;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -152,7 +152,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(BulkOutboundOrderDeliveryBoxItem::class)->makePartial();
-            $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
+            $commodity = Mockery::mock(Commodity::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
@@ -210,7 +210,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(BulkOutboundOrderDeliveryBoxItem::class)->makePartial();
-            $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
+            $commodity = Mockery::mock(Commodity::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 
@@ -268,7 +268,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
             $boxItem = Mockery::mock(BulkOutboundOrderDeliveryBoxItem::class)->makePartial();
-            $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
+            $commodity = Mockery::mock(Commodity::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
 

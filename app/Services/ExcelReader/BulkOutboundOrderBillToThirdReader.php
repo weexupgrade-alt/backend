@@ -10,7 +10,6 @@ use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderBillToThirdExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use App\Warehouse;
-use App\BulkCommodity;
 use App\ShippingChannel;
 use App\OrderAddress;
 use App\BulkOutboundOrder;

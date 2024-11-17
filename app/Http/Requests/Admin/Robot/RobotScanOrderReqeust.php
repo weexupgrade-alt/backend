@@ -14,7 +14,7 @@ class RobotScanOrderReqeust extends FormRequest
     public function rules()
     {
         return [
-            'query' => 'required|alpha_num',
+            'query' => 'required|alpha_dash',
         ];
     }
 
@@ -22,7 +22,7 @@ class RobotScanOrderReqeust extends FormRequest
     {
         return [
             'query.required' => '请输入查询条码或料箱格编号',
-            'query.alpha_num' => '输入的查询字符格式不正确',
+            'query.alpha_dash' => '输入的查询字符格式不正确',
         ];
     }
 }

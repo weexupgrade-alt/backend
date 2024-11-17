@@ -2,7 +2,6 @@
 
 namespace App\Services\ExcelReader;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;

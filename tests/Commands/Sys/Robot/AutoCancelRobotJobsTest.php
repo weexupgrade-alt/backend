@@ -73,13 +73,19 @@ class AutoCancelRobotJobsTest extends TestCase
         ]);
         $transferJob->changeState(RobotPutawayJob::STATE_ACCEPT);
         $this->forgeEventLog($transferJob, Carbon::now()->subHours(7));
-        $orderJob = factory(RobotOrderJob::class)->create();
-        $orderJob->state = RobotOrderJob::STATE_ACCEPT;
-        $orderJob->save();
-        factory(RobotOrderJobTask::class)->create([
-            'job_id' => $orderJob->id,
-        ]);
-        $this->forgeEventLog($orderJob, Carbon::now()->subHours(7));
+
+        // 拣货作业测试chunk
+        $orderJobs = [];
+        for ($i = 0; $i < 200; $i++) {
+            $orderJob = factory(RobotOrderJob::class)->create();
+            $orderJob->state = RobotOrderJob::STATE_ACCEPT;
+            $orderJob->save();
+            factory(RobotOrderJobTask::class)->create([
+                'job_id' => $orderJob->id,
+            ]);
+            $this->forgeEventLog($orderJob, Carbon::now()->subHours(7));
+            $orderJobs[] = $orderJob;
+        }
 
         $this->artisan('robot:auto-cancel-jobs')
         ->assertSuccessful();
@@ -88,7 +94,10 @@ class AutoCancelRobotJobsTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_ACCEPT, $shouldNotCancelJob->refresh()->state);
         $this->assertEquals(RobotPutawayJob::STATE_CANCELING_FROM_ACCEPT, $entryJob->refresh()->state);
         $this->assertEquals(RobotPutawayJob::STATE_CANCELING_FROM_ACCEPT, $transferJob->refresh()->state);
-        $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_ACCEPT, $orderJob->refresh()->state);
+
+        foreach ($orderJobs as $orderJob) {
+            $this->assertEquals(RobotOrderJob::STATE_CANCELING_FROM_ACCEPT, $orderJob->refresh()->state);
+        }
     }
     /**
      * 测试机器人未检测到超时作业

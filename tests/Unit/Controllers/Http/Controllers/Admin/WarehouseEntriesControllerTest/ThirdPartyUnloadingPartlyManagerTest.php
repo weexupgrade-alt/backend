@@ -2,10 +2,9 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\WarehouseEntry;
 use Mockery;
 use App\Helper;
-use App\BulkWarehouseEntry;
+use App\WarehouseEntry;
 use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
 

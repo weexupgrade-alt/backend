@@ -15,11 +15,11 @@ namespace App;
  * @property string $order_no
  * @property string $entry_no
  * @property string $request_id
- * @property BulkCommodity $commodity|null
+ * @property Commodity $commodity|null
  */
 class BulkWarehouseInventoryLog extends WarehouseInventoryLog
 {
-    protected $table = 'v2_warehouse_inventory_logs';
+    protected $table = 'warehouse_inventory_logs';
 
     public function logable()
     {

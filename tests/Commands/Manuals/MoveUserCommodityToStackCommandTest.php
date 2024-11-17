@@ -4,7 +4,7 @@ namespace Tests\Commands\Manuals;
 
 use App\Commodity;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\Services\Inventory\WarehouseManager;
@@ -110,7 +110,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             $outboundArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
             $this->assertEquals($outboundArea, Warehouse::AREA_STACK);
 
-            $log = WarehousesStorageCommoditiesBacklog::where([
+            $log = WarehouseStorageCommodityBacklog::where([
                 'commodity_id' => $commodityId,
             ])->first();
             $this->assertEquals($log->warehouses_storages_id, $stackContainer->id);
@@ -172,9 +172,9 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 200,

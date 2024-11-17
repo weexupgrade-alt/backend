@@ -10,7 +10,7 @@ use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -280,7 +280,7 @@ class OutboundOrderTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
             'storage_area' => $area,
             'release_at' => null,
-            'container_id' => $this->faker->numberBetween(1,99999),
+            'container_id' => $this->faker->numberBetween(1, 99999),
             'type' => null,
         ]);
         return $container;
@@ -388,20 +388,20 @@ class OutboundOrderTest extends FeatureTestCase
      * update: 最新的逻辑，需要发货区域的储位库存充足，才能锁定，所以 流通区+密集区 库存充足的情况下
      * 需要先补货，不在此处验证
      */
-//    public function testOutboundSufficiencyWhenHasStorageInRackAndStack()
-//    {
-//        $commodity = factory(Commodity::class)->create([
-//            'user_id' => $this->user->id,
-//        ]);
-//        $warehouseId = 1;
-//        $order = $this->factoryOrder($commodity, $warehouseId);
-//        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 3);
-//        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 7);
-//        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
-//        $order->runEvent('accounting_inventory');
-//        $order->refresh();
-//        $this->assertEquals($order->stock_sufficiency, true);
-//    }
+    //    public function testOutboundSufficiencyWhenHasStorageInRackAndStack()
+    //    {
+    //        $commodity = factory(Commodity::class)->create([
+    //            'user_id' => $this->user->id,
+    //        ]);
+    //        $warehouseId = 1;
+    //        $order = $this->factoryOrder($commodity, $warehouseId);
+    //        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_RACK, 3);
+    //        $this->factoryStorage($commodity, $warehouseId, Warehouse::AREA_STACK, 7);
+    //        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+    //        $order->runEvent('accounting_inventory');
+    //        $order->refresh();
+    //        $this->assertEquals($order->stock_sufficiency, true);
+    //    }
 
     /**
      * 在库存充足的情况下, 从流通区扣减储位
@@ -436,7 +436,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertNotNull($batch->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
-        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
+        $this->assertDatabaseHas('warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'deduce_quantity' => 10,
@@ -473,7 +473,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertNotNull($batch->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
         // 断言有写入出入库日志
-        $this->assertDatabaseHas('v2_warehouse_inventory_logs', [
+        $this->assertDatabaseHas('warehouse_inventory_logs', [
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'deduce_quantity' => 10,
@@ -589,11 +589,11 @@ class OutboundOrderTest extends FeatureTestCase
         $order->runEvent('deduce_success');
 
         $this->assertEquals($batch->refresh()->mounted_count, 98);
-        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $backlog = WarehouseStorageCommodityBacklog::first();
         $this->assertEquals($backlog->count, 2);
-        $this->assertEquals($backlog->source, WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
+        $this->assertEquals($backlog->source, WarehouseStorageCommodityBacklog::SOURCE_ORDER);
         $this->assertEquals($backlog->source_id, $order->id);
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CONFIRM);
     }
 
     /**
@@ -605,12 +605,12 @@ class OutboundOrderTest extends FeatureTestCase
     {
         // 生成下架方案
         foreach ($order->items as $item) {
-            WarehousesStorageCommoditiesBacklog::generate(
+            WarehouseStorageCommodityBacklog::generate(
                 $item->commodity->id,
                 $order->warehouse_id,
                 $item->count,
                 $order->id,
-                WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER
             );
         }
     }
@@ -676,11 +676,11 @@ class OutboundOrderTest extends FeatureTestCase
         $container->save();
         $order->tryLockItems();
 
-        $backlog = WarehousesStorageCommoditiesBacklog::where([
+        $backlog = WarehouseStorageCommodityBacklog::where([
             'source_id' => $order->id,
         ])->first();
         // 此时应当有下架方案，但是标记为取消了
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -707,7 +707,7 @@ class OutboundOrderTest extends FeatureTestCase
             'stock_sufficiency' => false,
         ]);
         $order->tryLockItems();
-        $exist = WarehousesStorageCommoditiesBacklog::where([
+        $exist = WarehouseStorageCommodityBacklog::where([
             'source_id' => $order->id,
         ])->exists();
         $this->assertEquals($exist, false);
@@ -741,7 +741,7 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
         $order->tryLockItems();
         // 当 orderItem 为充足，也不会生成下架方案：
-        $exist = WarehousesStorageCommoditiesBacklog::where([
+        $exist = WarehouseStorageCommodityBacklog::where([
             'source_id' => $order->id,
         ])->exists();
         $this->assertEquals($exist, false);
@@ -756,9 +756,9 @@ class OutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(92000, 93000),
         ]);
-        $existBacklog = new WarehousesStorageCommoditiesBacklog([
+        $existBacklog = new WarehouseStorageCommodityBacklog([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse_id,
             'count' => 1,
@@ -772,7 +772,7 @@ class OutboundOrderTest extends FeatureTestCase
         $existBacklog->save();
         $order->tryLockItems();
 
-        $exist = WarehousesStorageCommoditiesBacklog::where([
+        $exist = WarehouseStorageCommodityBacklog::where([
             'source_id' => $order->id,
         ])->where('id', '!=', $existBacklog->id)
             ->exists();
@@ -946,9 +946,9 @@ class OutboundOrderTest extends FeatureTestCase
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -1035,5 +1035,53 @@ class OutboundOrderTest extends FeatureTestCase
         $order->restore();
         $this->assertEquals(true, $order->stock_sufficiency);
         $this->assertTrue($item->backlogs()->isNotEmpty());
+    }
+
+    /**
+     * 管理员可以作废 分拣中 的订单
+     */
+    public function testAdminCanDeleteSortingOrder()
+    {
+        $this->assertContains(OutboundOrder::STATE_SORTING, OutboundOrder::adminCanDeleteStates());
+    }
+
+    /**
+     * 管理员可以作废 分拣中 的订单
+     */
+    public function testClientCanNotDeleteSortingOrder()
+    {
+        $this->assertNotContains(OutboundOrder::STATE_SORTING, OutboundOrder::canDeleteStates());
+    }
+
+    /**
+     * 管理员不能作废作废 未扣费 的订单
+     */
+    public function testHostCanNotDeleteUnchargedOrder()
+    {
+        $this->assertContains(OutboundOrder::STATE_UNCHARGED, OutboundOrder::adminCanNotDeleteStates());
+    }
+
+    /**
+     * Client 可以查看分拣中状态
+     */
+    public function testClientCanSeeSortingState()
+    {
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTING);
+        $this->assertEquals(OutboundOrder::STATE_SORTING, $order->show_state);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $order->show_state);
+
+        $order->changeState(OutboundOrder::STATE_ACCOUNTING_INVENTORY);
+        $this->assertEquals(OutboundOrder::STATE_ACCOUNTING_INVENTORY, $order->show_state);
     }
 }

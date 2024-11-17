@@ -2,14 +2,14 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use Mockery\MockInterface;
 use Tests\Unit\UnitTestCase;
 
@@ -36,7 +36,7 @@ class PutAwayShelvesTest extends UnitTestCase
         $userId = 80000;
         $warehouseId = 1;
         $trackingNumber = 'tracking-number-001';
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -62,13 +62,13 @@ class PutAwayShelvesTest extends UnitTestCase
         ]);
 
         // 创建清点数据
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake = factory(InboundOrderStocktake::class)->create([
             'source_id' => $entry->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'has_live_unloading_charge' => true,
             'user_id' => $userId,
         ]);
-        $stockTakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,

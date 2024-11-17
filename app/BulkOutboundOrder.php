@@ -89,7 +89,7 @@ use Illuminate\Support\Str;
  * @property-read mixed $actions
  * @property-read mixed $order_price_table
  * @property-read mixed $show_state
- * @property-read mixed $scan_type_but_ignore
+ * @property mixed $scan_type_but_ignore
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
  * @property-read int|null $items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
@@ -322,7 +322,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'check_finish',
-                'from' => static::STATE_WAITING_FOR_SHIP,
+                'from' => static::STATE_SORTED,
                 'to' => static::STATE_UNCHARGED,
                 'before' => function () {
                 },
@@ -332,22 +332,26 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             [
                 'name' => 'check_revert',
                 'from' => static::STATE_UNCHARGED,
-                'to' => static::STATE_WAITING_FOR_SHIP,
+                'to' => static::STATE_SORTED,
                 'after' => function () {
+                    if ($this->order_type == BulkOutboundOrder::TYPE_TRANSFER) {
+                        // 批量中转的订单撤回到 等待发货
+                        $this->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+                    }
                     $this->scan_order_at = null;
                     $this->save();
                 },
             ],
             [
                 'name' => 'deduce_failed',
-                'from' => static::STATE_WAITING_FOR_SHIP,
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED],
                 'to' => static::STATE_UNCHARGED,
                 'after' => function () {
                 }
             ],
             [
                 'name' => 'deduce_success',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_UNCHARGED, static::STATE_CHARGING],
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_CHARGING],
                 'to' => static::STATE_FINISHED,
                 'before' => function () {
                     $this->savePriceTable();
@@ -360,7 +364,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'run_charge',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_UNCHARGED],
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED],
                 'to' => static::STATE_CHARGING,
             ],
             [
@@ -464,7 +468,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             $this->state,
             [
                 static::STATE_DRAFT,
-                static::STATE_WAITING_FOR_SHIP,
+                static::STATE_SORTED,
             ]
         );
     }
@@ -601,7 +605,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public function decideAndDoConfirm()
     {
         if ($this->isThird()) {
-            $this->runEvent('waiting_for_ship_confirm');
+            // $this->runEvent('waiting_for_ship_confirm');
         } elseif ($this->canTransport()) {
             $this->runEvent('waiting_for_packing_slip_confirm');
         } else {
@@ -710,7 +714,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 }
 
                 if (!$this->canRunEvent('deduce_success')) {
-                    throw new LogicException('订单不是等待发货或未扣费状态, 无法扣费...');
+                    throw new LogicException('订单不是已分拣，等待发货或未扣费状态, 无法扣费...');
                 }
 
                 // 保存计费价目明细、保存PriceTable、减库存
@@ -901,5 +905,37 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
 
         return $volume;
+    }
+
+    /**
+     * 是否允许修改地址
+     * 目前仅批量转运使用，其他情况待扩展
+     */
+    public function canChangeAddress()
+    {
+        // https://github.com/zipto/backend-app/issues/3242
+        if ($this->order_type == self::TYPE_TRANSFER) {
+            if ($this->currentState() == self::STATE_WAITING_FOR_TRACKING) {
+                // 判断 delivevery 是否是 FedEx 或 Ups，若是，且 delivery 下的 box 的 label_image_url 有值，则不允许修改地址
+                foreach ($this->deliveries as $delivery) {
+                    if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
+                        foreach ($delivery->boxes as $box) {
+                            if ($box->label_image_url) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return !in_array(
+            $this->currentState(),
+            [
+                self::STATE_WAITING_FOR_SHIP,
+                self::STATE_UNCHARGED,
+                self::STATE_CHARGING,
+                self::STATE_FINISHED
+            ]
+        );
     }
 }

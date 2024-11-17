@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehousesPutStorageBatch;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 class BulkScatteredPutAwayManager extends InventoryManager
 {
     // 库存变更业务: 大宗零星上架「指定储位、不定指定储位」、大宗零星下架「指定储位」
-    public function __construct(BulkCommodity $commodity)
+    public function __construct(Commodity $commodity)
     {
         Helper::deprecatedLog('BulkScatteredPutAwayManager');
         $this->inventoryable = $commodity;
@@ -69,8 +69,8 @@ class BulkScatteredPutAwayManager extends InventoryManager
             $commodityId = collect($shelvesData)->pluck('commodity_id')->unique()->toArray()[0];
             // 检测要上架的产品是否是锁定的产品
             CommodityMergeBuCreatedObserver::isCommodityExits($commodityId);
-            /** @var BulkCommodity|null $commodity */
-            $commodity = BulkCommodity::query()
+            /** @var Commodity|null $commodity */
+            $commodity = Commodity::query()
                 ->find($commodityId);
             if (!isset($commodity)) {
                 throw new LogicException($commodityId . '，商品不存在');
@@ -91,8 +91,8 @@ class BulkScatteredPutAwayManager extends InventoryManager
                 $containerId = $data['container_id'];
                 $commodityId = $data['commodity_id'];
 
-                /** @var BulkCommodity|null $commodity */
-                $commodity = BulkCommodity::query()
+                /** @var Commodity|null $commodity */
+                $commodity = Commodity::query()
                     ->find($commodityId);
                 if (!isset($commodity)) {
                     throw new LogicException($commodityId . '，商品不存在');

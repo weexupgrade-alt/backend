@@ -11,7 +11,6 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\Notify\Feishu;
 use App\User;
 use App\Warehouse;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;

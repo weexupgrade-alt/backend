@@ -7,7 +7,7 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property \App\BulkCommodity $commodity
+ * @property \App\Commodity $commodity
  */
 class ReturnPlanEntryBoxItem extends WarehouseEntryBoxItem implements Auditable
 {

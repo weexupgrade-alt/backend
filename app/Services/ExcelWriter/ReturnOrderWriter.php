@@ -21,6 +21,7 @@ class ReturnOrderWriter extends DefaultWriter
             '产品编码',
             'SKU',
             '创建时间',
+            '上架时间'
         ];
     }
 
@@ -54,6 +55,7 @@ class ReturnOrderWriter extends DefaultWriter
             $row[] = implode(';', $code);
             $row[] = implode(';', $sku);
             $row[] = $item->created_at->format('Y-m-d H:i:s');
+            $row[] = $item->put_on_at ?? '-';
 
             $res[] = $row;
         }

@@ -2,6 +2,7 @@
 
 namespace App\Resolvers;
 
+use App\Audit;
 use App\UserEmployee;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
@@ -25,6 +26,14 @@ class UserResolver implements \OwenIt\Auditing\Contracts\UserResolver
                 }
                 return Auth::guard($guard)->user();
             }
+        }
+        //如果没有的话 获取上个模型id的userid
+        $params = request()->all();
+        if (!empty($params['id'])) {
+            $info = Audit::query()
+                ->where('auditable_id', $params['id'])
+                ->whereNotNull('user_id')->first();
+            return $info?->user;
         }
     }
 }

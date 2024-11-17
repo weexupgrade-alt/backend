@@ -17,7 +17,7 @@ class OrderLogistics extends Model implements Auditable
 
     protected $guarded = [];
 
-    protected $table = 'v2_order_logistics';
+    //protected $table = 'v2_order_logistics';
 
     protected $fillable = [
         'orderable_id',

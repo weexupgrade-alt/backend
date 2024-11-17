@@ -52,7 +52,7 @@ class StorageHistory extends Model implements Auditable
         'currency',
     ];
 
-    protected $table = 'v2_storage_histories';
+    //protected $table = 'v2_storage_histories';
 
     public function container()
     {
@@ -121,6 +121,7 @@ class StorageHistory extends Model implements Auditable
     {
         return $this->user->getDiscount(
             $this->container->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
@@ -196,6 +197,7 @@ class StorageHistory extends Model implements Auditable
 
         $discountRange = $this->user->getDiscount(
             $this->container->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             $name,
             UserPanelService::TYPE_COMMON_COMMODITY,
             $mode,

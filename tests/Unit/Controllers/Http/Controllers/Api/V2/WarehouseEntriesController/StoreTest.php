@@ -2,8 +2,6 @@
 
 namespace Http\Controllers\Api\V2\WarehouseEntriesController;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\User;
 use App\WarehouseEntry;
@@ -59,10 +57,10 @@ class StoreTest extends TestCase
         $user = User::query()->find(80000);
         $url = route('api.v2.bulk-warehouse-entries.store');
         // 整理一下数据
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 
@@ -98,7 +96,7 @@ class StoreTest extends TestCase
         $response = $this->apiSignIn($user)->post($url, $request);
         $response->assertOk();
         // 看下头程单 item_count 数量是否正确
-        $entry = BulkWarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $entry = WarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
         $this->assertEquals(5, $entry->item_count);
     }
 

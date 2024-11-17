@@ -82,7 +82,6 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
             $history = Mockery::mock(StorageHistory::class)->makePartial();
             $user = Mockery::mock(User::class)->makePartial();
-            $user->shouldReceive('getStorageDiscount')->andReturn($item['discount']);
             $user->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
             $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
             $commodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
@@ -94,8 +93,8 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $storage->shouldReceive('getMutatedAttributes')->andReturn([]);
             $commodity->shouldReceive('getMutatedAttributes')->andReturn([]);
             $warehousesStorageCommodity->shouldReceive('getMutatedAttributes')->andReturn([]);
-            $putCommodityBatch->shouldReceive('getStorageChargeDiscount')->andReturn($item['discount']);
-            $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscount')->andReturn($item['discount']);
+            $putCommodityBatch->shouldReceive('getRawStorageChargeDiscount')->andReturn([]);
+            $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscount')->andReturn([]);
             $warehousesStorageCommodity->shouldReceive('putOnDays')->andReturn($item['put_on_days']);
             $warehousesStorageCommodity->currency = $item['currency'];
             $warehousesStorageCommodity->mounted_count = $item['mounted_count'];
@@ -154,11 +153,11 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
         $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
         $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$warehousesStorageCommodity]));
+        $putCommodityBatch->shouldReceive('getRawStorageChargeDiscount');
         $commodity = Mockery::mock(Commodity::class)->makePartial();
         $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
         $history = Mockery::mock(StorageHistory::class)->makePartial();
         $user = Mockery::mock(User::class)->makePartial();
-        $user->shouldReceive('getStorageDiscount');
         $history->released_at = Carbon::now();
         $history->shouldReceive('isTransport')->andReturn(false);
         $storage->shouldReceive('currentHistory')->andReturn($history);

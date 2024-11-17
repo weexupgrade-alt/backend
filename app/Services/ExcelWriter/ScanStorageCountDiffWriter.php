@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\Warehouse;
 use Illuminate\Http\Response;
 use League\Csv\Writer;
@@ -51,7 +51,7 @@ class ScanStorageCountDiffWriter extends DefaultWriter
             } else {
                 $item = json_decode($v, true);
             }
-            $item['userId'] = BulkCommodity::query()->where('id', $item['commodityId'])->value('user_id');
+            $item['userId'] = Commodity::query()->where('id', $item['commodityId'])->value('user_id');
 
             $row = [
                 $item['commodityId'],

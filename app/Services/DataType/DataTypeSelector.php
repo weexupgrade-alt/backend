@@ -2,14 +2,10 @@
 
 namespace App\Services\DataType;
 
-use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
@@ -70,14 +66,6 @@ class DataTypeSelector
             case BulkCommodityWarehouse::class:
                 // bulk_warehouse_inventory_logs
             case BulkWarehouseInventoryLog::class:
-                // bulk_commodities
-            case BulkCommodity::class:
-                //bulk_warehouse_entries
-            case BulkWarehouseEntry::class:
-                //bulk_warehouse_entry_boxes
-            case BulkWarehouseEntryBox::class:
-                //bulk_warehouse_entry_box_items
-            case BulkWarehouseEntryBoxItem::class:
                 //bulk_storage_histories
             case BulkStorageHistory::class:
                 //bulk_warehouses_put_commodity_batch
@@ -96,7 +84,7 @@ class DataTypeSelector
         // 一些模型创建的标识需要时 common 类型的
 //        if (in_array($modelClassName, [
 //            Commodity::class,
-//            BulkCommodity::class
+//            Commodity::class
 //        ])) {
 //            return 'common';
 //        }
@@ -220,11 +208,6 @@ class DataTypeSelector
                 return [
                     'new_table' => 'v2_commodities',
                     'old_table' => 'v1_commodities',
-                ];
-            case BulkCommodity::class:
-                return [
-                    'new_table' => 'v2_commodities',
-                    'old_table' => 'v1_bulk_commodities',
                 ];
             default:
                 throw new \Exception('OldNewTableMaps 错误：未知的类：' . $modelClassName . ' 使用了 OldNewTableMaps');

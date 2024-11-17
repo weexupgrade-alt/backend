@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Service\Charge\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
@@ -44,7 +44,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
         ]);
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
             'id' => 123,
         ]);

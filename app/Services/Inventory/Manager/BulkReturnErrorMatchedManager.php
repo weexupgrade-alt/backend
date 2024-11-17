@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Services\Inventory\BulkWarehouseManager;
@@ -13,7 +12,7 @@ use App\WarehousesStorage;
 class BulkReturnErrorMatchedManager extends InventoryManager
 {
     // 库存变更业务: 大宗异常货物认领
-    public function __construct(Commodity|BulkCommodity $bulkCommodity)
+    public function __construct(Commodity $bulkCommodity)
     {
         $this->inventoryable = $bulkCommodity;
         $this->inventoryChangeCount = $bulkCommodity->transferCount;

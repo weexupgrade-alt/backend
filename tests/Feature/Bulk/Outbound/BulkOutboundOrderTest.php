@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Bulk\Outbound;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -11,15 +11,15 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageBoxMap;
 use App\BulkStorageHistory;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntryBox;
+use App\WarehouseEntryBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\PackingMaterial;
 use App\User;
@@ -58,7 +58,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
     public function testTryLockItems()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([
@@ -126,7 +126,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         // 应该能正常锁定到库存：
         $this->assertEquals($order->items->first()->lock_status, OrderItem::SKU_SUFFINCIENCY);
         // 应该有生成了下架方案
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
             ->where('commodity_id', $bulk->id)
             ->where('warehouse_id', $order->warehouse_id)
             ->where('source_id', $order->id)
@@ -145,7 +145,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
     public function testThirdOrder()
     {
         \Queue::fake();
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -207,7 +207,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
         // 库存充足，生成了下架方案
         $this->assertTrue($order->refresh()->stock_sufficiency);
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
             ->where('commodity_id', $bulk->id)
             ->where('warehouse_id', $order->warehouse_id)
             ->where('source_id', $order->id)
@@ -239,7 +239,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testTransferOrderSuccess()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -285,11 +285,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+        $bulkWarehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'order_id' => $order->id
         ]);
 
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'count' => 100,
             'created_at' => now(),
             'updated_at' => now(),
@@ -378,7 +378,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testVCTransferOrderNotEnoughSuccess()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -435,11 +435,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
 
-            $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+            $bulkWarehouseEntryBox = factory(WarehouseEntryBox::class)->create([
                 'order_id' => $order->id
             ]);
 
-            factory(BulkWarehouseEntryBoxItem::class)->create([
+            factory(WarehouseEntryBoxItem::class)->create([
                 'count' => 1,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -562,7 +562,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
     public function testTransferOrderNonTransportSuccess()
     {
         factory(PackingMaterial::class, 3)->create();
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -607,11 +607,11 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'container_id' => $container,
         ]);
 
-        $bulkWarehouseEntryBox = factory(BulkWarehouseEntryBox::class)->create([
+        $bulkWarehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'order_id' => $order->id
         ]);
 
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(WarehouseEntryBoxItem::class)->create([
             'count' => 100,
             'created_at' => now(),
             'updated_at' => now(),
@@ -651,7 +651,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
 
         // 库存充足，生成了下架方案
         $this->assertTrue($order->refresh()->stock_sufficiency);
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
             ->where('commodity_id', $bulk->id)
             ->where('warehouse_id', $order->warehouse_id)
             ->where('source_id', $order->id)

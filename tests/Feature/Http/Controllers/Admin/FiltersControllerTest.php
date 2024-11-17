@@ -87,9 +87,6 @@ class FiltersControllerTest extends FeatureTestCase
                 'filterId' => 'bulk-outbound-orders:3', // 大宗订单列表
             ],
             [
-                'filterId' => 'bulk-commodities:1', // 大宗产品列表
-            ],
-            [
                 'filterId' => 'support-tickets:1', // 工单列表
             ],
             [

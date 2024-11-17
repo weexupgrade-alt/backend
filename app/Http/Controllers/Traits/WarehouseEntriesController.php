@@ -19,12 +19,11 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
-use App\BulkWarehouseEntry;
 use App\WarehouseEntry;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseEntryBox;
@@ -163,7 +162,7 @@ trait WarehouseEntriesController
                 case WarehouseEntry::SHOW_STATE_STOCKING: // 已清点
                     $resourcesQuery = $resourcesQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
                         ->whereHas('stockTake', function ($query) {
-                            $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
                         });
                     break;
                 case 'user_shipping':
@@ -236,7 +235,7 @@ trait WarehouseEntriesController
         $stockingCountQuery = clone $countQuery;
         $stockingCount = $stockingCountQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
             ->whereHas('stockTake', function ($query) {
-                $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
             })->count();
 
         foreach ($resources as $info) {

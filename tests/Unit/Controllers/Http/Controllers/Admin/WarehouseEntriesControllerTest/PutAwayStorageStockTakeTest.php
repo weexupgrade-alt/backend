@@ -4,8 +4,8 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use App\Commodity;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
@@ -88,28 +88,28 @@ class PutAwayStorageStockTakeTest extends TestCase
             'container_id' => 1002,
         ]);
         // 整理一下清点数据
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
             'source_id' => $entry->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         // 三个商品，这里清理出来三个清点子类
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity3,
             'count' => 3,
             'stocktake_id' => $stockTake->id,
             'put_item_count' => 0,
         ]);
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 2,
             'stocktake_id' => $stockTake->id,
             'put_item_count' => 0,
         ]);
-        $item3 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item3 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 1,
             'stocktake_id' => $stockTake->id,

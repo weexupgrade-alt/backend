@@ -4,7 +4,7 @@ namespace Http\Controllers\Admin\ReturnOrdersController;
 
 use App\Commodity;
 use App\ReturnOrder;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\OrderItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -104,7 +104,7 @@ class FilterStockingStateTest extends TestCase
         // 走清点流程
         $requestData = [
             'source_id' => $orderItem->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [

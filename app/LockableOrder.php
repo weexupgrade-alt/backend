@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
 use Cache;
@@ -56,7 +56,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
             return OutboundOrder::find($orderId);
         }
         return BulkOutboundOrder::find($orderId);
@@ -78,7 +78,7 @@ class LockableOrder extends AppModel
             $availableCount = $totalCount - $commodity->sortingCountByWarehouse($warehouse_id);
             return $availableCount;
         } else {
-            $bulkCommodity = BulkCommodity::find($commodity_id);
+            $bulkCommodity = Commodity::find($commodity_id);
             $availableCount = $bulkCommodity->availableCount($warehouse_id);
             return $availableCount;
         }
@@ -126,7 +126,7 @@ class LockableOrder extends AppModel
         $canLockSufficiency = true;
         $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
         foreach ($commodityNeeds as $_cId => $_needCount) {
-            $commodity = $this->isOrder() ? Commodity::find($_cId) : BulkCommodity::find($_cId);
+            $commodity = Commodity::find($_cId);
             if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
                 Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
                 $canLockSufficiency = false;
@@ -357,10 +357,11 @@ class LockableOrder extends AppModel
                     static::STATE_ACCOUNTING_INVENTORY
                 ])
             ) {
-                if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-                    $this->checkRobotPickable();
+                if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) { /** @phpstan-ignore-line */
+                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
                     $this->labelImageWatermarkByKafka();
                 } else {
+                    $this->checkRobotPickable(); /** @phpstan-ignore-line */
                     $this->markBarcodesToPDFByKafka();
                 }
             }
@@ -376,7 +377,7 @@ class LockableOrder extends AppModel
     {
         \DB::transaction(function () {
             foreach ($this->items as $item) {
-                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                WarehouseStorageCommodityBacklog::cancelByCondition([
                     'commodity_id' => $item->commodity->id,
                     'warehouse_id' => $this->warehouse_id,
                     'source_id' => $this->id,
@@ -451,13 +452,13 @@ class LockableOrder extends AppModel
             Helper::writeLog('item_lock', $item->lock_status);
             $item->save();
             $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockRack');
-            WarehousesStorageCommoditiesBacklog::generate(
+            WarehouseStorageCommodityBacklog::generate(
                 $item->commodity->id,
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER :
-                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
             );
             Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
             $this->areaRack++; // 统计发货区域
@@ -476,13 +477,13 @@ class LockableOrder extends AppModel
         Helper::writeLog('item_lock', $item->lock_status);
         $item->save();
         $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockStack');
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $item->commodity->id,
             $this->warehouse_id,
             $item->count,
             $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehousesStorageCommoditiesBacklog::SOURCE_ORDER :
-                WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER : /** @phpstan-ignore-line */
+                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             [],
             Warehouse::AREA_STACK
         );

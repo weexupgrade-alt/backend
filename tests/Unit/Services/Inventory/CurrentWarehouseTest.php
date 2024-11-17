@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Inventory;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseInventoryLog;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;

@@ -2,14 +2,13 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityWarehouse;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Inventory\OrderBacklogLockJob;
@@ -152,7 +151,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
 
     public function testHandleDispatchBulkOutbound()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 

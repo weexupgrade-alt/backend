@@ -4,7 +4,7 @@ namespace App\Services\Internal\Business;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -60,7 +60,7 @@ class OutboundOrderService
                 throw new LogicException('渠道不存在', 99);
             }
             // 校验仓库是否可用该渠道
-            WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
+            WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
 
             if ($shippingChannel->getSigconPrice()) {
                 $shippingChannelMeta = ['service' => ShippingChannel::SERVICE_DELCON];

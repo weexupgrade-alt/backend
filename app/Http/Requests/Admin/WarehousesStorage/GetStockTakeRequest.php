@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +15,7 @@ class GetStockTakeRequest extends FormRequest
                 'source_type' => [
                     'required',
                     'string',
-                    Rule::in(WarehouseEntriesStocktake::getSourceList())
+                    Rule::in(InboundOrderStocktake::getSourceList())
                 ],
                 'tracking' => [
                     'required',
@@ -27,7 +27,7 @@ class GetStockTakeRequest extends FormRequest
                 'source_type' => [
                     'required',
                     'string',
-                    Rule::in(WarehouseEntriesStocktake::getSourceList())
+                    Rule::in(InboundOrderStocktake::getSourceList())
                 ],
                 'source_id' => [
                     'required',

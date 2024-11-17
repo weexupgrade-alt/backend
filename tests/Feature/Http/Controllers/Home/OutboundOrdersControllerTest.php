@@ -6,7 +6,7 @@ use App\BackendTask;
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -399,7 +399,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'ZIPTO_EXP',
         ];
         foreach ($shippingChannels as $shippingChannels) {
-            factory(WarehouseBindChannel::class)->create([
+            factory(WarehouseShippingChannel::class)->create([
                 'warehouse_id' => 1,
                 'channel_key' => $shippingChannels,
             ]);
@@ -615,7 +615,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $outboundOrder->warehouse_id,
             'channel_key' => 'ZIPTO_EXP_PLUS',
         ]);

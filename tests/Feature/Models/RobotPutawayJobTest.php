@@ -8,8 +8,8 @@ use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -156,10 +156,10 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testPutawayJobDoPutAwayWithNullEntryFail()
     {
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
         ]);
         $job = factory(RobotPutawayJob::class)->create([
@@ -232,12 +232,12 @@ class RobotPutawayJobTest extends FeatureTestCase
             'box_id' => $entryBox->id,
             'count' => 10,
         ]);
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
             'source_id' => $entry->id,
             'user_id' => $userId,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -311,12 +311,12 @@ class RobotPutawayJobTest extends FeatureTestCase
             'box_id' => $entryBox->id,
             'count' => 10,
         ]);
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
             'source_id' => $entry->id,
             'user_id' => $userId,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -378,10 +378,10 @@ class RobotPutawayJobTest extends FeatureTestCase
      */
     public function testPutawayTransferDoPutawayWithNullEntryFail()
     {
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
         ]);
         $job = factory(RobotPutawayJob::class)->create([

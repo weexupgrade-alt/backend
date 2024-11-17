@@ -172,7 +172,7 @@ class SupportTicket extends AppModel implements Auditable
 
     public function getStatementAmountAttribute()
     {
-        $statement = UserStatement::where('statementId', $this->serial_number)->first();
+        $statement = DeprecatedUserStatement::where('statementId', $this->serial_number)->first();
 
         if ($statement) {
             return $statement->in > 0 ? $statement->in : $statement->out;

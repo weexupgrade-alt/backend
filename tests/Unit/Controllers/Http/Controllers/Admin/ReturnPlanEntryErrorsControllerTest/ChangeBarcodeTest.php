@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
@@ -122,7 +122,7 @@ class ChangeBarcodeTest extends TestCase
         $userId = 80000;
         $warehouseId = 1;
         $trackingNumber = 'tracking-number-001';
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -179,7 +179,7 @@ class ChangeBarcodeTest extends TestCase
         $userId = 80000;
         $warehouseId = 1;
         $trackingNumber = 'tracking-number-001';
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 

@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\User;

@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Traits;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Http\Controllers\Traits\MessagesController;
@@ -25,7 +25,7 @@ class MessagesControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $warehouseId = 1;
 
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
             'barCode' => 'rem',
             'state' => 'enabled',

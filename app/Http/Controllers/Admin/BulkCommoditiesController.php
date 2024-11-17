@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseInventoryLog;
@@ -11,7 +11,6 @@ use App\Helper;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
-use App\OldBulkWarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -40,7 +39,7 @@ class BulkCommoditiesController extends CommoditiesController
         $queryType = $request->input('queryType');
         $containerId = $request->input('containerId');
         $queryUserId = $request->input('queryUserId');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
         $query = BulkWarehouseInventoryLog::query()
@@ -53,7 +52,7 @@ class BulkCommoditiesController extends CommoditiesController
 
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
-            $commodityQuery = BulkCommodity::query();
+            $commodityQuery = Commodity::query();
             if (count($multiSkuOrBarCode) > 1) {
                 $commodityQuery->whereIn('barCode', $multiSkuOrBarCode)
                                 ->orWhereIn('SKU', $multiSkuOrBarCode);

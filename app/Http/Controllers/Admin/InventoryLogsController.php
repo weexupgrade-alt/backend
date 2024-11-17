@@ -27,10 +27,6 @@ class InventoryLogsController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        //$oldModel = new OldWarehouseInventoryLog();
-        // 新表旧表对齐字段
-        //$fields = Schema::getColumnListing($oldModel->getTable());
-
         $logsQuery = WarehouseInventoryLog::query()
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
@@ -68,6 +64,9 @@ class InventoryLogsController extends BaseController
             } else {
                 if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
                     $logsQuery->whereIn('change_method', $newChangeMethod);
+                } elseif (in_array($changeMethod, [WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD, WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB])) {
+                    $logsQuery->where('change_method', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY)
+                        ->where($changeMethod == WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD ? 'add_quantity' : 'deduce_quantity', '>', 0);
                 } else {
                     $logsQuery->where('change_method', $changeMethod);
                 }

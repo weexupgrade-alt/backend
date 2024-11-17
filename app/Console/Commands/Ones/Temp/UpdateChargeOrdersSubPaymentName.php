@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Ones\Temp;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Services\Payment\PaymentService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -19,7 +19,7 @@ class UpdateChargeOrdersSubPaymentName extends Command
         $now = Carbon::now();
         $isSave = 1 == intval($this->option("save"));
 
-        $realCount = AccountChargeOrder::query()->where([
+        $realCount = ChargeOrder::query()->where([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_PAID,
         ])->whereNull('sub_payment_name')->count();
@@ -29,7 +29,7 @@ class UpdateChargeOrdersSubPaymentName extends Command
         if ($isSave) {
             $bar = $this->output->createProgressBar($realCount);
             DB::transaction(function () use ($bar) {
-                $orderLists = AccountChargeOrder::query()->where([
+                $orderLists = ChargeOrder::query()->where([
                     'payment' => 'joinpay',
                     'pay_state' => PaymentService::PAY_STATE_PAID,
                 ])->whereNull('sub_payment_name')->orderBy('created_at', 'desc')->get();

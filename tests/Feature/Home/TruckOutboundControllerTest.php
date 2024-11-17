@@ -6,7 +6,6 @@ use App\User;
 use Carbon\Carbon;
 use App\OrderAddress;
 use App\WarehouseEntry;
-use App\BulkWarehouseEntry;
 use Tests\FeatureTestCase;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
@@ -263,8 +262,8 @@ class TruckOutboundControllerTest extends FeatureTestCase
      */
     public function testCreateOutboundWithWrongBulkEntryFail()
     {
-        $bulk = factory(BulkWarehouseEntry::class)->create();
-        $bulk->state = BulkWarehouseEntry::STATE_ON_SHELVES;
+        $bulk = factory(WarehouseEntry::class)->create();
+        $bulk->state = WarehouseEntry::STATE_ON_SHELVES;
         $bulk->save();
         $inbound = factory(TruckInboundOrder::class)->create();
         $user = User::find($inbound->user_id);

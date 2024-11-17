@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Database\Eloquent\Collection;
@@ -73,9 +73,9 @@ class Storage extends AppModel
 
     public function backlogs()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'warehouses_storages_id')
             ->where('commodity_id', $this->commodity_id)
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
 
 

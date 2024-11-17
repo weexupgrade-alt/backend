@@ -2,13 +2,12 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
@@ -22,7 +21,7 @@ class BulkCommodityManager extends InventoryManager
     private $commodity;
 
     // 库存变更业务: 大宗产品转一般产品
-    public function __construct(BulkCommodity $bulkCommodity)
+    public function __construct(Commodity $bulkCommodity)
     {
         Helper::deprecatedLog('BulkCommodityManager');
         $this->inventoryable = $bulkCommodity;
@@ -94,11 +93,11 @@ class BulkCommodityManager extends InventoryManager
     {
         $bulkCommodity = $this->inventoryable;
 
-        $firstBacklog = WarehousesStorageCommoditiesBacklog::where([
+        $firstBacklog = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $this->inventoryable->id,
             'warehouse_id' => $this->externalData['warehouse_id'],
             'source_id' => $this->externalData['source_id'],
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CONFIRM,
         ])->oldest('put_on_at')->first();
 
         MessageHelper::notifyBulkCommodityToCommon(

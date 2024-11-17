@@ -3,9 +3,8 @@
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
 use App\BackendTask;
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
 use App\Commodity;
+use App\BulkOutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -240,7 +239,7 @@ class BatchStoreTest extends TestCase
         $this->assertEquals('Line: 2 条码为「1」的产品不存在, 请检查后重新上传', $content['message']);
 
         // 再换一种情况
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
             'state' => 'disabled',
         ]);
@@ -268,7 +267,7 @@ class BatchStoreTest extends TestCase
         $this->assertEquals("Line: 2 条码为「{$commodity1->barCode}」的产品已禁用, 请检查后重新上传", $content['message']);
 
         // 再换一种情况
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $this->createSpeciallyExcel(
@@ -329,15 +328,15 @@ class BatchStoreTest extends TestCase
     public function testCustomerLabel()
     {
         // 创建商品数据
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'barCode' => 'test1',
             'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'barCode' => 'test2',
             'user_id' => 80000,
         ]);
-        $commodity3 = factory(BulkCommodity::class)->create([
+        $commodity3 = factory(Commodity::class)->create([
             'barCode' => 'test3',
             'user_id' => 80000,
         ]);
@@ -484,15 +483,15 @@ class BatchStoreTest extends TestCase
     public function testBillToThird()
     {
         // 创建商品数据
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'barCode' => 'test1',
             'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'barCode' => 'test2',
             'user_id' => 80000,
         ]);
-        $commodity3 = factory(BulkCommodity::class)->create([
+        $commodity3 = factory(Commodity::class)->create([
             'barCode' => 'test3',
             'user_id' => 80000,
         ]);

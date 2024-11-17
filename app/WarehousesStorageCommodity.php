@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
@@ -34,7 +34,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
 
     use CurrencyStorage;
 
-    protected $table = 'v2_warehouses_storage_box_commodities';
+    protected $table = 'warehouses_storage_box_commodities';
 
     protected $fillable = [
         'container_id',
@@ -217,6 +217,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
     {
         return $this->user->getDiscount(
             $this->container->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_STORAGE_BUSY_SEASON_ADDTION,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
@@ -227,6 +228,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
     {
         $discountRange = $this->commodity->user->getDiscount(
             $this->box->container->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO,

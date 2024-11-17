@@ -4,7 +4,7 @@ namespace App;
 
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Traits\StateMachine;
@@ -311,11 +311,11 @@ class BatchOutboundOrder extends Model implements Auditable
 
                     // 读出所有下架方案，构造 task 数据
                     // 读出下架方案
-                    $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+                    $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
                         ->where([
                             'source_id' => $order->id,
                             'commodity_id' => $item->commodity_id,
-                            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
                         ])
                         ->get();
 
@@ -372,16 +372,20 @@ class BatchOutboundOrder extends Model implements Auditable
         }
 
         // 推送机器人作业
-        $btask = BTaskRobotOrderJobNew::makeNew(
-            $this->robotOrderJobs()->pluck('id')->toArray(),
-            ($adminId == '0' ? new AdminUser() : AdminUser::query()->find($adminId)), //自动创建的机器人拣货批次的管理员ID是 0
-            [
-                'robotJobs' => $robotJobs,
-                'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 2,
-            ]
-        );
+        if (count($robotJobs) > 0) {
+            $btask = BTaskRobotOrderJobNew::makeNew(
+                $this->robotOrderJobs()->pluck('id')->toArray(),
+                ($adminId == '0' ? new AdminUser() : AdminUser::query()->find($adminId)), //自动创建的机器人拣货批次的管理员ID是 0
+                [
+                    'robotJobs' => $robotJobs,
+                    'concurrency' => RobotOrderJob::BTASK_CONCURRENCY * 2,
+                ]
+            );
 
-        $btask->dispatch('robot');
+            $btask->dispatch('robot');
+        } else {
+            $this->checkIsRobotCompleted();
+        }
     }
 
     /**

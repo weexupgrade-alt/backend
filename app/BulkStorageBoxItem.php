@@ -16,7 +16,7 @@ class BulkStorageBoxItem extends WarehousesStorageCommodity implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $table = 'v2_warehouses_storage_box_commodities';
+    protected $table = 'warehouses_storage_box_commodities';
 
     public function chargeDetails()
     {

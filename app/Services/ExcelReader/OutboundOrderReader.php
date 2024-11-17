@@ -12,7 +12,7 @@ use App\Warehouse;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -128,6 +128,9 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
         if (!isset($row['count'])) {
             throw new LogicException("Line: $rowIndex 数量必填");
         }
+        if (!is_numeric($row['count'])) {
+            throw new LogicException("Line: $rowIndex 数量必须是数字");
+        }
         //第二行必须填写street1
         if ($rowIndex == 2 && empty($row['street1'])) {
             throw new LogicException("Line: $rowIndex 必须填写收货地址1");
@@ -152,7 +155,7 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
 
                 if (
                     !$shippingChannel ||
-                    !WarehouseBindChannel::checkWarehouseBindChannelValid(
+                    !WarehouseShippingChannel::checkWarehouseBindChannelValid(
                         $warehouseId,
                         $shippingChannel->getAttribute('key'),
                         true

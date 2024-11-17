@@ -42,7 +42,10 @@ class OutboundOrderEventHandler
                 OrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('temu:order-cancel-status')->afterCommit();
                 break;
             case OutboundOrder::STATE_WAITING_FOR_SORT:
-                OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push')->afterCommit();
+                // 仅在从库存核算状态切换到等待拣货状态时触发
+                if ($fromState == OutboundOrder::STATE_ACCOUNTING_INVENTORY) {
+                    OrderShippingInfoPush::dispatch($model, $fromState, $toState)->onQueue('temu:order-shipping-info-push')->afterCommit();
+                }
                 break;
             case OutboundOrder::STATE_SORTED:
                 // 仅在从拣货完成状态切换到打包完成状态时触发

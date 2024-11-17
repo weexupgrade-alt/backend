@@ -28,8 +28,8 @@ class RobotPutawayJobTaskRequest extends FormRequest
             'tote_id' => 'numeric|gt:0|nullable',
             'container_id' => 'numeric|gt:0|nullable',
             'storage_area' => 'in:stack,rack|nullable',
-            'item_no' => 'alpha_num|nullable',
-            'item_upc' => 'alpha_num|nullable',
+            'item_no' => 'alpha_dash|nullable',
+            'item_upc' => 'alpha_dash|nullable',
             'created_at' => 'nullable|regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Service\Logistics;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;

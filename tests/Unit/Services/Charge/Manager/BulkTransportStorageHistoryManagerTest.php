@@ -2,12 +2,11 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityWarehouse;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Schedule\ScheduleBulkTransportStorageHistory;

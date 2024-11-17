@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -37,7 +37,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
      */
     public function testWeight()
     {
-        $commodity = factory(BulkCommodity::class)->create();
+        $commodity = factory(Commodity::class)->create();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
@@ -95,7 +95,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $this->assertEquals($boxOrderTransport->height, $packingMaterial->height);
 
         //  非转运、未选择包材的订单装箱，长、宽取装箱产品中长、宽参数的最大值，高取所有装箱产品高度总和
-        $commodity = factory(BulkCommodity::class)->create();
+        $commodity = factory(Commodity::class)->create();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
@@ -119,7 +119,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
 
     public function testCalcVolume()
     {
-        $commodity = factory(BulkCommodity::class)->create();
+        $commodity = factory(Commodity::class)->create();
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);

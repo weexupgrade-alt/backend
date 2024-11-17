@@ -149,7 +149,7 @@ class RobotOrderJobTask extends Model implements Auditable
      */
     public function picks()
     {
-        return $this->hasMany(RobotOrderJobPick::class, 'task_id')->withTrashed();
+        return $this->hasMany(RobotOrderJobPicking::class, 'task_id')->withTrashed();
     }
 
     /**

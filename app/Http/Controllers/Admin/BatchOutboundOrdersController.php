@@ -13,7 +13,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\BulkWaitSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
@@ -570,7 +570,7 @@ class BatchOutboundOrdersController extends BaseController
                     $commodityIds = $order->items->pluck('commodity_id')->unique();
                     foreach ($commodityIds as $commodityId) {
                         // 统计发货区域
-                        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
+                        $storageArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId ?? $order->warehouse->id);
                         if (Warehouse::AREA_RACK == $storageArea) {
                             $areaRack++;
                         } elseif (Warehouse::AREA_STACK == $storageArea) {
@@ -828,7 +828,7 @@ class BatchOutboundOrdersController extends BaseController
         $pickLists = [];
         foreach ($orderItems as $orderItem) {
             // 读出下架方案，并按照储位合并
-            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+            $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                 'source_id' => $orderItem->orderable_id,
                 'commodity_id' => $orderItem->commodity_id,
             ])->get();
@@ -840,6 +840,12 @@ class BatchOutboundOrdersController extends BaseController
                 }
             }
         }
+
+        $pickListsCollections = collect($pickLists);
+        $groupedAndSorted = $pickListsCollections->groupBy('storage_area')->map(function ($group) {
+            return $group->sortBy('container_id');
+        });
+        $pickLists = $groupedAndSorted->sortKeys()->collapse();
 
         $html = view(
             'admin.batch-outbound-orders.pick-list',

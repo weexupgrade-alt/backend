@@ -48,7 +48,6 @@ class OutboundOrderTest extends FeatureTestCase
         // 断言此时 $order 中对应这些值
         $orderArr = $order->toArray();
         $this->assertArrayHasKey('isUserDefinedChannelOrder', $orderArr);
-        $this->assertArrayHasKey('hasScanOrderAt', $orderArr);
         $this->assertArrayHasKey('label', $orderArr);
         $this->assertArrayHasKey('trackUrl', $orderArr);
         $this->assertArrayHasKey('shipping_channel_detail', $orderArr);

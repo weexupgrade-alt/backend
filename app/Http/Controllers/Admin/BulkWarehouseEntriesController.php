@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntry;
+use App\WarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -40,7 +40,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
             \DB::transaction(function () use ($arrive, $entry) {
                 foreach ($arrive as $key => $item) {
-                    $boxItem = BulkWarehouseEntryBoxItem::find($key);
+                    $boxItem = WarehouseEntryBoxItem::find($key);
                     $boxItem->real_count = $item;
                     $boxItem->save();
                 }
@@ -74,7 +74,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $userId = $request->input('userId');
 
@@ -83,7 +83,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         $orderBy = $request->input('orderBy', 'id');
         $orderDir = $request->input('orderDir', 'asc');
 
-        $commodityQuery = BulkCommodity::query()
+        $commodityQuery = Commodity::query()
             ->leftJoin('v2_commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('v2_commodity_warehouses.commodity_id', '=', 'v2_commodities.id')
                     ->where('v2_commodity_warehouses.warehouse_id', $warehouseId)
@@ -221,7 +221,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 return [$item->commodity_id => $item];
             })->toArray();
 
-        /** @var BulkCommodity $info */
+        /** @var Commodity $info */
         foreach ($resources as $info) {
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->in_stock_count_detail = $countGroupByType[$info->id];
@@ -310,7 +310,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
             return $this->response([], '商品ID必传', 400);
         }
 
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $resources = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
             ->with([

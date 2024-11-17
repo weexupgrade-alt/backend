@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -263,7 +262,7 @@ class CommodityMergePreprocessController extends BaseController
                     foreach ($fromCommodities as $fromCommodity) {
                         // 统计来源商品类型及库存
                         if ('bulk_commodity' == $fromCommodity->data_type) {
-                            $bulkCommodity = BulkCommodity::query()->find($fromCommodity->id);
+                            $bulkCommodity = Commodity::query()->find($fromCommodity->id);
                             $bulkCommodities[$fromCommodity->id] = [
                                 'barCode' => $fromCommodity->barCode,
                                 'total_mounted_count' => $bulkCommodity->warehouses()->sum('total_mounted_count'),

@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -39,7 +39,7 @@ class WarehousesStorage extends Storage implements Auditable
     use HasSnowflakePrimary;
 
     // 设置表名
-    protected $table = 'v2_warehouses_storages';
+    //protected $table = 'warehouses_storages';
 
     // 小包储位类型：box：普通储位，非转运
     public const TYPE_BOX = 'box';
@@ -617,7 +617,7 @@ class WarehousesStorage extends Storage implements Auditable
     {
         $backlogBySource = $this->backlogs->groupBy(['source', 'source_id']);
         $messageArr = [];
-        $orderSources = [WarehousesStorageCommoditiesBacklog::SOURCE_ORDER, WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER];
+        $orderSources = [WarehouseStorageCommodityBacklog::SOURCE_ORDER, WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER];
         foreach ($orderSources as $val) {
             if (isset($backlogBySource[$val])) {
                 $orders = $backlogBySource[$val];

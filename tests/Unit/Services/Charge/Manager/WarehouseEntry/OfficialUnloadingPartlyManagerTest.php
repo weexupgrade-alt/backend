@@ -28,7 +28,7 @@ class OfficialUnloadingPartlyManagerTest extends FeatureTestCase
      */
     public function testChargeItemsAtOnce()
     {
-        $methods = ['getUnloadingBoxes','getUnloadingSkus'];
+        $methods = ['getUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
         $mock = $this->getMockBuilder(UnloadingPartlyManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);

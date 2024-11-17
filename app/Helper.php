@@ -742,7 +742,6 @@ class Helper
         return $return;
     }
 
-
     /**
      * @desc   将数组的key转换为下划线命名
      * @param  array  $preData
@@ -755,6 +754,23 @@ class Helper
             $data[snake_case($key)] = $value;
         }
         return $data;
+    }
+
+    /**
+     * @desc   判断是否为系统生成的参考号2
+     * @param  string  $referenceString
+     * @param  int  $userId
+     * @param  string  $orderType
+     * @return bool
+     */
+    public static function isGeneratedReference2($referenceString, $userId, $orderType)
+    {
+        $pattern = "/[0-9]{8}_" . $userId . "_" . strtoupper($orderType) . "_[0-9]{1,5}/";
+        if (preg_match($pattern, $referenceString, $matches)) {
+            return true;
+        } else {
+            return false;
+        }
     }
 
 

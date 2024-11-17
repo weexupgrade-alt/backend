@@ -3,10 +3,8 @@
 namespace Tests\Unit\Services\Inventory\StorageManager;
 
 use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\BulkWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
@@ -41,7 +39,7 @@ class ShelvesManagerTest extends FeatureTestCase
         $count = 2;
         $sourceType = ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $sourceId = '123123';
-        $commodity = factory(BulkCommodity::class)->create();
+        $commodity = factory(Commodity::class)->create();
         $manager = new ShelvesManager('bulk_commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
         $count = Commodity::query()->where("id", $commodity->id)->count();
         $this->assertEquals($count, 1);
@@ -65,7 +63,7 @@ class ShelvesManagerTest extends FeatureTestCase
         $count = 2;
         $sourceType = ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $sourceId = '123123';
-        $commodity = factory(BulkCommodity::class)->create();
+        $commodity = factory(Commodity::class)->create();
         $storage = factory(BulkWarehouseStorage::class)->create();
         $manager = new ShelvesManager('bulk_commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
         $count = WarehousesStorage::query()->where("id", $storage->id)->count();
@@ -91,8 +89,8 @@ class ShelvesManagerTest extends FeatureTestCase
         $count = 2;
         $sourceType = ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $sourceId = '123123';
-        $commodity = factory(BulkCommodity::class)->create();
-        $entry = factory(BulkWarehouseEntry::class)->create();
+        $commodity = factory(Commodity::class)->create();
+        $entry = factory(WarehouseEntry::class)->create();
         $manager = new ShelvesManager('bulk_commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
         $count = WarehouseEntry::query()->where("id", $entry->id)->count();
         $this->assertEquals($count, 1);

@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Notify\Feishu;
 use Carbon\Carbon;
@@ -79,8 +79,8 @@ class BoxItem extends Model
 
     public function backlogsDraft()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'batch_id')
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
 
 
@@ -101,10 +101,8 @@ class BoxItem extends Model
         });
 
         self::updated(function ($batch) {
-            // 小包箱子物品 或 大宗非转运 箱子物品, 如果增加库存，那么需要 触发增加库存事件
             if (
-                $batch->mounted_count > $batch->getOriginal('mounted_count')
-                && ($batch instanceof WarehousesStorageCommodity || ($batch->contaiener && $batch->container->is_transport === false))
+                $batch->container && $batch->container->is_transport === false
             ) {
                 Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:' . $batch->id . '|' . $batch->commodity_id);
                 BusinessEventsInventory::availableIncreaseEvent(

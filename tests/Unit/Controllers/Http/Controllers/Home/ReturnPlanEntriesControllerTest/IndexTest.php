@@ -148,7 +148,7 @@ class IndexTest extends TestCase
 
     /**
      * 退仓入库清单 - 导出 - 成功
-     * @group ReturnPlanEntries
+     * @group ReturnPlanEntries2
      * @group ExcelExport
      */
     public function testReturnPlanEntriesListExportSuccess()

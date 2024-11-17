@@ -12,7 +12,6 @@ use App\Incrementer;
 use App\ChargeDetail;
 use App\OrderAddress;
 use App\WarehouseEntry;
-use App\BulkWarehouseEntry;
 use App\Traits\ChargeTable;
 use App\Traits\StateMachine;
 use App\Models\TruckInboundOrder;
@@ -321,8 +320,8 @@ class TruckOutboundOrder extends Model implements Auditable
             $entryOrder = null;
             $entryState = '';
             if ($isBulk) {
-                $entryOrder = BulkWarehouseEntry::where('entryId', $this->zipto_ref)->first();
-                $entryState = BulkWarehouseEntry::STATE_ON_SHELVES;
+                $entryOrder = WarehouseEntry::where('entryId', $this->zipto_ref)->first();
+                $entryState = WarehouseEntry::STATE_ON_SHELVES;
             } else {
                 $entryOrder = WarehouseEntry::where('entryId', $this->zipto_ref)->first();
                 $entryState = WarehouseEntry::STATE_ON_SHELVES;

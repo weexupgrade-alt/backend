@@ -118,8 +118,8 @@ class StoreCommodityPlanRequest extends FormRequest
                     $rules['SKU'][] = Rule::unique('v2_commodities')
                         ->whereNull('deleted_at')
                         ->whereNotIn('id', $this->fromCommodityIds);
-                    $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
-                    $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+                    $rules['SKU'][] = Rule::unique('commodities')->whereNull('deleted_at');
+                    $rules['barCode'][] = Rule::unique('commodities')->whereNull('deleted_at');
                     $rules['barCode'][] = Rule::unique('v2_commodities')
                         ->whereNull('deleted_at')
                         ->whereNotIn('id', $this->fromCommodityIds);

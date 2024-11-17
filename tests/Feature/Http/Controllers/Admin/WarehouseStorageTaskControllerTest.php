@@ -4,13 +4,15 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
 use App\StorageBox;
 use App\StorageHistory;
@@ -39,6 +41,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->user = $user;
         $this->mockMessageServer();
+
     }
 
     /**
@@ -149,9 +152,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         list($order, $orderItem, $containerRack, $containerStack) = $this->prepare();
 
         // 假设在有下架任务的情况下，发起补货，应当抛出异常，并明确告知具体的下架任务类型
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $orderItem->commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -232,7 +235,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($task->warehouse_id, $containerRack->warehouse_id);
 
         // 断言存在一条对应的 backlog
-        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $backlog = WarehouseStorageCommodityBacklog::first();
         $this->assertEquals($backlog->commodity_id, $containerRack->commodity_id);
         $this->assertEquals($backlog->warehouse_id, $containerRack->warehouse_id);
 
@@ -285,7 +288,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
 
         // 测试一个小转大的取消
         $task = factory(WarehouseStorageTask::class)->create([
@@ -420,9 +423,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -521,7 +524,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -704,7 +707,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -769,31 +772,35 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => $containerStack->id,
         ]);
 
-        $batchRack = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
-            'user_id' => $this->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $containerRack->container_id,
-            'warehouse_id' => 1,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-            'put_on_at' => '2023-09-09',
-            'box_id' => $boxRack->id,
-        ]);
+        $batchRack = WarehousesStorageCommodity::withoutEvents(function () use ($commodity, $containerRack, $boxRack) {
+            return factory(WarehousesStorageCommodity::class)->create([
+                'count' => 100,
+                'mounted_count' => 100,
+                'user_id' => $this->user->id,
+                'commodity_id' => $commodity->id,
+                'container_id' => $containerRack->container_id,
+                'warehouse_id' => 1,
+                'released_at' => null,
+                'storage_area' => Warehouse::AREA_RACK,
+                'put_on_at' => '2023-09-09',
+                'box_id' => $boxRack->id,
+            ]);
+        });
 
-        $batchStack = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 200,
-            'mounted_count' => 200,
-            'user_id' => $this->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $containerStack->container_id,
-            'warehouse_id' => 1,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_STACK,
-            'put_on_at' => '2023-08-08',
-            'box_id' => $boxStack->id,
-        ]);
+        $batchStack = WarehousesStorageCommodity::withoutEvents(function () use ($boxStack, $containerStack, $commodity) {
+            return factory(WarehousesStorageCommodity::class)->create([
+                'count' => 200,
+                'mounted_count' => 200,
+                'user_id' => $this->user->id,
+                'commodity_id' => $commodity->id,
+                'container_id' => $containerStack->container_id,
+                'warehouse_id' => 1,
+                'released_at' => null,
+                'storage_area' => Warehouse::AREA_STACK,
+                'put_on_at' => '2023-08-08',
+                'box_id' => $boxStack->id,
+            ]);
+        });
         $containerRack->take_batch_id = $batchRack->id;
         $containerRack->take_batch_time = $batchRack->put_on_at;
         $containerRack->save();
@@ -818,9 +825,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -1011,7 +1018,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'source_type' => $sourceType,
             'count' => $count,
         ]));
-        if (!$response->isOk()){
+        if (!$response->isOk()) {
             dd($response->json());
         }
         $response->assertOk();
@@ -1032,6 +1039,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertEquals($response->json('message'), "{$targetContainer->storage_area}的储位{$notExistContainerId}不存在");
 
+        Queue::fake();
         $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
             'id' => $taskId,
             'storage_area' => $targetContainer->storage_area,
@@ -1060,6 +1068,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($transferLog->from_warehouses_storages_id, $fromContainer->id);
         $this->assertEquals($transferLog->to_warehouses_storages_id, $targetContainer->id);
         $this->assertEquals($transferLog->count, 100);
+
+        // 断言5： 应当有分发了 AvaiInventoryIncreaseJob
+        Queue::assertPushedOn(BusinessEventsInventory::getQueue($this->user->id), AvaiInventoryIncreaseJob::class);
     }
 
     /**

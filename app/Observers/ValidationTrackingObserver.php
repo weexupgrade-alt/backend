@@ -26,7 +26,7 @@ class ValidationTrackingObserver
             // 增加更详细的数据记录，
             $user = '命令行运行';
             $route = '没有路由信息';
-            if (!app()->runningInConsole()) {
+            if (!app()->runningInConsole() && auth()->user()) {
                 $user = auth()->user()->id;
                 /** @var Route $route */
                 $route = request()->route();

@@ -142,6 +142,7 @@ class UnloadingFullManager extends ChargeManager
         $discount = floatval($service->getOneDiscount(
             $this->chargeable->user_id,
             $this->chargeable->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this->chargeable),
             $chargeName,
             $this->chargeClass,
             UserPanelService::MODE_DEFAULT
@@ -170,9 +171,11 @@ class UnloadingFullManager extends ChargeManager
 
         $name = static::getChargeName('CHARGE_NAME_LIVE_UNLOADING');
         $charges = $this->chargesMap[$name];
-        $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING, '+');
 
-        return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
+        return new ChargeItem($name, $charges[$this->containerStandard]);
+        // 无折扣 https://github.com/zipto/backend-app/issues/3206#issuecomment-2463684493
+        // $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING, '+');
+        // return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
     }
 
 
