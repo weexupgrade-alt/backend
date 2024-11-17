@@ -2,7 +2,6 @@
 
 namespace Sys\CommodityMerge;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\UniqueCommodity;
@@ -115,7 +114,7 @@ class CheckMergeResultTest extends UnitTestCase
 //    {
 //        $unique = factory(UniqueCommodity::class)->create();
 //        $commodity1 = factory(Commodity::class)->create();
-//        $commodity2 = factory(BulkCommodity::class)->create();
+//        $commodity2 = factory(Commodity::class)->create();
 //        $plan1 = factory(CommodityPlan::class)->create([
 //            'from_commodity_id' => $commodity1->id,
 //            'to_commodity_id' => $unique->id,
@@ -145,10 +144,10 @@ class CheckMergeResultTest extends UnitTestCase
 //        $commodity1 = factory(Commodity::class)->create([
 //            'SKU' => $unique->SKU,
 //        ]);
-//        $commodity2 = factory(BulkCommodity::class)->create([
+//        $commodity2 = factory(Commodity::class)->create([
 //            'SKU' => $unique->SKU,
 //        ]);
-//        $commodity3 = factory(BulkCommodity::class)->create([
+//        $commodity3 = factory(Commodity::class)->create([
 //            'SKU' => $unique->SKU,
 //        ]);
 //        $plan1 = factory(CommodityPlan::class)->create([
@@ -179,7 +178,7 @@ class CheckMergeResultTest extends UnitTestCase
 //    {
 //        $unique = factory(UniqueCommodity::class)->create();
 //        $commodity1 = factory(Commodity::class)->create();
-//        $commodity2 = factory(BulkCommodity::class)->create();
+//        $commodity2 = factory(Commodity::class)->create();
 //        $plan1 = factory(CommodityPlan::class)->create([
 //            'from_commodity_id' => $commodity1->id,
 //            'to_commodity_id' => $unique->id,

@@ -6,7 +6,7 @@ use App\CommodityWarehouse;
 use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -190,7 +190,7 @@ class OutboundOrdersController extends ApiController
 
         if (
             $shippingChannel->getAttribute('disabled') == 'true' ||
-            !WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
+            !WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
         ) {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
@@ -357,7 +357,7 @@ class OutboundOrdersController extends ApiController
 
         if (
             $shippingChannel->getAttribute('disabled') == 'true' || $status == 0
-            || !WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
+            || !WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
         ) {
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }

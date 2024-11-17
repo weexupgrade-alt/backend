@@ -4,8 +4,8 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseEntriesStockTakeBox;
-use App\WarehouseEntriesStocktake;
+use App\Models\InboundOrderStocktakeBox;
+use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 
@@ -28,7 +28,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
 
         // 只有第一次可以修改 是否卡车属性
         $this->isTruck = request('is_truck', null);
-        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
+        $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
             throw new LogicException('只有第一次清点，才能修改卡车属性');
         }
@@ -75,7 +75,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
             $isSave = true;
         }
         // 如果第一次清点，且是卡车属性，那么需要存储实到卡板数
-        $count = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->count();
+        $count = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->count();
         if ($entry->is_truck && $count === 1 && $this->arrivedTruckCount !== null) {
             $entry->arrived_truck_count = $this->arrivedTruckCount;
             $isSave = true;
@@ -107,9 +107,9 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
         /** @var AdminUser $user */
         $user = auth('admin')->user();
 
-        // 对于大宗转运的清点，需要记录到 WarehouseEntriesStockTakeBox 中
+        // 对于大宗转运的清点，需要记录到 InboundOrderStocktakeBox 中
         foreach ($this->boxes as $box) {
-            $takeBox = new WarehouseEntriesStockTakeBox();
+            $takeBox = new InboundOrderStocktakeBox();
             $takeBox->box_id = $box['id'];
             $takeBox->stocktake_id = $this->stockTake->id;
             $takeBox->user_id = $user->id;

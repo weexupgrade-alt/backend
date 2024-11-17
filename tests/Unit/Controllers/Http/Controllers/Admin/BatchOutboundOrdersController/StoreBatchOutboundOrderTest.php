@@ -5,7 +5,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 use App\BatchOutboundOrder;
 use App\Commodity;
 use App\Models\RobotOrderJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -106,14 +106,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         for ($i = 0; $i < 10; $i++) {
             $order = $this->mockOrder(1, $sortArea);
 
-            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+            $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
                 ->where([
                     'source_id'     => $order->id,
                 ])
                 ->orderByDesc('created_at')
                 ->get();
 
-            /** @var WarehousesStorageCommoditiesBacklog $backLog */
+            /** @var WarehouseStorageCommodityBacklog $backLog */
             foreach ($backLogs as $backLog) {
                 $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID) : $containerId;
                 $backLog->save();
@@ -280,14 +280,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     {
         $order = $this->mockOrder(1, 'rack');
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
             $backLog->save();
@@ -303,14 +303,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     {
         $order = $this->mockOrder(1, 'rack');
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
             $backLog->save();
@@ -326,14 +326,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     {
         $order = $this->mockOrder(1, 'rack');
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
             $backLog->save();
@@ -365,12 +365,12 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
                 $order->save();
             }
 
-            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+            $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
                 ->where(['source_id' => $order->id,])
                 ->orderByDesc('created_at')
                 ->get();
 
-            /** @var WarehousesStorageCommoditiesBacklog $backLog */
+            /** @var WarehouseStorageCommodityBacklog $backLog */
             foreach ($backLogs as $backLog) {
                 $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
                 $backLog->save();
@@ -398,14 +398,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
         $order->save();
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
             $backLog->save();
@@ -424,14 +424,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
         $order->save();
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
             $backLog->save();
@@ -449,14 +449,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
         $order->save();
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
             $backLog->save();

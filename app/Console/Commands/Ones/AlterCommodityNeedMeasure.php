@@ -4,7 +4,7 @@ namespace App\Console\Commands\Ones;
 
 use App\Commodity;
 use App\Helper;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -50,7 +50,7 @@ class AlterCommodityNeedMeasure extends Command
             Commodity::query()->where('need_measure', false)
                 ->chunkById(1000, function ($commodities) use ($confirm, &$count) {
                     foreach ($commodities as $commodity) {
-                        $stockTakeCount = WarehouseEntriesStocktakeItem::query()->where([
+                        $stockTakeCount = InboundOrderStocktakeItem::query()->where([
                             'commodity_id' => $commodity->id
                         ])->count();
                         if ($stockTakeCount > 0) {

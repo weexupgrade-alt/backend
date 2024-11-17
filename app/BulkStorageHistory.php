@@ -15,7 +15,7 @@ use App\Services\Charge\Manager\BulkStorageHistoryManager;
  */
 class BulkStorageHistory extends StorageHistory
 {
-    protected $table = 'v2_storage_histories';
+    protected $table = 'storage_histories';
 
     public function chargeDetails()
     {

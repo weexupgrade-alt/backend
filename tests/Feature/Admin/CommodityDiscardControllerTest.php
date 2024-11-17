@@ -9,7 +9,7 @@ use App\CommodityDiscardRecord;
 use App\CommodityWarehouse;
 use App\InventoryLog;
 use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\StorageBox;
@@ -213,12 +213,12 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->assertEquals($log->after_quantity, 0);
 
         // 断言下架方案状态
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $discard->commodity_id,
             'warehouse_id' => $discard->warehouse_id,
             'source_id' => $discard->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CONFIRM,
         ])->count());
 
         // 弃置记录
@@ -290,12 +290,12 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->assertEquals(CommodityDiscard::STATE_DELETED, $discard->state);
 
         // 断言下架方案状态
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $discard->commodity_id,
             'warehouse_id' => $discard->warehouse_id,
             'source_id' => $discard->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CANCEL,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CANCEL,
         ])->count());
     }
 

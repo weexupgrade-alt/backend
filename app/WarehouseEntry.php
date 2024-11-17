@@ -106,7 +106,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public $arrivedTruckCount; // 卡车实到卡板数量
 
-    protected $table = 'v2_warehouse_entries';
+    //protected $table = 'v2_warehouse_entries';
 
     protected $casts = [
         'state_table' => 'array',
@@ -226,13 +226,13 @@ class WarehouseEntry extends AppModel implements Auditable
     // 关联清点表
     public function stockTake()
     {
-        return $this->hasMany(WarehouseEntriesStocktake::class, 'source_id', 'id')
+        return $this->hasMany(InboundOrderStocktake::class, 'source_id', 'id')
             ->whereIn('source', [
                 //小包原有类型
-                WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+                InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
                 //大宗原有类型
-                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
-                WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+                InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+                InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             ]);
     }
 
@@ -271,7 +271,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
     public function reservation()
     {
-        return $this->morphOne(Reservation::class, 'reservable');
+        return $this->morphOne(InboundOrderReservation::class, 'reservable');
     }
 
     public function temuEntry()
@@ -389,7 +389,7 @@ class WarehouseEntry extends AppModel implements Auditable
         if (in_array($this->state, self::ofStockTakeState())) {
             // 关联的清点单中是否有正在处理的清点单
             $count = collect($this->stockTake)->filter(function ($row) {
-                return in_array($row->status, WarehouseEntriesStocktake::getStockingStatus());
+                return in_array($row->status, InboundOrderStocktake::getStockingStatus());
             })->count();
             // 如果有订单状态设置为清点中
             if ($count > 0) {
@@ -572,7 +572,7 @@ class WarehouseEntry extends AppModel implements Auditable
             }
 
             // 获取清点详情
-            $stockTake = WarehouseEntriesStocktake::query()->findOrFail($stockTakeId);
+            $stockTake = InboundOrderStocktake::query()->findOrFail($stockTakeId);
 
             // 走到这一步接下来就是要上架了，将本次上架数量 回写到 $entry 的 item_real_count 属性内
             // 如果是转运，那么则从箱子内拿取上架的商品数量
@@ -723,14 +723,14 @@ class WarehouseEntry extends AppModel implements Auditable
         $entryId = $this->entryId;
 
         if (0 === strpos($entryId, 'A')) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $this->user_id,
                 User::class,
                 $this->warehouse_id,
                 'warehouse-entries'
             );
             foreach ($this->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem(
+                DataScopePermission::createWarehouseHandleItem(
                     $item->commodity_id,
                     Commodity::class,
                     $this->warehouse_id,
@@ -739,14 +739,14 @@ class WarehouseEntry extends AppModel implements Auditable
             }
         }
         if (0 === strpos($entryId, 'BA')) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $this->user_id,
                 User::class,
                 $this->warehouse_id,
                 'bulk-warehouse-entries'
             );
             foreach ($this->items as $item) {
-                WarehouseHandleItem::createWarehouseHandleItem(
+                DataScopePermission::createWarehouseHandleItem(
                     $item->commodity_id,
                     Commodity::class,
                     $this->warehouse_id,
@@ -884,7 +884,7 @@ class WarehouseEntry extends AppModel implements Auditable
             // TODO 上架后弹出label和打印拣货单时使用
             // 非BulkWarehouseEntryBox主键，客户自定义的箱子唯一标识名
             $buildBox->setMeta('boxId', $box['boxId']);
-            $buildBox->setMeta('box', BulkWarehouseEntryBox::find($box['entryBoxIds'][0]));
+            $buildBox->setMeta('box', WarehouseEntryBox::find($box['entryBoxIds'][0]));
             $buildBox->setMeta('key', $this->boxes->search(function ($item, $key) use ($box) {
                 return $item->boxId == $box['boxId'];
             }));
@@ -1041,7 +1041,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
         //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
         //注意ReturnPlanEntry也继承此类。而ReturnPlanEntry是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [WarehouseEntry::class, BulkWarehouseEntry::class])) {
+        if (in_array(get_called_class(), [WarehouseEntry::class])) {
             self::observe(CreateDataTypeObserver::class);
         }
         self::observe(UserDisableObserver::class);

@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkWarehouseInventoryLog;
 use App\Services\SnowflakeService;
 
@@ -18,7 +18,7 @@ class BulkWarehouseInventoryLogger
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
     }
 
-    protected BulkCommodity $bulkCommodity;
+    protected Commodity $bulkCommodity;
 
     protected string $event;
     protected array $meta;
@@ -44,17 +44,17 @@ class BulkWarehouseInventoryLogger
     }
 
     /**
-     * @return BulkCommodity
+     * @return Commodity
      */
-    public function getBulkCommodity(): BulkCommodity
+    public function getBulkCommodity(): Commodity
     {
         return $this->bulkCommodity;
     }
 
     /**
-     * @param BulkCommodity $bulkCommodity
+     * @param Commodity $bulkCommodity
      */
-    public function setBulkCommodity(BulkCommodity $bulkCommodity): void
+    public function setBulkCommodity(Commodity $bulkCommodity): void
     {
         $this->bulkCommodity = $bulkCommodity;
     }

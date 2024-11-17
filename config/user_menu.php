@@ -169,7 +169,7 @@ return [
                 'title' => 'menu.user_statements_index',
                 'route' => 'home.user-statements.index',
                 'show' => function () {
-                    return app('permission_guard')->can(\App\UserStatement::permissionNameOfAction('index'));
+                    return app('permission_guard')->can(\App\DeprecatedUserStatement::permissionNameOfAction('index'));
                 }
             ],
             [

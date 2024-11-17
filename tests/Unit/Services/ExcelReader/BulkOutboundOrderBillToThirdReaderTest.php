@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\ExcelReader;
 
 use App\BackendTask;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\OutboundOrder;
@@ -36,7 +36,7 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
         $user->confirmed_clause = true;
         $user->save();
         $this->user = $user;
-        factory(BulkCommodity::class)->createMany([
+        factory(Commodity::class)->createMany([
             [
                 'user_id' => $user->id,
                 'barCode' => 'BARCODE001',

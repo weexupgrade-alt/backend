@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Admin\WarehousesStorageController;
 
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Tests\Unit\UnitTestCase;
 
 class DeleteStockTakeTest extends UnitTestCase
@@ -13,7 +13,7 @@ class DeleteStockTakeTest extends UnitTestCase
     public function testDeleteStockTake()
     {
         $route = 'admin.warehouse-storage.delete';
-        $stock = factory(WarehouseEntriesStocktake::class)->create();
+        $stock = factory(InboundOrderStocktake::class)->create();
 
         $response = $this->adminSignIn()->delete(route($route, ['id' => $stock->id]));
         $response->assertOk();

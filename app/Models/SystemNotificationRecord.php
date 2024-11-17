@@ -13,7 +13,7 @@ class SystemNotificationRecord extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $table = 'system_notification_record';
+    //protected $table = 'system_notification_records';
 
     protected $fillable = [
         'user_id',

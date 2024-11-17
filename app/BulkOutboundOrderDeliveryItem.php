@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;

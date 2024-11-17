@@ -2,7 +2,6 @@
 
 namespace App\Services\BackendTask;
 
-use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\WarehouseEntry;

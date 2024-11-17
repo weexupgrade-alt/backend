@@ -8,7 +8,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
@@ -302,17 +302,17 @@ class WarehouseManager
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
-        $backLogs = WarehousesStorageCommoditiesBacklog::where([
+        $backLogs = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
             'source' => $sourceType,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->get();
         Helper::writeLog('backlog', $backLogs);
         if ($backLogs->isEmpty()) {
             $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
-            if ($sourceType == WarehousesStorageCommoditiesBacklog::SOURCE_ORDER) {
+            if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
                 /** @var OutboundOrder $order */
                 $order = OutboundOrder::find($sourceId);
                 $message = "订单 {$sourceId}, {$order->orderId} 未有下架方案";
@@ -343,7 +343,7 @@ class WarehouseManager
 
             foreach ($backLogs as $backLog) {
                 // 修改下架方案状态
-                $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
                 $backLog->save();
                 Helper::writeLog('backlog', 'current backLog: ');
                 Helper::writeLog('backlog', $backLog);
@@ -431,7 +431,7 @@ class WarehouseManager
                 Helper::writeLog('return-plan-delete', $item);
                 throw new LogicException("最老批次大于当前批次, 储位的最老批次为：{$container->take_batch_time}, 当前批次为：{$item->put_on_at}");
             } elseif ($container->take_batch_time == $item->put_on_at) {
-                $nextBatch = WarehousesStorageCommoditiesBacklog::getNextBatch($container, $item);
+                $nextBatch = WarehouseStorageCommodityBacklog::getNextBatch($container, $item);
                 $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;
                 $container->take_batch_id = $nextBatch ? $nextBatch->id : null;
                 $container->save();

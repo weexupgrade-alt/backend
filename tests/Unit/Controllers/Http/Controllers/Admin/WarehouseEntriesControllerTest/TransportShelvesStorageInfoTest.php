@@ -5,14 +5,14 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 use App\AdminUser;
 use App\BulkStorageBoxMap;
 use App\Commodity;
-use App\Models\WarehouseEntriesStockTakeBox;
+use App\Models\InboundOrderStocktakeBox;
 use App\RecommendWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -295,14 +295,14 @@ class TransportShelvesStorageInfoTest extends TestCase
      */
     public function testBulkShelvesStorageStockInfo()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $commodity1 = factory(Commodity::class)->create();
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
@@ -331,21 +331,21 @@ class TransportShelvesStorageInfoTest extends TestCase
      */
     public function testBulkShelvesStorageStockInfoResponse()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $commodity1 = factory(Commodity::class)->create();
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
         ]);
         $commodity2 = factory(Commodity::class)->create();
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
@@ -380,21 +380,21 @@ class TransportShelvesStorageInfoTest extends TestCase
      */
     public function testBulkShelvesStorageStockInfoZeroResponse()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $commodity1 = factory(Commodity::class)->create();
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 0,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
         ]);
         $commodity2 = factory(Commodity::class)->create();
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
@@ -524,17 +524,17 @@ class TransportShelvesStorageInfoTest extends TestCase
                 'box_id' => $info->id,
             ]);
         }
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake = factory(InboundOrderStocktake::class)->create([
             'user_id' => $commodity1->user_id,
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
             'is_transport' => true,
             'source_id' => $entry->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
         foreach ($entryList as $info) {
-            factory(WarehouseEntriesStockTakeBox::class)->create([
+            factory(InboundOrderStocktakeBox::class)->create([
                 'user_id' => $commodity1->user_id,
                 'stocktake_id' => $stockTake->id,
                 'box_id' => $info->id,
@@ -577,17 +577,17 @@ class TransportShelvesStorageInfoTest extends TestCase
                 'box_id' => $info->id,
             ]);
         }
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake = factory(InboundOrderStocktake::class)->create([
             'user_id' => $commodity1->user_id,
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
             'is_transport' => true,
             'source_id' => $entry->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
         foreach ($entryBoxList as $info) {
-            factory(WarehouseEntriesStockTakeBox::class)->create([
+            factory(InboundOrderStocktakeBox::class)->create([
                 'user_id' => $commodity1->user_id,
                 'stocktake_id' => $stockTake->id,
                 'box_id' => $info->id,

@@ -3,15 +3,14 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BatchOutboundOrder;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\Commodity;
 use App\CommodityWarehouse;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -347,7 +346,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testBulkWaitSortWithFilter()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $bulkOrder = factory(BulkOutboundOrder::class)->create([
@@ -512,7 +511,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ])->assertOk();
 
         // 断言 backlog 记录
-        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $backlog = WarehouseStorageCommodityBacklog::first();
         $this->assertEquals($backlog->count, 2);
         $this->assertEquals($backlog->source_id, $order->id);
         $this->assertEquals($backlog->batch_id, $batch->id);

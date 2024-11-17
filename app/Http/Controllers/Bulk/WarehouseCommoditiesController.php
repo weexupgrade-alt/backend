@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -36,10 +35,10 @@ class WarehouseCommoditiesController extends BaseController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $userId = Auth::user()->id;
-        $commodityQuery = BulkCommodity::query()->where("v2_commodities.user_id", $userId)
+        $commodityQuery = Commodity::query()->where("v2_commodities.user_id", $userId)
             ->leftJoin('v2_commodity_warehouses', function ($join) use ($warehouseId) {
                 $join->on('v2_commodity_warehouses.commodity_id', '=', 'v2_commodities.id')
                     ->where('v2_commodity_warehouses.warehouse_id', $warehouseId);
@@ -122,7 +121,7 @@ class WarehouseCommoditiesController extends BaseController
 
         $commodityIds = $resources->pluck('id')->toArray();
         $countGroupByType = BulkWarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
-        /** @var BulkCommodity $info */
+        /** @var Commodity $info */
         foreach ($resources as $info) {
             $info['in_stock_count_detail'] = $countGroupByType[$info->id];
             $info['in_stock_count'] = $countGroupByType[$info->id]['total'];
@@ -188,7 +187,7 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '商品ID必传', 400);
         }
 
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)->where('mounted_count', '>', 0)
             // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选

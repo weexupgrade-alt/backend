@@ -5,6 +5,7 @@ namespace App;
 use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +23,7 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
     use SoftDeletes;
     use CurrencyStorage;
 
-    protected $table = 'v2_warehouse_putaway_commodity_batches';
+    protected $table = 'warehouse_putaway_commodity_batches';
 
     protected $chargeManager = null;
 
@@ -41,6 +42,22 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
         $new->commodity_id = $commodityId;
         $new->save();
         return $new;
+    }
+
+    /**
+     * 这里返回的是原始的折扣设置，后续会根据实际情况进行计算
+     */
+    public function getRawStorageChargeDiscount()
+    {
+        $service = app('user_panel');
+        return $service->getDiscount(
+            $this->commodity->user_id,
+            $this->parentBatch->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this),
+            UserPanelService::NAME_STORAGE,
+            UserPanelService::TYPE_COMMON_COMMODITY,
+            UserPanelService::MODE_BY_CARGO,
+        );
     }
 
     public function parentBatch()

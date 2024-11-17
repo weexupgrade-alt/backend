@@ -7,7 +7,7 @@ use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 use App\StorageBox;
 use App\User;
@@ -188,9 +188,9 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->assertEquals(CommodityDiscard::STATE_CONFIRM, $commodityDiscard->state);
 
         // 断言下架方案是否密集区
-        $backLog = WarehousesStorageCommoditiesBacklog::query()
+        $backLog = WarehouseStorageCommodityBacklog::query()
             ->where('commodity_id', $this->commodity->id)
-            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD)
+            ->where('source', WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD)
             ->where('source_id', $commodityDiscard->id)
             ->latest()
             ->first();

@@ -2,13 +2,13 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
@@ -43,7 +43,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
 
     public function testPutAway()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(WarehousesStorage::class)->create([
@@ -88,7 +88,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
         $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
         $orderId = $snowflake->id();
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([
@@ -117,9 +117,9 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $container->save();
         $commodity->addWarehouseMountedCount(100, 1);
         // 构造 下架方案
-        WarehousesStorageCommoditiesBacklog::create([
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+        WarehouseStorageCommodityBacklog::create([
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
             'source_id' => $orderId,
             'container_id' => $container->container_id,
             'commodity_id' => $commodity->id,
@@ -139,7 +139,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
             1,
             InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
             $orderId,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
         );
 
         // 应当更新了 total_mounted_count;

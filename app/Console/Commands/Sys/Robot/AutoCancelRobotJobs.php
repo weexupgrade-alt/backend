@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 class AutoCancelRobotJobs extends Command
 {
-    public const CANCEL_HOUR_THRESHOLD = 6;
+    public const CANCEL_HOUR_THRESHOLD = 9;
     /**
      * The name and signature of the console command.
      *

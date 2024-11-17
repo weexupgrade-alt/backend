@@ -199,7 +199,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '订单已作废，不能完成分拣',
+            'message' => 'Order not found.',
             'code' => 0
         ]);
     }

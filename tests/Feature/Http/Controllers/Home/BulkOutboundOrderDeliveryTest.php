@@ -9,7 +9,7 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;

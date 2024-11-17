@@ -7,7 +7,6 @@ use Illuminate\Console\Command;
 use App\Warehouse;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\BulkCommodity;
 use App\BulkCommodityWarehouse;
 use App\BulkWarehouseStorage;
 use Illuminate\Support\Facades\DB;
@@ -110,25 +109,25 @@ class InitWarehouse extends Command
         }
 
         // 大宗库存
-        if ($this->option('step') == 3) {
-            $commodityWarehouseCount = BulkCommodityWarehouse::where('warehouse_id', $warehouseId)->count();
-            $this->line('Bulk Commodity Warehouse ' . $warehouseId . ' Count: ' . $commodityWarehouseCount);
-
-            $commodities = BulkCommodity::all();
-            foreach ($commodities as $commodity) {
-                $item = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
-                if (!$item) {
-                    $this->line('Bulk Commodity ' . $commodity->id . ' Warehouse ' . $warehouseId);
-
-                    if ($this->option('save') == 1) {
-                        $commodity->warehouses()->create([
-                            'warehouse_id' => $warehouseId,
-                            'total_mounted_count' => 0,
-                        ]);
-                    }
-                }
-            }
-        }
+//        if ($this->option('step') == 3) {
+//            $commodityWarehouseCount = BulkCommodityWarehouse::where('warehouse_id', $warehouseId)->count();
+//            $this->line('Bulk Commodity Warehouse ' . $warehouseId . ' Count: ' . $commodityWarehouseCount);
+//
+//            $commodities = Commodity::all();
+//            foreach ($commodities as $commodity) {
+//                $item = $commodity->warehouses()->where('warehouse_id', $warehouseId)->first();
+//                if (!$item) {
+//                    $this->line('Bulk Commodity ' . $commodity->id . ' Warehouse ' . $warehouseId);
+//
+//                    if ($this->option('save') == 1) {
+//                        $commodity->warehouses()->create([
+//                            'warehouse_id' => $warehouseId,
+//                            'total_mounted_count' => 0,
+//                        ]);
+//                    }
+//                }
+//            }
+//        }
 
         // 大宗储位（每个仓库预设500个TRK卡车储位，预设普通储位AA1-AZ15）
         if ($this->option('step') == 4) {

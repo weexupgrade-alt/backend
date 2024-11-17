@@ -2,14 +2,14 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Warehouse;
 
 class BulkCommodityManager extends ChargeManager
 {
-    public function __construct(BulkCommodity $bulkCommodity)
+    public function __construct(Commodity $bulkCommodity)
     {
         $this->chargeable = $bulkCommodity;
     }

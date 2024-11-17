@@ -7,7 +7,7 @@ use App\CommodityWarehouse;
 use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -71,7 +71,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'height' => 10,
             ]],
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'has_live_unloading_charge' => false,
         ];
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
@@ -116,7 +116,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'id' => $warehouseEntryBox->id,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -161,7 +161,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'height' => 10,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -210,7 +210,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'height' => 10,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -267,7 +267,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'height' => 10,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
             "is_truck" => true,
@@ -342,7 +342,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'height' => 10,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
             "is_truck" => true,
@@ -352,7 +352,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $response->assertOk();
         $stockId = $response->json('data.id');
 
-        $stock = WarehouseEntriesStocktake::query()->where('id', $stockId)->first();
+        $stock = InboundOrderStocktake::query()->where('id', $stockId)->first();
         // 对第一次清点进行上架
         $bulkWarehouseStorage = WarehousesStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -426,7 +426,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
                 'height' => 10,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -442,8 +442,8 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals(10, $warehouseEntryBox->weight);
 
         // 同时有创建了清点记录
-        $stock = WarehouseEntriesStocktake::query()->where('source_id', $warehouseEntry->id)
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT)
+        $stock = InboundOrderStocktake::query()->where('source_id', $warehouseEntry->id)
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT)
             ->where('is_transport', true)
             ->first();
         $this->assertNotNull($stock);
@@ -487,7 +487,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 2);
         $this->assertEquals($warehouseEntry->refresh()->item_real_count, 2);
         $this->assertEquals($warehouseEntry->state, WarehouseEntry::STATE_ON_SHELVES);
-        $this->assertEquals($stock->refresh()->status, WarehouseEntriesStocktake::STATUS_FINISHED);
+        $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
         $this->assertEquals($warehouseEntryBox->refresh()->state, WarehouseEntryBox::STATE_CHECKED);
     }
 }

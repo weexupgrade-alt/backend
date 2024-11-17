@@ -2,12 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
-use App\Commodity;
 use App\CommodityPlan;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -63,7 +62,7 @@ class BulkScanOrderControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $order->state = BulkOutboundOrder::STATE_SORTED;

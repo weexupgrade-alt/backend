@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Sys\Charge;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -104,7 +103,6 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
 
         //头程
         $this->checkChargeDetail(WarehouseEntry::class);
-        $this->checkChargeDetail(BulkWarehouseEntry::class);
 
         //退件
         $this->checkChargeDetail(ReturnOrder::class);

@@ -2,12 +2,8 @@
 
 namespace Tests\Api\Robot;
 
-use App\BulkCommodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
@@ -25,8 +21,8 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\StorageBox;
 use App\StorageHistory;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -209,10 +205,10 @@ class RobotPutawayJobCallbackTest extends TestCase
             'container_id' => $container->id,
         ]);
 
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
         ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create();
@@ -261,7 +257,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_CANCELED, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_CANCELED, $task->refresh()->currentState());
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_CANCELED, $robotTask->refresh()->currentState());
-        $this->assertEquals(WarehouseEntriesStocktake::STATUS_CANCELED, $stocktake->refresh()->currentState());
+        $this->assertEquals(InboundOrderStocktake::STATUS_CANCELED, $stocktake->refresh()->currentState());
         $this->assertNotNull($lock->refresh()->released_at);
         $this->assertNull($container->refresh()->commodity_id);
     }
@@ -617,10 +613,10 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobRejectSuccess()
     {
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
         ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create();
@@ -656,7 +652,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $this->assertEquals(RobotPutawayJob::STATE_REJECT, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_REJECT, $task->refresh()->currentState());
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_REJECTED, $robotTask->refresh()->currentState());
-        $this->assertEquals(WarehouseEntriesStocktake::STATUS_REJECTED, $stocktake->refresh()->currentState());
+        $this->assertEquals(InboundOrderStocktake::STATUS_REJECTED, $stocktake->refresh()->currentState());
     }
 
     /**
@@ -682,12 +678,12 @@ class RobotPutawayJobCallbackTest extends TestCase
             'box_id' => $entryBox->id,
             'count' => 10,
         ]);
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
             'source_id' => $entry->id,
             'user_id' => $userId,
         ]);
-        $stocktakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stocktakeItem = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -695,7 +691,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'unqualified_count' => 0,
             'entry_max_count' => $entryBoxItem->count,
         ]);
-        $stocktakeItem2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stocktakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -774,7 +770,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $entry->state = WarehouseEntry::STATE_ON_SHELVES;
         $entry->save();
         // Stocktake 待上架状态
-        $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
+        $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;
         $stocktake->save();
         // Job 和 Task 处理中状态
         $job->state = RobotPutawayJob::STATE_PROCESSING;
@@ -810,7 +806,7 @@ class RobotPutawayJobCallbackTest extends TestCase
 
         $this->assertEquals(RobotPutawayJob::STATE_COMPLETED, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
-        $this->assertEquals(WarehouseEntriesStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
+        $this->assertEquals(InboundOrderStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
         $this->assertEquals(false, $job->tote->refresh()->occupied);
         // 上架后总数量
         $exepctCount = $storageCommodity->count + $entryBoxItem->count;
@@ -841,12 +837,12 @@ class RobotPutawayJobCallbackTest extends TestCase
             'box_id' => $entryBox->id,
             'count' => 1000,
         ]);
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
             'source_id' => $entry->id,
             'user_id' => $userId,
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -1021,13 +1017,13 @@ class RobotPutawayJobCallbackTest extends TestCase
             'count' => 9,
             'user_id' => $commodity->user_id
         ]);
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
             'source_id' => $robotTask->id,
             'user_id' => $userId,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER
+            'source' => InboundOrderStocktake::SOURCE_TYPE_ROBOTTRANSFER
         ]);
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse_id,
@@ -1060,7 +1056,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         ]);
 
         // Stocktake 待上架状态
-        $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
+        $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;
         $stocktake->save();
         // 生成下架方案(backlogs)
         $robotTask->startGenerateBackLog();
@@ -1099,7 +1095,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         // 上架后数量会推送库存修改的后台任务,此处无法校验上架后数量
         $this->assertEquals(RobotPutawayJob::STATE_COMPLETED, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
-        $this->assertEquals(WarehouseEntriesStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
+        $this->assertEquals(InboundOrderStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
         $this->assertEquals(WarehouseStorageRobotTask::STATUS_FINISHED, $robotTask->refresh()->currentState());
         $this->assertEquals(false, $job->tote->refresh()->occupied);
     }
@@ -1111,29 +1107,29 @@ class RobotPutawayJobCallbackTest extends TestCase
     public function testRobotBulkWarehouseEntryNonTransferPutawayJobCompleteSuccess()
     {
         $userId = 80000;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(BulkWarehouseEntry::class)->create([
+        $entry = factory(WarehouseEntry::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(BulkWarehouseEntryBox::class)->create([
+        $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(BulkWarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $entryBox->id,
             'count' => 10,
             'unqualified_count' => 0
         ]);
-        $stocktake = factory(WarehouseEntriesStocktake::class)->create([
+        $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
             'source_id' => $entry->id,
             'user_id' => $userId,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
         ]);
-        $stocktakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stocktakeItem = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -1141,7 +1137,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'unqualified_count' => 0,
             'entry_max_count' => $entryBoxItem->count,
         ]);
-        $stocktakeItem2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stocktakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -1191,7 +1187,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => BulkWarehouseEntry::class,
+            'orderable_type' => WarehouseEntry::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem->count,
         ]);
@@ -1204,16 +1200,16 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => BulkWarehouseEntry::class,
+            'orderable_type' => WarehouseEntry::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem2->count,
         ]);
 
         // 可重复上架，但不扣费
-        $entry->state = BulkWarehouseEntry::STATE_ON_SHELVES;
+        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
         $entry->save();
         // Stocktake 待上架状态
-        $stocktake->status = WarehouseEntriesStocktake::STATUS_WAIT_PUT;
+        $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;
         $stocktake->save();
         // Job 和 Task 处理中状态
         $job->state = RobotPutawayJob::STATE_PROCESSING;
@@ -1250,7 +1246,7 @@ class RobotPutawayJobCallbackTest extends TestCase
 
         $this->assertEquals(RobotPutawayJob::STATE_COMPLETED, $job->refresh()->currentState());
         $this->assertEquals(RobotPutawayJobTask::STATE_COMPLETED, $task->refresh()->currentState());
-        $this->assertEquals(WarehouseEntriesStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
+        $this->assertEquals(InboundOrderStocktake::STATUS_FINISHED, $stocktake->refresh()->currentState());
         $this->assertEquals(false, $job->tote->refresh()->occupied);
         // 上架后总数量
         $this->assertEquals(20, $storage->refresh()->total_mounted_count);

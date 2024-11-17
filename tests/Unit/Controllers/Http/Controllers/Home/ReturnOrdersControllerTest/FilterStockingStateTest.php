@@ -7,7 +7,7 @@ use App\Commodity;
 use App\ReturnOrder;
 use App\OrderItem;
 use App\User;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -111,9 +111,9 @@ class FilterStockingStateTest extends TestCase
         $returnOrder2->save();
 
         // 处理清点数据
-        factory(WarehouseEntriesStocktake::class)->create([
+        factory(InboundOrderStocktake::class)->create([
             'source_id' => $orderItem->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
         ]);
 
         // 这个时候加上状态筛选,看能否查询到以清点的订单

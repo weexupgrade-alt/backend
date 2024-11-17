@@ -116,7 +116,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 //
 //        $response = $this->signIn($this->user)->postJson("bulk-service/commodities", $bulk_params);
 //        $response->assertStatus(200);
-//        $warehouseFirst = BulkCommodity::latest()->first();
+//        $warehouseFirst = Commodity::latest()->first();
 //        $this->assertEquals('测试', $warehouseFirst->declareChineseName);
 //        $this->assertEquals('ceshi', $warehouseFirst->declareEnglishName);
 //
@@ -126,7 +126,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 //        $response = $this->signIn($this->user)
 //            ->putJson("bulk-service/commodities/" . $warehouseFirst['id'], $bulk_params);
 //        $response->assertStatus(200);
-//        $warehouseFirst = BulkCommodity::latest()->first();
+//        $warehouseFirst = Commodity::latest()->first();
 //        $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
 //        $this->assertEquals('ceshi2', $warehouseFirst->declareEnglishName);
 //    }

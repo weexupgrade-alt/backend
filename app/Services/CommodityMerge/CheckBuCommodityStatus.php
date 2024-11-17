@@ -2,8 +2,6 @@
 
 namespace App\Services\CommodityMerge;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\PublishCancelException;
 use App\Helper;
@@ -20,7 +18,7 @@ use Illuminate\Support\Facades\Redis;
 class CheckBuCommodityStatus
 {
     public int|string $commodityId;
-    public Commodity|BulkCommodity|Model|null $commodity;
+    public Commodity|Model|null $commodity;
     public array $log = [];
     public array $sendLog = [];
     public $result = [];

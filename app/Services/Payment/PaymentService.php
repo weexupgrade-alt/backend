@@ -2,7 +2,7 @@
 
 namespace App\Services\Payment;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Incrementer;
 use App\Services\Payment\JoinPaySDK\exceptions\ExistPaidException;
 use Carbon\Carbon;
@@ -59,11 +59,11 @@ class PaymentService
      * @param int $userId
      * @param float $amount
      * @param string $currency
-     * @return AccountChargeOrder
+     * @return ChargeOrder
      */
     public function saveUnpaidChargeData(int $userId, float $amount, string $currency)
     {
-        $accountChargeOrder = new AccountChargeOrder([
+        $accountChargeOrder = new ChargeOrder([
             'pay_state' => self::PAY_STATE_UNPAID,                      //支付状态,unpaid未支付，paid已支付，paid_failed支付失败
             'amount' => $amount,                                        //入账金额
             'req_payment_amount' => $this->reqPaymentAmount ?? null,    //提交给支付平台支付的金额（汇聚提交为人民币）
@@ -94,14 +94,14 @@ class PaymentService
     public function callbackChargeSuccess(string $chargeOrderId, string $paymentId, array $meta, string $payRemark): void
     {
         \DB::transaction(function () use ($chargeOrderId, $paymentId, $meta, $payRemark) {
-            $orderCharge = AccountChargeOrder::query()
+            $orderCharge = ChargeOrder::query()
                 ->where('charge_order_id', $chargeOrderId)
                 ->where('pay_state', self::PAY_STATE_UNPAID)
                 ->lockForUpdate()
                 ->first();
             if (!$orderCharge) {
                 //判断是否已存在已完成的订单，包括已支付成功和已失败
-                $orderExists = AccountChargeOrder::query()
+                $orderExists = ChargeOrder::query()
                     ->where('charge_order_id', $chargeOrderId)
                     ->whereIn('pay_state', [self::PAY_STATE_PAID, self::PAY_STATE_PAID_FAILED])->first();
                 if ($orderExists) {
@@ -138,14 +138,14 @@ class PaymentService
     public function callbackChargeFailed(string $chargeOrderId, string $paymentId, array $meta): void
     {
         \DB::transaction(function () use ($chargeOrderId, $paymentId, $meta) {
-            $orderCharge = AccountChargeOrder::query()
+            $orderCharge = ChargeOrder::query()
                 ->where('charge_order_id', $chargeOrderId)
                 ->where('pay_state', self::PAY_STATE_UNPAID)
                 ->lockForUpdate()
                 ->first();
             if (!$orderCharge) {
                 //判断是否已存在已完成的订单，包括已支付成功和已失败
-                $orderExists = AccountChargeOrder::query()
+                $orderExists = ChargeOrder::query()
                     ->where('charge_order_id', $chargeOrderId)
                     ->whereIn('pay_state', [self::PAY_STATE_PAID, self::PAY_STATE_PAID_FAILED])->first();
                 if ($orderExists) {
@@ -201,11 +201,11 @@ class PaymentService
 
     /**
      * 从支付平台获取对应充值记录的信息数据，方便检查数据是否正常
-     * @param AccountChargeOrder $accountChargeOrder
+     * @param ChargeOrder $accountChargeOrder
      * @param array $apiResponse API接口返回信息，方便单元测试
      * @return array
      */
-    public function orderQueryStrategy(AccountChargeOrder $accountChargeOrder, array $apiResponse = []): array
+    public function orderQueryStrategy(ChargeOrder $accountChargeOrder, array $apiResponse = []): array
     {
         $return = [
             'state' => false,

@@ -3,10 +3,9 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
-use App\BulkWarehouseEntry;
 use App\Exceptions\LogicException;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 
 /**
@@ -14,7 +13,7 @@ use App\WarehouseEntry;
  */
 class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
 {
-    /** @var BulkWarehouseEntry $entry  */
+    /** @var WarehouseEntry $entry  */
     public $entry = null;
 
     /** 是否卡车属性 */
@@ -28,7 +27,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
 
         // 只有第一次可以修改 是否卡车属性
         $this->isTruck = request('is_truck', null);
-        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
+        $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
             throw new LogicException('只有第一次清点，才能修改卡车属性');
         }
@@ -50,7 +49,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
     public function getEntry()
     {
         if ($this->entry == null) {
-            $this->entry = BulkWarehouseEntry::query()->find($this->sourceId);
+            $this->entry = WarehouseEntry::query()->find($this->sourceId);
             if ($this->entry == null) {
                 throw new LogicException('根据来源id未查找到对应订单');
             }
@@ -74,7 +73,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
         }
 
         // 如果第一次清点，且是卡车属性，那么需要存储实到卡板数
-        $count = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->count();
+        $count = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->count();
         if ($entry->is_truck && $count === 1 && $this->arrivedTruckCount !== null) {
             $entry->arrived_truck_count = $this->arrivedTruckCount;
             $isSave = true;
@@ -107,7 +106,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
         $user = auth('admin')->user();
         // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
         foreach ($this->commodities as $commodity) {
-            $modelItem = new WarehouseEntriesStocktakeItem();
+            $modelItem = new InboundOrderStocktakeItem();
             $modelItem->stocktake_id = $this->stockTake->id;
             $modelItem->commodity_id = $commodity['id'];
             $modelItem->warehouse_id = $entry->warehouse_id;

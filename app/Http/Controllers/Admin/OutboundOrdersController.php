@@ -28,7 +28,7 @@ use App\Jobs\Temu\BulkOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -796,8 +796,8 @@ class OutboundOrdersController extends BaseController
      */
     public function finishSort($id)
     {
-        /** @var Outboundorder $order */
-        $order = OutboundOrder::find($id);
+        /** @var Outboundorder|BulkOutboundOrder $order */
+        $order = $this->getOneOrder($id);
 
         if (!$order) {
             /** @phpstan-ignore-line */
@@ -955,7 +955,7 @@ class OutboundOrdersController extends BaseController
             try {
                 if (
                     in_array($order->order_type, BulkOutboundOrder::typesForScan())
-                    && $order->state === BulkOutboundOrder::STATE_WAITING_SORTED
+                    && $order->state === BulkOutboundOrder::STATE_SORTED
                 ) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException("该订单必须通过扫描来发货。");
@@ -1390,7 +1390,7 @@ class OutboundOrdersController extends BaseController
             $pickLists = [];
             foreach ($order->items as $orderItem) {
                 // 读出下架方案，并按照储位合并
-                $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,
                     'commodity_id' => $orderItem->commodity_id,
                 ])

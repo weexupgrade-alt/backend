@@ -13,7 +13,7 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Excel;
 use Carbon\Carbon;
 use App\Commodity;
@@ -103,7 +103,7 @@ class ReturnOrdersController extends BaseController
         $stockingCount = $stockingCountQuery->where('state', ReturnOrder::STATE_CONFIRMED)
             ->whereHas('items', function ($query) {
                 $query->whereHas('stockTake', function ($query2) {
-                    $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                    $query2->whereIn('status', InboundOrderStocktake::getStockingStatus());
                 });
             });
 
@@ -116,7 +116,7 @@ class ReturnOrdersController extends BaseController
                     $ordersQuery->where('state', ReturnOrder::STATE_CONFIRMED)
                         ->whereHas('items', function ($query) {
                             $query->whereHas('stockTake', function ($query2) {
-                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                                $query2->whereIn('status', InboundOrderStocktake::getStockingStatus());
                             });
                         });
                     break;

@@ -16,7 +16,7 @@ class WarehousesPutStorageBatch extends Model implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $table = 'v2_warehouse_putaway_storage_batches';
+    protected $table = 'warehouse_putaway_storage_batches';
 
     public function user()
     {

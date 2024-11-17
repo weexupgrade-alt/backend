@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\ExcelReader;
 use App\BackendTask;
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\ShippingOrder;
@@ -49,8 +49,8 @@ class OutboundOrderReaderTest extends FeatureTestCase
             ]
         ]);
 
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'ZIPTO_EXP']);
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'POST_CAD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'ZIPTO_EXP']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'POST_CAD']);
     }
 
     /**
@@ -288,7 +288,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
         ->assertSee('\u4e0d\u5b58\u5728'); //不存在
 
         // 绑定仓库对应渠道
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
         $this->signIn($this->user)->postJson(
             route('home.outbound-orders.batch-store'),
             ['file' => new UploadedFile($excel, 'test.xlsx'), 'type' => 'outbound_order']

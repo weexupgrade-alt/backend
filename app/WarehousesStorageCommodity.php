@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Observers\UserDisableObserver;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
@@ -34,7 +34,7 @@ class WarehousesStorageCommodity extends BoxItem implements Auditable
 
     use CurrencyStorage;
 
-    protected $table = 'v2_warehouses_storage_box_commodities';
+    protected $table = 'warehouses_storage_box_commodities';
 
     protected $fillable = [
         'container_id',

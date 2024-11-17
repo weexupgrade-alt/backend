@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -41,7 +40,7 @@ class CommoditiesController extends BaseController
 //        }
 //
 //        DB::transaction(function () use ($commodity, $changeCount, $warehouseId) {
-//            $bulkCommodities = BulkCommodity::query()
+//            $bulkCommodities = Commodity::query()
 //                ->where('SKU', $commodity->SKU)
 //                ->get();
 //
@@ -81,7 +80,7 @@ class CommoditiesController extends BaseController
 //                $data = array_filter($data, function ($v, $key) use ($attributes) {
 //                    return in_array($key, $attributes);
 //                }, ARRAY_FILTER_USE_BOTH);
-//                $bulkCommodity = new BulkCommodity($data);
+//                $bulkCommodity = new Commodity($data);
 //                $bulkCommodity->barCode = $commodity->barCode;
 //                $bulkCommodity->SKU = $commodity->SKU;
 //                // 后期通过 unique_commodity_id 关联关系来进行最终合并

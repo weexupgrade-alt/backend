@@ -5,7 +5,7 @@ namespace Http\Controllers\Admin\WarehousesStorageController;
 use App\Commodity;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -87,11 +87,15 @@ class StockTakeTest extends FeatureTestCase
         $unqualifiedCount = 2;
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
+                    'length' => $commodity1->length,
+                    'width' => $commodity1->width,
+                    'height' => $commodity1->height,
+                    'weight' => $commodity1->weight,
                     'id' => $commodity1->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
@@ -106,7 +110,7 @@ class StockTakeTest extends FeatureTestCase
         $url = route('admin.warehouse-storage.get-stock-take');
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
@@ -118,11 +122,15 @@ class StockTakeTest extends FeatureTestCase
         // 在清点一个数据
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
+                    'length' => $commodity1->length,
+                    'width' => $commodity1->width,
+                    'height' => $commodity1->height,
+                    'weight' => $commodity1->weight,
                     'id' => $commodity1->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
@@ -139,7 +147,7 @@ class StockTakeTest extends FeatureTestCase
         $url = route('admin.warehouse-storage.get-stock-take');
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'order_id' => 'asd.' . $entryBox1->boxId,
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
@@ -193,17 +201,25 @@ class StockTakeTest extends FeatureTestCase
         $unqualifiedCount = 2;
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
                 [
+                    'length' => $commodity1->length,
+                    'width' => $commodity1->width,
+                    'height' => $commodity1->height,
+                    'weight' => $commodity1->weight,
                     'id' => $commodity1->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
                     'box_id' => $entryBox->boxId,
                 ],
                 [
+                    'length' => $commodity2->length,
+                    'width' => $commodity2->width,
+                    'height' => $commodity2->height,
+                    'weight' => $commodity2->weight,
                     'id' => $commodity2->id,
                     'count' => $count,
                     'unqualified_count' => $unqualifiedCount,
@@ -215,8 +231,8 @@ class StockTakeTest extends FeatureTestCase
         $response->assertOk();
 
         // 查看数据是否进行了保存
-        $stockTake = WarehouseEntriesStocktake::query()
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
+        $stockTake = InboundOrderStocktake::query()
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES)
             ->where('source_id', $entry->id)
             ->with([
                 'items.commodity'
@@ -230,7 +246,7 @@ class StockTakeTest extends FeatureTestCase
         // 验证箱号是否正常保存
         $this->assertEquals($entryBox->boxId, $stockTake->items[0]->box_id);
         // 验证状态是否正常
-        $this->assertEquals(WarehouseEntriesStocktake::STATUS_WAIT_PUT, $stockTake->status);
+        $this->assertEquals(InboundOrderStocktake::STATUS_WAIT_PUT, $stockTake->status);
         // 验证清点详情
         if (empty($stockTake->items)) {
             throw new Exception('清点单详情没有进行保存');
@@ -251,7 +267,7 @@ class StockTakeTest extends FeatureTestCase
         $url = route('admin.warehouse-storage.get-stock-take');
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $response->assertOk();
@@ -301,7 +317,7 @@ class StockTakeTest extends FeatureTestCase
         ]);
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -349,7 +365,7 @@ class StockTakeTest extends FeatureTestCase
         $weight = max([$length, $width, $height]) > 100000000 ? 33 : 100000001;
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -398,7 +414,7 @@ class StockTakeTest extends FeatureTestCase
         ]);
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -452,7 +468,7 @@ class StockTakeTest extends FeatureTestCase
         ]);
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -501,7 +517,7 @@ class StockTakeTest extends FeatureTestCase
         ]);
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -558,7 +574,7 @@ class StockTakeTest extends FeatureTestCase
         ]);
         $requestData = [
             'source_id' => $entry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -609,7 +625,7 @@ class StockTakeTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'has_live_unloading_charge' => $this->faker->boolean,
         ];
 
@@ -663,7 +679,7 @@ class StockTakeTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -713,7 +729,7 @@ class StockTakeTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -775,7 +791,7 @@ class StockTakeTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
             "is_truck" => true,
@@ -835,7 +851,7 @@ class StockTakeTest extends FeatureTestCase
                 'unqualified_count' => 0,
             ]],
             'source_id' => $warehouseEntry->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'container_standard' => "40GP",
             'has_live_unloading_charge' => false,
         ];
@@ -844,8 +860,8 @@ class StockTakeTest extends FeatureTestCase
         $warehouseEntryBox->refresh();
 
         // 同时有创建了清点记录
-        $stock = WarehouseEntriesStocktake::query()->where('source_id', $warehouseEntry->id)
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
+        $stock = InboundOrderStocktake::query()->where('source_id', $warehouseEntry->id)
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
             ->where('is_transport', false)
             ->first();
         $this->assertNotNull($stock);
@@ -894,6 +910,6 @@ class StockTakeTest extends FeatureTestCase
         $this->assertEquals($warehouseEntry->refresh()->item_real_count, 100);
         $this->assertEquals($warehouseEntry->state, WarehouseEntry::STATE_ON_SHELVES);
         $this->assertEquals($bulkWarehouseStorage->refresh()->commodity_id, $bulkCommodity->id);
-        $this->assertEquals($stock->refresh()->status, WarehouseEntriesStocktake::STATUS_FINISHED);
+        $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
     }
 }

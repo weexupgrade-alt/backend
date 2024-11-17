@@ -2,11 +2,10 @@
 
 namespace Tests\Commands\Sys\Warehouse3;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\StorageBox;
 use App\User;
 use App\Warehouse;
@@ -95,7 +94,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
      */
     public function testBulkStorageWithMultiCommodity()
     {
-        $bulks = factory(BulkCommodity::class, 2)->create([
+        $bulks = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
         $container = factory(BulkWarehouseStorage::class)->create([

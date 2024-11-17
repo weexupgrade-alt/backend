@@ -3,7 +3,7 @@
 namespace Tests\Api\Temu;
 
 use App\Models\TemuSkuMap;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -41,8 +41,8 @@ class ShippingChannelsControllerTest extends FeatureTestCase
         $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels.IL1'));
         // TEMU 不支持的渠道
         $unSupportChannelKey = 'PAC_SS';
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $unSupportChannelKey]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $unSupportChannelKey]);
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
             'cwWarehouseCode' => $warehouse->code,

@@ -9,6 +9,13 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @deprecated
+ * 此脚本废弃不能运行，需要运行类似的功能，重新写脚本，原因如下
+ * 此脚本中一部分的写死的表名已经进行了改名，
+ * 直接替换会乱了此脚本要表达的意思，
+ * 所以此脚本中写死的表明不进行替换
+ */
 class DeleteCommoditiesWhichUserIsDisabled extends Command
 {
     use ConfirmableTrait;

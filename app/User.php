@@ -77,14 +77,14 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read \App\AdminUser|null $adminUser
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkCommodity[] $bulkCommodities
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $bulkCommodities
  * @property-read int|null $bulk_commodities_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrder[] $bulkOutboundOrders
  * @property-read int|null $bulk_outbound_orders_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
  * @property-read int|null $commodities_count
  * @property-read mixed $name_to_string
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseHandleItem[] $handleItems
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
  * @property-read int|null $handle_items_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection|\Illuminate\Notifications\DatabaseNotification[] $notifications
  * @property-read int|null $notifications_count
@@ -92,9 +92,9 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read int|null $outbound_orders_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ProfitRecord[] $profitRecords
  * @property-read int|null $profit_records_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserManagerProfit[] $profits
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DeprecatedUserManagerProfit[] $profits
  * @property-read int|null $profits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserStatement[] $statements
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DeprecatedUserStatement[] $statements
  * @property-read int|null $statements_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntry[] $warehouseEntries
  * @property-read int|null $warehouse_entries_count
@@ -303,12 +303,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function handleItems()
     {
-        return $this->morphMany(WarehouseHandleItem::class, 'handleable');
+        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function profits()
     {
-        return $this->hasMany(UserManagerProfit::class);
+        return $this->hasMany(DeprecatedUserManagerProfit::class);
     }
 
     public function commodities()
@@ -318,7 +318,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function bulkCommodities()
     {
-        return $this->hasMany(BulkCommodity::class);
+        return $this->hasMany(Commodity::class);
     }
 
     public function adminUser()
@@ -474,7 +474,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function statements()
     {
-        return $this->hasMany(UserStatement::class);
+        return $this->hasMany(DeprecatedUserStatement::class);
     }
 
     public function discounts()
@@ -687,7 +687,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function orderConsume()
     {
-        return UserStatement::where('user_id', $this->id)
+        return DeprecatedUserStatement::where('user_id', $this->id)
             ->where('order_id', '>', 0)
             ->sum('out');
     }

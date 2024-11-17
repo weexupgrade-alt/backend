@@ -5,7 +5,7 @@ namespace App\Console\Commands\Manuals\Data;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OutboundOrder;
@@ -129,7 +129,7 @@ class MoveUserCommodityToStackCommand extends Command
                         $transferLog->save();
 
                         // 更新下架方案表
-                        $backlogs = WarehousesStorageCommoditiesBacklog::where('batch_id', $batch->id)->get();
+                        $backlogs = WarehouseStorageCommodityBacklog::where('batch_id', $batch->id)->get();
                         foreach ($backlogs as $backlog) {
                             Helper::writeLog('move-user-commodity-to-stack', "准备更新下架方案，把储位id更新为：{$targetContainer->id}");
                             $backlog->warehouses_storages_id = $targetContainer->id;

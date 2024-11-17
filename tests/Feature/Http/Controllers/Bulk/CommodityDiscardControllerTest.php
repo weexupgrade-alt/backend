@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
@@ -90,7 +90,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     // {
     //     $userId = 80000;
     //     $warehouseId = 1;
-    //     $bulkCommodity = factory(BulkCommodity::class)->create();
+    //     $bulkCommodity = factory(Commodity::class)->create();
     //     $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
     //         'warehouse_id' => $warehouseId,
     //         'type' => BulkWarehouseStorage::TYPE_BOX,
@@ -132,7 +132,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testConfirm()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create();
+    //     $bulkCommodity = factory(Commodity::class)->create();
     //     $bulkCommodityDiscard = factory(BulkCommodityDiscard::class)->create([
     //         'commodity_id' => $bulkCommodity->id,
     //         'user_id' => 80000,
@@ -228,7 +228,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     //             ),
     //     );
     //     foreach ($bodyList as $body) {
-    //         $bulkCommodity = factory(BulkCommodity::class)->create();
+    //         $bulkCommodity = factory(Commodity::class)->create();
     //         $bulkCommodityDiscard = factory(BulkCommodityDiscard::class)->create([
     //             'commodity_id' => $bulkCommodity->id,
     //             'user_id' => 80000,

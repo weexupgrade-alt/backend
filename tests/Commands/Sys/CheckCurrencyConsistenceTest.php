@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -442,14 +441,14 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $warehouse = factory(Warehouse::class)->create([
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
-        $bulkWarehouseEntry = factory(BulkWarehouseEntry::class)->create([
+        $bulkWarehouseEntry = factory(WarehouseEntry::class)->create([
             'warehouse_id' => $warehouse->id,
         ]);
 
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => BulkWarehouseEntry::class,
+            'chargeable_type' => WarehouseEntry::class,
         ]);
         $this->setUserPanelMock([
             'data' => []
