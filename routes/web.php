@@ -353,8 +353,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('warehouse-storage/get-stock-take', 'WarehouseStorageController@getStockTake')->name('admin.warehouse-storage.get-stock-take');
     // 修改清点单打印
     Route::patch('warehouse-storage/stock-take-print', 'WarehouseStorageController@stockTakePrint')->name('admin.warehouse-storage.stock-take-print');
-    // 大宗零星上架
-    //Route::post('bulk-scattered-shelves', 'BulkScatteredPutAwayController@shelves')->name('admin.bulk-scattered-put-away.shelves');
     // 大宗退仓上架
     Route::post('return-plan-entries/put-away-shelves', 'ReturnPlanEntriesController@putAwayShelves')->name('admin.return-plan-entries.put-away-shelves');
     // 大宗退仓批量上架
@@ -422,12 +420,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 零星上下架
     Route::get('scattered-put-away', 'ScatteredPutAwayController@index')->name('admin.scattered-put-away.index');
-    //    零星上下架接口禁用
-    //    Route::patch('scattered-put-away/{id}', 'ScatteredPutAwayController@update')->name('admin.scattered-put-away.update');
-
-    // 大宗零星上下架
-    // Route::get('bulk-scattered-query', 'BulkScatteredPutAwayController@query')->name('admin.bulk-scattered.query');
-    // Route::post('bulk-scattered-change', 'BulkScatteredPutAwayController@change')->name('admin.bulk-scattered.change');
 
     // 库存
     Route::resource('warehouse-commodities', 'WarehouseCommoditiesController', ['as' => 'admin', 'only' => 'index']);
@@ -492,7 +484,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
 
     // 上架
-    // Route::patch('bulk-warehouse-entry-box-items/{id}', 'BulkWarehouseEntryBoxItemsController@putAway')->name('admin.bulk-warehouse-entry-box-items.put-away');
     Route::resource('bulk-warehouse-entry-box-items', 'BulkWarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);
 
     // 大宗库存
@@ -502,13 +493,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 大宗商品
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
     Route::get('bulk-commodities/storage/records', 'BulkCommoditiesController@storageRecords')->name('admin.bulk-commodities.storage-records');
-
-    // 废弃
-    // Route::get('bulk-commodity-discard', 'BulkCommodityDiscardController@index')->name('admin.bulk-commodity-discard.index');
-    // Route::put('bulk-commodity-discard/finish/{id}', 'BulkCommodityDiscardController@finish')->name('admin.bulk-commodity-discard.finish');
-    // Route::delete('bulk-commodity-discard/{id}', 'BulkCommodityDiscardController@cancel')->name('admin.bulk-commodity-discard.cancel');
-    // Route::delete('bulk-commodity-discard-batch-cancel', 'BulkCommodityDiscardController@batchCancel')->name('admin.bulk-commodity-discard.batch-cancel');
-    // Route::put('bulk-commodity-discard-batch-finish', 'BulkCommodityDiscardController@batchFinish')->name('admin.bulk-commodity-discard.batch-finish');
 
     // 一件代发弃置
     Route::get('commodity-discard', 'CommodityDiscardController@index')->name('admin.commodity-discard.index');
@@ -567,3 +551,4 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('commodity-plans/batch-confirm', 'CommodityMergePreprocessController@batchConfirmCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.batch-confirm');
     Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.cancel');
 });
+
