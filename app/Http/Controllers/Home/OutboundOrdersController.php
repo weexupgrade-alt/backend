@@ -56,6 +56,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
+use function Ramsey\Uuid\v1;
+
 class OutboundOrdersController extends BaseController
 {
     use PrintAction;
@@ -818,23 +820,51 @@ class OutboundOrdersController extends BaseController
 
     public function duplicate(Request $request, $id)
     {
-        /** @var OutboundOrder $originOrder */
-        $originOrder = $this->findById($id, true);
+        $originOrder = OutboundOrder::find($id);
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
         }
 
-        if (!$originOrder->isSmallOrder()) {
+        if (!$originOrder->canDuplicate()) {
             throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
         }
 
-        // 小包出库单包含TEMU订单不能重发(包含已删除的)
-        if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
-            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+        if ($originOrder->isSmallOrder()) {
+            // 小包出库单包含TEMU订单不能重发(包含已删除的)
+            if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
+                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+            }
+        } else {
+            if ($originOrder->temuBulkBatchOrder()->withTrashed()->exists()) {
+                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+            }
         }
-
         try {
+            switch ($originOrder->order_type) {
+                case OutboundOrder::TYPE_OUTBOUND_ORDER:
+                    $originOrder = OutboundOrder::find($originOrder->id);
+                    $this->duplicateOutboundOrder($originOrder);
+                    break;
+                case OutboundOrder::TYPE_BILL_TO_THIRD:
+                    $originOrder = BulkOutboundOrder::find($originOrder->id);
+                    $this->duplicateBillToThirdOrder($originOrder);
+                    break;
+                case OutboundOrder::TYPE_TRANSFER:
+                    $originOrder = BulkOutboundOrder::find($originOrder->id);
+                    $this->duplicateTransferOrder($originOrder);
+                    break;
+                default:
+                    throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
+            }
+            return $this->response();
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+    }
+
+    public function duplicateOutboundOrder(OutboundOrder $originOrder)
+    {
             DB::transaction(function () use ($originOrder) {
                 $orderData = [
                     'state' => OutboundOrder::STATE_DRAFT,
@@ -869,11 +899,142 @@ class OutboundOrdersController extends BaseController
                     $item->save();
                 }
             });
+    }
 
-            return $this->response();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
+    public function duplicateBillToThirdOrder(BulkOutboundOrder $originOrder)
+    {
+        DB::transaction(function () use ($originOrder) {
+            $orderData = [
+                'state' => BulkOutboundOrder::STATE_DRAFT,
+                'user_id' => $originOrder->user_id,
+                'order_type' => $originOrder->order_type,
+                'warehouse_id ' => $originOrder->warehouse_id,
+                //same as create
+                'ref_no' => $originOrder->ref_no,
+                'is_transport' => $originOrder->is_transport
+            ];
+
+            $order = new BulkOutboundOrder($orderData);
+            $order->setBillThirdPartyInOrder([
+                'bill_third_party_account' => $originOrder->bill_third_party_account,
+                'bill_third_party_postal_code' => $originOrder->bill_third_party_postal_code,
+            ]);
+            $order->save();
+
+            $deliveriesData = [];
+            $delivery = $originOrder->deliveries()->first();
+            $boxData = [];
+            $boxData = [
+                'label_image_url' => null,
+                'tracking_no' => null,
+                'package_type' => $delivery->boxes()->first()->package_type,
+            ];
+            foreach ($delivery->boxes()->first()->items as $item) {
+                $boxData['items'][] = [
+                    'id' => $item->commodity_id,
+                    'count' => $item->count,
+                ];
+            }
+
+            $shipTo = $delivery->shipTo()->first();
+            $formData = [
+                'shipping_channel_key' => $delivery->shipping_channel_key,
+                'ship_from' => [
+                    "contact_name" =>  $delivery->ship_from ? $delivery->ship_from['contact_name'] : null,
+                    "phone" => $delivery->ship_from ? $delivery->ship_from['phone'] : null,
+                ],
+                'ship_to' => [
+                    'street1' => $shipTo->street1,
+                    'street2' => $shipTo->street2,
+                    'country' => $shipTo->country,
+                    'email' => $shipTo->email,
+                    'postal_code' => $shipTo->postal_code,
+                    'state' => $shipTo->state,
+                    'city' => $shipTo->city,
+                    'phone' => $shipTo->phone,
+                    'contact_name' => $shipTo->contact_name,
+                ],
+                'reference_1' =>  $delivery->reference_1,
+                'reference_2' =>  null,
+                'warehouseId' => $delivery->warehouse_id,
+            ];
+
+            // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
+            if (!Helper::isGeneratedReference2($delivery->reference_2, $originOrder->user_id, $originOrder->order_type)) {
+                $formData['reference_2'] = $delivery->reference_2;
+            }
+
+            $deliveriesData[] = [
+                'boxes' => [$boxData],
+                'formData' => $formData
+            ];
+
+            $order->createBillToThirdOrderFromData($deliveriesData);
+        });
+    }
+
+    public function duplicateTransferOrder(BulkOutboundOrder $originOrder)
+    {
+        DB::transaction(function () use ($originOrder) {
+
+            $order = new BulkOutboundOrder();
+            $order->is_transport = $originOrder->is_transport;
+            $order->order_type = $originOrder->order_type;
+            $order->warehouse_id = $originOrder->warehouse_id;
+            $order->user_id =  $originOrder->user_id;
+            $order->save();
+
+            $deliveriesData = [];
+            $delivery = $originOrder->deliveries()->first();
+            $commoditiyData = [];
+
+            foreach ($delivery->items as $item) {
+                $itemData = [
+                    'id' => $item->commodity_id,
+                    'count' => $item->count,
+                    'newBarcodes' => null
+                ];
+                foreach ($item->newBarcodes as $newBarcode) {
+                    $itemData['newBarcodes'][] = [
+                        'new_barcode' => $newBarcode->new_barcode,
+                        'count' => $newBarcode->count
+                    ];
+                }
+                $commoditiyData[] = $itemData;
+            }
+
+            $shipTo = $delivery->shipTo()->first();
+            $formData = [
+                'consigneeAddress' => [
+                    'street1' => $shipTo->street1,
+                    'street2' => $shipTo->street2,
+                    'country' => $shipTo->country,
+                    'postal_code' => $shipTo->postal_code,
+                    'state' => $shipTo->state,
+                    'city' => $shipTo->city,
+                    'company_name' => $shipTo->company_name,
+                ],
+                'reference_1' =>  $delivery->reference_1,
+                'reference_2' =>  null,
+                'warehouse_code' => $delivery->warehouse_code,
+                'sub_box_type' => $delivery->sub_box_type == 1,
+                'third_part_order_id' => $delivery->third_part_order_id,
+            ];
+
+            // 防御性编程，批量中转订单一般都是自动生成
+            // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
+            if (!Helper::isGeneratedReference2($delivery->reference_2, $originOrder->user_id, $originOrder->order_type)) {
+                $formData['reference_2'] = $delivery->reference_2;
+            }
+
+            $deliveriesData[] = [
+                'boxes' => [],
+                'commodities' => $commoditiyData,
+                'formData' => $formData
+            ];
+
+            $order->createOrderFromData($deliveriesData, $originOrder->is_transport);
+        });
     }
 
     public function store(OutboundOrderRequest $request)

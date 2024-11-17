@@ -446,7 +446,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
-        if (in_array($this->order_type, [OutboundOrder::TYPE_OUTBOUND_ORDER])) {
+        if ($this->canDuplicate()) {
             $actions[] = 'duplicate';
         }
 
