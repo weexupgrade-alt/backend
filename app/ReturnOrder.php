@@ -184,7 +184,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 if (empty($item->stockTake)) {
                     continue;
                 }
-                if (in_array($item->stockTake->status, WarehouseEntriesStocktake::getStockingStatus())) {
+                if (in_array($item->stockTake->status, InboundOrderStocktake::getStockingStatus())) {
                     return self::SHOW_STATE_STOCKING;
                 }
             }
@@ -351,14 +351,14 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     public function performWarehouseHandleItems()
     {
-        WarehouseHandleItem::createWarehouseHandleItem(
+        DataScopePermission::createWarehouseHandleItem(
             $this->user_id,
             User::class,
             $this->warehouse_id,
             "return-orders"
         );
         foreach ($this->items as $item) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $item->commodity_id,
                 Commodity::class,
                 $this->warehouse_id,

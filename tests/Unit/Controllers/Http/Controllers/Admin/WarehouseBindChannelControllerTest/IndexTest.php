@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Admin\WarehouseBindChannelControllerTest;
 
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -47,15 +47,15 @@ class IndexTest extends TestCase
      */
     public function testIndex()
     {
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
             'channel_key' => 'PAC_SS',
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
             'channel_key' => 'POST_CAD',
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
             'channel_key' => 'UPS_GRD',
         ]);
@@ -95,11 +95,11 @@ class IndexTest extends TestCase
     public function testSave()
     {
         // 默认两个已有的渠道
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
             'channel_key' => 'UPS_GRD',
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
             'channel_key' => 'UPS_CAD_GRD',
         ]);
@@ -135,7 +135,7 @@ class IndexTest extends TestCase
             ],
         ]);
         $response->assertOk();
-        $all = WarehouseBindChannel::query()->where('warehouse_id', 1)->get();
+        $all = WarehouseShippingChannel::query()->where('warehouse_id', 1)->get();
 
         $this->assertCount(4, $all);
         // 验证下数据是否成功写入修改

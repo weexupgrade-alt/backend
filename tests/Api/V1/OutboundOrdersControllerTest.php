@@ -4,7 +4,7 @@ namespace Tests\Api\V1;
 
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -78,7 +78,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersStoreWithPackageType()
     {
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
             'warehouse_id' => 1,
             'erp_name' => User::ERP_SISHUN,
@@ -248,7 +248,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testGetShippingChannel()
     {
         // 清空数据库已有渠道
-        WarehouseBindChannel::where('warehouse_id', 1)->delete();
+        WarehouseShippingChannel::where('warehouse_id', 1)->delete();
         $channels = ShippingChannel::all()->map(function ($channel) {
             if ($channel->getAttribute('disabled') == false) {
                 return $channel->getAttribute('key');
@@ -256,7 +256,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         })->filter();
         $channelKey = $this->faker->randomElement($channels);
         // 创建仓库绑定渠道
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => $channelKey]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => $channelKey]);
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v1.shipping-channels.index', ['erp_name' => User::ERP_SISHUN]))

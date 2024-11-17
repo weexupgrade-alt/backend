@@ -10,8 +10,8 @@ use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
@@ -292,14 +292,14 @@ class ShelvesStorageInfoTest extends TestCase
      */
     public function testShelvesStorageStockInfo()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $commodity1 = factory(Commodity::class)->create();
-        factory(WarehouseEntriesStocktakeItem::class)->create([
+        factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
@@ -327,21 +327,21 @@ class ShelvesStorageInfoTest extends TestCase
      */
     public function testShelvesStorageStockInfoResponse()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $commodity1 = factory(Commodity::class)->create();
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
         ]);
         $commodity2 = factory(Commodity::class)->create();
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 10,
             'stocktake_id' => $stockTake->id,

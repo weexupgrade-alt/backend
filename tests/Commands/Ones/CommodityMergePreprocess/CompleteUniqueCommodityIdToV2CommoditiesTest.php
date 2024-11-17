@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Ones\CommodityMergePreprocess;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\UniqueCommodity;
@@ -30,11 +29,11 @@ class CompleteUniqueCommodityIdToV2CommoditiesTest extends FeatureTestCase
 //    public function testCompleteUniqueCommodityIdToV2Commodities()
 //    {
 //        // Insert test data into v2_commodities table
-//        $commodities = factory(BulkCommodity::class, 10)->create([
+//        $commodities = factory(Commodity::class, 10)->create([
 //            'user_id' => $this->user->id
 //        ]);
 //
-//        $deletedCommodities = factory(BulkCommodity::class, 10)->create([
+//        $deletedCommodities = factory(Commodity::class, 10)->create([
 //            'user_id' => $this->user->id
 //        ]);
 //
@@ -62,7 +61,7 @@ class CompleteUniqueCommodityIdToV2CommoditiesTest extends FeatureTestCase
 //            'user_id' => $this->user->id,
 //            'SKU' => $sku1,
 //        ]);
-//        $commodity2 = factory(BulkCommodity::class)->create([
+//        $commodity2 = factory(Commodity::class)->create([
 //            'user_id' => $this->user->id,
 //            'SKU' => $sku1,
 //        ]);
@@ -92,15 +91,15 @@ class CompleteUniqueCommodityIdToV2CommoditiesTest extends FeatureTestCase
 //            'user_id' => $this->user->id,
 //            'SKU' => $sku2,
 //        ]);
-//        $commodity4 = factory(BulkCommodity::class)->create([
+//        $commodity4 = factory(Commodity::class)->create([
 //            'user_id' => $this->user->id,
 //            'SKU' => $sku2,
 //        ]);
-//        $commodity5 = factory(BulkCommodity::class)->create([
+//        $commodity5 = factory(Commodity::class)->create([
 //            'user_id' => $this->user->id,
 //            'SKU' => $sku2,
 //        ]);
-//        $commodity6 = factory(BulkCommodity::class)->create([
+//        $commodity6 = factory(Commodity::class)->create([
 //            'user_id' => $this->user->id,
 //            'SKU' => $sku2,
 //        ]);

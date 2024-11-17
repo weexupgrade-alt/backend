@@ -6,7 +6,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;

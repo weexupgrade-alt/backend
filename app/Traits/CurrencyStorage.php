@@ -5,7 +5,6 @@ namespace App\Traits;
 use App\BulkOutboundOrder;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -35,7 +34,6 @@ trait CurrencyStorage
         $currency = null;
         switch (get_class($model)) {
             case WarehouseEntry::class:       // 小包头程入库单
-            case BulkWarehouseEntry::class:   // 大宗头程入库单
             case ReturnOrder::class:          // 退件单
             case ReturnPlanEntry::class:      // 退件计划
             case BulkOutboundOrder::class:    // 大宗出库单

@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
@@ -41,7 +41,7 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
         ])->whereNull('commodity_id')->orderByDesc('id')->first();
         $warehouseId = 1;
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bulkCommodity->transferCount = 1;

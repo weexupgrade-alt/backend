@@ -114,7 +114,7 @@ class ImportController extends BaseController
         $notfound = false;
 
         foreach ($boxes as $box) {
-            $count = \App\BulkCommodity::where("SKU", $box["sku"])->count();
+            $count = \App\Commodity::where("SKU", $box["sku"])->count();
             if ($count != 1) {
                 Helper::writeLog("import-" . static::USER_ID . "-from-csv", $box["sku"] . " 不存在的SKU，跳过创建...");
                 $errors[] = [
@@ -190,7 +190,7 @@ class ImportController extends BaseController
     {
         $notfound = false;
         foreach ($boxes as $key => $box) {
-            $commodity = \App\BulkCommodity::query()
+            $commodity = \App\Commodity::query()
                 ->withoutDisabled()
                 ->where("SKU", $box["sku"])
                 ->where("user_id", static::USER_ID)
@@ -238,7 +238,7 @@ class ImportController extends BaseController
                 $tracking = $entry["tracking"];
                 $boxes = $entry["boxes"];
 
-                $entryBefore = \App\BulkWarehouseEntry::where("trackingNumber", $tracking)->first();
+                $entryBefore = \App\WarehouseEntry::where("trackingNumber", $tracking)->first();
 
                 if ($entryBefore) {
                     Helper::writeLog("import-" . static::USER_ID . "-from-csv", $entryBefore->entryId . " / " . $tracking . " 已存在，跳过创建...");
@@ -251,7 +251,7 @@ class ImportController extends BaseController
                 }
 
                 \DB::transaction(function () use ($tracking, $boxes) {
-                    $warehouseEntry = new \App\BulkWarehouseEntry([
+                    $warehouseEntry = new \App\WarehouseEntry([
                         "user_id" => static::USER_ID,
                         "warehouse_id" => static::WAREHOUSE_ID,
                         "is_transport" => static::IS_TRANSPORT,
@@ -262,14 +262,14 @@ class ImportController extends BaseController
                     $warehouseEntry->save();
 
                     foreach ($boxes as $index => $box) {
-                        $entryBox = new \App\BulkWarehouseEntryBox(["boxId" => $index + 1]);
+                        $entryBox = new \App\WarehouseEntryBox(["boxId" => $index + 1]);
                         $entryBox->entry_id = $warehouseEntry->id;
                         $entryBox->save();
 
-                        $commodity = \App\BulkCommodity::where("user_id", static::USER_ID)
+                        $commodity = \App\Commodity::where("user_id", static::USER_ID)
                             ->where("SKU", $box["sku"])
                             ->first();
-                        $boxItem = new \App\BulkWarehouseEntryBoxItem([
+                        $boxItem = new \App\WarehouseEntryBoxItem([
                             "commodity_id" => $commodity->id,
                             "count" => $box["qty"]
                         ]);

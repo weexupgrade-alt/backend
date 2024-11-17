@@ -8,7 +8,7 @@ use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehousesStorage;
 use App\Traits\StateMachine;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
@@ -529,6 +529,6 @@ class RobotPutawayJob extends Model implements Auditable
     }
     public function stocktake()
     {
-        return $this->hasOne(WarehouseEntriesStocktake::class, 'id', 'stocktake_id');
+        return $this->hasOne(InboundOrderStocktake::class, 'id', 'stocktake_id');
     }
 }

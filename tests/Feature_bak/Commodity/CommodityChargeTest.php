@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Commodity;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Models\UserPanel\User;
 use App\WarehouseEntry;

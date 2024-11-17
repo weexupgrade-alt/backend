@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Commodity;

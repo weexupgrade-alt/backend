@@ -3,12 +3,11 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\AdminUser;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
-use App\Commodity;
 use App\CommodityPlan;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\Models\WarehouseStorageTask;

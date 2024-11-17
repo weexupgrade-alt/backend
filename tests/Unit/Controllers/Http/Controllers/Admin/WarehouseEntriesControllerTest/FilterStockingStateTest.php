@@ -4,7 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use App\ReturnOrder;
 use App\WarehouseEntry;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -87,15 +87,15 @@ class FilterStockingStateTest extends TestCase
             'warehouse_id' => 1,
         ]);
 
-        $stockTake2 = factory(WarehouseEntriesStocktake::class)->create([
-           'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+        $stockTake2 = factory(InboundOrderStocktake::class)->create([
+           'source' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
            'source_id' => $entryOrder2->id,
-           'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+           'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
         // 手动修改一些属性
         $entryOrder2->state = WarehouseEntry::STATE_CONFIRMED;
         $entryOrder2->save();
-        $stockTake2->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake2->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake2->save();
 
         // 进行一次 普通查询看看是否能查出来两单

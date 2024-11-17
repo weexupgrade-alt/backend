@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkCommodityDiscardRecord;
 use App\BulkCommodityWarehouse;
@@ -14,7 +14,7 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
 use App\Services\Inventory\BulkWarehouseManager;
@@ -146,7 +146,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardWhileLockStore()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
 
@@ -211,7 +211,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardInventoryLogBeforeQuantity()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
 
@@ -255,7 +255,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardFinishSuccess()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
 
@@ -342,7 +342,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
      */
     // public function testDiscardFinishItemCountLackSuccess()
     // {
-    // $bulkCommodity = factory(BulkCommodity::class)->create([
+    // $bulkCommodity = factory(Commodity::class)->create([
     //     'user_id' => $this->user->id,
     // ]);
     // $container = factory(BulkWarehouseStorage::class)->create([
@@ -423,7 +423,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardBatchCancelSuccess()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
     //     factory(BulkCommodityDiscard::class, 10)->create([
@@ -451,7 +451,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardBatchCancelWithFilterSuccess()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
     //     factory(BulkCommodityDiscard::class, 10)->create([
@@ -479,7 +479,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardBatchCancelWithTotalExceedFail()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
     //     $generated = BTaskAdminBulkCommodityDiscardCancel::$maxTargetsNum + 1;
@@ -505,7 +505,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardBatchFinishSuccess()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
     //     factory(BulkCommodityDiscard::class, 10)->create([
@@ -563,7 +563,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardSearchDeletedOnlySuccess()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
     //     $discard = factory(BulkCommodityDiscard::class)->create([
@@ -598,7 +598,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testDiscardCancelSuccess()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
 

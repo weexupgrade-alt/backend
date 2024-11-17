@@ -2,8 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkWarehouseEntry;
-use App\Reservation;
+use App\InboundOrderReservation;
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -54,7 +53,7 @@ class ReservationControllerTest extends FeatureTestCase
      */
     public function testStore()
     {
-        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
+        $warehouseEntry = factory(WarehouseEntry::class)->create([
             'entryId' => 'BA823622303150001',
         ]);
         $bodyList = array(
@@ -86,7 +85,7 @@ class ReservationControllerTest extends FeatureTestCase
      */
     public function testUpdate()
     {
-        $reservation = factory(Reservation::class)->create();
+        $reservation = factory(InboundOrderReservation::class)->create();
         $warehouseEntry = factory(WarehouseEntry::class)->create([
             'entryId' => 'A822652304090001',
         ]);
@@ -157,7 +156,7 @@ class ReservationControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
-        $reservation = factory(Reservation::class)->create();
+        $reservation = factory(InboundOrderReservation::class)->create();
         $bodyList = array(
             0 =>
                 array(),

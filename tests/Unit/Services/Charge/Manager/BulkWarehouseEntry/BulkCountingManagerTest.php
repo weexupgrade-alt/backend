@@ -3,9 +3,9 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use Mockery;
-use App\BulkWarehouseEntry;
+use App\WarehouseEntry;
 use Tests\FeatureTestCase;
-use App\BulkWarehouseEntryBoxItem;
+use App\WarehouseEntryBoxItem;
 use App\Services\Charge\Manager\BulkWarehouseEntry\CountingManager;
 
 class BulkCountingManagerTest extends FeatureTestCase
@@ -47,9 +47,9 @@ class BulkCountingManagerTest extends FeatureTestCase
             ['charge_base' => 0, 'currency' => 'CAD', 'container_standard' => '45HQ', 'count' => 500],
         ];
         foreach ($testList as $item) {
-            $boxItem = Mockery::mock(BulkWarehouseEntryBoxItem::class)->makePartial();
+            $boxItem = Mockery::mock(WarehouseEntryBoxItem::class)->makePartial();
             $boxItem->count = $item['count'];
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->with->with->whereHas->whereHas->orderBy->get')->andReturn([$boxItem]);

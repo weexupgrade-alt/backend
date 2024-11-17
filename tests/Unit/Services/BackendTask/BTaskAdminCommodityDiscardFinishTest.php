@@ -7,7 +7,7 @@ use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\StorageBox;
 use App\StorageHistory;
@@ -65,9 +65,9 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'state' => CommodityDiscard::STATE_CONFIRM
         ]);
         // 构建下架方案，需要有下架方案才能完成出库
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $discard->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouse->id,
             'count' => 1,

@@ -46,8 +46,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
 
         // 检查小包商品 sorting_count  --- 开始
-        $this->info('开始扫描 v2_commodity_warehouses 表');
-        Helper::WriteLog($logFile, '开始扫描 v2_commodity_warehouses 表');
+        $this->info('开始扫描 commodity_warehouses 表');
+        Helper::WriteLog($logFile, '开始扫描 commodity_warehouses 表');
         foreach ($warehouses as $warehouse) {
             $commodityWarehouses = CommodityWarehouse::query()
                 ->withoutGlobalScope(DataTypeScope::class)
@@ -59,7 +59,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 $this->isNeedRelease($commodityWarehouse, $warehouse->id);
             }
         }
-        $this->info('扫描 v2_commodity_warehouses 表完成');
+        $this->info('扫描 commodity_warehouses 表完成');
         Helper::writeLog($logFile, 'sorting_count 统计数据：');
         Helper::writeLog($logFile, $this->needReleaseStock);
         // 检查小包商品 sorting_count  --- 结束

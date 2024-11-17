@@ -5,14 +5,14 @@
 use App\Commodity;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use Faker\Generator as Faker;
 
-$factory->define(WarehouseEntriesStocktakeItem::class, function (Faker $faker) {
+$factory->define(InboundOrderStocktakeItem::class, function (Faker $faker) {
     return [
         'stocktake_id' => function () {
-            return factory(WarehouseEntriesStocktake::class)->create()->id;
+            return factory(InboundOrderStocktake::class)->create()->id;
         },
         'commodity_id' => function () {
             return factory(Commodity::class)->create()->id;

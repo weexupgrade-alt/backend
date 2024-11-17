@@ -13,7 +13,7 @@ use App\Http\Requests\Admin\BatchOutboundOrders\BulkWaitSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Commodity;
@@ -971,7 +971,7 @@ class BatchOutboundOrdersController extends BaseController
         $pickLists = [];
         foreach ($orderItems as $orderItem) {
             // 读出下架方案，并按照储位合并
-            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+            $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                 'source_id' => $orderItem->orderable_id,
                 'commodity_id' => $orderItem->commodity_id,
             ])->get();

@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\ReturnPlan;
 
 use App\BackendTask;
-use App\BulkCommodity;
+use App\Commodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -143,7 +143,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         ]);
         factory(ReturnPlanEntryBoxItem::class)->create([
             'box_id' => $returnPlanEntryBox->id,
-            'commodity_id' => factory(BulkCommodity::class)->create([
+            'commodity_id' => factory(Commodity::class)->create([
                 'user_id' => $this->user->id,
             ])->id,
             'count' => 1
@@ -153,7 +153,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         ]);
         factory(ReturnPlanEntryBoxItem::class)->create([
             'box_id' => $returnPlanEntryBox->id,
-            'commodity_id' => factory(BulkCommodity::class)->create([
+            'commodity_id' => factory(Commodity::class)->create([
                 'user_id' => $this->user->id,
             ])->id,
             'count' => 1

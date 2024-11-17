@@ -577,6 +577,21 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         );
     }
 
+    public function canDuplicate()
+    {
+        if ($this->order_type == static::TYPE_TRANSFER && $this->is_transport) {
+            return false;
+        }
+        return in_array(
+            $this->order_type,
+            [
+                static::TYPE_OUTBOUND_ORDER,
+                static::TYPE_BILL_TO_THIRD,
+                static::TYPE_TRANSFER
+            ]
+        );
+    }
+
     public function canGetLabel()
     {
         return $this->order_type != static::TYPE_CUSTOMER_LABEL;

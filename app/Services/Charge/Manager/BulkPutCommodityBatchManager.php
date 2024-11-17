@@ -2,7 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkStorageBoxItem;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
@@ -283,7 +283,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     /**
      * @param BulkStorageBoxItem $boxItem
-     * @param BulkCommodity $bulkCommodity
+     * @param Commodity $bulkCommodity
      * @param array $priceTable
      * @param $bulkDiscount
      * @return array
@@ -291,7 +291,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
      * @throws \App\Exceptions\InventoryException
      * @throws \App\Exceptions\LogicException
      */
-    protected function getBoxItemCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, array $priceTable, $bulkDiscount)
+    protected function getBoxItemCharge(BulkStorageBoxItem $boxItem, Commodity $bulkCommodity, array $priceTable, $bulkDiscount)
     {
         $currentStorageHistory = $boxItem->container->currentHistory();
         $releasedAt = $currentStorageHistory->released_at;
@@ -391,13 +391,13 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     /**
      * @param BulkStorageBoxItem $boxItem
-     * @param BulkCommodity $bulkCommodity
+     * @param Commodity $bulkCommodity
      * @param $priceTable
      * @return array|null
      * @throws \Exception
      * 旺季附加费
      */
-    protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, BulkCommodity $bulkCommodity, $priceTable)
+    protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, Commodity $bulkCommodity, $priceTable)
     {
         $originPrice = $boxItem->getCurrentPrice($priceTable);
 

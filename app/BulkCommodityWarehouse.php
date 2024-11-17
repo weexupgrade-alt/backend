@@ -11,7 +11,7 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property BulkCommodity $commodity
+ * @property Commodity $commodity
  */
 class BulkCommodityWarehouse extends AppModel implements Auditable
 {
@@ -19,7 +19,7 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $table = 'v2_commodity_warehouses';
+    protected $table = 'commodity_warehouses';
 
     protected $fillable = [
         'id',
@@ -66,7 +66,7 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(BulkCommodity::class);
+        return $this->belongsTo(Commodity::class);
     }
 
     public static function boot()

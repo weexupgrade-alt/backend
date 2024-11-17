@@ -27,10 +27,6 @@ class InventoryLogsController extends BaseController
         $startDate = null;
         $endDate = null;
 
-        //$oldModel = new OldWarehouseInventoryLog();
-        // 新表旧表对齐字段
-        //$fields = Schema::getColumnListing($oldModel->getTable());
-
         $logsQuery = WarehouseInventoryLog::query()
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,

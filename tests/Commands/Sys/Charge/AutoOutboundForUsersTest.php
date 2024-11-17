@@ -5,7 +5,7 @@ namespace Tests\Commands\Sys\Charge;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\OrderAddress;
 use App\StorageBox;
@@ -85,9 +85,9 @@ class AutoOutboundForUsersTest extends FeatureTestCase
             'sorting_count' => 0
         ]);
 
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 1,

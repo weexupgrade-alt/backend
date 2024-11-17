@@ -93,6 +93,7 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCo
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\CommodityDiscardMerge\CommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityDiscardMerge\MergeBulkToCommodityDiscardTable;
 use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
@@ -554,6 +555,7 @@ class Kernel extends ConsoleKernel
         // temu统计
         RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
+        ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
     ];
 
     /**

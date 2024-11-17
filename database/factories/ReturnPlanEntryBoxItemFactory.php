@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use Faker\Generator as Faker;
@@ -15,7 +15,7 @@ $factory->define(ReturnPlanEntryBoxItem::class, function (Faker $faker) {
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
         'commodity_id' => function () {
-            return factory(BulkCommodity::class)->create()->id;
+            return factory(Commodity::class)->create()->id;
         },
         'box_id' => function () {
             return factory(ReturnPlanEntryBox::class)->create()->id;

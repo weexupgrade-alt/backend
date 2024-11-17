@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Ones\Temp;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Services\Payment\PaymentService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -20,14 +20,14 @@ class UpdateChargeOrdersUnpaid extends Command
         $subOneHours = $now->subHours(2);
         $isSave = 1 == intval($this->option("save"));
 
-        $subOneHourCount = AccountChargeOrder::query()->where([
+        $subOneHourCount = ChargeOrder::query()->where([
             'pay_state' => PaymentService::PAY_STATE_UNPAID,
         ])->where('created_at', '<', $subOneHours)->count();
 
-        $realCount = AccountChargeOrder::query()->where([
+        $realCount = ChargeOrder::query()->where([
             'pay_state' => PaymentService::PAY_STATE_UNPAID,
         ])->count();
-        $this->info("当前account_charge_orders=unpaid的总数：" . $realCount . ',created_at<' . $subOneHours->format('Y-m-d H:i:s') . '的总数为：' . $subOneHourCount);
+        $this->info("当前charge_orders=unpaid的总数：" . $realCount . ',created_at<' . $subOneHours->format('Y-m-d H:i:s') . '的总数为：' . $subOneHourCount);
         if ($subOneHourCount != $realCount) {
             $this->info('创建2小时前的unpaid总记录数不等于所有unpaid支付总数！！！！');
         }
@@ -35,7 +35,7 @@ class UpdateChargeOrdersUnpaid extends Command
         if ($isSave) {
             $bar = $this->output->createProgressBar($subOneHourCount);
             DB::transaction(function () use ($subOneHours, $bar) {
-                $orderLists = AccountChargeOrder::query()->where([
+                $orderLists = ChargeOrder::query()->where([
                     'pay_state' => PaymentService::PAY_STATE_UNPAID,
                 ])->where('created_at', '<', $subOneHours)->orderBy('created_at', 'desc')->get();
                 foreach ($orderLists as $val) {

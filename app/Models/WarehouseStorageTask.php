@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\BulkWarehouseStorage;
 use App\Commodity;
@@ -331,7 +330,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function backLogs()
     {
-        return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->with(['container'])->get();
+        return WarehouseStorageCommodityBacklog::where('source_id', $this->id)->with(['container'])->get();
     }
 
     /**
@@ -503,16 +502,16 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             } else {
                 // 跨区域转移，先找到下架方案
-                $backLogs = WarehousesStorageCommoditiesBacklog::where([
+                $backLogs = WarehouseStorageCommodityBacklog::where([
                     'commodity_id' => $this->commodity_id,
                     'warehouse_id' => $this->warehouse_id,
                     'source_id' => $this->id,
                     'source' => $this->source_type,
-                    'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                    'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
                 ])->get();
                 foreach ($backLogs as $backLog) {
                     // 修改下架方案状态
-                    $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                    $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
                     $backLog->save();
                     // 批次扣减库存，及释放储位，同时创建一个在目标储位的新批次
                     $batch = $backLog->batch;
@@ -598,7 +597,7 @@ class WarehouseStorageTask extends Model implements Auditable
     {
         $bulkCommodity = null;
         $mountedCount = 0;
-        BulkCommodity::where('SKU', $SKU)
+        Commodity::where('SKU', $SKU)
             ->where('user_id', $userId)
             ->get()
             ->each(function ($item) use (&$bulkCommodity, &$mountedCount) {
@@ -736,7 +735,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
         try {
             // 整理数据
-            $bulkCommodity = BulkCommodity::query()->where('id', $bulkCommodityId)->first();
+            $bulkCommodity = Commodity::query()->where('id', $bulkCommodityId)->first();
 
             $commonCommodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)
                 ->where('user_id', $bulkCommodity->user_id)
@@ -857,7 +856,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 $sourceType == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER ||
                 $sourceType == self::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER
             ) {
-                WarehousesStorageCommoditiesBacklog::generate(
+                WarehouseStorageCommodityBacklog::generate(
                     $commodityId,
                     $warehouseId,
                     $transferCount,
@@ -958,7 +957,7 @@ class WarehouseStorageTask extends Model implements Auditable
         // 如果是取消大转小，小转大，发送一个站内信
         // 大转小
         if (in_array($this->source_type, [self::SOURCE_BULK_COMMODITY_CHANGE_TYPE, self::SOURCE_COMMODITIES_CHANGE_TYPE, self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE])) {
-            $commodity = $this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE ? BulkCommodity::find($this->commodity_id) : Commodity::find($this->commodity_id);
+            $commodity = Commodity::find($this->commodity_id);
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
                 'type' => self::getChangeTypeName($this->source_type),
@@ -993,7 +992,7 @@ class WarehouseStorageTask extends Model implements Auditable
             });
 
             if (!in_array($this->source_type, $putAwayCommoditySource)) {
-                WarehousesStorageCommoditiesBacklog::generate(
+                WarehouseStorageCommodityBacklog::generate(
                     $this->commodity_id,
                     $this->warehouse_id,
                     $this->count,
@@ -1015,8 +1014,8 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         if (in_array($this->source_type, $putAwayCommoditySource)) {
             //大转小 大宗下架：大宗下架方案,小包上架：小包储位推荐
-            /** @var BulkCommodity $bulkCommodity */
-            $bulkCommodity = BulkCommodity::query()->where('id', $this->commodity_id)->first();
+            /** @var Commodity $bulkCommodity */
+            $bulkCommodity = Commodity::query()->where('id', $this->commodity_id)->first();
             $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
             if ($commodity == null) {
                 throw new LogicException("大转小对应的产品信息查找不到，不能继续操作");
@@ -1030,7 +1029,7 @@ class WarehouseStorageTask extends Model implements Auditable
         } elseif (in_array($this->source_type, $putAwayBulkCommoditySource)) {
             //小转大，小包下架：小包下架方案，大宗上架：大宗储位推荐
             $commodity = Commodity::query()->where('id', $this->commodity_id)->first();
-            $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
+            $bulkCommodity = Commodity::query()->where('SKU', $commodity->SKU)->first();
             //由于现在是申请时就创建好转换产品，所以对应产品肯定是存在的
             if ($commodity == null || $bulkCommodity == null) {
                 throw new LogicException("小转大对应的产品信息查找不到，不能继续操作");
@@ -1052,7 +1051,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function bulkCommodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
+        return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
     }
 
     public static function getChangeTypeName($type)
@@ -1090,11 +1089,11 @@ class WarehouseStorageTask extends Model implements Auditable
             'warehouse_id' => $warehouseId,
             'status' => [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT],
         ])->whereNotIn('source_type', $sourceType)->get();
-        $existBackLog = WarehousesStorageCommoditiesBacklog::where([
+        $existBackLog = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER
         ])->get();
         $messageArr = [];
         if ($existTask->isNotEmpty()) {

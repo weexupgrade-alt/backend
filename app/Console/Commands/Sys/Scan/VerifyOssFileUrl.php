@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Scan;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Helper;
 use Illuminate\Console\Command;
@@ -53,12 +52,6 @@ class VerifyOssFileUrl extends Command
         $this->setNull = $this->option('setNull');
         // 小包产品
         Commodity::whereNotNull('image')->chunk(500, function ($commodities) {
-            foreach ($commodities as $commodity) {
-                $this->verifyUrl($commodity);
-            }
-        });
-        // 大宗产品
-        BulkCommodity::whereNotNull('image')->chunk(500, function ($commodities) {
             foreach ($commodities as $commodity) {
                 $this->verifyUrl($commodity);
             }
