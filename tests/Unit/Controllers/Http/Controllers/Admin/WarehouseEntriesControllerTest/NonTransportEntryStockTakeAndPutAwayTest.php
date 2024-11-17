@@ -158,6 +158,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'width' => 3,
             'height' => 4,
             'user_id' => $this->user->id,
+            'need_measure' => false,
         ]);
         $warehouseEntry = factory(WarehouseEntry::class)->create([
             'user_id' => $bulkCommodity->user_id,

@@ -79,6 +79,7 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
+use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
 use App\Console\Commands\Ones\BulkSmallMerge\PermissionsMerge\MergePermissionInHandleItemsCommand;
@@ -402,6 +403,9 @@ class Kernel extends ConsoleKernel
 
         // 更新平台自提出库单是否可机器人拣选字段
         UpdateIsRobotPickableToCustomerOutboundOrders::class,
+
+        // 修改产品表need_measure字段，判断是否为全仓库首次上架
+        AlterCommodityNeedMeasure::class,
 
         // 把「预约入库」权限从「系统工具」移动到「头程单」下面
         AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
