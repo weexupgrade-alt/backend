@@ -1274,7 +1274,7 @@ class OutboundOrdersController extends BaseController
         if (isset($order) && $order['order_type'] == 'outbound_order') {
             $data = [];
             foreach ($order->items as $item) {
-                $row['boxId'] = '1';
+                $row['boxId'] = 'N/A';
                 $row['weight'] = $item->commodity->weight;
                 $row['tracking'] = $order->tracking_no;
                 $row['length'] = $item->commodity->length;
