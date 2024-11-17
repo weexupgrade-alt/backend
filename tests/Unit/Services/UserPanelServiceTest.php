@@ -22,6 +22,8 @@ use App\Services\UserPanel\UserPanelService;
 use App\StorageHistory;
 use App\WarehouseEntry;
 use App\WarehousesPutCommodityBatch;
+use App\WarehousesPutStorageBatch;
+use App\WarehousesStorage;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -841,35 +843,54 @@ class UserPanelServiceTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
+        // 一件代发
         $outboundOrder = factory(OutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER, UserPanelService::getDiscountTypeMap($outboundOrder));
+        // 三方上传
         $customerLabel = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_CUSTOMER_LABEL, UserPanelService::getDiscountTypeMap($customerLabel));
+        // 三方直连
         $billToThird = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_BILL_TO_THIRD, UserPanelService::getDiscountTypeMap($billToThird));
+        // 批量转运
         $transfer = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_TRANSFER]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_TRANSFER, UserPanelService::getDiscountTypeMap($transfer));
+        // 退件
         $returnOrder = factory(ReturnOrder::class)->create();
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_RETURN_ORDER, UserPanelService::getDiscountTypeMap($returnOrder));
     }
     /**
-     * 用户面板获取默认折扣类型
+     * 用户面板获取储位折扣类型
      * @group Unit/Services
      */
-    public function testGetDefaultDiscountTypeMapSuccess()
+    public function testGetStorageDiscountTypeMapSuccess()
     {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
-        $entry = factory(WarehouseEntry::class)->create();
-        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
-        $batch = factory(WarehousesPutCommodityBatch::class)->create();
-        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($batch));
         // 普通储位
-        $storage = factory(StorageHistory::class)->create(['type' => 'box']);
-        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($storage));
-        // 批量转运
+        $parentDefault = factory(WarehousesPutStorageBatch::class)->create(['source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY]);
+        $batchDefault = factory(WarehousesPutCommodityBatch::class)->create(['parent_batch_id' => $parentDefault->id]);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_NORMAL_STORAGE, UserPanelService::getDiscountTypeMap($batchDefault));
+        // 退仓储位
+        $parentReturn = factory(WarehousesPutStorageBatch::class)->create(['source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY]);
+        $batchReturn = factory(WarehousesPutCommodityBatch::class)->create(['parent_batch_id' => $parentReturn->id]);
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_RETURN_PLAN_STORAGE, UserPanelService::getDiscountTypeMap($batchReturn));
+        // 批量转运储位
         $transport = factory(StorageHistory::class)->create(['type' => 'transport_box']);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($transport));
+    }
+    /**
+     * 用户面板获取其他折扣类型
+     * @group Unit/Services
+     */
+    public function testGetOtherDiscountTypeMapSuccess()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+        });
+        // 头程
+        $entry = factory(WarehouseEntry::class)->create();
+        $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
     }
 }

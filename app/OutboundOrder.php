@@ -2037,6 +2037,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function getShippingChannelKey()
     {
+        if ($this->isSmallOrder()) {
+            return $this->shipping_channel_key;
+        }
         $keys = [];
 
         foreach ($this->deliveries as $delivery) {
