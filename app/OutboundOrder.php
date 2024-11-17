@@ -83,7 +83,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return OutboundOrder::class;
     }
-
+    protected $dates = [
+        'robot_pick_failed_at',
+    ];
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
