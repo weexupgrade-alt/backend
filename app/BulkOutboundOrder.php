@@ -89,7 +89,7 @@ use Illuminate\Support\Str;
  * @property-read mixed $actions
  * @property-read mixed $order_price_table
  * @property-read mixed $show_state
- * @property-read mixed $scan_type_but_ignore
+ * @property mixed $scan_type_but_ignore
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
  * @property-read int|null $items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs

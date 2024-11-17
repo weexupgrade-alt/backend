@@ -85,6 +85,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $data = $response->json('data');
             // 断言有 ship_to 和 items.commodity
             $this->assertArrayHasKey('items', $data);
+            // 断言 items 中有 status
+            $this->assertArrayHasKey('status', $data['items'][0]);
             $this->assertArrayHasKey('commodity', $data['items'][0]);
             $this->assertArrayHasKey('ship_to', $data);
         }

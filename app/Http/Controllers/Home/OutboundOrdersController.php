@@ -107,6 +107,7 @@ class OutboundOrdersController extends BaseController
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             // 小包需要的数据
             $order->load(['items.commodity', 'shipTo']);
+            $order->getSortDetail();
             return $this->response($order->appendShowAttribute());
         } else {
             // 换成 BulkOutboundOrder
