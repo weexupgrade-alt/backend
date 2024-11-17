@@ -484,16 +484,27 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function canExportSubox()
     {
         if ($this->isSmallOrder()) {
-            return false;
+            //小包
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_CONFIRMING,
+                    static::STATE_ACCOUNTING_INVENTORY,
+                    static::STATE_CHARGING
+                ]
+            );
+        } else {
+            //大宗
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_WAITING_FOR_SUB_BOX,
+                    static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                ]
+            );
         }
-        return !in_array(
-            $this->state,
-            [
-                static::STATE_DRAFT,
-                static::STATE_WAITING_FOR_SUB_BOX,
-                static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            ]
-        );
     }
 
     // 可打印拣货单

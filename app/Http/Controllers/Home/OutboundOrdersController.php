@@ -1270,12 +1270,11 @@ class OutboundOrdersController extends BaseController
      */
     public function exportSubBoxes($id): JsonResponse
     {
-        $params = \request()->all();
-        if (isset($params['type']) && $params['type'] == 'outbound_order') {
-            $order = OutboundOrder::find($id);
+        $order = OutboundOrder::find($id);
+        if (isset($order) && $order['order_type'] == 'outbound_order') {
             $data = [];
             foreach ($order->items as $item) {
-                $row['boxId'] = 1;
+                $row['boxId'] = '1';
                 $row['weight'] = $item->commodity->weight;
                 $row['tracking'] = $order->tracking_no;
                 $row['length'] = $item->commodity->length;
