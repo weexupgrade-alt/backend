@@ -140,7 +140,9 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
             $row['is_official_shipper'] = $isOfficial;
             $row['entry_type'] = $entryType;
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
-
+            if (!Warehouse::byCode($row['warehouse_id'])) {
+                throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+            }
             $modelName = $this->newEntry();
             $this->warehouseEntry = new $modelName($row);
 
