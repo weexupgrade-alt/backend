@@ -39,7 +39,6 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
-use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
@@ -89,8 +88,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageComman
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitNonTransportBulkWarehouseStorageAllowTypeCommand;
-use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
-use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
@@ -448,7 +445,6 @@ class Kernel extends ConsoleKernel
         AutoCancelRobotJobs::class,
 
         PgStatStatementsCheck::class,
-        MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
         CommodityTotalMountedCountCheck::class,
@@ -505,8 +501,6 @@ class Kernel extends ConsoleKernel
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
         WarehouseEntriesBoxItemRealCount::class,
-        InitOrderBacklog::class,
-        InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
 
         // 产品合并脚本
