@@ -861,17 +861,25 @@ class RobotOrderJob extends Model implements Auditable
                     $outboundOrder = $orderJob->tasks[0]->orderable;
 
                     // 全部完成
-                    if (0 == $exceptionCount) {
-                        // 作业下属子任务是否全部完成
-                        if (
-                            0 == $orderJob->tasks()
-                                ->where('state', '<>', RobotOrderJobTask::STATE_SORTED)
-                                ->count()
-                        ) {
-                            $orderJob->state = RobotOrderJob::STATE_SORTED;
+                    // 作业下属子任务是否全部完成
+                    if (
+                        0 == $orderJob->tasks()
+                            ->where('state', '<>', RobotOrderJobTask::STATE_SORTED)
+                            ->count()
+                    ) {
+                        $orderJob->state = RobotOrderJob::STATE_SORTED;
+                        // 订单完成拣货
+                        self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
 
-                            // 订单完成拣货
-                            self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
+                        // 子任务已全部完成，还有异常，说明回调顺序错乱
+                        if ($exceptionCount > 0) {
+                            Feishu::sendNotifyText(
+                                '机器人 orderJobResult 回调异常：'
+                                . \PHP_EOL . 'PICKCOMPLETE 回调顺序错乱，请检查'
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                Feishu::LEVEL_WARN,
+                                [Feishu::TAG_ROBOT]
+                            );
                         }
                     // 有未完成 task
                     } else {
