@@ -746,8 +746,20 @@ class RobotOrderJob extends Model implements Auditable
                             'execption_reason'  => $task['ExceptionReason'] ?? null,
                         ]);
 
+                        // 如果未拣够，累加已拣数量
+                        if ($robotOrderJobTask->exec_qty < $robotOrderJobTask->task_qty) {
+                            $robotOrderJobTask->exec_qty += $task['ExecQty'];
+                        } else {
+                            Feishu::sendNotifyText(
+                                '机器人 orderJobResult 回调异常：'
+                                . \PHP_EOL . 'PICK 回调重复，请检查'
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                Feishu::LEVEL_WARN,
+                                [Feishu::TAG_ROBOT]
+                            );
+                        }
+
                         // 更新 jobTask
-                        $robotOrderJobTask->exec_qty += $task['ExecQty'];
                         $robotOrderJobTask->exec_user = $task['ExecUser'];
                         $robotOrderJobTask->exec_date = $task['ExecDate'];
                         $robotOrderJobTask->exec_robot = $task['ExecRobot'];
