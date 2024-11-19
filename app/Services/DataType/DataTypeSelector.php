@@ -2,11 +2,9 @@
 
 namespace App\Services\DataType;
 
-use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
-use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
@@ -62,10 +60,6 @@ class DataTypeSelector
             case BulkStorageBox::class:
                 // bulk_storage_box_items
             case BulkStorageBoxItem::class:
-                // bulk_commodity_warehouses
-            case BulkCommodityWarehouse::class:
-                // bulk_warehouse_inventory_logs
-            case BulkWarehouseInventoryLog::class:
                 //bulk_storage_histories
             case BulkStorageHistory::class:
                 //bulk_warehouses_put_commodity_batch
@@ -191,18 +185,6 @@ class DataTypeSelector
                 return [
                     'new_table' => 'v2_warehouses_storage_box_commodities',
                     'old_table' => 'v1_bulk_storage_box_items',
-                ];
-            // bulk_commodity_warehouses
-            case BulkCommodityWarehouse::class:
-                return [
-                    'new_table' => 'v2_commodity_warehouses',
-                    'old_table' => 'v1_bulk_commodity_warehouses',
-                ];
-            // bulk_warehouse_inventory_logs
-            case BulkWarehouseInventoryLog::class:
-                return [
-                    'new_table' => 'v2_warehouse_inventory_logs',
-                    'old_table' => 'v1_bulk_warehouse_inventory_logs',
                 ];
             case Commodity::class:
                 return [

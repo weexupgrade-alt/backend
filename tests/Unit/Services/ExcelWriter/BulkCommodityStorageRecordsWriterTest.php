@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\ExcelWriter;
 
 use App\BackendTask;
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\InventoryLog;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -48,7 +48,7 @@ class BulkCommodityStorageRecordsWriterTest extends FeatureTestCase
         ]);
 
         // 创建测试数据
-        $log = factory(BulkWarehouseInventoryLog::class)->create([
+        $log = factory(WarehouseInventoryLog::class)->create([
             'warehouse_id' => 1,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
             'add_quantity' => 1,

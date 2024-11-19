@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Sys\CommodityMerge;
 
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkOutboundOrderDeliveryTempBox;
@@ -155,12 +155,12 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：BulkWarehousesPutCommodityBatch，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkCommodityWarehouse::query()
+                $query = CommodityWarehouse::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
                     // 如果存在，则进行报错推送
-                    $log[] = "模型：BulkCommodityWarehouse，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
+                    $log[] = "模型：CommodityWarehouse，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
                 $query = BulkStorageBoxItem::query()

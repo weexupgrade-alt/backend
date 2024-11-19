@@ -4,7 +4,7 @@ namespace Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
 use App\Commodity;
 use App\BulkStorageBox;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -253,7 +253,7 @@ class ChangeBarcodeTest extends TestCase
         $this->assertEquals($commodity->commodityWarehouse(1)->total_mounted_count, 2);
 
         //检查出入库日志
-        $bulkLog = BulkWarehouseInventoryLog::query()->where(['commodity_id' => $commodity->id])->orderByDesc('created_at')->get();
+        $bulkLog = WarehouseInventoryLog::query()->where(['commodity_id' => $commodity->id])->orderByDesc('created_at')->get();
         $this->assertGreaterThanOrEqual(1, $bulkLog->count());
         $this->assertEquals(2, $bulkLog[0]->after_quantity);
     }

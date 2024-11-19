@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
@@ -13,7 +13,7 @@ use App\BulkStorageBoxMap;
 use App\BulkStorageHistory;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -171,7 +171,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $container->save();
 
 
-        // 这里应该增加 BulkCommodityWarehouse 对应的数量
+        // 这里应该增加 CommodityWarehouse 对应的数量
         $bulkCommodity->addWarehouseMountedCount(1, 1);
         return array($bulkCommodity, $box);
     }
@@ -306,7 +306,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $this->assertEquals(1, $box2->items()->count());
 
         // 断言最新的生成的出入库日志 before_id 为null
-        $log = BulkWarehouseInventoryLog::where([
+        $log = WarehouseInventoryLog::where([
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
         ])->latest('id')->first();
@@ -314,7 +314,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $this->assertEquals($log->before_quantity, 2);
 
         // 看出入库日志
-        $this->assertTrue(BulkWarehouseInventoryLog::where([
+        $this->assertTrue(WarehouseInventoryLog::where([
             'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
@@ -415,7 +415,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
 
         // 看出入库日志
-        $this->assertTrue(BulkWarehouseInventoryLog::where([
+        $this->assertTrue(WarehouseInventoryLog::where([
             'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,

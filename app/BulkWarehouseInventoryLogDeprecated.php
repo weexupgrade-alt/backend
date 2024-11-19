@@ -3,6 +3,7 @@
 namespace App;
 
 /**
+ * @deprecated
  * @property array<string,mixed> $meta
  * @property int $commodity_id
  * @property int $warehouse_id
@@ -17,7 +18,7 @@ namespace App;
  * @property string $request_id
  * @property Commodity $commodity|null
  */
-class BulkWarehouseInventoryLog extends WarehouseInventoryLog
+class BulkWarehouseInventoryLogDeprecated extends WarehouseInventoryLog
 {
     protected $table = 'warehouse_inventory_logs';
 

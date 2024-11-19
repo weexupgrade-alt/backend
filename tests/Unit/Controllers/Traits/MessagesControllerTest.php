@@ -3,7 +3,7 @@
 namespace Tests\Unit\Controllers\Traits;
 
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Http\Controllers\Traits\MessagesController;
 use App\InventoryLog;
@@ -36,7 +36,7 @@ class MessagesControllerTest extends FeatureTestCase
             'user_id' => $user->id,
             'source' => null,
         ]);
-        factory(BulkWarehouseInventoryLog::class)->create([
+        factory(WarehouseInventoryLog::class)->create([
             'event' => InventoryLog::EVENT_BULK_STORAGE_CHANGE,
             'warehouse_id' => $warehouseId,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,

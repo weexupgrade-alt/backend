@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Bulk;
 
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityPlan;
@@ -170,7 +170,7 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
 
-        $query = BulkWarehouseInventoryLog::query()
+        $query = WarehouseInventoryLog::query()
             ->with('commodity')
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,

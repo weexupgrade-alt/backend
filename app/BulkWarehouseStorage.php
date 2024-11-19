@@ -34,7 +34,7 @@ class BulkWarehouseStorage extends WarehousesStorage
 
     public function bulkWarehouseLogs()
     {
-        return $this->morphMany(BulkWarehouseInventoryLog::class, 'logable');
+        return $this->morphMany(WarehouseInventoryLog::class, 'logable');
     }
 
     public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta)

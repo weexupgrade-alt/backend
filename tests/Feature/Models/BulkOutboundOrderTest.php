@@ -12,7 +12,7 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Jobs\BackendTaskProcessJob;
@@ -230,7 +230,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(98, $bulkCommodityWarehouse->refresh()->total_mounted_count);
 
         // 断言出库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()

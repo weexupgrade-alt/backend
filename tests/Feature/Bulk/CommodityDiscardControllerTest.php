@@ -137,7 +137,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
 //         ]);
 
 //         // 锁住库存
-//         $storage = BulkCommodityWarehouse::where([
+//         $storage = CommodityWarehouse::where([
 //             'commodity_id' => $bulkCommodity->id,
 //             'warehouse_id' => 1,
 //         ])->first();

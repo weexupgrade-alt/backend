@@ -5,7 +5,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\ReturnPlanEntry;
@@ -182,7 +182,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
 //        $response->assertStatus(200);
 //
 //        // 断言出库日志
-//        $log = BulkWarehouseInventoryLog::query()
+//        $log = WarehouseInventoryLog::query()
 //            ->where('commodity_id', $bulkCommodity->id)
 //            ->latest()
 //            ->first();

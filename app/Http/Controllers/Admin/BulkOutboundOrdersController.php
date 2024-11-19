@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
@@ -447,7 +447,7 @@ class BulkOutboundOrdersController extends BaseController
     //             $commodityId = $commodityCountList[0];
     //             $count = $commodityCountList[1];
 
-    //             $commodity = BulkCommodityWarehouse::query()
+    //             $commodity = CommodityWarehouse::query()
     //                 ->where('commodity_id', $commodityId)
     //                 ->where('warehouse_id', $warehouseId)
     //                 ->first();

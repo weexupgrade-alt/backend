@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Helper;
 use App\InventoryLog;
@@ -104,7 +104,7 @@ trait MessagesController
             }
         } else {
             //如果根据box查不到 则到日志里查询
-            $logs = BulkWarehouseInventoryLog::query()
+            $logs = WarehouseInventoryLog::query()
                 ->where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
                 //->whereRaw("meta::json->>'change-type' = 'outbound'")
                 //->whereRaw("meta::json->>'commodity_id'=?", $commodityID);

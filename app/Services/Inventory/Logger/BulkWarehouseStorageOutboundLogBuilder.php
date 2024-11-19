@@ -5,7 +5,7 @@ namespace App\Services\Inventory\Logger;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
 
 /**
@@ -87,7 +87,7 @@ class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
 
         $logger->setMeta($meta);
 
-        $log = BulkWarehouseInventoryLog::build($logger->buildLog());
+        $log = WarehouseInventoryLog::build($logger->buildLog());
         $container->bulkWarehouseLogs()->save($log);
     }
 }

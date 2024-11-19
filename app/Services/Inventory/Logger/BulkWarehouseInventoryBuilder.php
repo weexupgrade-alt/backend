@@ -5,7 +5,7 @@ namespace App\Services\Inventory\Logger;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -441,7 +441,7 @@ class BulkWarehouseInventoryBuilder
         $this->changedStorages = $changedStorages;
     }
 
-    public function checkAndSaveOld(BulkWarehouseInventoryLog $new, array $old, Commodity|BulkWarehouseStorage $logable)
+    public function checkAndSaveOld(WarehouseInventoryLog $new, array $old, Commodity|BulkWarehouseStorage $logable)
     {
         if (!$this->saveToOld) {
             return;

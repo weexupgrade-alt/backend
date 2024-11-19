@@ -6,7 +6,7 @@ use App\AdminUser;
 use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\CommodityPlan;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;

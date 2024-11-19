@@ -2,7 +2,6 @@
 
 namespace Commands\Manuals\Check;
 
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\InventoryLog;
 use App\StorageBox;

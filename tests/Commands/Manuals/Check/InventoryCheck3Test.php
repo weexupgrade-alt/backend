@@ -10,7 +10,6 @@ use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\OrderItem;
@@ -142,7 +141,7 @@ class InventoryCheck3Test extends FeatureTestCase
 //    public function testBulkAndCommodityChange()
 //    {
 //        $requestId = str_random(10);
-//        $logCorrect1 = factory(BulkWarehouseInventoryLog::class)->create([
+//        $logCorrect1 = factory(WarehouseInventoryLog::class)->create([
 //            'add_quantity' => 1,
 //            'deduce_quantity' => 0,
 //            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
@@ -203,7 +202,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'count' => 1,
             'box_id' => $box->id
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'entry_id' => $returnPlanEntry->id,
@@ -225,7 +224,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'count' => 2,
             'box_id' => $box->id
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'entry_id' => $returnPlanEntry->id,
@@ -253,7 +252,7 @@ class InventoryCheck3Test extends FeatureTestCase
                 'order_id' => $orders->first()->id
             ])
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 1,
             'order_id' => $orders->first()->id,
@@ -271,7 +270,7 @@ class InventoryCheck3Test extends FeatureTestCase
                 'order_id' => $orders->last()->id
             ])
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 2,
             'order_id' => $orders->last()->id,
@@ -297,7 +296,7 @@ class InventoryCheck3Test extends FeatureTestCase
                 'entry_id' => $entries->first()->id
             ])
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
@@ -313,7 +312,7 @@ class InventoryCheck3Test extends FeatureTestCase
                 'entry_id' => $entries->last()->id
             ])
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 2,
             'deduce_quantity' => 0,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
@@ -333,7 +332,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'warehouse_id' => 1,
             'count' => 1
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 1,
             'meta' => ['discard_id' => $discards->first()->id],
@@ -341,7 +340,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 2,
             'meta' => ['discard_id' => $discards->last()->id],

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
@@ -40,7 +40,7 @@ class BulkCommoditiesController extends CommoditiesController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
 
-        $query = BulkWarehouseInventoryLog::query()
+        $query = WarehouseInventoryLog::query()
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
                 InventoryLog::EVENT_BULK_SCATTERED_CHANGE

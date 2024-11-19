@@ -7,7 +7,7 @@ use App\BulkCommodityDiscardRecord;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkStorageHistory;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -122,7 +122,7 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
         ]);
 
         // warehouse_inventory_logs
-        factory(BulkWarehouseInventoryLog::class)->createMany([
+        factory(WarehouseInventoryLog::class)->createMany([
             [
                 'container_id' => $container1->id,
                 'commodity_id' => $bulkCommodity1->id,

@@ -7,7 +7,6 @@ use Illuminate\Console\Command;
 use App\Warehouse;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\BulkCommodityWarehouse;
 use App\BulkWarehouseStorage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -110,7 +109,7 @@ class InitWarehouse extends Command
 
         // 大宗库存
 //        if ($this->option('step') == 3) {
-//            $commodityWarehouseCount = BulkCommodityWarehouse::where('warehouse_id', $warehouseId)->count();
+//            $commodityWarehouseCount = CommodityWarehouse::where('warehouse_id', $warehouseId)->count();
 //            $this->line('Bulk Commodity Warehouse ' . $warehouseId . ' Count: ' . $commodityWarehouseCount);
 //
 //            $commodities = Commodity::all();

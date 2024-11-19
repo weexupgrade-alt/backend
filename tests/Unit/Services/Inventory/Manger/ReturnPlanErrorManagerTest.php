@@ -6,7 +6,7 @@ use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
@@ -92,7 +92,7 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
         $this->assertEquals(2, $bulkCommodityWarehouse->refresh()->total_mounted_count);
 
         // 断言出库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulkCommodity->id)
             ->latest()
             ->first();

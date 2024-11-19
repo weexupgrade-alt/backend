@@ -3,7 +3,6 @@
 namespace Tests\Commands\Ones;
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;

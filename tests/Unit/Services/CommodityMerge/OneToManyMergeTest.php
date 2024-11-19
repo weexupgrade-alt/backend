@@ -6,7 +6,7 @@ use App\Commodity;
 use App\BulkCommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\CommodityPlan;
 use App\Services\CommodityMerge\MergeCommodity;
@@ -265,13 +265,13 @@ class OneToManyMergeTest extends UnitTestCase
 //        $newBigCommodity = Commodity::query()->where('SKU', $sku)->get();
 //        $this->assertCount(1, $newBigCommodity);
 //
-//        $newLog = BulkWarehouseInventoryLog::query()
+//        $newLog = WarehouseInventoryLog::query()
 //            ->where('commodity_id', $bulkCommodity1->id)
 //            ->orderByDesc('id')
 //            ->get();
 //        $this->assertCount(3, $newLog);
 //
-//        $newLog = BulkWarehouseInventoryLog::query()
+//        $newLog = WarehouseInventoryLog::query()
 //            ->where('commodity_id', $newBigCommodity[0]->id)
 //            ->orderByDesc('id')
 //            ->get();
@@ -512,7 +512,7 @@ class OneToManyMergeTest extends UnitTestCase
 //
 //        $this->assertCount(1, $newBigCommodity);
 //
-//        $newLog = BulkWarehouseInventoryLog::query()
+//        $newLog = WarehouseInventoryLog::query()
 //            ->where('commodity_id', $newBigCommodity[0]->id)
 //            ->orderByDesc('id')
 //            ->get();

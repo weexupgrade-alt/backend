@@ -3,7 +3,7 @@
 namespace App\Services\Inventory\Logger;
 
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\Services\SnowflakeService;
 
 /**
@@ -35,12 +35,12 @@ class BulkWarehouseInventoryLogger
     protected ?string $remark;
 
 
-    protected string $table = BulkWarehouseInventoryLog::class;
+    protected string $table = WarehouseInventoryLog::class;
 
 
     public function getTableName()
     {
-        return BulkWarehouseInventoryLog::class;
+        return WarehouseInventoryLog::class;
     }
 
     /**

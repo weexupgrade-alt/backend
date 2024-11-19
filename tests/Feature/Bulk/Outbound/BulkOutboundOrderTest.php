@@ -13,7 +13,7 @@ use App\BulkStorageBoxMap;
 use App\BulkStorageHistory;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
@@ -222,7 +222,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()
@@ -361,7 +361,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()
@@ -521,7 +521,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         }
 
         // 断言有出入库日志
-        $logs = BulkWarehouseInventoryLog::query()
+        $logs = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->orderBy('id', 'desc')
@@ -691,7 +691,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()

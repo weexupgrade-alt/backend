@@ -5,7 +5,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use App\BulkWarehousesPutStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -367,7 +367,7 @@ class BatchShelvesTest extends UnitTestCase
         $response->assertOk();
 
         // 上架成功， 看下出入库日志
-        $log = BulkWarehouseInventoryLog::query()->orderByDesc('id')->get()->toArray();
+        $log = WarehouseInventoryLog::query()->orderByDesc('id')->get()->toArray();
         $this->assertCount(6, $log);
         // 看下批次
         $batch = BulkWarehousesPutStorageBatch::query()->orderByDesc('id')->get()->toArray();

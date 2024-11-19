@@ -7,7 +7,7 @@ use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(\App\BulkWarehouseInventoryLog::class, function (Faker $faker) {
+$factory->define(\App\WarehouseInventoryLog::class, function (Faker $faker) {
     $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
         'warehouse_id' => 1,
         'user_id' => 80000,

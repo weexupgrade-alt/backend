@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
@@ -219,7 +218,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         ];
 
         foreach ($changeMethods as $changeMethod) {
-            $logWithMethod = factory(BulkWarehouseInventoryLog::class)->create([
+            $logWithMethod = factory(WarehouseInventoryLog::class)->create([
                 'warehouse_id' => 1,
                 'change_method' => $changeMethod,
                 'add_quantity' => 1,

@@ -3,14 +3,12 @@
 namespace App\Console\Commands\Ones\CommodityMergeEnd;
 
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkOutboundOrderDeliveryTempBox;
 use App\BulkOutboundOrderDeliveryTempItem;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseInventoryLog;
 use App\BulkWarehousesPutCommodityBatch;
 use App\BulkWarehouseStorage;
 use App\ChargeDetail;

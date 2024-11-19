@@ -11,9 +11,10 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * @deprecated
  * @property Commodity $commodity
  */
-class BulkCommodityWarehouse extends AppModel implements Auditable
+class BulkCommodityWarehouseDeprecated extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -30,40 +31,6 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
         'data_type',
     ];
 
-    public static function getFilters()
-    {
-        return [
-            AppModel::warehouseFilter(),
-            [
-                'type' => 'text',
-                'label' => 'user_id',
-                'name' => 'userId',
-            ],
-            [
-                'type' => 'tag',
-                'label' => 'barCode',
-                'name' => 'barCode',
-            ],
-            [
-                'type' => 'select',
-                'label' => 'category',
-                'name' => 'categoryId',
-                'options' => 'models.commodities.enums.categories',
-            ],
-            [
-                'type' => 'text',
-                'label' => 'name',
-                'name' => 'name',
-            ],
-            [
-                'type' => 'select',
-                'label' => '是否启用',
-                'name' => 'isEnabled',
-                'options' => 'enums.bool'
-            ]
-        ];
-    }
-
     public function commodity()
     {
         return $this->belongsTo(Commodity::class);
@@ -75,9 +42,9 @@ class BulkCommodityWarehouse extends AppModel implements Auditable
 
         self::observe(CreateDataTypeObserver::class);
 
-        self::updated(function (BulkCommodityWarehouse $model) {
+        self::updated(function (CommodityWarehouse $model) {
             if ($model->total_mounted_count > $model->getOriginal('total_mounted_count')) {
-                Helper::writeLog('inventory', 'dispatch by BulkCommodityWarehouse update:' . $model->id . '|' . $model->commodity_id);
+                Helper::writeLog('inventory', 'dispatch by CommodityWarehouse update:' . $model->id . '|' . $model->commodity_id);
                 BusinessEventsInventory::availableIncreaseEvent(
                     $model->commodity->user_id,
                     $model->warehouse_id,
