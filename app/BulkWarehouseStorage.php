@@ -27,10 +27,10 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $is_transport
  * @property Collection|null $storageBoxes
  */
-class BulkWarehouseStorage extends WarehousesStorage
+class BulkWarehouseStorage extends WarehouseStorage
 {
     // 设置表名
-    protected $table = 'warehouses_storages';
+    protected $table = 'warehouse_storages';
 
     public function bulkWarehouseLogs()
     {

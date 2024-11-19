@@ -9,7 +9,7 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkStorageBoxMap;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\BulkStorageHistory;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
@@ -17,12 +17,12 @@ use App\BulkWarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -88,7 +88,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'entry_id' => $bulkWarehouseEntry->id,
             'order_id' => $bulkOutboundOrder->id
         ]);
-        $bulkSotrageBoxMap = factory(BulkStorageBoxMap::class)->create([
+        $bulkSotrageBoxMap = factory(InboundOrderWarehouseStorageBoxMap::class)->create([
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
             'bulk_storage_box_id' => $bulkStorageBox->id
         ]);
@@ -134,7 +134,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         }
 
         // 构建储位/box/item
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'type' => $type,
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
@@ -144,7 +144,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'maxcount' => 1000,
         ]);
         //构建 储位历史
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'container_id' => $container->id,
             'type' => $type,
             'next_paid_at' => Carbon::now(),
@@ -152,10 +152,10 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'released_at' => null
         ]);
 
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
-        $item = factory(WarehousesStorageCommodity::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box,
             'mounted_count' => 1,
@@ -437,7 +437,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     public function testIndexSuccess()
     {
         list($bulkCommodity, $box) = $this->factoryData('box');
-        $container = WarehousesStorage::query()->find($box->container_id);
+        $container = WarehouseStorage::query()->find($box->container_id);
         $response = $this->adminSignIn()->get(
             route('admin.return-plan-entry-storage', ['commit' => 'commit', 'tracking' => $box->tracking_no, 'container_id' => $container->container_id])
         );

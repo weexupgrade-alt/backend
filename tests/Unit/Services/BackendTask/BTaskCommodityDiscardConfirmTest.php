@@ -10,8 +10,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\FeatureTestCase;
 
 class BTaskCommodityDiscardConfirmTest extends FeatureTestCase
@@ -31,13 +31,13 @@ class BTaskCommodityDiscardConfirmTest extends FeatureTestCase
     public function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
     {
         // 构造仓储货物
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId,
         ]);
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $userId,

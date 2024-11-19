@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Warehouse;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Auth;
 use App\Commodity;
 use App\CommodityWarehouse;

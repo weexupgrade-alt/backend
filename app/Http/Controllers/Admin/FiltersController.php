@@ -23,7 +23,7 @@ use App\User;
 use App\DeprecatedUserStatement;
 use App\WarehouseEntry;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 
 class FiltersController extends BaseController
 {
@@ -33,7 +33,7 @@ class FiltersController extends BaseController
             'users:1' => User::class, // 客户信息列表
             'commodities:1' => Commodity::class, // 小包产品列表
             'warehouse-storages:1' => WarehouseInventoryLog::class, // 小包出入库记录
-            'warehouse-storages:2' => WarehousesStorageCommodity::class, // 库存查询
+            'warehouse-storages:2' => WarehouseStorageBoxCommodity::class, // 库存查询
             'warehouse-entries:3' => WarehouseEntry::class, // 小包预报入库清单
             'outbound-orders:3' => OutboundOrder::class, // 出库订单列表
             'outbound-orders:7' => ScanOutboundOrder::class, // 未扣费订单列表

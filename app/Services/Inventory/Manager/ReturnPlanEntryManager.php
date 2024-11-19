@@ -13,7 +13,7 @@ use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 
 class ReturnPlanEntryManager extends InventoryManager
 {
@@ -35,7 +35,7 @@ class ReturnPlanEntryManager extends InventoryManager
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+            WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
             $this->getMeta(),
             null,
             $sourceId,

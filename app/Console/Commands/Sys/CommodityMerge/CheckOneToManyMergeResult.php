@@ -19,7 +19,7 @@ use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
-use App\RecommendWarehouseStorage;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
@@ -172,7 +172,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：BulkStorageBoxItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = RecommendWarehouseStorage::query()
+                $query = WarehouseStocktakeRecommendStorageLog::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {

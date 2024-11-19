@@ -22,8 +22,8 @@ use App\Services\WeChatService;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use App\WxUser;
 use Carbon\Carbon;
 use Exception;
@@ -562,7 +562,7 @@ trait AdminWarehouseEntriesController
                     ];
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::query()
+                    $info = WarehouseStorageBoxCommodity::query()
                         ->where("warehouse_id", $warehouseEntry->warehouse_id ?? 0)
                         ->where("user_id", $warehouseEntry->user_id ?? 0)
                         ->where("commodity_id", $item->commodity_id)
@@ -607,7 +607,7 @@ trait AdminWarehouseEntriesController
                     $row['put_on_at'] = '';
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user_id)
+                    $info = WarehouseStorageBoxCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user_id)
                         ->where("commodity_id", $item->commodity_id)->first();
 
                     if ($info) {
@@ -719,7 +719,7 @@ trait AdminWarehouseEntriesController
                 $isTransport
             ) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
+                WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_PUTAWAY,

@@ -14,9 +14,9 @@ use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -35,7 +35,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
 
     public static function getAllChargeables()
     {
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             // 有免租期的存在，所以在组织数据的时候排除还未到扣费时间的批次
             // 此处和非转运保持一致，不用担心免租期的问题
             // ->where('next_paid_at', '<=', Carbon::now())
@@ -68,7 +68,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
                 $commodityBatchMap[$v->storage_batch_id] = [];
             }
             if (!isset($commodityBatchMap[$v->storage_batch_id][$v->commodity_id])) {
-                $commodityBatch = WarehousesPutCommodityBatch::query()
+                $commodityBatch = PutawayWarehouseCommodityBatch::query()
                     ->where('parent_batch_id', $v->storage_batch_id)
                     ->where('commodity_id', $v->commodity_id)
                     ->first();
@@ -102,9 +102,9 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
      */
     public static function getMountedCountRealAllChargeablesCount()
     {
-        $storageTable = (new WarehousesStorage())->getTable();
-        $boxItemTable = (new WarehousesStorageCommodity())->getTable();
-        $boxItemQuery = WarehousesStorageCommodity::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
+        $storageTable = (new WarehouseStorage())->getTable();
+        $boxItemTable = (new WarehouseStorageBoxCommodity())->getTable();
+        $boxItemQuery = WarehouseStorageBoxCommodity::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
             ->leftJoin($storageTable . ' as s', function ($join) use ($boxItemTable) {
                 $join->on($boxItemTable . '.warehouse_id', '=', 's.warehouse_id')
                     ->on($boxItemTable . '.commodity_id', '=', 's.commodity_id')
@@ -115,7 +115,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
             ->where('s.is_transport', '=', false)
             ->where($boxItemTable . '.source', '=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->whereNull('released_at');
-        $query = WarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
+        $query = PutawayWarehouseCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
         return $query->count();
     }
 
@@ -137,7 +137,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
     protected function getChargeableBoxItems()
     {
         if (is_null($this->chargeableBoxItems)) {
-            $query = WarehousesStorageCommodity::query()
+            $query = WarehouseStorageBoxCommodity::query()
                 ->where('mounted_count', '>', 0)
                 ->whereHas('batch', function ($query) {
                     // 从上架批次这里只拿取退仓的数据来源
@@ -232,7 +232,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
         $priceTable = $this->getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
         $discount = $this->chargeable->getRawStorageChargeDiscount();
 
-        /** @var WarehousesStorageCommodity $_boxItem */
+        /** @var WarehouseStorageBoxCommodity $_boxItem */
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
             list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->commodity, $priceTable, $discount);
@@ -260,14 +260,14 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
         return new ChargeItem(static::getChargeName('CHARGE_NAME_STORAGE'), $totalChargeMoney, [], [], $logMetaList);
     }
     /**
-     * @param WarehousesStorageCommodity $boxItem
+     * @param WarehouseStorageBoxCommodity $boxItem
      * @param Commodity $commodity
      * @param $priceTable
      * @return array|null
      * @throws \Exception
      * 退仓旺季附加费
      */
-    protected function boxItemExtraCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity, $priceTable)
+    protected function boxItemExtraCharge(WarehouseStorageBoxCommodity $boxItem, Commodity $commodity, $priceTable)
     {
         $chargePrice = 0.1; // 退仓旺季附加费的单价
         $originPrice = $boxItem->getCurrentPrice($priceTable);

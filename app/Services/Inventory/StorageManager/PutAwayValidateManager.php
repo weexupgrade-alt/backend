@@ -10,7 +10,7 @@ use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 
 /**
  * 此类负责越来越复杂的上架之前的数据验证
@@ -63,7 +63,7 @@ class PutAwayValidateManager
             // 商品SKU
             private string|null $sku;
             // 需要上架的储位实例
-            public WarehousesStorage|BulkWarehouseStorage|null $container;
+            public WarehouseStorage|BulkWarehouseStorage|null $container;
             // 商品的发货区域
             public WarehouseCommoditiesArea|null $commodityStorageArea;
             // 商品是否是首次上架
@@ -155,7 +155,7 @@ class PutAwayValidateManager
                 $commodity = PutAwayValidateManager::getCommodityAndCheckExist($this->commodityId);
                 if (
                     empty($this->commodityStorageArea)
-                    && WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)
+                    && WarehouseStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)
                 ) {
                     $allUserConfig = config('stack_storage');
                     $userConfig = $allUserConfig[$commodity->user_id][$this->warehouseId];
@@ -177,7 +177,7 @@ class PutAwayValidateManager
                 // 首次上架密集区，查看是否有发货区域， 如果发货区域是流通区 那么需要将流通区放满，才能上密集区
                 $isValidate = false;
                 $commodity = PutAwayValidateManager::getCommodityAndCheckExist($this->commodityId);
-                if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
+                if (WarehouseStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
                     $isValidate = false; //配置了密集区独占的情况下，不需要放流通区，也就不需要经过后面的验证
                 } elseif (
                     !empty($this->commodityStorageArea)
@@ -220,7 +220,7 @@ class PutAwayValidateManager
                 }
 
                 // 后续上架流通区，如果系统中已经有密集区储位，那么不能上架
-                $containerStack = WarehousesStorage::query()
+                $containerStack = WarehouseStorage::query()
                     ->where('warehouse_id', $this->warehouseId)
                     ->where('commodity_id', $this->commodityId)
                     ->where('storage_area', Warehouse::AREA_STACK)
@@ -229,7 +229,7 @@ class PutAwayValidateManager
                     throw new InventoryException('SKU：' . $this->sku . '，此商品已经有密集区储位，不可以上架流通区');
                 }
 
-                $containerRack = WarehousesStorage::query()
+                $containerRack = WarehouseStorage::query()
                     ->where('warehouse_id', $this->warehouseId)
                     ->where('commodity_id', $this->commodityId)
                     ->where('storage_area', Warehouse::AREA_RACK)
@@ -264,7 +264,7 @@ class PutAwayValidateManager
                 // 后续上架肯定有发货区域
                 if ($this->commodityStorageArea->storage_area == Warehouse::AREA_RACK) {
                     // 判断是否没有密集区
-                    $exits = WarehousesStorage::query()
+                    $exits = WarehouseStorage::query()
                         ->withoutGlobalScope(DataTypeScope::class)
                         ->where([
                             'warehouse_id' => $this->warehouseId,
@@ -274,14 +274,14 @@ class PutAwayValidateManager
                         ->exists();
                     if (!$exits) {
                         // 那么这时候 需要验证下， 本次上架是否给流通区放满了，不然不能上密集区
-                        $containerRack = WarehousesStorage::query()
+                        $containerRack = WarehouseStorage::query()
                             ->withoutGlobalScope(DataTypeScope::class)
                             ->where('warehouse_id', $this->warehouseId)
                             ->where('commodity_id', $this->commodityId)
                             ->where('storage_area', Warehouse::AREA_RACK)
                             ->first();
 
-                        if ($containerRack->getCapacityStatus() != WarehousesStorage::CAPACITY_STATUS_FULL) {
+                        if ($containerRack->getCapacityStatus() != WarehouseStorage::CAPACITY_STATUS_FULL) {
                             // 如果储位容量不是满的，则查看本次上架的是否有次流通区的商品。看看加起来是否能满
                             $sumCount = collect($this->shelvesData)->filter(function ($row) use ($containerRack, $commodityId) {
                                 return ($row['commodity_id'] == $commodityId && $row['container_id'] == $containerRack->container_id);
@@ -391,7 +391,7 @@ class PutAwayValidateManager
 
         // 批量查询本次需要上架的储位，减少查询次数
         // 分为两次查询，一种是密集区的储位批量查询，一种是流通区储位批量查询
-        $warehouseStorageContainerRackList = WarehousesStorage::query()
+        $warehouseStorageContainerRackList = WarehouseStorage::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'warehouse_id' => $this->warehouseId,
@@ -405,7 +405,7 @@ class PutAwayValidateManager
             )
             ->get()
             ->keyBy('container_id');
-        $warehouseStorageContainerStackList = WarehousesStorage::query()
+        $warehouseStorageContainerStackList = WarehouseStorage::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'warehouse_id' => $this->warehouseId,
@@ -421,7 +421,7 @@ class PutAwayValidateManager
             ->keyBy('container_id');
 
         // 批量查询是否是首次上架，减少查询次数
-        $isFirstPutList = WarehousesStorage::query()
+        $isFirstPutList = WarehouseStorage::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $this->warehouseId)
             ->whereIn('commodity_id', collect($this->shelvesData)->pluck('commodity_id')->toArray())
@@ -501,7 +501,7 @@ class PutAwayValidateManager
             if (!$exits) {
                 // 如果配置了用户独占密集区，则发货区域也设置为密集区
                 $commodity = PutAwayValidateManager::getCommodityAndCheckExist($commodityId);
-                if (WarehousesStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
+                if (WarehouseStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
                     $storageArea = Warehouse::AREA_STACK;
                 }
                 // 进行保存

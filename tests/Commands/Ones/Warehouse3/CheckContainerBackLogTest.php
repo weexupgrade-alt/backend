@@ -7,11 +7,11 @@ use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -49,17 +49,17 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -71,7 +71,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'put_on_at' => now(),
             'box_id' => $box->id,
         ]);
-        $batch2 = factory(WarehousesStorageCommodity::class)->create([
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -160,17 +160,17 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -276,17 +276,17 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,

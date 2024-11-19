@@ -8,8 +8,8 @@ use App\UniqueCommodity;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\Unit\UnitTestCase;
 
 class CheckMergeDeleteResultTest extends UnitTestCase

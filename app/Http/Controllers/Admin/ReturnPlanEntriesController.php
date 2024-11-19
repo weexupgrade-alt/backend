@@ -26,14 +26,14 @@ use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -402,17 +402,17 @@ class ReturnPlanEntriesController extends BaseController
                             );
 
                             // 大宗小包合并tag，在这里创建批次记录
-                            $storageBatch = new WarehousesPutStorageBatch();
+                            $storageBatch = new PutawayWarehouseStorageBatch();
                             $storageBatch->user_id = $userId;
                             $storageBatch->warehouse_id = $warehouseId;
-                            $storageBatch->source = WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
+                            $storageBatch->source = WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
                             $storageBatch->source_id = $entry->id;
                             $storageBatch->put_at = $now;
                             $storageBatch->save();
 
                             try {
                                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                                WarehousesStorage::tryHoldJudge($putShelvesData, $warehouseId);
+                                WarehouseStorage::tryHoldJudge($putShelvesData, $warehouseId);
                                 foreach ($putShelvesData as $shelves) {
                                     $count = $shelves['count'];
                                     $commodityId = $shelves['commodity_id'];
@@ -561,17 +561,17 @@ class ReturnPlanEntriesController extends BaseController
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $userId;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
+            $storageBatch->source = WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
             $storageBatch->source_id = $entry->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 foreach ($shelvesData as $shelves) {
                     $count = $shelves['count'];
                     $commodityId = $shelves['commodity_id'];
@@ -701,7 +701,7 @@ class ReturnPlanEntriesController extends BaseController
                 $imageUrls = array_merge($imageUrls, $order->getSortImage($box));
             }
         } else {
-            $box = StorageBox::where('tracking_no', $id)->first();
+            $box = WarehouseStorageBox::where('tracking_no', $id)->first();
             $imageUrls = $box->entryBox->entry->getSortImage($box, true);
         }
 

@@ -9,7 +9,7 @@ use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Exception;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -882,7 +882,7 @@ class StockTakeTest extends FeatureTestCase
         //$this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
 
         // 对清点进行上架
-        $bulkWarehouseStorage = WarehousesStorage::query()
+        $bulkWarehouseStorage = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
             ->first();

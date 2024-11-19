@@ -13,7 +13,7 @@ use App\ReturnPlanEntryBoxItem;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Mockery\MockInterface;
 use Tests\Unit\UnitTestCase;
 
@@ -106,7 +106,7 @@ class BatchShelvesTest extends UnitTestCase
         ]);
 
         // 整理出来两个储位 来进行上架
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where([
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_STACK,

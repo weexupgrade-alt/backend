@@ -33,7 +33,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Collection $backlogs
  * @property Collection $storageBoxes
  */
-class WarehousesStorage extends Storage implements Auditable
+class WarehouseStorage extends Storage implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -198,7 +198,7 @@ class WarehousesStorage extends Storage implements Auditable
 
     public function histories()
     {
-        return $this->hasMany(StorageHistory::class, 'container_id', 'id');
+        return $this->hasMany(WarehouseStorageHistory::class, 'container_id', 'id');
     }
 
     public function currentHistory()
@@ -231,7 +231,7 @@ class WarehousesStorage extends Storage implements Auditable
 
     public function storageBoxes()
     {
-        return $this->hasMany(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
+        return $this->hasMany(WarehouseStorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
     }
 
 //    public function storageBox()
@@ -323,7 +323,7 @@ class WarehousesStorage extends Storage implements Auditable
 
     public function storageCommodity()
     {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'container_id', 'container_id')
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'container_id', 'container_id')
             ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $this->warehouse_id)
             ->where('storage_area', $this->storage_area)
@@ -366,7 +366,7 @@ class WarehousesStorage extends Storage implements Auditable
 
     public static function currentTotalCount($commodityId, $warehouseId = null)
     {
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             ->where('commodity_id', $commodityId);
 //            ->where('container_id', $containerId)
 //            ->where('storage_area', $storageArea);
@@ -380,7 +380,7 @@ class WarehousesStorage extends Storage implements Auditable
 
     public static function findContainer($commodityId, $warehouseId)
     {
-        return WarehousesStorage::where('commodity_id', $commodityId)
+        return WarehouseStorage::where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'asc')
             ->first();
@@ -482,7 +482,7 @@ class WarehousesStorage extends Storage implements Auditable
         // 如果是流通区，且存在未释放的密集区储位，不释放
         // 但是在转移的情况下，即使存在密集区储位，也应当释放
         if ($this->storage_area == Warehouse::AREA_RACK && !in_array($from, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER])) {
-            $exists = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
+            $exists = WarehouseStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_STACK)
                 ->where('commodity_id', $this->commodity_id)
                 ->exists();
@@ -539,7 +539,7 @@ class WarehousesStorage extends Storage implements Auditable
                 WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
             ])
         ) {
-            $containerRack = WarehousesStorage::where('warehouse_id', $this->warehouse_id)
+            $containerRack = WarehouseStorage::where('warehouse_id', $this->warehouse_id)
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->where('commodity_id', $commodityId)
                 ->first();
@@ -557,21 +557,21 @@ class WarehousesStorage extends Storage implements Auditable
 
     /**
      * 新占据一个储位的时候，创建一个箱子并且返回
-     * @return StorageBox
+     * @return WarehouseStorageBox
      */
     public function createOrFindStorageBox($isNewStorage)
     {
         // 首先判断需要创建箱子还是查找已有箱子
         if ($isNewStorage) {
             // 创建箱子, 需要用到的参数 储位表都有，开始创建对应箱子
-            $model = new StorageBox();
+            $model = new WarehouseStorageBox();
             $model->container_id = $this->id;
             $model->storage_area = $this->storage_area;
             $model->tracking_no = 'commodity-' . $this->commodity_id;
             $model->save();
         } else {
             // 查找对应箱子
-            $model = StorageBox::query()->where('container_id', $this->id)->orderBy('id', 'desc')->first();
+            $model = WarehouseStorageBox::query()->where('container_id', $this->id)->orderBy('id', 'desc')->first();
             if (empty($model)) {
                 $content = '小包上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this);
                 Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
@@ -590,7 +590,7 @@ class WarehousesStorage extends Storage implements Auditable
             throw new LogicException("try to add zero items in warehouse storage.");
         }
 
-        return WarehousesStorageCommodity::create([
+        return WarehouseStorageBoxCommodity::create([
             'storage_area' => $storageArea,
             'container_id' => $this->container_id,
             'mounted_count' => $count,
@@ -651,7 +651,7 @@ class WarehousesStorage extends Storage implements Auditable
         self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
 
-        self::updating(function (WarehousesStorage $container) {
+        self::updating(function (WarehouseStorage $container) {
             if(!$container->is_transport) {
                 // 转运储位不进行这个判断
                 if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
@@ -821,9 +821,9 @@ class WarehousesStorage extends Storage implements Auditable
     {
         $commodityTable = (new Commodity())->getTable();
         $commodityWarehousesTable = (new CommodityWarehouse())->getTable();
-        $storageTable = (new WarehousesStorage())->getTable();
-        $storageBoxesTable = (new StorageBox())->getTable();
-        $storageBoxCommodityTable = (new WarehousesStorageCommodity())->getTable();
+        $storageTable = (new WarehouseStorage())->getTable();
+        $storageBoxesTable = (new WarehouseStorageBox())->getTable();
+        $storageBoxCommodityTable = (new WarehouseStorageBoxCommodity())->getTable();
 
         $storagesByCommodity = self::query()
             ->join($storageBoxesTable, "{$storageBoxesTable}.container_id", '=', "{$storageTable}.id")
@@ -889,9 +889,9 @@ class WarehousesStorage extends Storage implements Auditable
 
     public static function getOrderedContainers($commodityId, $warehouseId, $isTransport = '-', $entryBoxIds = null, $pickBefore = null, $useOtherAttributeName = false, $ignoreMountedEmpty = false)
     {
-        $storageTable = (new WarehousesStorage())->getTable();
-        $storageBoxesTable = (new StorageBox())->getTable();
-        $storageBoxCommodityTable = (new WarehousesStorageCommodity())->getTable();
+        $storageTable = (new WarehouseStorage())->getTable();
+        $storageBoxesTable = (new WarehouseStorageBox())->getTable();
+        $storageBoxCommodityTable = (new WarehouseStorageBoxCommodity())->getTable();
 
         $items = collect([]);
 
@@ -907,7 +907,7 @@ class WarehousesStorage extends Storage implements Auditable
         $selectSpecific1 = $useOtherAttributeName ? "{$storageTable}.container_id as storage_container_id" : "{$storageTable}.container_id";
 
         // 这里需要返回一个拼接 container_id 和 letter_container_id 的字段 join_container_id
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             ->join($storageBoxesTable, "{$storageBoxCommodityTable}.box_id", '=', "{$storageBoxesTable}.id")
             ->join($storageTable, "{$storageBoxesTable}.container_id", '=', "{$storageTable}.id")
             ->select(

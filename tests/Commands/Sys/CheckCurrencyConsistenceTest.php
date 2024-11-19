@@ -16,11 +16,11 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -355,17 +355,17 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'user_id' => 80000,
         ]);
 
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
         ]);
 
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
 
-        $warehouseStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
+        $warehouseStorageCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
             'container_id' => $storage->container_id,
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
@@ -376,7 +376,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => WarehousesStorageCommodity::class,
+            'chargeable_type' => WarehouseStorageBoxCommodity::class,
         ]);
 
         $this->setUserPanelMock([

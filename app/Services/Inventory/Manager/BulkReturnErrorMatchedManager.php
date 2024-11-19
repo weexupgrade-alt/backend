@@ -7,7 +7,7 @@ use App\Commodity;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 
 class BulkReturnErrorMatchedManager extends InventoryManager
 {
@@ -29,7 +29,7 @@ class BulkReturnErrorMatchedManager extends InventoryManager
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            WarehousesStorage::CHANGE_METHOD_RETURN_PLAN_ERROR_CLAIM,
+            WarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR_CLAIM,
             $this->getMeta(),
             null,
             $sourceId,

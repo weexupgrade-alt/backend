@@ -2,10 +2,10 @@
 
 namespace App;
 
-class BulkWarehousesPutCommodityBatch extends WarehousesPutCommodityBatch
+class BulkWarehousesPutCommodityBatch extends PutawayWarehouseCommodityBatch
 {
 
-    protected $table = 'warehouse_putaway_commodity_batches';
+    protected $table = 'putaway_warehouse_commodity_batches';
 
     public function chargeDetails()
     {

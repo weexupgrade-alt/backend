@@ -12,7 +12,7 @@ use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\ReturnPlanEntryError;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Mockery\MockInterface;
@@ -33,7 +33,7 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
             'credit' => 1000,
             'balance' => 1000,
         ]);
-        $container = WarehousesStorage::query()->where([
+        $container = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'is_transport' => false,

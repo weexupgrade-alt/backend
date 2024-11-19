@@ -9,7 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property BulkStorageBox $box
  */
-class BulkStorageBoxItem extends WarehousesStorageCommodity implements Auditable
+class BulkStorageBoxItem extends WarehouseStorageBoxCommodity implements Auditable
 {
     use HasSnowflakePrimary;
 

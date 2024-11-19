@@ -13,16 +13,16 @@ use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\DirectWarehouseEntry;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Support\Facades\Schema;
 
 class DataTypeSelector
@@ -31,9 +31,9 @@ class DataTypeSelector
     {
         switch ($modelClassName) {
             // warehouses_storages
-            case WarehousesStorage::class:
+            case WarehouseStorage::class:
                 // warehouses_storage_commodities
-            case WarehousesStorageCommodity::class:
+            case WarehouseStorageBoxCommodity::class:
                 // commodity_warehouses
             case CommodityWarehouse::class:
                 // warehouse_inventory_logs
@@ -41,7 +41,7 @@ class DataTypeSelector
                 // commodities
             case Commodity::class:
                 // 新模型 对应 v2_warehouses_storage_boxes
-            case StorageBox::class:
+            case WarehouseStorageBox::class:
                 //warehouse_entries
             case WarehouseEntry::class:
             case DirectWarehouseEntry::class:
@@ -50,11 +50,11 @@ class DataTypeSelector
                 //warehouse_entry_box_items
             case WarehouseEntryBoxItem::class:
                 //storage_histories
-            case StorageHistory::class:
+            case WarehouseStorageHistory::class:
                 //warehouses_put_commodity_batch
-            case WarehousesPutStorageBatch::class:
+            case PutawayWarehouseStorageBatch::class:
                 //warehouses_put_storage_batch
-            case WarehousesPutCommodityBatch::class:
+            case PutawayWarehouseCommodityBatch::class:
                 return 'commodity';
             // bulk_warehouse_storages
             case BulkWarehouseStorage::class:
@@ -151,13 +151,13 @@ class DataTypeSelector
     {
         switch ($modelClassName) {
             // warehouses_storages
-            case WarehousesStorage::class:
+            case WarehouseStorage::class:
                 return [
                     'new_table' => 'v2_warehouses_storages',
                     'old_table' => 'v1_warehouses_storages',
                 ];
             // warehouses_storage_commodities
-            case WarehousesStorageCommodity::class:
+            case WarehouseStorageBoxCommodity::class:
                 return [
                     'new_table' => 'v2_warehouses_storage_box_commodities',
                     'old_table' => 'v1_warehouses_storage_commodities',

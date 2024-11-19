@@ -9,8 +9,8 @@ use App\BulkWarehouseStorage;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -50,7 +50,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(WarehousesStorage::class, 2)->create([
+        factory(WarehouseStorage::class, 2)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -96,7 +96,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $commodities = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->first(),
             'warehouse_id' => 1,
             'release_at' => null,
@@ -105,7 +105,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'is_transport' => false,
             'container_id' => 100
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->last(),
             'warehouse_id' => 1,
             'release_at' => null,
@@ -167,7 +167,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         ]);
 
         // 第一种情况：发货区域是stack，但是占据的储位是rack，应当能检测出来
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->first(),
             'warehouse_id' => 1,
             'release_at' => null,
@@ -183,7 +183,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         ]);
 
         // 第二种情况：发货区域是rack，但是占据的储位是stack，应当能检测出来
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->last(),
             'warehouse_id' => 1,
             'release_at' => null,

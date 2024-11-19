@@ -14,7 +14,7 @@ use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -175,7 +175,7 @@ class TimingTask extends Command
 
     private function clearEmptyWarehouseStorageCommodities()
     {
-        $storages = WarehousesStorageCommodity::query()
+        $storages = WarehouseStorageBoxCommodity::query()
             ->where('count', 0)
             ->whereDate('updated_at', '<=', Carbon::now()->subDays(30))
             ->get();

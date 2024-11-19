@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\StorageManager;
 
-use App\BulkStorageBoxMap;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStoragePutawayHoldLog;
@@ -13,7 +13,7 @@ use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -292,12 +292,12 @@ class StorageManager
     public function getCommodityStorageInfo(int $commodityId, int $warehouseId): array
     {
         $returnData = [
-            'status' => WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
+            'status' => WarehouseStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
             'storageInfo' => [], // 储位具体信息
             'count' => 0,  // 总占据的数量
         ];
         // 根据商品id 去查询储位
-        $warehouseStorage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
+        $warehouseStorage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->whereIn('allow_type', ['all', 'putaway'])
@@ -306,11 +306,11 @@ class StorageManager
             $returnData['storageInfo'][] = $storage;
             $returnData['count'] += $storage->total_mounted_count; // 记录每个储位的所有批次现在已占用的数量
         }
-        $warehouseStorageCount = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
+        $warehouseStorageCount = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)->count();
         if ($warehouseStorageCount > 0) {
-            $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
+            $returnData['status'] = WarehouseStorage::AVAILABLE_STATUS_OCCUPY;
         }
 
         // 对于储位具体信息进行一个排序, 方便去拿的时候，从前到后拿到正序排序的储位。
@@ -328,7 +328,7 @@ class StorageManager
     public function getTransportStorageInfo(int $entryId, int $warehouseId): array
     {
         $returnData = [
-            'status' => WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
+            'status' => WarehouseStorage::AVAILABLE_STATUS_NOT_OCCUPY, // 默认未占据
             'storageInfo' => [], // 储位具体信息
             'count' => 0,  // 总占据的数量
         ];
@@ -337,11 +337,11 @@ class StorageManager
         $entry = WarehouseEntry::query()->where('id', $entryId)->first();
         $entryBoxIds = $entry->boxes()->select('id');
         //找到头程箱子对应的储位箱子
-        $storageBoxIds = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)
+        $storageBoxIds = InboundOrderWarehouseStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)
             ->select('bulk_storage_box_id');
         //找到储位箱子对应的储位有哪些未满
         $maxLimit = 20;//最多20个储位
-        $warehouseStorageModel = WarehousesStorage::query()
+        $warehouseStorageModel = WarehouseStorage::query()
             ->whereHas('storageBoxes', function (Builder $query) use ($storageBoxIds) {
                 return $query->whereIn('id', $storageBoxIds);
             })
@@ -352,7 +352,7 @@ class StorageManager
         $warehouseStorage = $warehouseStorageModel->whereIn('allow_type', ['all', 'putaway'])->where('is_full', false)->get();
         $warehouseStorageCount = $warehouseStorageNoTypeModel->count();
         if ($warehouseStorageCount > 0) {
-            $returnData['status'] = WarehousesStorage::AVAILABLE_STATUS_OCCUPY;
+            $returnData['status'] = WarehouseStorage::AVAILABLE_STATUS_OCCUPY;
         }
         foreach ($warehouseStorage as $storage) {
             $returnData['storageInfo'][] = $storage;
@@ -372,7 +372,7 @@ class StorageManager
      */
     public function getStorageInfo(int $containerId, string $storageArea, int $warehouseId)
     {
-        return WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)
+        return WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
@@ -403,7 +403,7 @@ class StorageManager
         $excludeIds = array_merge($excludeIds, $notIds);
 
         // 按正序排列，查找出来一个未占用的储位
-        $query = WarehousesStorage::query();
+        $query = WarehouseStorage::query();
         if ($withoutGlobalScopes) {
             $query->withoutGlobalScopes($withoutGlobalScopes);
         }

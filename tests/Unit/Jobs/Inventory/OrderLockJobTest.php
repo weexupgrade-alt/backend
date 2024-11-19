@@ -14,12 +14,12 @@ use App\Exceptions\LogicException;
 use App\Jobs\Inventory\OrderLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 
@@ -296,14 +296,14 @@ class OrderLockJobTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -311,7 +311,7 @@ class OrderLockJobTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
-            'box_id' => factory(StorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container->id,
             ])->id,
             'storage_area' => Warehouse::AREA_RACK,

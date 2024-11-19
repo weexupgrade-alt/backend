@@ -11,8 +11,8 @@ use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -153,7 +153,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
         // 已上架数据结束
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)

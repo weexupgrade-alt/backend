@@ -9,7 +9,7 @@ use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
-use App\BulkStorageBoxMap;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\BulkStorageHistory;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
@@ -300,7 +300,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
 
-        factory(BulkStorageBoxMap::class)->create([
+        factory(InboundOrderWarehouseStorageBoxMap::class)->create([
             'bulk_storage_box_id' => $storageBox->id,
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
         ]);
@@ -449,7 +449,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
                 'box_id' => $bulkWarehouseEntryBox->id,
             ]);
 
-            factory(BulkStorageBoxMap::class)->create([
+            factory(InboundOrderWarehouseStorageBoxMap::class)->create([
                 'bulk_storage_box_id' => $storageBox->id,
                 'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
             ]);
@@ -622,7 +622,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
 
-        factory(BulkStorageBoxMap::class)->create([
+        factory(InboundOrderWarehouseStorageBoxMap::class)->create([
             'bulk_storage_box_id' => $storageBox->id,
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
         ]);

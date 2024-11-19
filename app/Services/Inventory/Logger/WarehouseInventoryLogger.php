@@ -7,8 +7,8 @@ use App\Helper;
 use App\InventoryLog;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Database\Eloquent\Model;
 
 class WarehouseInventoryLogger extends Logger
@@ -25,7 +25,7 @@ class WarehouseInventoryLogger extends Logger
     protected $orderId;
     protected $orderNo;
     protected $orderType;
-    protected WarehousesStorageCommodity $storageCommodity;
+    protected WarehouseStorageBoxCommodity $storageCommodity;
 
     protected $remark = '';
     protected $containerType = Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
@@ -181,7 +181,7 @@ class WarehouseInventoryLogger extends Logger
     }
 
 
-    public function setWarehousesStorageCommodity(WarehousesStorageCommodity $storageCommodity)
+    public function setWarehousesStorageCommodity(WarehouseStorageBoxCommodity $storageCommodity)
     {
         $this->storageCommodity = $storageCommodity;
     }

@@ -18,8 +18,8 @@ use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseEntry;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Collection;
@@ -49,14 +49,14 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         OutboundOrder::class
     ];
     protected array $schemeTwoModelClass = [
-        WarehousesStorageCommodity::class,
+        WarehouseStorageBoxCommodity::class,
         WarehouseEntry::class,
         //WarehouseEntry::class,
         ReturnOrder::class,
         ReturnPlanEntry::class,
         BulkStorageHistory::class,
         //BulkWarehousesPutCommodityBatch::class,
-        WarehousesPutCommodityBatch::class,
+        PutawayWarehouseCommodityBatch::class,
     ];
 
     // 每次拿取的数据条数
@@ -317,8 +317,8 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
             'state' => false,
         ];
         switch ($chargeDetail->chargeable_type) {
-            case WarehousesStorageCommodity::class:  // 小宗储位
-                $warehouseStorageCommodity = WarehousesStorageCommodity::query()->find($chargeDetail->chargeable_id);
+            case WarehouseStorageBoxCommodity::class:  // 小宗储位
+                $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()->find($chargeDetail->chargeable_id);
                 if (!$this->dataIsNull($warehouseStorageCommodity, $chargeDetail)) {
                     break;
                 }

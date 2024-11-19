@@ -12,7 +12,7 @@ use App\ReturnPlanEntryBoxItem;
 use App\ReturnPlanEntryError;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -215,7 +215,7 @@ class ChangeBarcodeTest extends TestCase
         $returnPlanEntryError->state = ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE;
         $returnPlanEntryError->save();
 
-        $storage = WarehousesStorage::query()->where([
+        $storage = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
         ])->whereNull('commodity_id')->orderByDesc('id')->first();

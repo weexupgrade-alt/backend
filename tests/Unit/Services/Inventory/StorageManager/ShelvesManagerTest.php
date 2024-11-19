@@ -7,7 +7,7 @@ use App\Commodity;
 use App\BulkWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\WarehouseEntry;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -66,13 +66,13 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create();
         $storage = factory(BulkWarehouseStorage::class)->create();
         $manager = new ShelvesManager('bulk_commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
-        $count = WarehousesStorage::query()->where("id", $storage->id)->count();
+        $count = WarehouseStorage::query()->where("id", $storage->id)->count();
         $this->assertEquals($count, 1);
 
         $commodity = factory(Commodity::class)->create();
-        $storage = factory(WarehousesStorage::class)->create();
+        $storage = factory(WarehouseStorage::class)->create();
         $manager = new ShelvesManager('commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
-        $count = WarehousesStorage::query()->where("id", $storage->id)->count();
+        $count = WarehouseStorage::query()->where("id", $storage->id)->count();
         $this->assertEquals($count, 1);
     }
 

@@ -7,7 +7,7 @@ use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -77,7 +77,7 @@ class InventoryLogsController extends BaseController
             // 储位编号转为储位id
             //$logsQuery->where('container_id', $containerId);
             $logsQuery->whereIn('container_id', function ($query) use ($warehouseId, $containerId) {
-                return $query->from((new WarehousesStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
+                return $query->from((new WarehouseStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
                     ->where(function ($query) use ($containerId) {
                         $query->where('container_id', $containerId)->orWhere('letter_container_id', $containerId);
                     });
@@ -109,7 +109,7 @@ class InventoryLogsController extends BaseController
         });
 
         // 批量查询储位
-        $containers = WarehousesStorage::query()
+        $containers = WarehouseStorage::query()
             ->whereIn('id', $containerIds)
             ->get();
 

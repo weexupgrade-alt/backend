@@ -125,7 +125,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function storageBox()
     {
         return $this->belongsTo(
-            StorageBox::class,
+            WarehouseStorageBox::class,
             'tracking',
             'tracking_no'
         )->withTrashed();

@@ -4,8 +4,8 @@ namespace App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp;
 
 use App\BulkWarehouseStorage;
 use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
 
@@ -19,7 +19,7 @@ class TempSeeChargeCount extends Command
     {
         $this->info('根据老的组织数据形式，来整理小包扣费需要扣的条数');
 
-        $oldModel = WarehousesStorageCommodity::query()
+        $oldModel = WarehouseStorageBoxCommodity::query()
             ->select(['id'])
             ->where('mounted_count', '>', 0)
             ->get();
@@ -48,13 +48,13 @@ class TempSeeChargeCount extends Command
             $values = implode(', ', array_map(function ($condition) {
                 return "('" . implode("', '", $condition) . "')";
             }, $sqlStr->toArray()));
-            $newModel = WarehousesStorageCommodity::query()
+            $newModel = WarehouseStorageBoxCommodity::query()
                 ->whereRaw("(commodity_id, storage_batch_id) in ({$values})")
                 ->where('mounted_count', '>', 0)
                 ->whereHas('box.container.histories', function ($query) {
                     // 这里有一个 BulkWarehouseStorage的调用，等到三阶段的时候，会将 来源从 InventoryLog 移出来
                     // 到时候在修改下这里的大宗调用
-                    $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, WarehousesStorage::TYPE_BOX, WarehousesStorage::TYPE_TRUCK];
+                    $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, WarehouseStorage::TYPE_BOX, WarehouseStorage::TYPE_TRUCK];
                     return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
                 })
                 ->get();

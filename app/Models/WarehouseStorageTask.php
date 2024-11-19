@@ -14,7 +14,7 @@ use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\OutboundOrder;
-use App\RecommendWarehouseStorage;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
@@ -29,7 +29,7 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -430,15 +430,15 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }
-        $storageClass = WarehousesStorage::class;
+        $storageClass = WarehouseStorage::class;
         $commodityClass = Commodity::class;
-        /** @var WarehousesStorage $fromContainer */
+        /** @var WarehouseStorage $fromContainer */
         $fromContainer = $storageClass::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->find($this->log->meta['from_container_id']);
         if ($fromContainer->storage_area == Warehouse::AREA_STACK && $targetContainer->storage_area == Warehouse::AREA_RACK) {
             //从密集区到流通区跨区转移时。要限制下如果部份库存转入的流通区和原流通区储位不一致就不能转移
-            $commodityRack = WarehousesStorage::query()->where([
+            $commodityRack = WarehouseStorage::query()->where([
                 'commodity_id' => $this->commodity_id,
                 'storage_area' => Warehouse::AREA_RACK,
                 'warehouse_id' => $this->warehouse_id,
@@ -660,7 +660,7 @@ class WarehouseStorageTask extends Model implements Auditable
             }
 
             // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+            WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
             // 储位排他锁
             $storageManager->exclusiveBatchStorageLock(
                 StorageManager::SOURCE_TYPE_TO_BULK_COMMODITY,
@@ -764,7 +764,7 @@ class WarehouseStorageTask extends Model implements Auditable
             }
 
             // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+            WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
             // 储位排他锁
             $storageManager->exclusiveBatchStorageLock(
                 StorageManager::SOURCE_TYPE_TO_COMMODITY,
@@ -806,10 +806,10 @@ class WarehouseStorageTask extends Model implements Auditable
     public function updateRecommendContainer($containers)
     {
         \DB::transaction(function () use ($containers) {
-            RecommendWarehouseStorage::where('source_id', $this->id)->delete();
+            WarehouseStocktakeRecommendStorageLog::where('source_id', $this->id)->delete();
             foreach ($containers as $container) {
-                $recommend = new RecommendWarehouseStorage([
-                    'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,
+                $recommend = new WarehouseStocktakeRecommendStorageLog([
+                    'source_type' => WarehouseStocktakeRecommendStorageLog::SOURCE_TYPE_TRANSFER,
                     'source_id' => $this->id,
                     'warehouse_id' => $this->warehouse_id,
                     'commodity_id' => $this->commodity_id,
@@ -865,8 +865,8 @@ class WarehouseStorageTask extends Model implements Auditable
                 );
             }
             foreach ($recommendContainers as $container) {
-                $recommend = new RecommendWarehouseStorage([
-                    'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,
+                $recommend = new WarehouseStocktakeRecommendStorageLog([
+                    'source_type' => WarehouseStocktakeRecommendStorageLog::SOURCE_TYPE_TRANSFER,
                     'source_id' => $task->id,
                     'warehouse_id' => $warehouseId,
                     'commodity_id' => $commodityId,
@@ -1151,7 +1151,7 @@ class WarehouseStorageTask extends Model implements Auditable
         if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])) {
             return null;
         }
-        return WarehousesStorage::find($this->log->meta['from_container_id']);
+        return WarehouseStorage::find($this->log->meta['from_container_id']);
     }
 
     public function getAreaMustRackAttribute()
@@ -1159,7 +1159,7 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
             return false;
         }
-        $from = WarehousesStorage::find($this->log->meta['from_container_id']);
+        $from = WarehouseStorage::find($this->log->meta['from_container_id']);
         //密集区往流通区转，发货区域必须改为流通区
         if ($from->storage_area == Warehouse::AREA_STACK) {
             return true;
@@ -1172,7 +1172,7 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
             return false;
         }
-        $from = WarehousesStorage::find($this->log->meta['from_container_id']);
+        $from = WarehouseStorage::find($this->log->meta['from_container_id']);
         // 流通区往密集区转，在全部转移的情况下，可以修改发货区域为密集区
         if ($from->storage_area == Warehouse::AREA_RACK || $from->getTotalMountedCountAttribute() == $this->count) {
             return true;

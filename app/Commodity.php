@@ -242,7 +242,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function storageItems()
     {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'commodity_id');
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'commodity_id');
     }
 
 
@@ -258,7 +258,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function warehouseStorage()
     {
-        return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
+        return $this->hasMany(WarehouseStorage::class, 'commodity_id', 'id');
     }
 
     public function getBarCodeAttribute()
@@ -336,7 +336,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false, $area = null)
     {
 
-        return WarehousesStorageCommodity::query()
+        return WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -365,7 +365,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 占用的储位ID
     public function warehouseStorageId($warehouseId)
     {
-        $item = WarehousesStorageCommodity::query()
+        $item = WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -376,7 +376,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where('mounted_count', '>', 0)
             ->first();
 
-        $box = StorageBox::find($item->box_id);
+        $box = WarehouseStorageBox::find($item->box_id);
         return $box->container_id;
     }
 
@@ -1330,7 +1330,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function warehouseMountedCountRealTime($warehouseId)
     {
-        return WarehousesStorageCommodity::query()
+        return WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })

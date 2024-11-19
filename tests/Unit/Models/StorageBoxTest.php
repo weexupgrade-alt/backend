@@ -3,7 +3,7 @@
 namespace Tests\Unit\Models;
 
 use App\BulkStorageBox;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use Tests\Unit\UnitTestCase;
 
 class StorageBoxTest extends UnitTestCase
@@ -16,13 +16,13 @@ class StorageBoxTest extends UnitTestCase
     public function testStorageBox()
     {
         // 主要检测一下 factory 创建是否正常， 以及查询的时候是否会自动过滤
-        $model = factory(StorageBox::class)->create();
+        $model = factory(WarehouseStorageBox::class)->create();
 
         // 默认创建没问题
         $this->assertNotNull($model);
 
         // 数据写一些看一下
-        $model = factory(StorageBox::class)->create([
+        $model = factory(WarehouseStorageBox::class)->create([
             'container_id' => 1,
             'tracking_no' => 'commodity_123',
         ]);

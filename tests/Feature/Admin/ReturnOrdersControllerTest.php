@@ -11,7 +11,7 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
@@ -83,7 +83,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $user->can_claim = true;
         $user->save();
         // 已被占用的储位
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => 123,
         ]);

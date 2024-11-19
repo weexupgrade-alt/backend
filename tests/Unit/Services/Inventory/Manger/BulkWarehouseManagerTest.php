@@ -13,8 +13,8 @@ use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
@@ -46,7 +46,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'release_at' => null,

@@ -15,16 +15,16 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property WarehousesStorageCommodity $batch
- * @property WarehousesStorage $container
+ * @property WarehouseStorageBoxCommodity $batch
+ * @property WarehouseStorage $container
  * @property Commodity $commodity
  */
 class WarehouseStorageCommodityBacklog extends Model implements Auditable
@@ -116,7 +116,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
      */
     public static function getContainers($commodityId, $warehouseId, $source, $inContainerIds = [], $area = null)
     {
-        $query = WarehousesStorage::query();
+        $query = WarehouseStorage::query();
         $query = $query->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->when(!empty($inContainerIds), function ($query) use ($inContainerIds) {
@@ -237,7 +237,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
      */
     public function container()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'warehouses_storages_id');
+        return $this->belongsTo(WarehouseStorage::class, 'warehouses_storages_id');
     }
 
     /**
@@ -245,7 +245,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
      */
     public function batch()
     {
-        return $this->belongsTo(WarehousesStorageCommodity::class, 'batch_id');
+        return $this->belongsTo(WarehouseStorageBoxCommodity::class, 'batch_id');
     }
 
     /**
@@ -272,7 +272,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
             . " count: " . $count . " sourceId: " . $sourceId . " source: " . $source);
         Helper::writeLog('backlog', $containers);
         if ($containers->isEmpty()) {
-            $query = WarehousesStorage::query();
+            $query = WarehouseStorage::query();
             $allContainers = $query->where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
@@ -372,7 +372,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
     public function cancel()
     {
         Helper::writeLog('backlog', 'cancel a backlog:' . json_encode($this->getAttributes()));
-        /** @var WarehousesStorage|null $container */
+        /** @var WarehouseStorage|null $container */
         $container = $this->container()->first();
         if ($container->take_batch_time == null || $container->take_batch_time > $this->put_on_at) {
             Helper::writeLog(
@@ -424,7 +424,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
      */
     public function finishTransfer(mixed $batch): void
     {
-        $container = WarehousesStorage::where([
+        $container = WarehouseStorage::where([
             'commodity_id' => $this->commodity_id,
             'warehouse_id' => $this->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -436,7 +436,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         // 补货并没有占据新的储位，所以不需要创建储位占据历史
         // 批次信息继承之前批次，以及拿取箱子
         $storageBox = $container->createOrFindStorageBox(false);
-        $toBatch = new WarehousesStorageCommodity([
+        $toBatch = new WarehouseStorageBoxCommodity([
             'container_id' => $container->container_id,
             'put_on_at' => $batch->put_on_at,
             'count' => $this->count,
@@ -491,7 +491,7 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
     {
         $result = null;
         if (in_array($this->source, WarehouseStorageTask::transferSource())) {
-            $containerRack = WarehousesStorage::where([
+            $containerRack = WarehouseStorage::where([
                 'commodity_id' => $this->commodity_id,
                 'warehouse_id' => $this->warehouse_id,
                 'storage_area' => Warehouse::AREA_RACK,

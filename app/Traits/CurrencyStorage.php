@@ -19,13 +19,13 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\StorageHistory;
+use App\WarehouseStorageHistory;
 use App\Warehouse;
 use App\WarehouseEntry;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 
 trait CurrencyStorage
 {
@@ -40,7 +40,7 @@ trait CurrencyStorage
             case OutboundOrder::class:        // 小包出库单
             case TemuQueryOrder::class:       // 临时模拟订单
             case DirectOrder::class:          // 虚拟仓出库单
-            case WarehousesStorageCommodity::class:  // 小宗储位
+            case WarehouseStorageBoxCommodity::class:  // 小宗储位
             case BulkStorageBoxItem::class:   // 大宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;
@@ -51,8 +51,8 @@ trait CurrencyStorage
                 $storage = BulkWarehouseStorage::query()->findOrFail($model->container_id);
                 $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
                 break;
-            case StorageHistory::class: // 小包储位历史记录
-                $storage = WarehousesStorage::query()->findOrFail($model->container_id);
+            case WarehouseStorageHistory::class: // 小包储位历史记录
+                $storage = WarehouseStorage::query()->findOrFail($model->container_id);
                 $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
                 break;
             case TruckDeliveryOrder::class:  // 卡车相关
@@ -65,9 +65,9 @@ trait CurrencyStorage
                 $storageBatch = BulkWarehousesPutStorageBatch::query()->findOrFail($model->parent_batch_id);
                 $currency = Warehouse::getCurrencyForWarehouseId($storageBatch->warehouse_id);
                 break;
-            case WarehousesPutCommodityBatch::class: // 小包批次储位记录
+            case PutawayWarehouseCommodityBatch::class: // 小包批次储位记录
                 // 拿取批次
-                $storageBatch = WarehousesPutStorageBatch::query()->findOrFail($model->parent_batch_id);
+                $storageBatch = PutawayWarehouseStorageBatch::query()->findOrFail($model->parent_batch_id);
                 $currency = Warehouse::getCurrencyForWarehouseId($storageBatch->warehouse_id);
                 break;
         }

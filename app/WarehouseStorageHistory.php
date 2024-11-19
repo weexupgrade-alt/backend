@@ -26,7 +26,7 @@ use Carbon\Carbon;
  * @property string $source
  * @property string $currency
  */
-class StorageHistory extends Model implements Auditable
+class WarehouseStorageHistory extends Model implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -56,7 +56,7 @@ class StorageHistory extends Model implements Auditable
 
     public function container()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 
     public function user()
@@ -76,22 +76,22 @@ class StorageHistory extends Model implements Auditable
 
     public function isTransport()
     {
-        return $this->type == WarehousesStorage::TYPE_TRANSPORT_BOX || $this->type == WarehousesStorage::TYPE_TRANSPORT_TRUCK;
+        return $this->type == WarehouseStorage::TYPE_TRANSPORT_BOX || $this->type == WarehouseStorage::TYPE_TRANSPORT_TRUCK;
     }
 
     public function isFromCommodity()
     {
-        return $this->source == WarehousesStorage::SOURCE_FROM_COMMODITY;
+        return $this->source == WarehouseStorage::SOURCE_FROM_COMMODITY;
     }
 
     public function isFromReturn()
     {
-        return $this->source == WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
+        return $this->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
     }
 
     public function isFromEntry()
     {
-        return $this->source == WarehousesStorage::SOURCE_WAREHOUSE_ENTRY;
+        return $this->source == WarehouseStorage::SOURCE_WAREHOUSE_ENTRY;
     }
 
     // IChargeable implements

@@ -9,7 +9,7 @@ use App\WarehouseEntryBoxItem;
 use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -347,7 +347,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         //$this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
 
         // 对清点进行上架
-        $bulkWarehouseStorage = WarehousesStorage::query()
+        $bulkWarehouseStorage = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
             ->first();

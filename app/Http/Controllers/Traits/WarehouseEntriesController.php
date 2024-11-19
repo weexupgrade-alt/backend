@@ -20,7 +20,7 @@ use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
@@ -742,7 +742,7 @@ trait WarehouseEntriesController
                     $row['put_on_at'] = '';
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
+                    $info = WarehouseStorageBoxCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
                         ->where("commodity_id", $item->commodity_id)->first();
 
                     if ($info) {

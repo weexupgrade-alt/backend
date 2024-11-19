@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $commodity_id
  * @property int $count
- * @property BulkWarehouseStorage|WarehousesStorage $container
+ * @property BulkWarehouseStorage|WarehouseStorage $container
  */
 class BoxItem extends Model
 {
@@ -52,7 +52,7 @@ class BoxItem extends Model
      */
     public function container()
     {
-        $storageClass = $this instanceof WarehousesStorageCommodity ? WarehousesStorage::class : BulkWarehouseStorage::class;
+        $storageClass = $this instanceof WarehouseStorageBoxCommodity ? WarehouseStorage::class : BulkWarehouseStorage::class;
         return $this->belongsTo($storageClass, 'container_id', 'container_id')->where([
             'warehouse_id' => $this->warehouse_id,
             'storage_area' => $this->storage_area
@@ -90,7 +90,7 @@ class BoxItem extends Model
 
         // 创建了新 小包箱子物品 或 大宗非转运 箱子物品，需要触发增加库存事件
         self::created(function ($model) {
-            if ($model instanceof WarehousesStorageCommodity || ($model->contaiener && $model->container->is_transport === false)) {
+            if ($model instanceof WarehouseStorageBoxCommodity || ($model->contaiener && $model->container->is_transport === false)) {
                 BusinessEventsInventory::availableIncreaseEvent(
                     $model->user_id,
                     $model->warehouse_id,

@@ -7,7 +7,7 @@ use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -59,7 +59,7 @@ class BacklogTest extends FeatureTestCase
             'data_type' => 'bulk_commodity',
             'maxcount' => 1000,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
             'data_type' => 'bulk_commodity'
         ]);

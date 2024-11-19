@@ -12,16 +12,16 @@ use App\Models\RobotToteBin;
 use App\Models\WarehouseStorageRobotTask;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -146,23 +146,23 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         ]);
 
         // 构建储位信息
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
             'container_id' => mt_rand(75000, 85000),
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $commodity->user_id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $storage->id,
         ]);
-        $storageCommodity = factory(WarehousesStorageCommodity::class)->create([
+        $storageCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
             'user_id' => $commodity->user_id,
@@ -269,22 +269,22 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         ]);
         // 构建储位信息
         // 流通区储位 只剩 1 个
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => 80000,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $storage->id,
         ]);
-        $storageBatch = factory(WarehousesStorageCommodity::class)->create([
+        $storageBatch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $commodity->user_id,
@@ -299,16 +299,16 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $storage->take_batch_time = $storageBatch->put_on_at;
         $storage->save();
         // 密集区储位
-        $stack = factory(WarehousesStorage::class)->create([
+        $stack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'release_at' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $stack->id,
         ]);
-        $stackBatch = factory(WarehousesStorageCommodity::class)->create([
+        $stackBatch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $commodity->user_id,

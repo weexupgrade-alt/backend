@@ -14,7 +14,7 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -291,7 +291,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'released_at' => null,
         ]);
 
-        $targetContaner = factory(WarehousesStorage::class)->create([
+        $targetContaner = factory(WarehouseStorage::class)->create([
             'data_type' => 'commodity',
             'commodity_id' => null,
             'warehouse_id' => 1,

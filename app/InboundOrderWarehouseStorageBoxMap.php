@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class BulkStorageBoxMap extends Model implements Auditable
+class InboundOrderWarehouseStorageBoxMap extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -20,7 +20,7 @@ class BulkStorageBoxMap extends Model implements Auditable
 
     public function storageBox()
     {
-        return $this->belongsTo(StorageBox::class, 'bulk_storage_box_id', 'id');
+        return $this->belongsTo(WarehouseStorageBox::class, 'bulk_storage_box_id', 'id');
     }
 
     public function entryBox()

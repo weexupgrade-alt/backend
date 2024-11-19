@@ -10,8 +10,8 @@ use App\BulkWarehouseBox;
 use App\Commodity;
 use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
-use App\StorageBox;
-use App\WarehousesStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
@@ -42,7 +42,7 @@ class ReturnPlanEntryStoragesController extends BaseController
                 return $this->response([], '商品ID必传', 400);
             }
             // 获取储位信息
-            $containers = WarehousesStorage::query()
+            $containers = WarehouseStorage::query()
                 ->where('commodity_id', $commodityId)
                 ->where('warehouse_id', $warehouseId)
                 ->get()->groupBy('storage_area');
@@ -91,7 +91,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         }
 
         foreach ($items as $k => $item) {
-            $storageItems = WarehousesStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
+            $storageItems = WarehouseStorage::getOrderedContainers($item->id, $warehouseId, '-', null, null, true);
             $rows = [];
             foreach ($storageItems as $key => $val) {
                 $rows[$key]['id'] = $val->box->container->id;
@@ -113,7 +113,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         $storageArea = $request->get('storage_area', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        $query = StorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
+        $query = WarehouseStorageBox::with(['items.commodity','container'])->whereHas('container', function ($query) use ($warehouseId) {
             return $query->where('warehouse_id', $warehouseId);
         });
 
@@ -133,7 +133,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         } else {
             $trackings = $query->paginate(request('perPage', 20));
         }
-        StorageBox::appendOrderProps($trackings);
+        WarehouseStorageBox::appendOrderProps($trackings);
 
         return $this->response($trackings);
     }

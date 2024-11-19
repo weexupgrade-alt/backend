@@ -11,7 +11,7 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\Feishu;
 use App\User;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 
 class CheckChargeResults extends Command
@@ -119,8 +119,8 @@ class CheckChargeResults extends Command
         $itemNotBatchIds = [];
         foreach (ScheduleDealer::getNeedForCheckId(ScheduleDealer::STORAGEBOXITEMNOBATCH) as $itemId) {
             try {
-                /** @var WarehousesStorageCommodity|null $boxItem */
-                $boxItem = WarehousesStorageCommodity::query()->find($itemId);
+                /** @var WarehouseStorageBoxCommodity|null $boxItem */
+                $boxItem = WarehouseStorageBoxCommodity::query()->find($itemId);
                 if ($boxItem->storage_batch_id) {
                     continue;
                 }

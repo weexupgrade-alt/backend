@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Manuals\Init;
 
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use App\Warehouse;
 use App\Commodity;
@@ -97,12 +97,12 @@ class InitWarehouse extends Command
             for ($containerId = 1; $containerId <= $maxContainerId; $containerId++) {
                 $this->line("Create Warehouse Storage {$containerId}");
                 if ($this->option('save') == 1) {
-                    $exists = WarehousesStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
+                    $exists = WarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
                     if ($exists) {
                         $this->line("小包储位已存在 {$containerId} Exists");
                         continue;
                     }
-                    WarehousesStorage::create(['container_id' => $containerId, 'warehouse_id' => $warehouseId]);
+                    WarehouseStorage::create(['container_id' => $containerId, 'warehouse_id' => $warehouseId]);
                 }
             }
 //            $this->noticeDispatchSyncStorage();

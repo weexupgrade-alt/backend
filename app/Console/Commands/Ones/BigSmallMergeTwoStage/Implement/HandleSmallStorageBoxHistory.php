@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement;
 
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -24,7 +24,7 @@ class HandleSmallStorageBoxHistory extends Command
             $this->info('开始准备小包储位箱子处理历史数据');
 
             // 直接插入会导致自增字段的冲突，在这里全部都查询一遍，生成雪花id，在重新插入到数据表
-            $query = WarehousesStorage::query()
+            $query = WarehouseStorage::query()
                 ->whereNotNull('commodity_id');
 
             $count = $query->count();
@@ -88,18 +88,18 @@ class HandleSmallStorageBoxHistory extends Command
 
             $sql2 = <<<SQL
 update  v2_warehouses_storage_box_commodities as box_commodity set box_id=box.id
-from 
+from
     (
-        select 
+        select
             b.id,
             a.commodity_id,
             a.warehouse_id,
-            a.storage_area 
+            a.storage_area
         from
             v2_warehouses_storages as a
         left join
                 v2_warehouses_storage_boxes as b on a.data_type=b.data_type and a.id=b.container_id
-        where 
+        where
             a.data_type='commodity' and a.commodity_id is not null and a.release_at is null
     ) as box
 where box_commodity.data_type='commodity' and box_commodity.mounted_count >0

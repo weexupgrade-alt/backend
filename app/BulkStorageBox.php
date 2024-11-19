@@ -10,12 +10,12 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property BulkWarehouseStorage $container
  */
-class BulkStorageBox extends StorageBox implements Auditable
+class BulkStorageBox extends WarehouseStorageBox implements Auditable
 {
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $table = 'warehouses_storage_boxes';
+    protected $table = 'warehouse_storage_boxes';
 }

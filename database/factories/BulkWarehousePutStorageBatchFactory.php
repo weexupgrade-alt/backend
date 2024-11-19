@@ -2,7 +2,7 @@
 
 use App\Commodity;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 

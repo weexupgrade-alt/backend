@@ -16,7 +16,7 @@ use App\Services\ExcelWriter\BulkWarehouseCommodityHomeWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use DB;

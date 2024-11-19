@@ -11,14 +11,14 @@ use App\BulkWarehousesPutStorageBatch;
 use App\BulkWarehouseStorage;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Charge\Schedule\ScheduleReturnBulkStorageHistory;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Mockery;
@@ -66,24 +66,24 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'weight' => 150,
             'length' => 150,
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $commodity->user_id,
             'is_transport' => false,
         ]);
-        $bulkStorageBox = factory(StorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         // 创建大宗批次
-        $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+        $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
-        $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
+        $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
             'commodity_id' => $commodity->id,
         ]);
-        $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
@@ -94,7 +94,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'put_on_at' => Carbon::now()->subDays(100),
             'last_executed_at' => Carbon::now()->subDays(100),
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $commodity->user_id,
             'released_at' => null,
@@ -130,25 +130,25 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'weight' => 50,
             'length' => 50,
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $warehouse->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $commodity->user_id,
             'is_transport' => false,
         ]);
-        $bulkStorageBox = factory(StorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         // 创建大宗批次
-        $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+        $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
-        $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
+        $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
             'commodity_id' => $commodity->id,
         ]);
 
-        $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
@@ -159,7 +159,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'put_on_at' => Carbon::now()->subDays(100),
             'last_executed_at' => Carbon::now()->subDays(100),
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $commodity->user_id,
             'released_at' => null,
@@ -190,25 +190,25 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'weight' => 150,
             'length' => 150,
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $commodity->user_id,
             'is_transport' => false,
         ]);
-        $bulkStorageBox = factory(StorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         // 创建大宗批次
-        $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+        $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
-        $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
+        $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
             'commodity_id' => $commodity->id,
         ]);
 
-        $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
@@ -219,7 +219,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'put_on_at' => Carbon::now()->subDays(400),
             'last_executed_at' => Carbon::now()->subDays(100),
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $commodity->user_id,
             'released_at' => null,
@@ -253,25 +253,25 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'weight' => 50,
             'length' => 50,
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $warehouse->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $commodity->user_id,
             'is_transport' => false,
         ]);
-        $bulkStorageBox = factory(StorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         // 创建大宗批次
-        $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
+        $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
             'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
-        $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
+        $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
             'commodity_id' => $commodity->id,
         ]);
 
-        $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
@@ -282,7 +282,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'put_on_at' => Carbon::now()->subDays(400),
             'last_executed_at' => Carbon::now()->subDays(100),
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $commodity->user_id,
             'released_at' => null,
@@ -309,24 +309,24 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'is_transport' => false,
             'user_id' => $this->user->id,
         ]);
-        $bulkStorageBox = factory(StorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         // 创建大宗批次
-        $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+        $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
-        $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
+        $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
             'commodity_id' => $commodity->id,
         ]);
-        $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
@@ -337,7 +337,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'storage_area' => $bulkWarehouseStorage->storage_area,
             'put_on_at' => Carbon::now()->subDays(90),
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $this->user->id,
             'released_at' => null,
@@ -358,23 +358,23 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $commodity->user_id,
         ]);
-        $bulkStorageBox = factory(StorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+        $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
-        $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
+        $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
             'commodity_id' => $commodity->id,
         ]);
-        $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 0,
@@ -407,9 +407,9 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'width' => 100,
             'length' => 100,
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $commodity->user_id,
             'is_transport' => false,
         ]);
@@ -417,14 +417,14 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         // 创建大宗批次
-        $bulkPutBatch = factory(WarehousesPutStorageBatch::class)->create([
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+        $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
-        $bulkPutCommodityBatch = factory(WarehousesPutCommodityBatch::class)->create([
+        $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
             'commodity_id' => $commodity->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
@@ -435,7 +435,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'put_on_at' => Carbon::now()->subDays(400),
             'last_executed_at' => Carbon::now()->subDays(100),
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $commodity->user_id,
             'released_at' => null,

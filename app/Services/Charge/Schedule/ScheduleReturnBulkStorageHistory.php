@@ -5,7 +5,7 @@ namespace App\Services\Charge\Schedule;
 use App\BulkStorageBoxItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\WarehousesPutCommodityBatch;
+use App\PutawayWarehouseCommodityBatch;
 
 class ScheduleReturnBulkStorageHistory extends ScheduleServer
 {
@@ -16,7 +16,7 @@ class ScheduleReturnBulkStorageHistory extends ScheduleServer
 
     public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
 
-    public static $chargeableClass = WarehousesPutCommodityBatch::class;
+    public static $chargeableClass = PutawayWarehouseCommodityBatch::class;
 
     /**
      * @param $scheduleSymbol

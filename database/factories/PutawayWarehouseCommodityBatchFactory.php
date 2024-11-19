@@ -1,16 +1,16 @@
 <?php
 
 use App\Commodity;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehousesPutCommodityBatch::class, function (Faker $faker) {
+$factory->define(PutawayWarehouseCommodityBatch::class, function (Faker $faker) {
     return [
         'parent_batch_id' => function () {
-            return factory(WarehousesPutStorageBatch::class)->create()->id;
+            return factory(PutawayWarehouseStorageBatch::class)->create()->id;
         },
         'commodity_id' => function () {
             return factory(Commodity::class)->create([

@@ -497,7 +497,7 @@ class LockableOrder extends AppModel
      */
     public function getContainerRack($commodityId)
     {
-        return WarehousesStorage::query()->where([
+        return WarehouseStorage::query()->where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $commodityId,
             'storage_area' => Warehouse::AREA_RACK,
@@ -515,7 +515,7 @@ class LockableOrder extends AppModel
      */
     public function getContainerStacks($commodityId)
     {
-        return WarehousesStorage::query()->where([
+        return WarehouseStorage::query()->where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $commodityId,
             'storage_area' => Warehouse::AREA_STACK,

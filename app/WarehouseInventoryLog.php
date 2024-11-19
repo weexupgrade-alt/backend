@@ -275,7 +275,7 @@ class WarehouseInventoryLog extends InventoryLog
 
             // 过滤后个数大于 0 时进行替换
             if (count($containerIdArray) > 0) {
-                $containerIds = WarehousesStorage::query()
+                $containerIds = WarehouseStorage::query()
                     ->whereIn('id', $containerIdArray)
                     ->orderBy('created_at')
                     ->get()

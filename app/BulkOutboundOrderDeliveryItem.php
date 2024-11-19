@@ -77,7 +77,7 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
     public function storageItems()
     {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'commodity_id', 'commodity_id');
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'commodity_id', 'commodity_id');
     }
 
     public function getKeyAttribute()

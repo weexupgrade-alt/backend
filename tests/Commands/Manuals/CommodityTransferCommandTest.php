@@ -5,13 +5,13 @@ namespace Tests\Commands\Manuals;
 use App\Commodity;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
 use App\InventoryLog;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -45,21 +45,21 @@ class CommodityTransferCommandTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $commodity->user_id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $this->user->id,
@@ -74,7 +74,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
-        $toContainer = WarehousesStorage::query()->where([
+        $toContainer = WarehouseStorage::query()->where([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -113,22 +113,22 @@ class CommodityTransferCommandTest extends FeatureTestCase
         $this->assertEquals($toContainer->storageCommodity()->sum('mounted_count'), 1);
 
         //增加一个密集区储位
-        $stackContainer = factory(WarehousesStorage::class)->create([
+        $stackContainer = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $stackContainer->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $commodity->user_id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $stackContainer->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 10,
             'user_id' => $this->user->id,
@@ -145,7 +145,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
         //当前库存为10个
         $this->assertEquals($stackContainer->storageCommodity()->sum('mounted_count'), 10);
 
-        $toContainer = WarehousesStorage::query()->where([
+        $toContainer = WarehouseStorage::query()->where([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -185,7 +185,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
         $this->assertEquals($stackContainer->storageCommodity()->sum('mounted_count'), 0);
 
         //跨区转移变更发货区域
-        $toContainer = WarehousesStorage::query()->where([
+        $toContainer = WarehouseStorage::query()->where([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,

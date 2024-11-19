@@ -13,9 +13,9 @@ use App\Services\Charge\Manager\BulkStorageHistoryManager;
  * @property string $source
  * @property string $currency
  */
-class BulkStorageHistory extends StorageHistory
+class BulkStorageHistory extends WarehouseStorageHistory
 {
-    protected $table = 'storage_histories';
+    protected $table = 'warehouse_storage_histories';
 
     public function chargeDetails()
     {

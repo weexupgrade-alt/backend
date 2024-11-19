@@ -14,8 +14,8 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 
 /**
  * @deprecated 大宗小包合并进行废弃大宗所有出入库文件。统一使用小包库日志记录类
@@ -40,7 +40,7 @@ class BulkWarehouseInventoryBuilder
 
     protected $containerType = Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
     protected string $storageArea;
-    protected WarehousesStorageCommodity|BulkStorageBoxItem $storageCommodity;
+    protected WarehouseStorageBoxCommodity|BulkStorageBoxItem $storageCommodity;
     protected $remark = '';
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
@@ -277,7 +277,7 @@ class BulkWarehouseInventoryBuilder
     }
 
 
-    public function setWarehousesStorageCommodity(WarehousesStorageCommodity|BulkStorageBoxItem $storageCommodity)
+    public function setWarehousesStorageCommodity(WarehouseStorageBoxCommodity|BulkStorageBoxItem $storageCommodity)
     {
         $this->storageCommodity = $storageCommodity;
     }

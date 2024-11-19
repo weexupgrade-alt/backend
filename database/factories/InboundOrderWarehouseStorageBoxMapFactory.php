@@ -1,13 +1,13 @@
 <?php
 
 use App\BulkStorageBox;
-use App\BulkStorageBoxMap;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\WarehouseEntryBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(BulkStorageBoxMap::class, function (Faker $faker) {
+$factory->define(InboundOrderWarehouseStorageBoxMap::class, function (Faker $faker) {
     return [
         'bulk_warehouse_entry_box_id' => function () {
             return factory(WarehouseEntryBox::class)->create()->id;

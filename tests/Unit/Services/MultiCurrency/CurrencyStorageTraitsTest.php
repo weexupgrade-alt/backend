@@ -11,11 +11,11 @@ use App\BulkWarehouseStorage;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -144,13 +144,13 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
      */
     public function testWarehousesStorageCommodityCreate()
     {
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $this->warehouse->id,
             'maxcount' => 1000,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         $commodity = factory(Commodity::class)->create();
-        $warehouseStorageCommodity = new WarehousesStorageCommodity();
+        $warehouseStorageCommodity = new WarehouseStorageBoxCommodity();
         $warehouseStorageCommodity->container_id = $storage->container_id;
         $warehouseStorageCommodity->user_id = $this->user_id;
         $warehouseStorageCommodity->commodity_id = $commodity->id;
@@ -159,13 +159,13 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
         $warehouseStorageCommodity->warehouse_id = $this->warehouse->id;
         $warehouseStorageCommodity->mounted_count = 100;
         $warehouseStorageCommodity->storage_area = Warehouse::AREA_RACK;
-        $warehouseStorageCommodity->box_id = factory(StorageBox::class)->create([
+        $warehouseStorageCommodity->box_id = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ])->id;
         $warehouseStorageCommodity->save();
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $warehouseStorageCommodity->currency);
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()->find($warehouseStorageCommodity->id);
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()->find($warehouseStorageCommodity->id);
         $this->assertEquals(Warehouse::CURRENCY_CAD, $warehouseStorageCommodity->currency);
     }
 

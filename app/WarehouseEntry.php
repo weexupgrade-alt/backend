@@ -322,7 +322,7 @@ class WarehouseEntry extends AppModel implements Auditable
      */
     public function getFirstPutOnTime($id)
     {
-        $info = WarehousesStorageCommodity::query()->where("source", "warehouse-entry")
+        $info = WarehouseStorageBoxCommodity::query()->where("source", "warehouse-entry")
             ->where("source_id", $id)
             ->orderBy("put_on_at", "asc")
             ->first();
@@ -341,7 +341,7 @@ class WarehouseEntry extends AppModel implements Auditable
     {
         $entries_ids = $entries->pluck('id')->toArray();
 
-        $batch = WarehousesStorageCommodity::whereIn('source_id', $entries_ids)->where('source', 'warehouse-entry')
+        $batch = WarehouseStorageBoxCommodity::whereIn('source_id', $entries_ids)->where('source', 'warehouse-entry')
             ->orderBy('put_on_at')->get()->groupBy('source_id')->toArray();
         foreach ($entries as $entry) {
             if (isset($batch[$entry->id])) {
@@ -592,7 +592,7 @@ class WarehouseEntry extends AppModel implements Auditable
             }
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $this->user_id;
             $storageBatch->warehouse_id = $this->warehouse_id;
             $storageBatch->source = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY;

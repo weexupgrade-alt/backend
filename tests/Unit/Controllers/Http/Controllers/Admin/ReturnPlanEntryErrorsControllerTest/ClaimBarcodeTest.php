@@ -11,7 +11,7 @@ use App\ReturnPlanEntryBoxItem;
 use App\ReturnPlanEntryError;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -198,7 +198,7 @@ class ClaimBarcodeTest extends TestCase
         $returnPlanEntryError->claim_state = ReturnPlanEntryError::CLAIM_STATE_NEW_CLAIM;
         $returnPlanEntryError->save();
 
-        $storage = WarehousesStorage::query()->where([
+        $storage = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
         ])->whereNull('commodity_id')->orderByDesc('id')->first();

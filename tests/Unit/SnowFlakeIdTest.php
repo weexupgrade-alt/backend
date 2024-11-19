@@ -31,8 +31,8 @@ use App\UserEmployeeRole;
 use App\DeprecatedUserManagerProfit;
 use App\DeprecatedUserStatement;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\TestCase;
 
 /**
@@ -174,8 +174,8 @@ class SnowFlakeIdTest extends TestCase
 
     public function testWarehousesStorageCommodities()
     {
-        $item = factory(WarehousesStorageCommodity::class)->create(['commodity_id' => 32845034822342]);
-        $item = factory(WarehousesStorage::class)->create(['commodity_id' => 32845034822342]);
+        $item = factory(WarehouseStorageBoxCommodity::class)->create(['commodity_id' => 32845034822342]);
+        $item = factory(WarehouseStorage::class)->create(['commodity_id' => 32845034822342]);
     }
 
     public function testUserEmployee()

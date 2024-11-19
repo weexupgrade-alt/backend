@@ -8,7 +8,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\User;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -53,7 +53,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'after_quantity' => 1,
         ]);
 
-        $container = WarehousesStorage::query()->find($log->container_id);
+        $container = WarehouseStorage::query()->find($log->container_id);
 
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,

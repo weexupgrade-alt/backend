@@ -370,7 +370,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         } else {
             // $box typeof ReturnPlanEntryBox
             $trackingNo = $box->trackingNumber;
-            $container = StorageBox::where('tracking_no', $trackingNo)->first();
+            $container = WarehouseStorageBox::where('tracking_no', $trackingNo)->first();
             $containerId = $container ? $container->container->join_container_id : '';
 
             if ($box->entry->scan_order_at) {

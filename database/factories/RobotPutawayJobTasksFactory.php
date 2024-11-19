@@ -5,7 +5,7 @@ namespace Database\Factories;
 use App\Commodity;
 use Carbon\Carbon;
 use App\WarehouseEntry;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Models\RobotToteBin;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
@@ -17,7 +17,7 @@ $factory->define(
     function (Faker $faker) {
         $commodity = factory(Commodity::class)->create();
         $order = factory(WarehouseEntry::class)->create(['user_id' => $commodity->user_id]);
-        $container = factory(WarehousesStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
+        $container = factory(WarehouseStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
         return [
             'job_id' => function () {
                 return factory(RobotPutawayJob::class)->create()->id;

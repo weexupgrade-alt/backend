@@ -1,12 +1,12 @@
 <?php
 
 use App\Warehouse;
-use App\WarehousesPutStorageBatch;
+use App\PutawayWarehouseStorageBatch;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehousesPutStorageBatch::class, function (Faker $faker) {
+$factory->define(PutawayWarehouseStorageBatch::class, function (Faker $faker) {
     return [
         'id' => $faker->randomNumber(),
         'user_id' => 80000,
