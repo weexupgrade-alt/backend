@@ -265,6 +265,8 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'mounted_count' => 1,
+            'container_id' => $containerBox->container_id,
+            'warehouse_id' => $containerBox->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now(),
         ]);
@@ -277,6 +279,8 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'mounted_count' => 1,
+            'container_id' => $containerTruck->container_id,
+            'warehouse_id' => $containerTruck->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'put_on_at' => now(),
         ]);
