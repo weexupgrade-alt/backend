@@ -20,8 +20,8 @@ class ClearBulkCommodityData extends Command
         $modelList = [
             'App\BulkCommodity' => 'App\Commodity',
             'App\BulkWarehouseEntry' => 'App\InboundOrder',
-            'App\BulkWarehouseEntryBox' => 'App\WarehouseEntryBox',
-            'App\BulkWarehouseEntryBoxItem' => 'App\WarehouseEntryBoxItem',
+            'App\BulkWarehouseEntryBox' => 'App\InboundOrderBox',
+            'App\BulkWarehouseEntryBoxItem' => 'App\InboundOrderBoxItem',
         ];
 
         foreach ($modelList as $modelName => $toModelName) {

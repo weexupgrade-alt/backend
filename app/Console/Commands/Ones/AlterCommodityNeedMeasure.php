@@ -6,8 +6,8 @@ use App\Commodity;
 use App\Helper;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -56,8 +56,8 @@ class AlterCommodityNeedMeasure extends Command
                         if ($stockTakeCount > 0) {
                             continue; // 有清点数据，有表示已有上架
                         }
-                        $itemTableName = (new WarehouseEntryBoxItem())->getTable();
-                        $boxTableName = (new WarehouseEntryBox())->getTable();
+                        $itemTableName = (new InboundOrderBoxItem())->getTable();
+                        $boxTableName = (new InboundOrderBox())->getTable();
                         $entryTableName = (new InboundOrder())->getTable();
                         $entryBoxItemCount = DB::table($itemTableName)
                             ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')

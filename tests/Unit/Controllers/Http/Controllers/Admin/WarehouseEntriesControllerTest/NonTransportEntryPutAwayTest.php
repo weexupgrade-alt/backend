@@ -11,8 +11,8 @@ use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
@@ -97,10 +97,10 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'box_id' => $warehouseEntryBox->id,
             'commodity_id' => $this->commodity1->id,
         ]);

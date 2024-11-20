@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api\V2\Traits;
 use DB;
 use Auth;
 use App\InboundOrder;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseEntryBox;
+use App\InboundOrderBoxItem;
+use App\InboundOrderBox;
 use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
 
@@ -130,11 +130,11 @@ trait WarehouseEntriesController
 
     protected function getWarehouseEntryBoxModelName()
     {
-        return WarehouseEntryBox::class;
+        return InboundOrderBox::class;
     }
 
     protected function getWarehouseEntryBoxItemModelName()
     {
-        return WarehouseEntryBoxItem::class;
+        return InboundOrderBoxItem::class;
     }
 }

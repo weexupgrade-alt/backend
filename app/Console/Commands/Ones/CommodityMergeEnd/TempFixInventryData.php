@@ -31,7 +31,7 @@ use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use App\DataScopePermission;
 use App\WarehouseInventoryLog;
 use App\WarehousesPutCommodityBatch;

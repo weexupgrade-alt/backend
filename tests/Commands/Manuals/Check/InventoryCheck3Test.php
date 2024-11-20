@@ -24,8 +24,8 @@ use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -289,10 +289,10 @@ class InventoryCheck3Test extends FeatureTestCase
         $entries = factory(InboundOrder::class, 2)->create([
             'state' => InboundOrder::STATE_ON_SHELVES,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'mounted_count' => 1,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->first()->id
             ])
         ]);
@@ -305,10 +305,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => "头程号：" . $entries->first()->entryId,
         ]);
 
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'mounted_count' => 1,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
         ]);
@@ -444,10 +444,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'state' => InboundOrder::STATE_ON_SHELVES,
             'warehouse_id' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->commodity->id,
             'real_count' => 1,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->first()->id
             ])
         ]);
@@ -460,10 +460,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => $entries->first()->entryId,
         ]);
 
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->commodity->id,
             'count' => 1,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
         ]);

@@ -10,8 +10,8 @@ use App\Warehouse;
 use App\InboundOrder;
 use Tests\FeatureTestCase;
 use App\WarehousesStorage;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -48,10 +48,10 @@ class ShelvesManagerTest extends FeatureTestCase
         ]);
         $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -80,10 +80,10 @@ class ShelvesManagerTest extends FeatureTestCase
         ]);
         $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -139,10 +139,10 @@ class ShelvesManagerTest extends FeatureTestCase
         ]);
         $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);

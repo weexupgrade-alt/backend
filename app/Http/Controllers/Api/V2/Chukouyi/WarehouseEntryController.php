@@ -6,8 +6,8 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V2\ApiController;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -72,14 +72,14 @@ class WarehouseEntryController extends ApiController
                 foreach ($boxes as $index => $value) {
                     $boxData = ['boxId' => $value['box_id']];
 
-                    $box = new WarehouseEntryBox($boxData);
+                    $box = new InboundOrderBox($boxData);
                     $box->entry_id = $warehouseEntry->id;
                     $box->save();
                     if (!$value['items']) {
                         throw new LogicException('商品信息错误');
                     }
                     foreach ($value['items'] as $item) {
-                        $boxItem = new WarehouseEntryBoxItem(['commodity_id' => $item['id'],
+                        $boxItem = new InboundOrderBoxItem(['commodity_id' => $item['id'],
                             'count' => $item['count']]);
                         $itemCount += $item['count'];
                         $box->items()->save($boxItem);

@@ -31,7 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $created_at
  * @property User $user
  * @property Collection|null $items
- * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\WarehouseEntryBox[] $boxes
+ * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -243,7 +243,7 @@ class InboundOrder extends AppModel implements Auditable
 
     public function boxes()
     {
-        return $this->hasMany(WarehouseEntryBox::class, 'entry_id');
+        return $this->hasMany(InboundOrderBox::class, 'entry_id');
     }
 
     /**
@@ -251,7 +251,7 @@ class InboundOrder extends AppModel implements Auditable
      */
     public function items()
     {
-        return $this->hasManyThrough(WarehouseEntryBoxItem::class, WarehouseEntryBox::class, 'entry_id', 'box_id');
+        return $this->hasManyThrough(InboundOrderBoxItem::class, InboundOrderBox::class, 'entry_id', 'box_id');
     }
 
     public function orders()
@@ -286,12 +286,12 @@ class InboundOrder extends AppModel implements Auditable
 
     public function getBoxInstances()
     {
-        return new WarehouseEntryBox();
+        return new InboundOrderBox();
     }
 
     public function getBoxItemInstances()
     {
-        return new WarehouseEntryBoxItem();
+        return new InboundOrderBoxItem();
     }
 
     public function getTotalItemsCountAttribute()
@@ -578,7 +578,7 @@ class InboundOrder extends AppModel implements Auditable
             // 如果是转运，那么则从箱子内拿取上架的商品数量
             if ($isTransport) {
                 $stockTakeBoxes = $stockTake->boxes;
-                $boxItems = WarehouseEntryBoxItem::query()->select(['id', 'count', 'commodity_id', 'box_id'])
+                $boxItems = InboundOrderBoxItem::query()->select(['id', 'count', 'commodity_id', 'box_id'])
                     ->whereIn('box_id', $stockTakeBoxes->pluck('box_id')->toArray())
                     ->get();
                 $this->item_real_count += $boxItems->sum('count');
@@ -884,7 +884,7 @@ class InboundOrder extends AppModel implements Auditable
             // TODO 上架后弹出label和打印拣货单时使用
             // 非BulkWarehouseEntryBox主键，客户自定义的箱子唯一标识名
             $buildBox->setMeta('boxId', $box['boxId']);
-            $buildBox->setMeta('box', WarehouseEntryBox::find($box['entryBoxIds'][0]));
+            $buildBox->setMeta('box', InboundOrderBox::find($box['entryBoxIds'][0]));
             $buildBox->setMeta('key', $this->boxes->search(function ($item, $key) use ($box) {
                 return $item->boxId == $box['boxId'];
             }));
@@ -928,7 +928,7 @@ class InboundOrder extends AppModel implements Auditable
             $itemMap[$boxItem['id']] = $boxItem;
         }
 
-        WarehouseEntryBoxItem::whereIn('id', $boxIds)->chunk(500, function ($items) use ($itemMap, &$boxMap, &$totalCount) {
+        InboundOrderBoxItem::whereIn('id', $boxIds)->chunk(500, function ($items) use ($itemMap, &$boxMap, &$totalCount) {
             foreach ($items as $item) {
                 $boxItem = $itemMap[$item->id];
                 if (!$item || $item->box_id != $boxItem['box_id'] || $item->commodity_id != $boxItem['commodity_id']) {
@@ -936,7 +936,7 @@ class InboundOrder extends AppModel implements Auditable
                 }
 
                 //WarehouseEntryBox 只能上架一次
-                if ($item->box && $item->box->state == WarehouseEntryBox::STATE_CHECKED) {
+                if ($item->box && $item->box->state == InboundOrderBox::STATE_CHECKED) {
                     throw new LogicException("Box state validate error.");
                 }
 

@@ -14,7 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @deprecated
  * @property InboundOrder $entry
  */
-class BulkWarehouseEntryBoxItemDeprecated extends WarehouseEntryBoxItem implements Auditable
+class BulkWarehouseEntryBoxItemDeprecated extends InboundOrderBoxItem implements Auditable
 {
     protected $table = 'inbound_order_box_items';
 }

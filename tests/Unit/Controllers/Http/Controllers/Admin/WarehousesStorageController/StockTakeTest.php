@@ -7,8 +7,8 @@ use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Exception;
@@ -54,11 +54,11 @@ class StockTakeTest extends FeatureTestCase
         $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+        $onShelfEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $onShelfEntry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
@@ -67,19 +67,19 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox1 = factory(WarehouseEntryBox::class)->create([
+        $entryBox1 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        $entryBoxItem1 = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem1 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox1->id,
         ]);
-        $entryBox2 = factory(WarehouseEntryBox::class)->create([
+        $entryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 2,
         ]);
-        $entryBoxItem2 = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem2 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox2->id,
         ]);
@@ -168,15 +168,15 @@ class StockTakeTest extends FeatureTestCase
         $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+        $onShelfEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $onShelfEntry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity2->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
@@ -185,15 +185,15 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        $entryBoxItem1 = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem1 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
-        $entryBoxItem2 = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem2 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity2->id,
             'box_id' => $entryBox->id,
         ]);
@@ -307,11 +307,11 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
@@ -351,11 +351,11 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
@@ -404,11 +404,11 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(WarehouseInboundOrderEntry::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
@@ -458,11 +458,11 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
@@ -507,11 +507,11 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
@@ -564,11 +564,11 @@ class StockTakeTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
@@ -664,9 +664,9 @@ class StockTakeTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         $stockBody = [
             'commodities' => [[
@@ -710,9 +710,9 @@ class StockTakeTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         $oldWeight = $bulkCommodity->weight;
         $oldLength = $bulkCommodity->length;
@@ -767,11 +767,11 @@ class StockTakeTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class, 2)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class, 2)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->first()->id,
             'mounted_count' => 0,
@@ -828,11 +828,11 @@ class StockTakeTest extends FeatureTestCase
             'is_official_shipper' => false,
             'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
-        $item = factory(WarehouseEntryBoxItem::class)->create([
+        $item = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 0,

@@ -5,8 +5,8 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\Commodity;
 use App\BulkStorageBox;
 use App\BulkWarehouseBox;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\BulkWarehouseStorage;
 use App\Helper;
 use App\InboundOrder;
@@ -70,7 +70,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
     public function testPrint()
     {
         $warehouseEntry = factory(InboundOrder::class)->create();
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
         $bodyList = array(

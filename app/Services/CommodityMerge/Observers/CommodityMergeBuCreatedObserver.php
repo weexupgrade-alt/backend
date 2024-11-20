@@ -20,7 +20,7 @@ use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\InboundOrderStocktake;
 use App\InboundOrder;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -44,7 +44,7 @@ class CommodityMergeBuCreatedObserver
     {
         $className = get_class($model);
         switch ($className) {
-            case WarehouseEntryBoxItem::class:
+            case InboundOrderBoxItem::class:
             case BulkOutboundOrderDeliveryItem::class:
             case WarehouseStorageTask::class:
             case ReturnPlanEntryBoxItem::class:

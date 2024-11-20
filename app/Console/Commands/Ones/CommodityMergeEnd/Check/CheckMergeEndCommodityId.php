@@ -23,7 +23,7 @@ use App\Services\Notify\Feishu;
 use App\StorageBox;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use App\DataScopePermission;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorage;
@@ -239,7 +239,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouse_entry_box_items
         $this->info('开始检查表：v2_warehouse_entry_box_items');
-        $query = WarehouseEntryBoxItem::query()
+        $query = InboundOrderBoxItem::query()
             ->select(['v2_warehouse_entry_box_items.*'])
             ->leftJoin('unique_commodities', 'v2_warehouse_entry_box_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');

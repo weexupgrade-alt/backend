@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\Models\InboundOrderStocktakeBox;
 use App\InboundOrderStocktake;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 
 /**
  * 大宗转运头程的清点逻辑
@@ -44,8 +44,8 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
         }
         // 确保箱子不能重复清点
         $boxIds = array_column($this->boxes, 'id');
-        $entryBoxes = WarehouseEntryBox::query()->whereIn('id', $boxIds)
-            ->where('state', '!=', WarehouseEntryBox::STATE_WAIT)
+        $entryBoxes = InboundOrderBox::query()->whereIn('id', $boxIds)
+            ->where('state', '!=', InboundOrderBox::STATE_WAIT)
             ->get();
         if ($entryBoxes->isNotEmpty()) {
             throw new LogicException("箱子{$entryBoxes->pluck("boxId")->implode(",")} 已经被清点过了，不能重复清点");
@@ -120,7 +120,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
             $takeBox->box->width = $box['width'];
             $takeBox->box->height = $box['height'];
             $takeBox->box->weight = $box['weight'];
-            $takeBox->box->state = WarehouseEntryBox::STATE_STOCKTAKE;
+            $takeBox->box->state = InboundOrderBox::STATE_STOCKTAKE;
             $takeBox->box->save();
         }
 

@@ -18,8 +18,8 @@ use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -113,10 +113,10 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
             'warehouse_id' => 1,
             'container_standard' => '20GP',
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 10,

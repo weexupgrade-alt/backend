@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Manuals;
 
 use App\BulkOutboundOrder;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use App\Helper;
 use Illuminate\Console\Command;
 
@@ -69,10 +69,10 @@ class BulkOrderToNotTransport extends Command
             }
 
             \DB::transaction(function () use ($order) {
-                $boxIds = WarehouseEntryBox::where('order_id', $order->id)->pluck('id');
+                $boxIds = InboundOrderBox::where('order_id', $order->id)->pluck('id');
                 Helper::writeLog('bulk_order_to_not_transport', 'ENTRY BOXES RECORD :' . $order->id . '|' . json_encode($boxIds) . '|' . json_encode($order->transport_meta));
 
-                $boxes = WarehouseEntryBox::where('order_id', $order->id)->get();
+                $boxes = InboundOrderBox::where('order_id', $order->id)->get();
                 foreach ($boxes as $box) {
                     $box->holdOrder(null);
                 }

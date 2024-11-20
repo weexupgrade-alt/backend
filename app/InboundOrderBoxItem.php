@@ -11,7 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class WarehouseEntryBoxItem extends Model implements Auditable
+class InboundOrderBoxItem extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
@@ -33,7 +33,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
         parent::boot();
         //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
         //注意ReturnPlanEntryBoxItem也继承此类。而ReturnPlanEntryBoxItem是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [WarehouseEntryBoxItem::class])) {
+        if (in_array(get_called_class(), [InboundOrderBoxItem::class])) {
             self::observe(CreateDataTypeObserver::class);
         }
         // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
@@ -51,12 +51,12 @@ class WarehouseEntryBoxItem extends Model implements Auditable
 
     public function entry()
     {
-        return $this->hasOneThrough(InboundOrder::class, WarehouseEntryBox::class, 'id', 'id', 'box_id', 'entry_id')->withTrashed();
+        return $this->hasOneThrough(InboundOrder::class, InboundOrderBox::class, 'id', 'id', 'box_id', 'entry_id')->withTrashed();
     }
 
     public function box()
     {
-        return $this->belongsTo(WarehouseEntryBox::class, 'box_id');
+        return $this->belongsTo(InboundOrderBox::class, 'box_id');
     }
 
     public function getBarCodeAttribute()

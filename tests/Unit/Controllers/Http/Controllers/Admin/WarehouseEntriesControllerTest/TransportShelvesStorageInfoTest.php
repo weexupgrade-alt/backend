@@ -14,8 +14,8 @@ use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -514,12 +514,12 @@ class TransportShelvesStorageInfoTest extends TestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        factory(WarehouseEntryBox::class, 5)->create([
+        factory(InboundOrderBox::class, 5)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryList = WarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        $entryList = InboundOrderBox::query()->where('entry_id', $entry->id)->get();
         foreach ($entryList as $info) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'commodity_id' => $commodity1->id,
                 'box_id' => $info->id,
             ]);
@@ -566,13 +566,13 @@ class TransportShelvesStorageInfoTest extends TestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
         ]);
-        factory(WarehouseEntryBox::class, 5)->create([
+        factory(InboundOrderBox::class, 5)->create([
             'entry_id' => $entry->id,
             'order_id' => null,
         ]);
-        $entryBoxList = WarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        $entryBoxList = InboundOrderBox::query()->where('entry_id', $entry->id)->get();
         foreach ($entryBoxList as $info) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'commodity_id' => $commodity1->id,
                 'box_id' => $info->id,
             ]);

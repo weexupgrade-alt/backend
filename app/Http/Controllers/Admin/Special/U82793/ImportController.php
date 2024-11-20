@@ -262,14 +262,14 @@ class ImportController extends BaseController
                     $warehouseEntry->save();
 
                     foreach ($boxes as $index => $box) {
-                        $entryBox = new \App\WarehouseEntryBox(["boxId" => $index + 1]);
+                        $entryBox = new \App\InboundOrderBox(["boxId" => $index + 1]);
                         $entryBox->entry_id = $warehouseEntry->id;
                         $entryBox->save();
 
                         $commodity = \App\Commodity::where("user_id", static::USER_ID)
                             ->where("SKU", $box["sku"])
                             ->first();
-                        $boxItem = new \App\WarehouseEntryBoxItem([
+                        $boxItem = new \App\InboundOrderBoxItem([
                             "commodity_id" => $commodity->id,
                             "count" => $box["qty"]
                         ]);

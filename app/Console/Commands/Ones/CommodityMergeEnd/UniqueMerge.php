@@ -31,7 +31,7 @@ use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use App\DataScopePermission;
 use App\WarehouseInventoryLog;
 use App\WarehousesPutCommodityBatch;
@@ -564,7 +564,7 @@ class UniqueMerge extends Command
         ]);
 
         // v2_warehouse_entry_box_items
-        $query = WarehouseEntryBoxItem::query()
+        $query = InboundOrderBoxItem::query()
             ->where('commodity_id', $commodityId);
         $sendStr = '开始处理表：v2_warehouse_entry_box_items，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);

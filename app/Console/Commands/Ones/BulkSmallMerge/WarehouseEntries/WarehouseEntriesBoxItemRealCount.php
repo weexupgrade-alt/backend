@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries;
 
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +18,7 @@ class WarehouseEntriesBoxItemRealCount extends Command
         //由于大宗产品历史上有部分数据只更新了mounted_count字段，导致real_count字段为0，需要更新成mounted_count字段的值。
         $this->info('开始处理');
         // 处理大宗箱子物品表real_count为0的数据。更新成等于mounted_count字段
-        $query = WarehouseEntryBoxItem::query()->where("data_type", "bulk_commodity")
+        $query = InboundOrderBoxItem::query()->where("data_type", "bulk_commodity")
             ->where("mounted_count", '>', 0)
             ->where('real_count', 0);
         $count = $query->count();
@@ -30,7 +30,7 @@ class WarehouseEntriesBoxItemRealCount extends Command
 
         //由于小包产品历史上数据只更新了real_count字段。所有mounted_count字段为0，需要更新成real_count字段的值。
         // 处理小包箱子物品表mounted_count为0的数据。更新成等于real_count字段
-        $query = WarehouseEntryBoxItem::query()->where("data_type", "commodity")
+        $query = InboundOrderBoxItem::query()->where("data_type", "commodity")
             ->where("real_count", '>', 0)
             ->where('mounted_count', 0);
         $count = $query->count();

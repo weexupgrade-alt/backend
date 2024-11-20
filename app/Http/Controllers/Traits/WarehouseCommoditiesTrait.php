@@ -18,8 +18,8 @@ use App\Services\SnowflakeService;
 use App\StorageBox;
 use App\Warehouse;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Exception;
@@ -482,8 +482,8 @@ trait WarehouseCommoditiesTrait
 
         // 计算在途的产品数量
         $entryTable = (new InboundOrder())->getTable();
-        $entryBoxesTable = (new WarehouseEntryBox())->getTable();
-        $entryBoxItemsTable = (new WarehouseEntryBoxItem())->getTable();
+        $entryBoxesTable = (new InboundOrderBox())->getTable();
+        $entryBoxItemsTable = (new InboundOrderBoxItem())->getTable();
         $shippingCounts = DB::table($entryTable)
             ->join($entryBoxesTable, "{$entryTable}.id", '=', "{$entryBoxesTable}.entry_id")
             ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")

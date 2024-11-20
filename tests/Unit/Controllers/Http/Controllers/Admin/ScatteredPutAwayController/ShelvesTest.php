@@ -8,8 +8,8 @@ use App\StorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
@@ -180,10 +180,10 @@ class ShelvesTest extends TestCase
         $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'box_id' => $warehouseEntryBox->id,
             'commodity_id' => $commodity1->id,
         ]);

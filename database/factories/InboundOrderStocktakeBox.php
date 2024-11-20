@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\InboundOrderStocktakeBox;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -14,6 +14,6 @@ $factory->define(InboundOrderStocktakeBox::class, function (Faker $faker) {
         'updated_at' => Carbon::now(),
         'stocktake_id' => $this->faker->randomNumber(),
         'user_id' => $this->faker->randomNumber(),
-        'box_id' => factory(WarehouseEntryBox::class)->create(),
+        'box_id' => factory(InboundOrderBox::class)->create(),
     ];
 });

@@ -4,8 +4,8 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use App\Commodity;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
@@ -117,9 +117,9 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         $stockBody = [
             'commodities' => [[
@@ -167,9 +167,9 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         $oldWeight = $bulkCommodity->weight;
         $oldLength = $bulkCommodity->length;
@@ -228,11 +228,11 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class, 2)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class, 2)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->first()->id,
             'mounted_count' => 0,
@@ -293,11 +293,11 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'is_official_shipper' => false,
             'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
-        $item = factory(WarehouseEntryBoxItem::class)->create([
+        $item = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 0,

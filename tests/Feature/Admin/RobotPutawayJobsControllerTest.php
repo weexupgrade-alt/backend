@@ -18,10 +18,10 @@ use App\InboundOrder;
 use App\Models\RobotTote;
 use App\WarehousesStorage;
 use Tests\FeatureTestCase;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use App\Models\RobotToteBin;
 use App\Models\RobotEventLog;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use App\Models\RobotPutawayJob;
 use App\InboundOrderStocktake;
 use App\WarehousesStorageCommodity;
@@ -164,17 +164,17 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create();
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
         ]);
-        $entryBox2 = factory(WarehouseEntryBox::class)->create([
+        $entryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity2->id,
             'box_id' => $entryBox2->id,
         ]);
@@ -237,10 +237,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create();
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
         ]);
@@ -269,17 +269,17 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create();
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
         ]);
-        $entryBox2 = factory(WarehouseEntryBox::class)->create([
+        $entryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity2->id,
             'box_id' => $entryBox2->id,
         ]);
@@ -374,11 +374,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+        $onShelfEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $onShelfEntry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
@@ -389,10 +389,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_standard' => '20GP'
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 80,
@@ -490,11 +490,11 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+        $onShelfEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $onShelfEntry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
@@ -505,10 +505,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_standard' => '20GP'
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 100,
@@ -668,10 +668,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_standard' => '20GP'
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 100,
@@ -724,10 +724,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_standard' => '20GP'
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 10,
@@ -803,10 +803,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_standard' => '20GP'
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 14,
@@ -1472,10 +1472,10 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'container_standard' => '20GP',
         ]);
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $entryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
             'count' => 10,
@@ -1601,17 +1601,17 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create();
         $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
-        $entryBox = factory(WarehouseEntryBox::class)->create([
+        $entryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $entryBox->id,
         ]);
-        $entryBox2 = factory(WarehouseEntryBox::class)->create([
+        $entryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity2->id,
             'box_id' => $entryBox2->id,
         ]);

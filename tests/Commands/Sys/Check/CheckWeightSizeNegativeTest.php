@@ -10,7 +10,7 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\Notify\Feishu;
 use App\User;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -126,7 +126,7 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
      */
     public function testCheckWarehouseEntryBoxes()
     {
-        $query = factory(WarehouseEntryBox::class)->create();
+        $query = factory(InboundOrderBox::class)->create();
         $fields = ['weight', 'weight', 'length', 'width', 'height'];
         $queryFieldKey = array_rand($fields);
         $checkField = $fields[$queryFieldKey];

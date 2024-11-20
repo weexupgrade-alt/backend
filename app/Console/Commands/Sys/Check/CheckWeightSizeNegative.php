@@ -8,7 +8,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\Notify\Feishu;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -194,7 +194,7 @@ class CheckWeightSizeNegative extends Command
             $outboundOrderTable = (new OutboundOrder())->getTable();
             $commodityTable = (new Commodity())->getTable();
             $packingMaterialTable = (new PackingMaterial())->getTable();
-            $warehouseEntryBoxTable = (new WarehouseEntryBox())->getTable();
+            $warehouseEntryBoxTable = (new InboundOrderBox())->getTable();
             $bulkOutboundOrderDeliveryBoxesTable = (new BulkOutboundOrderDeliveryBox())->getTable();
             $this->tabels = [
                 self::TABLE_OUTBOUND_ORDERS_NAME => $outboundOrderTable,

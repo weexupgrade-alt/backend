@@ -12,7 +12,7 @@ use App\BulkStorageBoxItem;
 use App\BulkStorageBoxMap;
 use App\BulkStorageHistory;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use App\WarehouseInventoryLog;
 use App\BulkWarehouseStorage;
 use App\InventoryLog;
@@ -84,7 +84,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $bulkWarehouseEntry = factory(InboundOrder::class)->create([
             'is_transport' => true
         ]);
-        $bulkWarehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $bulkWarehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $bulkWarehouseEntry->id,
             'order_id' => $bulkOutboundOrder->id
         ]);

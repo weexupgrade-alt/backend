@@ -4,8 +4,8 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;

@@ -8,8 +8,8 @@ use App\CommodityWarehouse;
 use App\User;
 use App\Warehouse;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Illuminate\Support\Carbon;
 use Tests\Unit\UnitTestCase;
 

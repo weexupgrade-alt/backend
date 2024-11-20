@@ -5,8 +5,8 @@ namespace Tests\Feature\Bulk;
 use App\Commodity;
 use App\BulkOutboundOrder;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
@@ -91,7 +91,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
         ]);
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
             'order_id' => $order->id // 假设已经被前面的订单发走了
         ]);

@@ -12,7 +12,7 @@ use App\Services\SortedSetTimeService;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -206,11 +206,11 @@ class StorageManager
             }
 
             // 开始判断3
-            WarehouseEntryBox::query()
+            InboundOrderBox::query()
                 ->withoutGlobalScope(DataTypeScope::class)
                 ->whereIn('id', $shelvesBoxList)
                 ->each(function ($box) {
-                    if ($box->state == WarehouseEntryBox::STATE_CHECKED) {
+                    if ($box->state == InboundOrderBox::STATE_CHECKED) {
                         throw new LogicException('箱子ID：' . $box->id . '；已经上架过了，不可以重复上架');
                     }
                 });

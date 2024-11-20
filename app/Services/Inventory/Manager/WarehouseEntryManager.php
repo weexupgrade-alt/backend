@@ -8,8 +8,8 @@ use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\QueryException;
@@ -49,7 +49,7 @@ class WarehouseEntryManager extends InventoryManager
             // 是否放满参数传递
             $isFull = $this->externalData['is_full'];
             // 根据箱子号 去查询对应头程箱子数据
-            $warehouseBox = WarehouseEntryBox::query()->with(['items'])
+            $warehouseBox = InboundOrderBox::query()->with(['items'])
                 ->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
             $trackingNo = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . $entry->entryId;
@@ -152,7 +152,7 @@ class WarehouseEntryManager extends InventoryManager
             foreach ($entry->items as $item) {
                 if ($item->commodity_id == $this->inventoryable->id) {
                     try {
-                        $affected = WarehouseEntryBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
+                        $affected = InboundOrderBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
                         $affected->real_count += $this->inventoryChangeCount;
                         $affected->mounted_count += $this->inventoryChangeCount;
                         $affected->save();

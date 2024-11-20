@@ -7,8 +7,8 @@ use App\Commodity;
 use App\CommodityPlan;
 use App\Warehouse;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -47,20 +47,20 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'entryId' => $this->faker->word(),
             'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        $warehouseEntryBox2 = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $Commodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 1,
             'real_count' => 1,
             'count' => 2,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $Commodity->id,
             'box_id' => $warehouseEntryBox2->id,
             'mounted_count' => 1,
@@ -90,10 +90,10 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'entryId' => $this->faker->word(),
             'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $Commodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 1,

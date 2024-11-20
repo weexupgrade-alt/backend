@@ -1,13 +1,13 @@
 <?php
 
 use App\Commodity;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehouseEntryBoxItem::class, function (Faker $faker) {
+$factory->define(InboundOrderBoxItem::class, function (Faker $faker) {
     $count = $faker->randomNumber();
     return [
         'count' => $count,
@@ -21,7 +21,7 @@ $factory->define(WarehouseEntryBoxItem::class, function (Faker $faker) {
             return factory(Commodity::class)->create()->id;
         },
         'box_id' => function () {
-            return factory(WarehouseEntryBox::class)->create()->id;
+            return factory(InboundOrderBox::class)->create()->id;
         },
         'data_type' => 'commodity',
     ];

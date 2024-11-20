@@ -3,7 +3,7 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
@@ -53,7 +53,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             // 是否放满参数传递
             $isFull = $this->externalData['is_full'];
             // 根据箱子号 去查询对应头程箱子数据
-            $warehouseBox = WarehouseEntryBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
+            $warehouseBox = InboundOrderBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
             $trackingNo = BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY . '-' . $entry->entryId;
             $this->result = $this->warehouseManager->transportPutAway(

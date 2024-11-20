@@ -4,8 +4,8 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -97,19 +97,19 @@ class WareHouseEntriesControllerTest extends TestCase
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
         ]);
-        $box1 = factory(WarehouseEntryBox::class)->create([
+        $box1 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $box2 = factory(WarehouseEntryBox::class)->create([
+        $box2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $item1 = factory(WarehouseEntryBoxItem::class)->create([
+        $item1 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $box1->id,
             'real_count' => 100,
             'unqualified_count' => 200,
         ]);
-        $item2 = factory(WarehouseEntryBoxItem::class)->create([
+        $item2 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $box2->id,
             'real_count' => 100,
@@ -133,10 +133,10 @@ class WareHouseEntriesControllerTest extends TestCase
             'entryId' => $this->faker->word(),
             'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $box = factory(WarehouseEntryBox::class)->create([
+        $box = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $box->id,
             'real_count' => 100,

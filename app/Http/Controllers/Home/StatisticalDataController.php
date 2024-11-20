@@ -11,7 +11,7 @@ namespace App\Http\Controllers\Home;
 
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxItem;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use App\Commodity;
 use App\Helper;
 use App\MwsAccount;

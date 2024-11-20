@@ -14,8 +14,8 @@ use App\DirectWarehouseEntry;
 use App\StorageBox;
 use App\StorageHistory;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesPutStorageBatch;
@@ -44,9 +44,9 @@ class DataTypeSelector
             case InboundOrder::class:
             case DirectWarehouseEntry::class:
                 //inbound_order_boxes
-            case WarehouseEntryBox::class:
+            case InboundOrderBox::class:
                 //inbound_order_box_items
-            case WarehouseEntryBoxItem::class:
+            case InboundOrderBoxItem::class:
                 //storage_histories
             case StorageHistory::class:
                 //warehouses_put_commodity_batch

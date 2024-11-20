@@ -13,7 +13,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property ReturnPlanEntry $entry
  */
-class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
+class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use StateMachine;

@@ -8,8 +8,8 @@ use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
@@ -142,11 +142,11 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
+        $onShelfEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $onShelfEntry->id,
             'boxId' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
@@ -171,10 +171,10 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             $entry = InboundOrder::find($entry->id);
             $entry->state = InboundOrder::STATE_RESERVED;
             $entry->save();
-            $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+            $warehouseEntryBox = factory(InboundOrderBox::class)->create([
                 'entry_id' => $entry->id,
             ]);
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'commodity_id' => $commodity->id,
                 'box_id' => $warehouseEntryBox->id,
             ]);

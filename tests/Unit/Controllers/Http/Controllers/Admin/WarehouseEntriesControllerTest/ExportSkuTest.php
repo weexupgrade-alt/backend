@@ -6,8 +6,8 @@ use App\Commodity;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Warehouse;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -58,14 +58,14 @@ class ExportSkuTest extends TestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
-        $box = factory(WarehouseEntryBox::class)->create([
+        $box = factory(InboundOrderBox::class)->create([
             'entry_id' => $order->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodityList['com1']->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodityList['com2']->id,
         ]);

@@ -11,8 +11,8 @@ use App\StorageHistory;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesPutStorageBatch;
@@ -98,12 +98,12 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ]);
         $entry->state = $entryType == InboundOrder::TYPE_EXPRESS ? InboundOrder::STATE_SHIPPING : InboundOrder::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, $boxNum)->create([
+        $warehouseEntryBoxs = factory(InboundOrderBox::class, $boxNum)->create([
             'entry_id' => $entry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,
@@ -490,7 +490,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         foreach ($entryBoxs as $box) {
             $box->refresh();
             $this->assertNotNull($box->items);
-            $this->assertEquals($box->state, WarehouseEntryBox::STATE_CHECKED);
+            $this->assertEquals($box->state, InboundOrderBox::STATE_CHECKED);
             foreach ($box->items as $item) {
                 $item->refresh();
                 $this->assertNotNull($item->put_on_at);
@@ -683,7 +683,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         foreach ($entryBoxs as $box) {
             $box->refresh();
             $this->assertNotNull($box->items);
-            $this->assertEquals($box->state, WarehouseEntryBox::STATE_CHECKED);
+            $this->assertEquals($box->state, InboundOrderBox::STATE_CHECKED);
             foreach ($box->items as $item) {
                 $item->refresh();
                 $this->assertNotNull($item->put_on_at);
@@ -839,12 +839,12 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $entry->currency = 'CAD';
         $entry->state = InboundOrder::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
+        $warehouseEntryBoxs = factory(InboundOrderBox::class, 3)->create([
             'entry_id' => $entry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,
@@ -903,12 +903,12 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ]);
         $entry->state = InboundOrder::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
+        $warehouseEntryBoxs = factory(InboundOrderBox::class, 3)->create([
             'entry_id' => $entry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,

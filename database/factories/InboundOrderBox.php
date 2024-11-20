@@ -1,12 +1,12 @@
 <?php
 
 use App\InboundOrder;
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehouseEntryBox::class, function (Faker $faker) {
+$factory->define(InboundOrderBox::class, function (Faker $faker) {
     return [
         'boxId' => $faker->word(),
         'created_at' => Carbon::now(),

@@ -253,7 +253,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function entryBoxItems()
     {
-        return $this->hasMany(WarehouseEntryBoxItem::class);
+        return $this->hasMany(InboundOrderBoxItem::class);
     }
 
     public function warehouseStorage()
@@ -602,7 +602,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function shippingCount($warehouseId = null)
     {
         $count = 0;
-        $items = WarehouseEntryBoxItem::where('commodity_id', $this->id)->get();
+        $items = InboundOrderBoxItem::where('commodity_id', $this->id)->get();
         foreach ($items as $item) {
             $entry = $item->box->entry;
             if ($entry && $entry->state == 'shipping') {
@@ -1190,8 +1190,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
             return false;
         }
         // 如果没有清点数据（储位2.0，3.0前的历史数据），查询是否有头程箱，且头程是否已经上架
-        $itemTableName = (new WarehouseEntryBoxItem())->getTable();
-        $boxTableName = (new WarehouseEntryBox())->getTable();
+        $itemTableName = (new InboundOrderBoxItem())->getTable();
+        $boxTableName = (new InboundOrderBox())->getTable();
         $entryTableName = (new InboundOrder())->getTable();
         $entryBoxItemCount = DB::table($itemTableName)
             ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')

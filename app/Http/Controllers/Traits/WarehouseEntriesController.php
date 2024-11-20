@@ -25,8 +25,8 @@ use Carbon\Carbon;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
 use App\InboundOrder;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseEntryBox;
+use App\InboundOrderBoxItem;
+use App\InboundOrderBox;
 use App\ReturnPlanEntryBox;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
@@ -799,11 +799,11 @@ trait WarehouseEntriesController
 
     protected function getWarehouseEntryBoxModelName()
     {
-        return WarehouseEntryBox::class;
+        return InboundOrderBox::class;
     }
 
     protected function getWarehouseEntryBoxItemModelName()
     {
-        return WarehouseEntryBoxItem::class;
+        return InboundOrderBoxItem::class;
     }
 }

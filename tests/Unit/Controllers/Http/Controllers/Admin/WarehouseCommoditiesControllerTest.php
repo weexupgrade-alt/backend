@@ -7,8 +7,8 @@ use App\Commodity;
 use App\StorageBox;
 use App\Warehouse;
 use App\InboundOrder;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\TestingSeeder;
@@ -307,10 +307,10 @@ class WarehouseCommoditiesControllerTest extends TestCase
             ]);
             $state = $stateList[$i];
             $entry->changeState($state);
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'commodity_id' => $commodity->id,
                 'count' => 1,
-                'box_id' => factory(WarehouseEntryBox::class)->create([
+                'box_id' => factory(InboundOrderBox::class)->create([
                     'entry_id' => $entry->id
                 ])
             ]);
@@ -336,10 +336,10 @@ class WarehouseCommoditiesControllerTest extends TestCase
             'warehouse_id' => 1,
         ]);
         $entry->changeState(InboundOrder::STATE_SHIPPING);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'count' => $shippingCount,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entry->id
             ])
         ]);
@@ -364,10 +364,10 @@ class WarehouseCommoditiesControllerTest extends TestCase
         ]);
         $entry->changeState(InboundOrder::STATE_SHIPPING);
         $entry->delete();
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'count' => 100,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entry->id
             ])
         ]);

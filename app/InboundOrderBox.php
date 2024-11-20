@@ -10,10 +10,10 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntryBoxItem[]|null $items
+ * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[]|null $items
  * @package App
  */
-class WarehouseEntryBox extends Model implements Auditable
+class InboundOrderBox extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
@@ -32,11 +32,11 @@ class WarehouseEntryBox extends Model implements Auditable
         parent::boot();
         //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
         //注意ReturnPlanEntryBox也继承此类。而ReturnPlanEntryBox是不需要注册DataTypeObserver的
-        if (in_array(get_called_class() ,[WarehouseEntryBox::class])) {
+        if (in_array(get_called_class() ,[InboundOrderBox::class])) {
             self::observe(CreateDataTypeObserver::class);
         }
 
-        self::updating(function (WarehouseEntryBox $model) {
+        self::updating(function (InboundOrderBox $model) {
             if ($model->getOriginal('state') === self::STATE_DISABLED) { //弃用的箱子一般不给update
                 if (
                     !is_null($model->getOriginal('order_id'))
@@ -57,7 +57,7 @@ class WarehouseEntryBox extends Model implements Auditable
 
     public function items()
     {
-        return $this->hasMany(WarehouseEntryBoxItem::class, 'box_id');
+        return $this->hasMany(InboundOrderBoxItem::class, 'box_id');
     }
 
     public function entry()
@@ -88,7 +88,7 @@ class WarehouseEntryBox extends Model implements Auditable
     public function validateTransport($boxItems, $shouldChecked = false)
     {
         foreach ($boxItems as $item) {
-            $query = WarehouseEntryBoxItem::query();
+            $query = InboundOrderBoxItem::query();
 
             if ($shouldChecked) {
                 $query = $query->whereHas('box', function ($q) {
