@@ -5,6 +5,7 @@ namespace App\Console\Commands\Sys\Robot;
 use App\AdminUser;
 use App\BatchOutboundOrder;
 use App\Models\RobotEventLog;
+use App\Models\RobotOrderJob;
 use App\Models\RobotPutawayJob;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
@@ -63,41 +64,73 @@ class AutoCancelRobotJobs extends Command
             return;
         }
         $yesterday = Carbon::yesterday()->format('Y-m-d');
-        RobotEventLog::query()
-                ->where('created_at', '>', $yesterday)
-                ->select('jobable_id')
-                ->groupBy('jobable_id')
-                ->havingRaw('count(*) = ?', [2])
-                ->get()
-                ->chunk(100)->each(function ($logs) {
-                    // 重置数据
-                    $this->orderJobs = new Collection();
-                    $this->putawayJobs = new Collection();
-                    $notifyMessage = '';
-                    foreach ($logs as $log) {
-                        $lastJobLog = RobotEventLog::where('jobable_id', $log->jobable_id)->orderByDesc('id')->first();
-                        $job = $lastJobLog->getJob();
-                        if (!$job || $job->trashed()) {
-                            // 已删除的作业不判断
-                            continue;
-                        }
-                        $diffHours = Carbon::now()->diffInHours(Carbon::parse($lastJobLog->created_at));
-                        if ($lastJobLog->event_name == 'ACCEPT' && $diffHours >= self::CANCEL_HOUR_THRESHOLD) {
-                            $notifyMessage .= "作业ID：{$lastJobLog->jobable_id},作业类型：{$lastJobLog->jobable_type},过去{$diffHours}小时未开始机器人作业,自动回滚";
-                            $notifyMessage .= PHP_EOL;
-                            if ($lastJobLog->jobable_type == 'orderJob') {
-                                $this->orderJobs->push($job);
-                            } elseif ($lastJobLog->jobable_type == 'putawayJob') {
-                                $this->putawayJobs->push($job);
-                            }
-                        }
-                    }
 
-                    $this->cancelJob();
-                    if ($notifyMessage !== '') {
-                        app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
+        RobotOrderJob::query()
+            ->where('created_at', '>', $yesterday)
+            ->where('state', RobotOrderJob::STATE_ACCEPT)
+            ->chunkById(100, function ($robotOrderJobs) {
+                // 重置数据
+                $this->orderJobs = new Collection();
+                $notifyMessage = '';
+
+                foreach ($robotOrderJobs as $robotOrderJob) {
+                    $lastJobLog = RobotEventLog::query()
+                        ->where('jobable_id', $robotOrderJob->id)
+                        ->where('jobable_type', RobotOrderJob::class)
+                        ->orderByDesc('id')->
+                        first();
+
+                    if ($robotOrderJob->trashed()) {
+                        // 已删除的作业不判断
+                        continue;
                     }
-                });
+                    $diffHours = Carbon::now()->diffInHours(Carbon::parse($lastJobLog->created_at));
+                    if ($lastJobLog->event_name == 'ACCEPT' && $diffHours >= self::CANCEL_HOUR_THRESHOLD) {
+                        $notifyMessage .= "作业ID：{$lastJobLog->jobable_id},作业类型：{$lastJobLog->jobable_type},过去{$diffHours}小时未开始机器人作业,自动回滚";
+                        $notifyMessage .= PHP_EOL;
+                        $this->orderJobs->push($robotOrderJob);
+                    }
+                }
+
+                $this->cancelJob();
+                if ($notifyMessage !== '') {
+                    app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
+                }
+            });
+
+
+        RobotPutawayJob::query()
+            ->where('created_at', '>', $yesterday)
+            ->where('state', RobotPutawayJob::STATE_ACCEPT)
+            ->chunkById(100, function ($robotPutawayJobs) {
+                // 重置数据
+                $this->putawayJobs = new Collection();
+                $notifyMessage = '';
+
+                foreach ($robotPutawayJobs as $robotPutawayJob) {
+                    $lastJobLog = RobotEventLog::query()
+                        ->where('jobable_id', $robotPutawayJob->id)
+                        ->where('jobable_type', RobotPutawayJob::class)
+                        ->orderByDesc('id')->
+                        first();
+
+                    if ($robotPutawayJob->trashed()) {
+                        // 已删除的作业不判断
+                        continue;
+                    }
+                    $diffHours = Carbon::now()->diffInHours(Carbon::parse($lastJobLog->created_at));
+                    if ($lastJobLog->event_name == 'ACCEPT' && $diffHours >= self::CANCEL_HOUR_THRESHOLD) {
+                        $notifyMessage .= "作业ID：{$lastJobLog->jobable_id},作业类型：{$lastJobLog->jobable_type},过去{$diffHours}小时未开始机器人作业,自动回滚";
+                        $notifyMessage .= PHP_EOL;
+                        $this->putawayJobs->push($robotPutawayJob);
+                    }
+                }
+
+                $this->cancelJob();
+                if ($notifyMessage !== '') {
+                    app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO);
+                }
+            });
     }
     public function cancelJob()
     {

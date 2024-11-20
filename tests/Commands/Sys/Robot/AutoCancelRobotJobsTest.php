@@ -57,19 +57,25 @@ class AutoCancelRobotJobsTest extends TestCase
     public function testAutoCancelJobSuccess()
     {
         Queue::fake();
-        $deletedJob = factory(RobotPutawayJob::class)->create();
+        $deletedJob = factory(RobotPutawayJob::class)->create([
+            'created_at' => Carbon::yesterday()->addHours(1),
+        ]);
         $deletedJob->delete();
         $this->forgeEventLog($deletedJob);
-        $shouldNotCancelJob = factory(RobotPutawayJob::class)->create();
+        $shouldNotCancelJob = factory(RobotPutawayJob::class)->create([
+            'created_at' => Carbon::yesterday()->addHours(1),
+        ]);
         $shouldNotCancelJob->changeState(RobotPutawayJob::STATE_ACCEPT);
         $this->forgeEventLog($shouldNotCancelJob, Carbon::now()->subHours(5));
         $entryJob = factory(RobotPutawayJob::class)->create([
-            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
+            'created_at' => Carbon::yesterday()->addHours(1),
         ]);
         $entryJob->changeState(RobotPutawayJob::STATE_ACCEPT);
         $this->forgeEventLog($entryJob, Carbon::now()->subHours(7));
         $transferJob = factory(RobotPutawayJob::class)->create([
-            'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER
+            'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER,
+            'created_at' => Carbon::yesterday()->addHours(1),
         ]);
         $transferJob->changeState(RobotPutawayJob::STATE_ACCEPT);
         $this->forgeEventLog($transferJob, Carbon::now()->subHours(7));
@@ -77,7 +83,9 @@ class AutoCancelRobotJobsTest extends TestCase
         // 拣货作业测试chunk
         $orderJobs = [];
         for ($i = 0; $i < 200; $i++) {
-            $orderJob = factory(RobotOrderJob::class)->create();
+            $orderJob = factory(RobotOrderJob::class)->create([
+                'created_at' => Carbon::yesterday()->addHours(1),
+            ]);
             $orderJob->state = RobotOrderJob::STATE_ACCEPT;
             $orderJob->save();
             factory(RobotOrderJobTask::class)->create([
