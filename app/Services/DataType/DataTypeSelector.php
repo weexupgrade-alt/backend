@@ -13,7 +13,7 @@ use App\CommodityWarehouse;
 use App\DirectWarehouseEntry;
 use App\StorageBox;
 use App\StorageHistory;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
@@ -40,12 +40,12 @@ class DataTypeSelector
             case Commodity::class:
                 // 新模型 对应 v2_warehouses_storage_boxes
             case StorageBox::class:
-                //warehouse_entries
-            case WarehouseEntry::class:
+                //inbound_orders
+            case InboundOrder::class:
             case DirectWarehouseEntry::class:
-                //warehouse_entry_boxes
+                //inbound_order_boxes
             case WarehouseEntryBox::class:
-                //warehouse_entry_box_items
+                //inbound_order_box_items
             case WarehouseEntryBoxItem::class:
                 //storage_histories
             case StorageHistory::class:

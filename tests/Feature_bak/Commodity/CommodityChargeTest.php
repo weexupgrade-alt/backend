@@ -4,7 +4,7 @@ namespace Tests\Feature\Commodity;
 
 use App\Commodity;
 use App\Models\UserPanel\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Faker\Factory;

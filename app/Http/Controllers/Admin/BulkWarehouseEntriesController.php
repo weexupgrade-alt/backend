@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\BulkStorageBoxItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Exceptions\LogicException;

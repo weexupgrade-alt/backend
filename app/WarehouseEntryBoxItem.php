@@ -51,7 +51,7 @@ class WarehouseEntryBoxItem extends Model implements Auditable
 
     public function entry()
     {
-        return $this->hasOneThrough(WarehouseEntry::class, WarehouseEntryBox::class, 'id', 'id', 'box_id', 'entry_id')->withTrashed();
+        return $this->hasOneThrough(InboundOrder::class, WarehouseEntryBox::class, 'id', 'id', 'box_id', 'entry_id')->withTrashed();
     }
 
     public function box()

@@ -17,7 +17,7 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\StorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -160,7 +160,7 @@ trait WarehouseCommoditiesTrait
             ->join('v2_warehouse_entry_box_items', 'v2_warehouse_entry_boxes.id', '=', 'v2_warehouse_entry_box_items.box_id')
             ->whereNull('v2_warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
             ->where('v2_warehouse_entries.warehouse_id', $warehouseId)
-            ->whereIn('v2_warehouse_entries.state', WarehouseEntry::userShippingState())
+            ->whereIn('v2_warehouse_entries.state', InboundOrder::userShippingState())
             ->where("v2_warehouse_entries.data_type", 'commodity')
             ->whereIn('v2_warehouse_entry_box_items.commodity_id', $commodityIds)
             ->select('v2_warehouse_entry_box_items.commodity_id', DB::raw('sum(v2_warehouse_entry_box_items.count) as shipping_count'))
@@ -481,7 +481,7 @@ trait WarehouseCommoditiesTrait
         $countGroupByType = WarehousesStorage::getCountGroupByType($commodityIds, $warehouseId);
 
         // 计算在途的产品数量
-        $entryTable = (new WarehouseEntry())->getTable();
+        $entryTable = (new InboundOrder())->getTable();
         $entryBoxesTable = (new WarehouseEntryBox())->getTable();
         $entryBoxItemsTable = (new WarehouseEntryBoxItem())->getTable();
         $shippingCounts = DB::table($entryTable)
@@ -489,7 +489,7 @@ trait WarehouseCommoditiesTrait
             ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")
             ->whereNull("{$entryTable}.deleted_at") // 联表查询需要排除已删除的数据
             ->where("{$entryTable}.warehouse_id", $warehouseId)
-            ->whereIn("{$entryTable}.state", WarehouseEntry::userShippingState())
+            ->whereIn("{$entryTable}.state", InboundOrder::userShippingState())
             ->whereIn("{$entryBoxItemsTable}.commodity_id", $commodityIds)
             ->select("{$entryBoxItemsTable}.commodity_id", DB::raw("sum({$entryBoxItemsTable}.count) as shipping_count"))
             ->groupBy("{$entryBoxItemsTable}.commodity_id")

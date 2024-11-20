@@ -7,7 +7,7 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\StorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\FeatureTestCase;
 use App\WarehousesStorage;
 use App\WarehouseEntryBox;
@@ -43,10 +43,10 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'item_count' => 1,
         ]);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -75,10 +75,10 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'item_count' => 1,
         ]);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -134,10 +134,10 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'item_count' => 1,
         ]);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,

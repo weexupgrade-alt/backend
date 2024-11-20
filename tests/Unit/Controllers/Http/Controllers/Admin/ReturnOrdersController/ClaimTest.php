@@ -8,7 +8,7 @@ use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -134,7 +134,7 @@ class ClaimTest extends TestCase
 //         * 首次上架成功，继续测试后续上架
 //         */
 //        // 整理新的头程数据
-//        $entry = factory(WarehouseEntry::class)->create([
+//        $entry = factory(InboundOrder::class)->create([
 //            'warehouse_id' => 1,
 //        ]);
 //        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([

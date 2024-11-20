@@ -96,7 +96,7 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read int|null $profits_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\DeprecatedUserStatement[] $statements
  * @property-read int|null $statements_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntry[] $warehouseEntries
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrder[] $warehouseEntries
  * @property-read int|null $warehouse_entries_count
  * @method static \Illuminate\Database\Eloquent\Builder|User canAssignUser($admin_id)
  * @method static \Illuminate\Database\Eloquent\Builder|User newModelQuery()
@@ -295,7 +295,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function warehouseEntries()
     {
-        return $this->hasMany(WarehouseEntry::class)->where(
+        return $this->hasMany(InboundOrder::class)->where(
             'warehouse_id',
             $this->default_warehouse
         );

@@ -5,7 +5,7 @@ namespace Sys\CommodityMerge;
 use App\Commodity;
 use App\CommodityPlan;
 use App\UniqueCommodity;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -47,7 +47,7 @@ class CheckMergeDeleteResultTest extends UnitTestCase
 //        ]);
 //
 //        // 新增一些业务占用
-//        $entry = factory(WarehouseEntry::class)->create([
+//        $entry = factory(InboundOrder::class)->create([
 //            'user_id' => 80000,
 //            'warehouse_id' => 1,
 //        ]);

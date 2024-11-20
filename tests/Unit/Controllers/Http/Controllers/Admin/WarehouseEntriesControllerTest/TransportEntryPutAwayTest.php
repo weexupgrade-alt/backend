@@ -10,7 +10,7 @@ use App\StorageBox;
 use App\StorageHistory;
 use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
@@ -83,10 +83,10 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->commodity1 = factory(Commodity::class)->create();
     }
 
-    private function getEntryData($boxNum = 3, $oneBoxItemCount = 2, $isTruck = false, $isOfficialShipper = false, $entryType = WarehouseEntry::TYPE_EXPRESS, $hasLiveUnloadingCharge = false, $containerStandard = '', $arrivedTruckCount = 0)
+    private function getEntryData($boxNum = 3, $oneBoxItemCount = 2, $isTruck = false, $isOfficialShipper = false, $entryType = InboundOrder::TYPE_EXPRESS, $hasLiveUnloadingCharge = false, $containerStandard = '', $arrivedTruckCount = 0)
     {
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => $isTruck,
@@ -96,7 +96,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'container_standard' => $containerStandard,
             'arrived_truck_count' => $arrivedTruckCount
         ]);
-        $entry->state = $entryType == WarehouseEntry::TYPE_EXPRESS ? WarehouseEntry::STATE_SHIPPING : WarehouseEntry::STATE_RESERVED;
+        $entry->state = $entryType == InboundOrder::TYPE_EXPRESS ? InboundOrder::STATE_SHIPPING : InboundOrder::STATE_RESERVED;
         $entry->save();
         $warehouseEntryBoxs = factory(WarehouseEntryBox::class, $boxNum)->create([
             'entry_id' => $entry->id,
@@ -483,7 +483,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($storage->is_full, false);
         //头程完成状态
         $entry->refresh();
-        $this->assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($entry->state, InboundOrder::STATE_ON_SHELVES);
         //验证item_real_count
         $this->assertEquals($entry->item_real_count, 4);
         //验证box状态和item数据
@@ -676,7 +676,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($storage2->is_full, true);
 
         $entry->refresh();
-        $this->assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($entry->state, InboundOrder::STATE_ON_SHELVES);
         //验证item_real_count
         $this->assertEquals($entry->item_real_count, 8);
         //验证box状态和item数据
@@ -826,18 +826,18 @@ class TransportEntryPutAwayTest extends FeatureTestCase
     {
         $url = route('admin.warehouse-entries.do-put-away');
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => true,
-            'entry_type' => WarehouseEntry::TYPE_PARTLY,
+            'entry_type' => InboundOrder::TYPE_PARTLY,
             'is_official_shipper' => false,
             'has_live_unloading_charge' => true,
             'container_standard' => '',
             'arrived_truck_count' => 2,
         ]);
         $entry->currency = 'CAD';
-        $entry->state = WarehouseEntry::STATE_RESERVED;
+        $entry->state = InboundOrder::STATE_RESERVED;
         $entry->save();
         $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
             'entry_id' => $entry->id,
@@ -891,17 +891,17 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
 
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => false,
-            'entry_type' => WarehouseEntry::TYPE_FULL,
+            'entry_type' => InboundOrder::TYPE_FULL,
             'is_official_shipper' => false,
             'has_live_unloading_charge' => true,
             'container_standard' => '20GP',
             'arrived_truck_count' => 0,
         ]);
-        $entry->state = WarehouseEntry::STATE_RESERVED;
+        $entry->state = InboundOrder::STATE_RESERVED;
         $entry->save();
         $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
             'entry_id' => $entry->id,

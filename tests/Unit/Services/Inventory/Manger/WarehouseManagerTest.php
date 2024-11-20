@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;

@@ -3,7 +3,7 @@
 namespace CommodityMerge;
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\WarehouseInventoryLog;
@@ -231,32 +231,32 @@ class OneToManyMergeTest extends UnitTestCase
 //        // 清除自动添加的数据
 //        DB::table('v2_commodity_warehouses')->delete();
 //        // v2_commodity_warehouses
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity1->id,
 //            'warehouse_id' => 1,
 //            'total_mounted_count' => 1,
 //            'sorting_count' => 1,
 //        ]);
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity1->id,
 //            'warehouse_id' => 2,
 //            'total_mounted_count' => 1,
 //            'sorting_count' => 1,
 //        ]);
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity2->id,
 //            'warehouse_id' => 1,
 //            'total_mounted_count' => 2,
 //            'sorting_count' => 2,
 //        ]);
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity2->id,
 //            'warehouse_id' => 2,
 //            'total_mounted_count' => 2,
 //            'sorting_count' => 2,
 //        ]);
 //
-//        BulkCommodityWarehouse::query()->get()->each(function ($item) {
+//        CommodityWarehouse::query()->get()->each(function ($item) {
 //            $item->delete();
 //        });
 //
@@ -293,7 +293,7 @@ class OneToManyMergeTest extends UnitTestCase
 //            $this->assertEquals($newBigCommodity[0]->id, $area->commodity_id);
 //        }
 //
-//        $commodityWarehouse = BulkCommodityWarehouse::query()->get();
+//        $commodityWarehouse = CommodityWarehouse::query()->get();
 //        foreach ($commodityWarehouse as $cw) {
 //            if (in_array($cw->warehouse_id, [1, 2])) {
 //                $this->assertEquals(3, $cw->total_mounted_count);
@@ -477,32 +477,32 @@ class OneToManyMergeTest extends UnitTestCase
 //        // 清除自动添加的数据
 //        DB::table('v2_commodity_warehouses')->delete();
 //        // v2_commodity_warehouses
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity1->id,
 //            'warehouse_id' => 1,
 //            'total_mounted_count' => 1,
 //            'sorting_count' => 1,
 //        ]);
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity1->id,
 //            'warehouse_id' => 2,
 //            'total_mounted_count' => 1,
 //            'sorting_count' => 1,
 //        ]);
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity2->id,
 //            'warehouse_id' => 1,
 //            'total_mounted_count' => 2,
 //            'sorting_count' => 2,
 //        ]);
-//        factory(BulkCommodityWarehouse::class)->create([
+//        factory(CommodityWarehouse::class)->create([
 //            'commodity_id' => $bulkCommodity2->id,
 //            'warehouse_id' => 2,
 //            'total_mounted_count' => 2,
 //            'sorting_count' => 2,
 //        ]);
 //
-//        BulkCommodityWarehouse::query()->get()->each(function ($item) {
+//        CommodityWarehouse::query()->get()->each(function ($item) {
 //            $item->delete();
 //        });
 //
@@ -534,7 +534,7 @@ class OneToManyMergeTest extends UnitTestCase
 //            $this->assertEquals($newBigCommodity[0]->id, $area->commodity_id);
 //        }
 //
-//        $commodityWarehouse = BulkCommodityWarehouse::query()->get();
+//        $commodityWarehouse = CommodityWarehouse::query()->get();
 //        foreach ($commodityWarehouse as $cw) {
 //            if (in_array($cw->warehouse_id, [1, 2])) {
 //                $this->assertEquals(3, $cw->total_mounted_count);

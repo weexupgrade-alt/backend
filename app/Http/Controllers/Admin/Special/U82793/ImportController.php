@@ -238,7 +238,7 @@ class ImportController extends BaseController
                 $tracking = $entry["tracking"];
                 $boxes = $entry["boxes"];
 
-                $entryBefore = \App\WarehouseEntry::where("trackingNumber", $tracking)->first();
+                $entryBefore = \App\InboundOrder::where("trackingNumber", $tracking)->first();
 
                 if ($entryBefore) {
                     Helper::writeLog("import-" . static::USER_ID . "-from-csv", $entryBefore->entryId . " / " . $tracking . " 已存在，跳过创建...");
@@ -251,7 +251,7 @@ class ImportController extends BaseController
                 }
 
                 \DB::transaction(function () use ($tracking, $boxes) {
-                    $warehouseEntry = new \App\WarehouseEntry([
+                    $warehouseEntry = new \App\InboundOrder([
                         "user_id" => static::USER_ID,
                         "warehouse_id" => static::WAREHOUSE_ID,
                         "is_transport" => static::IS_TRANSPORT,

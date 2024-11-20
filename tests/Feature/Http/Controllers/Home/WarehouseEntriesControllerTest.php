@@ -7,7 +7,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
@@ -62,7 +62,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
@@ -122,7 +122,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
@@ -210,7 +210,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
@@ -264,7 +264,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testShow()
     {
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -294,7 +294,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
@@ -352,7 +352,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
 //    public function testDestroy()
 //    {
-//        $entry = factory(WarehouseEntry::class)->create([
+//        $entry = factory(InboundOrder::class)->create([
 //            'user_id' => 80000,
 //            'warehouse_id' => 1,
 //            'entryId' => $this->faker->word(),
@@ -377,7 +377,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testEntryDetail()
     {
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -409,12 +409,12 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
         ]);
-        $entry->state = WarehouseEntry::STATE_CONFIRMED;
+        $entry->state = InboundOrder::STATE_CONFIRMED;
         $entry->save();
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,

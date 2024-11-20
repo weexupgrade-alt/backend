@@ -6,7 +6,7 @@ use App\Helper;
 use App\AdminUser;
 use Carbon\Carbon;
 use App\Commodity;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\Models\RobotTote;
 use App\WarehousesStorage;
 use App\Models\RobotToteBin;
@@ -182,7 +182,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
                     'inner_license_plate' => '',
                     'orderable_id' => $entry->id,
                     'order_sn' => $entry->entryId,
-                    'orderable_type' => WarehouseEntry::class,
+                    'orderable_type' => InboundOrder::class,
                     'cust_owner' => 'ZIPTO',
                     'site_id' => '',
                     'task_qty' => $canCount,
@@ -204,7 +204,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
         $storageManager->exclusiveBatchStorageLock(
             StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             $entry->id,
-            WarehouseEntry::class,
+            InboundOrder::class,
             $this->adminUser->id,
             $entry->warehouse_id,
             array_values($holdStorages)

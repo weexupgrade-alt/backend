@@ -17,7 +17,7 @@ use App\Services\Inventory\StorageManager\TransportShelvesManager;
 use App\Services\WeChatService;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use App\WxUser;
@@ -40,7 +40,7 @@ class WarehouseEntriesController extends BaseController
     {
         //只有某些状态的订单可以作废。
         $currentState = $request->input('state');
-        if (!$currentState || !in_array($currentState, WarehouseEntry::adminCanDeleteStates())) {
+        if (!$currentState || !in_array($currentState, InboundOrder::adminCanDeleteStates())) {
             throw new LogicException('请先选择合适的状态。');
         } else {
             return $this->spreadBatchCommonDeal($request, $currentState, BTaskAdminWarehouseEntriesDelete::class);

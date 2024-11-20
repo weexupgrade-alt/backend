@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Robot;
 use App\Warehouse;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use App\Scopes\DataAccessScope;
 use App\Models\RobotPutawayJob;
@@ -146,8 +146,8 @@ class RobotPutawayJobsAdminController extends Controller
             $boxId = $entryArray[1];
         }
 
-        /** @var WarehouseEntry $entry */
-        $entry = WarehouseEntry::query()
+        /** @var InboundOrder $entry */
+        $entry = InboundOrder::query()
             ->where('entryId', $entryId)->with([
                 'boxes' => function ($q) use ($boxId) {
                     if ($boxId) {

@@ -6,7 +6,7 @@ use App\User;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
@@ -41,11 +41,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'barCode' => date('ymdH') . rand(1000, 9999),
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $Commodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -67,7 +67,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'real_count' => 1,
             'count' => 2,
         ]);
-        $warehouseEntry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $warehouseEntry->changeState(InboundOrder::STATE_SHIPPING);
         $this->adminSignIn()->get(
             route('admin.warehouse-entries.search', [
                 'id' => $warehouseEntry->entryId,
@@ -84,11 +84,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'barCode' => date('ymdH') . rand(1000, 9999),
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $Commodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -100,7 +100,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'real_count' => 1,
             'count' => 2,
         ]);
-        $warehouseEntry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $warehouseEntry->changeState(InboundOrder::STATE_SHIPPING);
         $this->adminSignIn()->get(
             route('admin.warehouse-entries.search', [
                 'id' => $warehouseEntry->entryId . '.' . $warehouseEntryBox->boxId,

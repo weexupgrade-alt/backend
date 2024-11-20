@@ -17,7 +17,7 @@ use App\StorageHistory;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -108,7 +108,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP',
@@ -193,7 +193,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem->count,
         ]);
@@ -206,7 +206,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem2->count,
         ]);
@@ -217,7 +217,7 @@ class RetryFailedRobotPutawayJobsTest extends TestCase
         ]);
 
         // 可重复上架，但不扣费
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         // Stocktake 待上架状态
         $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;

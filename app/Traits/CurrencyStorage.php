@@ -21,7 +21,7 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\StorageHistory;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
@@ -33,7 +33,7 @@ trait CurrencyStorage
     {
         $currency = null;
         switch (get_class($model)) {
-            case WarehouseEntry::class:       // 小包头程入库单
+            case InboundOrder::class:       // 小包头程入库单
             case ReturnOrder::class:          // 退件单
             case ReturnPlanEntry::class:      // 退件计划
             case BulkOutboundOrder::class:    // 大宗出库单

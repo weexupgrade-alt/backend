@@ -12,9 +12,9 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @deprecated
- * @property WarehouseEntry $entry
+ * @property InboundOrder $entry
  */
 class BulkWarehouseEntryBoxItemDeprecated extends WarehouseEntryBoxItem implements Auditable
 {
-    protected $table = 'warehouse_entry_box_items';
+    protected $table = 'inbound_order_box_items';
 }

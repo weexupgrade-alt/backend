@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use Mockery;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\FeatureTestCase;
 use App\WarehouseEntryBoxItem;
 use App\Services\Charge\Manager\BulkWarehouseEntry\CountingManager;
@@ -49,7 +49,7 @@ class BulkCountingManagerTest extends FeatureTestCase
         foreach ($testList as $item) {
             $boxItem = Mockery::mock(WarehouseEntryBoxItem::class)->makePartial();
             $boxItem->count = $item['count'];
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->with->with->whereHas->whereHas->orderBy->get')->andReturn([$boxItem]);

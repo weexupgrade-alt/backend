@@ -62,7 +62,7 @@ class WarehouseEntryBox extends Model implements Auditable
 
     public function entry()
     {
-        return $this->belongsTo(WarehouseEntry::class, 'entry_id');
+        return $this->belongsTo(InboundOrder::class, 'entry_id');
     }
 
     public function order()

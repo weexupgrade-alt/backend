@@ -6,7 +6,7 @@ use App\Commodity;
 use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -51,7 +51,7 @@ class StockTakeTest extends FeatureTestCase
         $url = route('admin.warehouse-storage.stock-take');
         $commodity1 = factory(Commodity::class)->create(['need_measure' => false]);
         // 已上架数据
-        $onShelfEntry = factory(WarehouseEntry::class)->create([
+        $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -62,9 +62,9 @@ class StockTakeTest extends FeatureTestCase
             'commodity_id' => $commodity1->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
-        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        $onShelfEntry->changeState(InboundOrder::STATE_ON_SHELVES);
         // 已上架数据结束
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox1 = factory(WarehouseEntryBox::class)->create([
@@ -165,7 +165,7 @@ class StockTakeTest extends FeatureTestCase
         $commodity1 = factory(Commodity::class)->create(['need_measure' => false]);
         $commodity2 = factory(Commodity::class)->create(['need_measure' => false]);
         // 已上架数据
-        $onShelfEntry = factory(WarehouseEntry::class)->create([
+        $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -180,9 +180,9 @@ class StockTakeTest extends FeatureTestCase
             'commodity_id' => $commodity2->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
-        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        $onShelfEntry->changeState(InboundOrder::STATE_ON_SHELVES);
         // 已上架数据结束
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
@@ -304,7 +304,7 @@ class StockTakeTest extends FeatureTestCase
             'need_measure' => false
         ]);
         $this->assertTrue($commodity1->isFirstEntry(1));
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
@@ -348,7 +348,7 @@ class StockTakeTest extends FeatureTestCase
             'height' => 1,
             'weight' => 1,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
@@ -401,7 +401,7 @@ class StockTakeTest extends FeatureTestCase
             'weight' => 100,
             'need_measure' => true  // 全仓库首次上架，以清点数据为准
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(WarehouseInboundOrderEntry::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
@@ -455,7 +455,7 @@ class StockTakeTest extends FeatureTestCase
             'weight' => 100,
             'need_measure' => false
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
@@ -504,7 +504,7 @@ class StockTakeTest extends FeatureTestCase
             'weight' => 100,
             'need_measure' => false // 非全仓库首次上架（只取大的）
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
@@ -561,7 +561,7 @@ class StockTakeTest extends FeatureTestCase
             'weight' => 100,
             'need_measure' => true,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(WarehouseEntryBox::class)->create([
@@ -603,13 +603,13 @@ class StockTakeTest extends FeatureTestCase
      */
     public function testContainerStandard()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => $this->faker->boolean,
-            'entry_type' => WarehouseEntry::TYPE_FULL
+            'entry_type' => InboundOrder::TYPE_FULL
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -640,7 +640,7 @@ class StockTakeTest extends FeatureTestCase
         $this->assertEquals($warehouseEntry->refresh()->container_standard, "40GP");
 
         // 假设头程已有上架，但清点时修改货柜规格，应当报错
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $stockBody['container_standard'] = "20GP";
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
@@ -657,7 +657,7 @@ class StockTakeTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -703,7 +703,7 @@ class StockTakeTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'need_measure' => false,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -760,7 +760,7 @@ class StockTakeTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -819,14 +819,14 @@ class StockTakeTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => false,
             'is_official_shipper' => false,
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -908,7 +908,7 @@ class StockTakeTest extends FeatureTestCase
         // 看各种数量是否正确：
         $this->assertEquals($item->refresh()->real_count, 100);
         $this->assertEquals($warehouseEntry->refresh()->item_real_count, 100);
-        $this->assertEquals($warehouseEntry->state, WarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($warehouseEntry->state, InboundOrder::STATE_ON_SHELVES);
         $this->assertEquals($bulkWarehouseStorage->refresh()->commodity_id, $bulkCommodity->id);
         $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
     }

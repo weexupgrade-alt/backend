@@ -11,7 +11,7 @@ use App\Services\Notify\Feishu;
 use App\StorageBox;
 use App\StorageHistory;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 
@@ -157,7 +157,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             $first = $currentBoxesCollect->first();
             if (starts_with($first, 'bulk_warehouse_entry-BA')) {
                 $warehouseEntryId = substr($first, 21);
-            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . WarehouseEntry::orderIdPrefix())) {
+            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . InboundOrder::orderIdPrefix())) {
                 //大宗小包合并增加新的tracking格式：warehouse-entry-A810842011100001
                 $maxLen = strlen(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY) + 1;
                 $warehouseEntryId = substr($first, $maxLen);

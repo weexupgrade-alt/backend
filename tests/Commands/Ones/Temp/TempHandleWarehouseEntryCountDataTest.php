@@ -4,7 +4,7 @@ namespace Ones\Temp;
 
 use App\Commodity;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
@@ -228,7 +228,7 @@ class TempHandleWarehouseEntryCountDataTest extends TestCase
     public function testTempHandleWarehouseEntryCountData()
     {
         // 构造测试内容
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1
         ]);
         $box = factory(WarehouseEntryBox::class)->create([

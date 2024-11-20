@@ -8,7 +8,7 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\UserPanel\UserPanelService;
 use App\MessageHelper;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class UnloadingFullManager extends ChargeManager
 {
@@ -16,7 +16,7 @@ class UnloadingFullManager extends ChargeManager
     protected $containerStandard = null;
     protected $chargeClass = null;
 
-    public function __construct(WarehouseEntry $entry)
+    public function __construct(InboundOrder $entry)
     {
         $this->chargesMap = [
             static::getChargeName('CHARGE_NAME_UNLOADING') => [

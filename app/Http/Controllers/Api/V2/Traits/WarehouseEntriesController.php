@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V2\Traits;
 
 use DB;
 use Auth;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseEntryBox;
 use App\Exceptions\LogicException;
@@ -39,7 +39,7 @@ trait WarehouseEntriesController
             throw new LogicException("运单号/柜号必填，请核对");
         }
 
-        if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
+        if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
             throw new LogicException('不支持的发货类型，请核对');
         }
 
@@ -73,7 +73,7 @@ trait WarehouseEntriesController
         ];
 
         $warehouseEntryModelName = $this->getResourceModelName();
-        if ($warehouseEntryModelName == WarehouseEntry::class) {
+        if ($warehouseEntryModelName == InboundOrder::class) {
             $data['is_transport'] = !!$isTransport;
         }
 
@@ -125,7 +125,7 @@ trait WarehouseEntriesController
 
     protected function getResourceModelName()
     {
-        return WarehouseEntry::class;
+        return InboundOrder::class;
     }
 
     protected function getWarehouseEntryBoxModelName()

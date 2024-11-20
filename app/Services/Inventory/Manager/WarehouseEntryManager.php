@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\InventoryLog;
@@ -103,7 +103,7 @@ class WarehouseEntryManager extends InventoryManager
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         if ($stockTake->is_transport) {
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry $entry */
+            /** @var InboundOrder $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
@@ -134,7 +134,7 @@ class WarehouseEntryManager extends InventoryManager
             }
 
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry $entry */
+            /** @var InboundOrder $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');

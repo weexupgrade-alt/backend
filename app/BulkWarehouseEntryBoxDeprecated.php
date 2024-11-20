@@ -13,5 +13,5 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class BulkWarehouseEntryBoxDeprecated extends WarehouseEntryBox implements Auditable
 {
-    protected $table = 'warehouse_entry_boxes';
+    protected $table = 'inbound_order_boxes';
 }

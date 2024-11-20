@@ -9,7 +9,7 @@ use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\BulkWarehouseStorage;
 use App\Helper;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -43,9 +43,9 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
     public function testSearch()
     {
         $entryId = 'BA827932303150018';
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create();
         $warehouseEntry->entryId = $entryId;
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $bodyList = array(
             0 =>
@@ -69,7 +69,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testPrint()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create();
         factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
@@ -100,7 +100,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testCountDetail()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create();
         $bodyList = array(
             0 =>
                 array(
@@ -124,12 +124,12 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
     public function testChangeState()
     {
         $ids = [];
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
-        $warehouseEntry->state = WarehouseEntry::STATE_CONFIRMED;
+        $warehouseEntry = factory(InboundOrder::class)->create();
+        $warehouseEntry->state = InboundOrder::STATE_CONFIRMED;
         $warehouseEntry->save();
         $ids[] = $warehouseEntry->id;
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
-        $warehouseEntry->state = WarehouseEntry::STATE_RESERVED;
+        $warehouseEntry = factory(InboundOrder::class)->create();
+        $warehouseEntry->state = InboundOrder::STATE_RESERVED;
         $warehouseEntry->save();
         $ids[] = $warehouseEntry->id;
         $bodyList = array(
@@ -244,7 +244,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testShow()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create();
         $bodyList = array(
             0 =>
                 array(),
@@ -265,7 +265,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testShowDeleted()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create();
         $warehouseEntry->delete();
 
         $response = $this->adminSignIn()->json('GET', 'admin/bulk-warehouse-entries/' . $warehouseEntry->id);
@@ -282,7 +282,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create();
         $bodyList = array(
             0 =>
                 array(),
@@ -341,7 +341,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //            'commodity_id' => $commodity->id,
 //            'box_id' => $onShelfEntryBox->id,
 //        ]);
-//        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+//        $onShelfEntry->changeState(InboundOrder::STATE_ON_SHELVES);
 //        // 已上架数据结束
 //
 //        $box = BulkWarehouseBox::putAwayBuild(
@@ -403,7 +403,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //            'commodity_id' => $commodity->id,
 //            'box_id' => $onShelfEntryBox->id,
 //        ]);
-//        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+//        $onShelfEntry->changeState(InboundOrder::STATE_ON_SHELVES);
 //        // 已上架数据结束
 //        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
 //            'user_id' => $userId,
@@ -485,7 +485,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
 //            'commodity_id' => $commodity->id,
 //            'box_id' => $onShelfEntryBox->id,
 //        ]);
-//        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+//        $onShelfEntry->changeState(InboundOrder::STATE_ON_SHELVES);
 //        // 已上架数据结束
 //        $warehouseEntry = factory(BulkWarehouseEntry::class)->create([
 //            'user_id' => $userId,

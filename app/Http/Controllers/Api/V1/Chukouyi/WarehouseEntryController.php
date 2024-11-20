@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Chukouyi;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\V1\ApiController;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use Illuminate\Http\Request;
@@ -60,7 +60,7 @@ class WarehouseEntryController extends ApiController
 
             $res = null;
             DB::transaction(function () use ($data, $boxes, $type, $directOrderIds, &$res) {
-                $warehouseEntry = new WarehouseEntry($data);
+                $warehouseEntry = new InboundOrder($data);
                 $warehouseEntry->user_id = Auth::user()->id;
                 $warehouseEntry->save();
 

@@ -10,7 +10,7 @@ use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
@@ -92,7 +92,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         $warehouseId = 1;
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
             'is_transport' => false,
             'is_truck' => false,
@@ -162,7 +162,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
@@ -229,7 +229,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
@@ -312,7 +312,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
@@ -474,7 +474,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
@@ -527,7 +527,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'is_transport' => false,
@@ -720,7 +720,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
          * 首次上架成功，继续测试后续上架
          */
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'is_transport' => false,
@@ -786,7 +786,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
          * 测试同一密集区，继续上架
          */
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'is_transport' => false,
@@ -878,7 +878,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         ]);
 
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,

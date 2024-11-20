@@ -14,7 +14,7 @@ use App\CommodityPlan;
 use App\CommodityWarehouse;
 use App\Models\Robot;
 use App\OutboundOrder;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\Models\RobotTote;
 use App\WarehousesStorage;
 use Tests\FeatureTestCase;
@@ -161,8 +161,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create();
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry = factory(InboundOrder::class)->create();
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
@@ -234,8 +234,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create();
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry = factory(InboundOrder::class)->create();
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
@@ -266,8 +266,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create();
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry = factory(InboundOrder::class)->create();
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
@@ -350,7 +350,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      */
     public function testRobotWarehouseEntrySearchCantPutAwayFail()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
+        $warehouseEntry = factory(InboundOrder::class)->create();
         $this->adminSignIn()->getJson(
             route(
                 "admin.robot.robot-warehouse-entry-search",
@@ -371,7 +371,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'need_measure' => false,
         ]);
         // 已上架数据
-        $onShelfEntry = factory(WarehouseEntry::class)->create([
+        $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -382,9 +382,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
-        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        $onShelfEntry->changeState(InboundOrder::STATE_ON_SHELVES);
         // 已上架数据结束
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -487,7 +487,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'need_measure' => false,
         ]);
         // 已上架数据
-        $onShelfEntry = factory(WarehouseEntry::class)->create([
+        $onShelfEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $onShelfEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -498,9 +498,9 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $onShelfEntryBox->id,
         ]);
-        $onShelfEntry->changeState(WarehouseEntry::STATE_ON_SHELVES);
+        $onShelfEntry->changeState(InboundOrder::STATE_ON_SHELVES);
         // 已上架数据结束
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -663,7 +663,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -719,7 +719,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -798,7 +798,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -948,7 +948,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
     public function testGetRobotPutawayJobStockTakeSuccess()
     {
         $userId = 80000;
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -981,7 +981,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
     public function testGetRobotPutawayJobStockTakeWithEmptyResponse()
     {
         $userId = 80000;
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -1035,7 +1035,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
     {
         Queue::fake();
         $userId = 80000;
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -1068,7 +1068,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
     {
         Queue::fake();
         $userId = 80000;
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -1102,7 +1102,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
     public function testGetRobotPutawayJobCancelPutawayFail()
     {
         $userId = 80000;
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP'
@@ -1118,7 +1118,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $task = factory(RobotPutawayJobTask::class)->create([
             'job_id' => $job->id,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
         ]);
         $task->state = RobotPutawayJobTask::STATE_COMPLETED;
         $task->save();
@@ -1467,7 +1467,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP',
@@ -1542,13 +1542,13 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem->count,
         ]);
 
         // 可重复上架，但不扣费
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         // Stocktake 待上架状态
         $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;
@@ -1598,8 +1598,8 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create();
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry = factory(InboundOrder::class)->create();
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $entryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,

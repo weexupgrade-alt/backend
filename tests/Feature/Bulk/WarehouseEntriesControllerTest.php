@@ -4,7 +4,7 @@ namespace Tests\Feature\Bulk;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\User;
@@ -82,7 +82,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testFilterZeroBoxEntry()
     {
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $this->user->id,
             'is_transport' => true,
             'warehouse_id' => 1,

@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\WarehouseInventoryLog;
@@ -52,7 +52,7 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
             ])->id,
             'mounted_count' => 1,
         ]);
-        $bulkCommodityWarehouse = BulkCommodityWarehouse::where([
+        $bulkCommodityWarehouse = CommodityWarehouse::where([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $warehouseId,
         ])->first();

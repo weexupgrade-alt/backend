@@ -8,7 +8,7 @@ use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager
 use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -50,13 +50,13 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testContainerStandard()
     {
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => true,
             'is_truck' => $this->faker->boolean,
-            'entry_type' => WarehouseEntry::TYPE_FULL
+            'entry_type' => InboundOrder::TYPE_FULL
         ]);
         $box = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
@@ -85,7 +85,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals($entry->refresh()->container_standard, "40GP");
 
         // 假设头程已有上架，但清点时修改货柜规格，应当报错
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         $stockBody['container_standard'] = "20GP";
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
@@ -101,7 +101,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -135,7 +135,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -181,7 +181,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -231,7 +231,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -305,13 +305,13 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $CADWarehouse->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => $CADWarehouse->id,
             'entryId' => $this->faker->word(),
             'is_transport' => true,
             'is_truck' => true,
-            'entry_type' => WarehouseEntry::TYPE_PARTLY,
+            'entry_type' => InboundOrder::TYPE_PARTLY,
             'is_official_shipper' => false,
         ]);
         $warehouseEntryBox = factory(WarehouseEntryBox::class, 2)->create([
@@ -396,14 +396,14 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => true,
             'is_truck' => false,
             'is_official_shipper' => false,
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $warehouseEntry->id,
@@ -486,7 +486,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         // 看各种数量是否正确：
         $this->assertEquals($item->refresh()->mounted_count, 2);
         $this->assertEquals($warehouseEntry->refresh()->item_real_count, 2);
-        $this->assertEquals($warehouseEntry->state, WarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($warehouseEntry->state, InboundOrder::STATE_ON_SHELVES);
         $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
         $this->assertEquals($warehouseEntryBox->refresh()->state, WarehouseEntryBox::STATE_CHECKED);
     }

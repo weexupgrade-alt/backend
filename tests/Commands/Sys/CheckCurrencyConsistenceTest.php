@@ -18,7 +18,7 @@ use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\StorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -441,14 +441,14 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $warehouse = factory(Warehouse::class)->create([
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
-        $bulkWarehouseEntry = factory(WarehouseEntry::class)->create([
+        $bulkWarehouseEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouse->id,
         ]);
 
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => WarehouseEntry::class,
+            'chargeable_type' => InboundOrder::class,
         ]);
         $this->setUserPanelMock([
             'data' => []
@@ -512,14 +512,14 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $warehouse = factory(Warehouse::class)->create([
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouse->id,
         ]);
 
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => WarehouseEntry::class,
+            'chargeable_type' => InboundOrder::class,
         ]);
         $this->setUserPanelMock([
             'data' => []

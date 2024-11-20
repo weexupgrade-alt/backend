@@ -6,7 +6,7 @@ use App\BackendTask;
 use App\Commodity;
 use App\StorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -298,10 +298,10 @@ class WarehouseCommoditiesControllerTest extends TestCase
             'released_at' => null,
             'box_id' => $storageBox->id,
         ]);
-        $stateList = [WarehouseEntry::STATE_CONFIRMED, WarehouseEntry::STATE_SHIPPING, WarehouseEntry::STATE_RESERVED];
+        $stateList = [InboundOrder::STATE_CONFIRMED, InboundOrder::STATE_SHIPPING, InboundOrder::STATE_RESERVED];
         $shippingCount = count($stateList);
         for ($i = 0; $i < $shippingCount; $i++) {
-            $entry = factory(WarehouseEntry::class)->create([
+            $entry = factory(InboundOrder::class)->create([
                 'user_id' => $commodity->user_id,
                 'warehouse_id' => 1,
             ]);
@@ -331,11 +331,11 @@ class WarehouseCommoditiesControllerTest extends TestCase
     {
         $commodity = factory(Commodity::class)->create();
         $shippingCount = 3;
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $commodity->user_id,
             'warehouse_id' => 1,
         ]);
-        $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $entry->changeState(InboundOrder::STATE_SHIPPING);
         factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'count' => $shippingCount,
@@ -358,11 +358,11 @@ class WarehouseCommoditiesControllerTest extends TestCase
     public function testIndexQueryDeletedShippingCount(): void
     {
         $commodity = factory(Commodity::class)->create();
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $commodity->user_id,
             'warehouse_id' => 1,
         ]);
-        $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $entry->changeState(InboundOrder::STATE_SHIPPING);
         $entry->delete();
         factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $commodity->id,

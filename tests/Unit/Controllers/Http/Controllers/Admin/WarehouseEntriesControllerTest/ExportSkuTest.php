@@ -5,7 +5,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 use App\Commodity;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
@@ -54,7 +54,7 @@ class ExportSkuTest extends TestCase
             ])
         ];
         // 组织一下测试数据
-        $order = factory(WarehouseEntry::class)->create([
+        $order = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
@@ -71,7 +71,7 @@ class ExportSkuTest extends TestCase
         ]);
         $order->load('items');
         $order = collect([$order]);
-        $entries = WarehouseEntry::getFirstPutOnTimeBatch($order);
+        $entries = InboundOrder::getFirstPutOnTimeBatch($order);
 
         $export = (new WarehouseEntryWriter($entries, '小包头程单导出'));
         $exportData = $export->toDataArray();

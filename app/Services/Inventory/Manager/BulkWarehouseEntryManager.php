@@ -13,7 +13,7 @@ use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 /**
  * @deprecated 大宗小包合并。大宗头程上架Manager废弃，逻辑全部合并到小包Manager里
@@ -112,7 +112,7 @@ class BulkWarehouseEntryManager extends InventoryManager
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         if ($stockTake->is_transport) {
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry|null $entry */
+            /** @var InboundOrder|null $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
@@ -143,7 +143,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             }
 
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry|null $entry */
+            /** @var InboundOrder|null $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');

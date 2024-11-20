@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBoxItem;
 
 class BulkWarehouseEntryBoxItemsController extends BaseController

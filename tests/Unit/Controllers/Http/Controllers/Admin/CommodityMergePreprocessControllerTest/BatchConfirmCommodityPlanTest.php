@@ -7,7 +7,7 @@ use App\CommodityPlan;
 use App\CommodityWarehouse;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use Illuminate\Support\Carbon;
@@ -98,7 +98,7 @@ class BatchConfirmCommodityPlanTest extends UnitTestCase
 //        // 看下有库存不能删除的限制
 //        $commodity = factory(Commodity::class)->create();
 //        // 制造一个业务冲突
-//        $entry = factory(WarehouseEntry::class)->create([
+//        $entry = factory(InboundOrder::class)->create([
 //            'user_id' => $userId,
 //            'warehouse_id' => 1,
 //        ]);

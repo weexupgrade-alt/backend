@@ -1192,13 +1192,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
         // 如果没有清点数据（储位2.0，3.0前的历史数据），查询是否有头程箱，且头程是否已经上架
         $itemTableName = (new WarehouseEntryBoxItem())->getTable();
         $boxTableName = (new WarehouseEntryBox())->getTable();
-        $entryTableName = (new WarehouseEntry())->getTable();
+        $entryTableName = (new InboundOrder())->getTable();
         $entryBoxItemCount = DB::table($itemTableName)
             ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
             ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
             ->where($itemTableName . '.commodity_id', $this->id)
             ->where($entryTableName . '.warehouse_id', $warehouseId)
-            ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+            ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
             ->where(function ($query) use ($itemTableName) {
                 // 头程箱子清点数量是否等于上架数量

@@ -11,7 +11,7 @@ use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\SortedSetTimeService;
 use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehousesStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -334,7 +334,7 @@ class StorageManager
         ];
 
         //找到头程的所有箱子和头程箱子
-        $entry = WarehouseEntry::query()->where('id', $entryId)->first();
+        $entry = InboundOrder::query()->where('id', $entryId)->first();
         $entryBoxIds = $entry->boxes()->select('id');
         //找到头程箱子对应的储位箱子
         $storageBoxIds = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)

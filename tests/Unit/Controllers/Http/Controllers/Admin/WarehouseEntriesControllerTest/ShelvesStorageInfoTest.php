@@ -12,7 +12,7 @@ use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -584,7 +584,7 @@ class ShelvesStorageInfoTest extends TestCase
         $manager->exclusiveBatchStorageLock(
             StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             1,
-            WarehouseEntry::class,
+            InboundOrder::class,
             1,
             1,
             [[

@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\OrderItem;
 use App\ReturnOrder;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class ReturnOrderStockTakeManager extends StockTakeManager
 {

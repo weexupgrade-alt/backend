@@ -13,7 +13,7 @@ use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\StorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use App\WarehousesStorageCommodity;
 use Database\Seeders\AdminUserSeeder;
@@ -66,14 +66,14 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
      */
     public function testWarehouseEntryCreate()
     {
-        $warehouseEntry = new WarehouseEntry();
+        $warehouseEntry = new InboundOrder();
         $warehouseEntry->warehouse_id = $this->warehouse->id;
         $warehouseEntry->user_id = $this->user_id;
         $warehouseEntry->save();
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $warehouseEntry->currency);
 
-        $warehouseEntry = WarehouseEntry::query()->find($warehouseEntry->id);
+        $warehouseEntry = InboundOrder::query()->find($warehouseEntry->id);
         $this->assertEquals(Warehouse::CURRENCY_CAD, $warehouseEntry->currency);
     }
 
@@ -126,7 +126,7 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
      */
     public function testBulkWarehouseEntries()
     {
-        $bulkWarehouseEntry = new WarehouseEntry();
+        $bulkWarehouseEntry = new InboundOrder();
         $bulkWarehouseEntry->warehouse_id = $this->warehouse->id;
         $bulkWarehouseEntry->user_id = $this->user_id;
 
@@ -134,7 +134,7 @@ class CurrencyStorageTraitsTest extends \Tests\TestCase
 
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkWarehouseEntry->currency);
 
-        $bulkWarehouseEntry = WarehouseEntry::query()->find($bulkWarehouseEntry->id);
+        $bulkWarehouseEntry = InboundOrder::query()->find($bulkWarehouseEntry->id);
         $this->assertEquals(Warehouse::CURRENCY_CAD, $bulkWarehouseEntry->currency);
     }
 

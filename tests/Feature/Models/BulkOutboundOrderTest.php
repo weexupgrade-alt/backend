@@ -5,7 +5,7 @@ namespace Tests\Feature\Models;
 use App\BackendTask;
 use App\BatchOutboundOrder;
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;

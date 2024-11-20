@@ -3,7 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
@@ -42,11 +42,11 @@ class WareHouseEntriesControllerTest extends TestCase
         // 在这里构造一些warehouse_entries表的数据用来测试，数据加上后使用admin来请求对应的接口加上批量查询的参数，然后断言返回的数据是否正确
         // 1. 构造数据
         $arrData = [
-            'ware1' => factory(WarehouseEntry::class)->create([
+            'ware1' => factory(InboundOrder::class)->create([
                 'trackingNumber' => 'test_kuaidi_0001',
                 'warehouse_id' => 1,
             ]),
-            'ware2' => factory(WarehouseEntry::class)->create([
+            'ware2' => factory(InboundOrder::class)->create([
                 'trackingNumber' => 'test_kuaidi_0002',
                 'warehouse_id' => 1,
             ])
@@ -92,7 +92,7 @@ class WareHouseEntriesControllerTest extends TestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -127,11 +127,11 @@ class WareHouseEntriesControllerTest extends TestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
         $box = factory(WarehouseEntryBox::class)->create([
             'entry_id' => $entry->id,
@@ -142,7 +142,7 @@ class WareHouseEntriesControllerTest extends TestCase
             'real_count' => 100,
             'unqualified_count' => 200,
         ]);
-        $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $entry->changeState(InboundOrder::STATE_SHIPPING);
 
         $this->adminSignIn()->get(route('admin.warehouse-entries.search', ['id' => $entry->entryId]))
         ->assertStatus(200)

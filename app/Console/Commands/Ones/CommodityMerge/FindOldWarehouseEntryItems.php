@@ -7,7 +7,7 @@ use App\CommodityPlan;
 use App\Helper;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\CheckBuCommodityStatus;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -118,7 +118,7 @@ class FindOldWarehouseEntryItems extends Command
         // 查找所有用户
 //        $users = DB::table('users')->get()->keyBy('id');
 //
-//        $query = WarehouseEntry::query()
+//        $query = InboundOrder::query()
 //            ->with(['items.commodity'])
 //            ->where('created_at', '<=', '2024-03-01 00:00:00');
 //

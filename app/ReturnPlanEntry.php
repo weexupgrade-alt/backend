@@ -17,7 +17,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property Warehouse $warehouse
  */
-class ReturnPlanEntry extends WarehouseEntry implements Auditable
+class ReturnPlanEntry extends InboundOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;

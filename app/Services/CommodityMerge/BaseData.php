@@ -14,7 +14,7 @@ use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\InboundOrderStocktake;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -52,8 +52,8 @@ class BaseData
     public static function getModelList()
     {
         return [
-            WarehouseEntry::class => self::MODEL_WAREHOUSE_ENTRY, // 小包头程
-//            WarehouseEntry::class => self::MODEL_BULK_WAREHOUSE_ENTRY, // 大宗头程
+            InboundOrder::class => self::MODEL_WAREHOUSE_ENTRY, // 小包头程
+//            InboundOrder::class => self::MODEL_BULK_WAREHOUSE_ENTRY, // 大宗头程
             OutboundOrder::class => self::MODEL_OUTBOUND, // 小包出库单
             BulkOutboundOrder::class => self::MODEL_BULK_OUTBOUND, // 大宗出库单
             WarehouseStorageTask::class => self::MODEL_TASK, // 任务
@@ -72,10 +72,10 @@ class BaseData
     public static function buStateNode()
     {
         return [
-            WarehouseEntry::class => [
+            InboundOrder::class => [
                 'finish' => [
-                    WarehouseEntry::STATE_ON_SHELVES,
-                    WarehouseEntry::SHOW_STATE_DELETED,
+                    InboundOrder::STATE_ON_SHELVES,
+                    InboundOrder::SHOW_STATE_DELETED,
                 ],
             ],
             OutboundOrder::class => [
@@ -192,7 +192,7 @@ class BaseData
     public static function getBuCommodityIds($modelName, $modelId)
     {
         switch ($modelName) {
-            case WarehouseEntry::class:
+            case InboundOrder::class:
             case OutboundOrder::class:
             case BulkOutboundOrder::class:
             case ReturnOrder::class:
@@ -257,9 +257,9 @@ class BaseData
                 'func' => function () use ($commodityId) {
                     $result = [];
                     // 查询小包头程单， 产品是否被业务占用
-                    WarehouseEntry::query()
+                    InboundOrder::query()
                         ->with('items')
-                        ->whereNotIn('state', [WarehouseEntry::SHOW_STATE_DELETED])
+                        ->whereNotIn('state', [InboundOrder::SHOW_STATE_DELETED])
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -273,7 +273,7 @@ class BaseData
                                 }
                                 // 小包头程单这里比较特殊，小包头程单有完成状态，但是首次上架之后就算完成，要查看对应产品是否满足计划数量(此处逻辑不严谨，需要修改)
                                 // @phpstan-ignore-next-line
-                                if ($entry->state != WarehouseEntry::STATE_ON_SHELVES) {
+                                if ($entry->state != InboundOrder::STATE_ON_SHELVES) {
                                     $result[] = [
                                         'modelName' => self::MODEL_WAREHOUSE_ENTRY,
                                         'modelId' => $entry->id,

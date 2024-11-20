@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseInventoryLog;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
@@ -64,7 +64,7 @@ class PutAwayStorageStockTakeTest extends TestCase
             'user_id' => 80000,
         ]);
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);

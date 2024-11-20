@@ -9,7 +9,7 @@ use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
@@ -88,7 +88,7 @@ class DoPutAwayStorageTest extends TestCase
 
         $warehouseId = 1;
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
         ]);
         $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
@@ -154,7 +154,7 @@ class DoPutAwayStorageTest extends TestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 拿一个流通区，一个密集区出来
@@ -215,7 +215,7 @@ class DoPutAwayStorageTest extends TestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // -------------- 测试异常情况 此商品已经有流通区储位，不能开通新的流通区
@@ -301,7 +301,7 @@ class DoPutAwayStorageTest extends TestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // -------------- 测试异常情况 此商品已经有密集区储位，不可以上架流通区
@@ -360,7 +360,7 @@ class DoPutAwayStorageTest extends TestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // -------------- 第一种情况 -------------
@@ -444,7 +444,7 @@ class DoPutAwayStorageTest extends TestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
 
@@ -525,7 +525,7 @@ class DoPutAwayStorageTest extends TestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 拿一个流通区，一个密集区出来
@@ -645,7 +645,7 @@ class DoPutAwayStorageTest extends TestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 找一个空的密集区储位，直接上架密集区
@@ -696,7 +696,7 @@ class DoPutAwayStorageTest extends TestCase
         $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
@@ -888,7 +888,7 @@ class DoPutAwayStorageTest extends TestCase
          * 首次上架成功，继续测试后续上架
          */
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 查找一个密集区储位
@@ -952,7 +952,7 @@ class DoPutAwayStorageTest extends TestCase
          * 测试同一密集区，继续上架
          */
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 沿用之前密集区储位
@@ -1021,7 +1021,7 @@ class DoPutAwayStorageTest extends TestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
 
@@ -1107,7 +1107,7 @@ class DoPutAwayStorageTest extends TestCase
         ]);
 
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
 
@@ -1191,7 +1191,7 @@ class DoPutAwayStorageTest extends TestCase
         ]);
 
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
 

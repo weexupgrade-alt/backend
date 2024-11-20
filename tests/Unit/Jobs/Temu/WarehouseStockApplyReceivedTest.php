@@ -11,7 +11,7 @@ use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -52,7 +52,7 @@ class WarehouseStockApplyReceivedTest extends FeatureTestCase
 //    public function testTemuListenWarehouseEntryChangeStateSuccess()
 //    {
 //        Queue::fake();
-//        $entry = factory(WarehouseEntry::class)->create([
+//        $entry = factory(InboundOrder::class)->create([
 //            'user_id' => $this->user->id,
 //            'warehouse_id' => 1
 //        ]);
@@ -68,7 +68,7 @@ class WarehouseStockApplyReceivedTest extends FeatureTestCase
 //        $stocktakeItem = factory(WarehouseEntriesStocktakeItem::class)->create([
 //            'stocktake_id' => $stocktake->id,
 //        ]);
-//        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+//        $entry->state = InboundOrder::STATE_ON_SHELVES;
 //        $entry->save();
 //        $entry->runCharge([[[
 //           'commodity_id' => $this->commodity->id,
@@ -86,11 +86,11 @@ class WarehouseStockApplyReceivedTest extends FeatureTestCase
 //     */
 //    public function testWarehouseStockApplyReceivedSuccess()
 //    {
-//        $entry = factory(WarehouseEntry::class)->create(['user_id' => $this->user->id]);
+//        $entry = factory(InboundOrder::class)->create(['user_id' => $this->user->id]);
 //        factory(TemuQueryEntries::class)->create([
 //            'user_id' => $this->user->id,
 //            'entryable_id' => $entry->id,
-//            'entryable_type' => WarehouseEntry::class
+//            'entryable_type' => InboundOrder::class
 //        ]);
 //        $instance = new FakeWarehouseStockApplyReceived($entry->toArray());
 //        $instance->setTestFunc(function ($request, $logAppend, $pushType) {

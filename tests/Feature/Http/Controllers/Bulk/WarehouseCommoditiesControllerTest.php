@@ -4,7 +4,7 @@ namespace Tests\Feature\Http\Controllers\Bulk;
 
 use App\BackendTask;
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;

@@ -19,7 +19,7 @@ class ClearBulkCommodityData extends Command
         DB::statement('SET statement_timeout = 0;');
         $modelList = [
             'App\BulkCommodity' => 'App\Commodity',
-            'App\BulkWarehouseEntry' => 'App\WarehouseEntry',
+            'App\BulkWarehouseEntry' => 'App\InboundOrder',
             'App\BulkWarehouseEntryBox' => 'App\WarehouseEntryBox',
             'App\BulkWarehouseEntryBoxItem' => 'App\WarehouseEntryBoxItem',
         ];

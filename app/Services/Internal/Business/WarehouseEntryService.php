@@ -2,7 +2,7 @@
 
 namespace App\Services\Internal\Business;
 
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 
@@ -27,11 +27,11 @@ class WarehouseEntryService
     /**
      * 创建小包头程入库单
      */
-    public static function store($preData): WarehouseEntry
+    public static function store($preData): InboundOrder
     {
         $data = validator($preData, self::$rules)->validate();
 
-        $warehouseEntry = new WarehouseEntry($data);
+        $warehouseEntry = new InboundOrder($data);
         $warehouseEntry->save();
         // 记录item 总数
         $itemCount = 0;

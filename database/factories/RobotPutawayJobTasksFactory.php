@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Commodity;
 use Carbon\Carbon;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesStorage;
 use App\Models\RobotToteBin;
 use App\Models\RobotPutawayJob;
@@ -16,7 +16,7 @@ $factory->define(
     RobotPutawayJobTask::class,
     function (Faker $faker) {
         $commodity = factory(Commodity::class)->create();
-        $order = factory(WarehouseEntry::class)->create(['user_id' => $commodity->user_id]);
+        $order = factory(InboundOrder::class)->create(['user_id' => $commodity->user_id]);
         $container = factory(WarehousesStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
         return [
             'job_id' => function () {
@@ -32,7 +32,7 @@ $factory->define(
             'commodity_id' => $commodity->id,
             'orderable_id' => $order->id,
             'order_sn' => $order->entryId,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'state' => $faker->randomElement(RobotPutawayJobTask::getStateLists()),
             'cust_owner' => $faker->word(),
             'task_type' => $faker->randomElement(['PUT','PUTDROP']),

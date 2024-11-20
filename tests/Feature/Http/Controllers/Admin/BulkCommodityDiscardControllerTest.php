@@ -4,7 +4,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkStorageBox;
 use App\BulkStorageBoxItem;
 use App\BulkWarehouseStorage;
@@ -122,7 +122,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //     $container->take_batch_time = $batch->put_on_at;
     //     $container->save();
 
-    //     factory(BulkCommodityWarehouse::class)->create([
+    //     factory(CommodityWarehouse::class)->create([
     //         'commodity_id' => $commodity->id,
     //         'warehouse_id' => 1,
     //         'sorting_count' => 0

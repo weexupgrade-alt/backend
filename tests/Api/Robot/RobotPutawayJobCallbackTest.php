@@ -23,7 +23,7 @@ use App\StorageHistory;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -545,10 +545,10 @@ class RobotPutawayJobCallbackTest extends TestCase
      */
     public function testRobotPutawayJobRejectCancelFromProcessSuccess()
     {
-        $order = factory(WarehouseEntry::class)->create();
+        $order = factory(InboundOrder::class)->create();
         $task = factory(RobotPutawayJobTask::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => WarehouseEntry::class
+            'orderable_type' => InboundOrder::class
         ]);
         $job = $task->job;
         $job->state = RobotPutawayJob::STATE_CANCELING_FROM_PROCESSING;
@@ -665,7 +665,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP',
@@ -748,7 +748,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem->count,
         ]);
@@ -761,13 +761,13 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem2->count,
         ]);
 
         // 可重复上架，但不扣费
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         // Stocktake 待上架状态
         $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;
@@ -823,7 +823,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
             'container_standard' => '20GP',
@@ -891,7 +891,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $entryBoxItem->count,
         ]);
@@ -1110,7 +1110,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => 1,
         ]);
@@ -1187,7 +1187,7 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem->count,
         ]);
@@ -1200,13 +1200,13 @@ class RobotPutawayJobCallbackTest extends TestCase
             'storage_area' => $storage->storage_area,
             'user_id' => $userId,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'order_sn' => $entry->entryId,
             'exec_qty' => $stocktakeItem2->count,
         ]);
 
         // 可重复上架，但不扣费
-        $entry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $entry->state = InboundOrder::STATE_ON_SHELVES;
         $entry->save();
         // Stocktake 待上架状态
         $stocktake->status = InboundOrderStocktake::STATUS_WAIT_PUT;

@@ -20,7 +20,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Exception\ConnectException;
 use App\Services\UserPanel\UserPanelService;
 use App\StorageHistory;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesPutStorageBatch;
 use App\WarehousesStorage;
@@ -890,7 +890,7 @@ class UserPanelServiceTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
         // 头程
-        $entry = factory(WarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
     }
 }

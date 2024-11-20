@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Bulk;
 
 use App\Commodity;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\Exceptions\LogicException;

@@ -31,9 +31,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $created_at
  * @property User $user
  * @property Collection|null $items
- * @property \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntry|\App\WarehouseEntryBox[] $boxes
+ * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\WarehouseEntryBox[] $boxes
  */
-class WarehouseEntry extends AppModel implements Auditable
+class InboundOrder extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
@@ -407,9 +407,9 @@ class WarehouseEntry extends AppModel implements Auditable
     public static function ofStockTakeState()
     {
         return [
-            WarehouseEntry::STATE_CONFIRMED,
-            WarehouseEntry::STATE_SHIPPING,
-            WarehouseEntry::STATE_RESERVED,
+            InboundOrder::STATE_CONFIRMED,
+            InboundOrder::STATE_SHIPPING,
+            InboundOrder::STATE_RESERVED,
         ];
     }
 
@@ -1041,7 +1041,7 @@ class WarehouseEntry extends AppModel implements Auditable
 
         //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
         //注意ReturnPlanEntry也继承此类。而ReturnPlanEntry是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [WarehouseEntry::class])) {
+        if (in_array(get_called_class(), [InboundOrder::class])) {
             self::observe(CreateDataTypeObserver::class);
         }
         self::observe(UserDisableObserver::class);

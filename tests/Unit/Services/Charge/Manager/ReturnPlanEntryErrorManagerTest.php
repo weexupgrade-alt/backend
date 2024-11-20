@@ -6,7 +6,7 @@ use App\ReturnPlanEntryError;
 use Mockery;
 use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 
 class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
@@ -136,7 +136,7 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
             $order = Mockery::mock(ReturnPlanEntryError::class)->makePartial();
             $manager = Mockery::mock(ReturnPlanEntryErrorManager::class)->makePartial();
             $entryBox = Mockery::mock(WarehouseEntryBox::class)->makePartial();
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->is_truck = $item['is_truck'];
             $entryBox->entry = $entry;
             $order->entryBox = $entryBox;

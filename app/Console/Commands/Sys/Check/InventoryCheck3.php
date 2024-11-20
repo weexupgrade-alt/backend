@@ -13,7 +13,7 @@ use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -199,8 +199,8 @@ class InventoryCheck3 extends Command
     private function checkBulkEntry($remark, $commodityId)
     {
         $entryId = str_replace("头程号：", '', $remark);
-        /** @var WarehouseEntry $entry */
-        $entry = WarehouseEntry::where('entryId', $entryId)->first();
+        /** @var InboundOrder $entry */
+        $entry = InboundOrder::where('entryId', $entryId)->first();
 
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             return $item->commodity_id == $commodityId;
@@ -266,7 +266,7 @@ class InventoryCheck3 extends Command
     private function checkEntry($remark, $commodityId)
     {
         $entryId = str_replace("头程号：", '', $remark);
-        $entry = WarehouseEntry::where('entryId', $entryId)->first();
+        $entry = InboundOrder::where('entryId', $entryId)->first();
         if (!$entry) {
             return false;
         }
@@ -288,7 +288,7 @@ class InventoryCheck3 extends Command
     private function checkBulkReturnPlan($remark, $commodityId, $addQuantity)
     {
         $entryId = str_replace("头程号：", '', $remark);
-        /** @var WarehouseEntry $entry */
+        /** @var InboundOrder $entry */
         $entry = ReturnPlanEntry::where('entryId', $entryId)->first();
         $orderCount = $entry->items->filter(function ($item) use ($commodityId) {
             if ($commodityId == $item->commodity_id) {

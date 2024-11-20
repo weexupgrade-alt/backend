@@ -17,7 +17,7 @@ use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehousesPutCommodityBatch;
 use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
@@ -50,8 +50,8 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
     ];
     protected array $schemeTwoModelClass = [
         WarehousesStorageCommodity::class,
-        WarehouseEntry::class,
-        //WarehouseEntry::class,
+        InboundOrder::class,
+        //InboundOrder::class,
         ReturnOrder::class,
         ReturnPlanEntry::class,
         BulkStorageHistory::class,
@@ -83,8 +83,8 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         // OutboundOrder        小包出库单
 
         // 无法从订单确认一定有费用的表   采用方案一来检测
-        // WarehouseEntry       小包头程入库单
-        // WarehouseEntry   大宗头程入库单
+        // InboundOrder       小包头程入库单
+        // InboundOrder   大宗头程入库单
         // ReturnPlanEntry      退仓计划
         // BulkStorageHistory    大宗储位收费
         // WarehousesStorageCommodity   大宗储位
@@ -326,8 +326,8 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 $returnData['currency'] = $warehouseStorageCommodity->currency;
                 $returnData['state'] = true;
                 break;
-            case WarehouseEntry::class: // 小包头程
-                $warehouseEntry = WarehouseEntry::query()->find($chargeDetail->chargeable_id);
+            case InboundOrder::class: // 小包头程
+                $warehouseEntry = InboundOrder::query()->find($chargeDetail->chargeable_id);
                 if (!$this->dataIsNull($warehouseEntry, $chargeDetail)) {
                     break;
                 }

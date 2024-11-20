@@ -1,6 +1,6 @@
 <?php
 
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
@@ -14,7 +14,7 @@ $factory->define(WarehouseEntryBox::class, function (Faker $faker) {
         'state' => $faker->word(),
 
         'entry_id' => function () {
-            return factory(WarehouseEntry::class)->create()->id;
+            return factory(InboundOrder::class)->create()->id;
         },
         'data_type' => 'commodity',
     ];

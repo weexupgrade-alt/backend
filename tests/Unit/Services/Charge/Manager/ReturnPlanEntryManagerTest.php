@@ -7,7 +7,7 @@ use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use Mockery;
 use App\Services\Charge\Manager\ReturnPlanEntryManager;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\FeatureTestCase;
 
 class ReturnPlanEntryManagerTest extends FeatureTestCase

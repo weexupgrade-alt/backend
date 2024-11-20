@@ -11,7 +11,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class DoPutAwayStorageNotFullTest extends TestCase
 {
@@ -52,7 +52,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'count' => 20,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 查找一个流通区储位
@@ -95,7 +95,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'count' => 100,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 查找一个 密集区储位
@@ -161,7 +161,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'count' => 5,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 查找一个流通区储位
@@ -280,7 +280,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 清点10个, 上 5个流通，5个密集，流通区设置最大数量10

@@ -10,14 +10,14 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 /**
  * 退仓计划清点
  */
 class ReturnPlanStockTakeManager extends StockTakeManager
 {
-    /** @var WarehouseEntry $entry */
+    /** @var InboundOrder $entry */
     public $entry = null;
 
     public $box = null;

@@ -5,7 +5,7 @@ namespace App\Services\AsyncTask\ExcelReader;
 use App\Commodity;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class WarehouseEntryExcelReader extends BackendTaskService
@@ -14,7 +14,7 @@ class WarehouseEntryExcelReader extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = WarehouseEntry::class;
+    protected static $targetType = InboundOrder::class;
 
     protected static $userType = User::class;
 

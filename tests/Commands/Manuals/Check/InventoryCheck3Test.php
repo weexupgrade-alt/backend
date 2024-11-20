@@ -23,7 +23,7 @@ use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
@@ -286,8 +286,8 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testBulkEntry()
     {
-        $entries = factory(WarehouseEntry::class, 2)->create([
-            'state' => WarehouseEntry::STATE_ON_SHELVES,
+        $entries = factory(InboundOrder::class, 2)->create([
+            'state' => InboundOrder::STATE_ON_SHELVES,
         ]);
         factory(WarehouseEntryBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
@@ -440,8 +440,8 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testWarehouseEntryLog()
     {
-        $entries = factory(WarehouseEntry::class, 2)->create([
-            'state' => WarehouseEntry::STATE_ON_SHELVES,
+        $entries = factory(InboundOrder::class, 2)->create([
+            'state' => InboundOrder::STATE_ON_SHELVES,
             'warehouse_id' => 1,
         ]);
         factory(WarehouseEntryBoxItem::class)->create([

@@ -86,15 +86,15 @@ class StorageBox extends Model implements Auditable
             $entryList = explode('-', $this->tracking_no);
             $entryId = $entryList[1];
 
-            if (starts_with($entryId, WarehouseEntry::orderIdPrefix())) {
-                return WarehouseEntry::where('entryId', $entryId)->first();
+            if (starts_with($entryId, InboundOrder::orderIdPrefix())) {
+                return InboundOrder::where('entryId', $entryId)->first();
             }
         } elseif (starts_with($this->tracking_no, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY)) {
             $entryList = explode('-', $this->tracking_no);
             $entryId = array_pop($entryList);
 
-            if (starts_with($entryId, WarehouseEntry::orderIdPrefix())) {
-                return WarehouseEntry::where('entryId', $entryId)->first();
+            if (starts_with($entryId, InboundOrder::orderIdPrefix())) {
+                return InboundOrder::where('entryId', $entryId)->first();
             }
         }
 

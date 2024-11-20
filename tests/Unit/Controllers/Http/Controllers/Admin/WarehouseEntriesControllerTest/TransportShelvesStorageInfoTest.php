@@ -13,7 +13,7 @@ use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
 use App\WarehousesStorage;
@@ -511,7 +511,7 @@ class TransportShelvesStorageInfoTest extends TestCase
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         factory(WarehouseEntryBox::class, 5)->create([
@@ -563,7 +563,7 @@ class TransportShelvesStorageInfoTest extends TestCase
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
         ]);
         factory(WarehouseEntryBox::class, 5)->create([
