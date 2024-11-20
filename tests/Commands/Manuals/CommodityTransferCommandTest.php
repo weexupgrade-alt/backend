@@ -100,7 +100,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
         $property->setAccessible(true);
         $consoleOutput = new ConsoleOutput();
         $property->setValue($command, $consoleOutput);
-        $command->start($data);
+        $command->transferStart($data);
 
         //检查转入储位库存
         $toContainer->refresh();
@@ -108,7 +108,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
         $this->assertEquals($toContainer->storageCommodity()->sum('mounted_count'), 1);
 
         //重新再执行，会提示库存不足
-        $command->start($data);
+        $command->transferStart($data);
         //库存还在
         $this->assertEquals($toContainer->storageCommodity()->sum('mounted_count'), 1);
 
@@ -164,7 +164,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
             ]
         ];
         //失败，不能存在2个流通区储位
-        $command->start($data);
+        $command->transferStart($data);
 
         //跨区转移
         $data = [
@@ -180,7 +180,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
             ]
         ];
         //成功
-        $command->start($data);
+        $command->transferStart($data);
         $this->assertEquals($rackContainer->storageCommodity()->sum('mounted_count'), 11);
         $this->assertEquals($stackContainer->storageCommodity()->sum('mounted_count'), 0);
 
@@ -203,7 +203,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
             ]
         ];
         //不成功，流通区还剩余库存
-        $command->start($data);
+        $command->transferStart($data);
         $this->assertEquals($rackContainer->storageCommodity()->sum('mounted_count'), 11);
 
         $data = [
@@ -219,7 +219,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
             ]
         ];
         //成功
-        $command->start($data);
+        $command->transferStart($data);
         $this->assertEquals($toContainer->storageCommodity()->sum('mounted_count'), 11);
         $this->assertEquals($rackContainer->storageCommodity()->sum('mounted_count'), 0);
         //为密集区发货
