@@ -4,7 +4,6 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
@@ -73,7 +72,7 @@ class InventoryCheck3 extends Command
 
                 // 大宗批量弃置，还需要按照 discard_id 来区分 key
 
-                /** @var BulkWarehouseInventoryLog|WarehouseInventoryLog $log */
+                /** @var WarehouseInventoryLog $log */
                 /** @psalm-suppress InvalidArrayOffset */
                 if (isset($log->meta['discard_id'])) {
                     $key .= $log->meta['discard_id'];
@@ -116,7 +115,7 @@ class InventoryCheck3 extends Command
      */
     private function checkBulkAndCommodityChange($requestId)
     {
-        $warehouseInventoryLogs = BulkWarehouseInventoryLog::where('request_id', $requestId)
+        $warehouseInventoryLogs = WarehouseInventoryLog::where('request_id', $requestId)
             ->whereIn('change_method', [InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY, InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY])
             ->get();
         $bulkChangedCount = $warehouseInventoryLogs->reduce(function ($changeCount, $item) {
@@ -143,13 +142,13 @@ class InventoryCheck3 extends Command
             case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
                 return $this->checkBulkAndCommodityChange($item['request_id']);
             case InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY:
-                /** @var BulkWarehouseInventoryLog $item */
+                /** @var WarehouseInventoryLog $item */
                 return $this->checkBulkReturnPlan($item['example']->remark, $item['commodity_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY:
-                /** @var BulkWarehouseInventoryLog $item */
+                /** @var WarehouseInventoryLog $item */
                 return $this->checkBulkEntry($item['example']->remark, $item['commodity_id']);
             case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
-                /** @var BulkWarehouseInventoryLog $item */
+                /** @var WarehouseInventoryLog $item */
                 return $this->checkDiscard($item['example']->meta['discard_id'], abs($item['count']));
             case InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER:
             case InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER:
@@ -207,7 +206,7 @@ class InventoryCheck3 extends Command
             return $item->commodity_id == $commodityId;
         })->sum('mounted_count');
 
-        $inventoryCount = BulkWarehouseInventoryLog::where('commodity_id', $commodityId)
+        $inventoryCount = WarehouseInventoryLog::where('commodity_id', $commodityId)
             ->where('remark', "头程号：$entryId")
             ->whereIn('event', [
                 InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,

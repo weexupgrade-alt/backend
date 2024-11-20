@@ -2,7 +2,6 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkStorageBoxItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\PutawayWarehouseCommodityBatch;

@@ -2,9 +2,6 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkStorageBoxItem;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\ChargeException;
 use App\Helper;
@@ -42,7 +39,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
             ->where('mounted_count', '>', 0)
             ->whereHas('batch', function ($query) {
                 // 从上架批次这里只拿取退仓的数据来源
-                return $query->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+                return $query->where('source', WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
             })
             ->whereHas('box.container', function ($query) {
                 // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的
@@ -58,7 +55,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
             $v->setAppends([]);
             if (!$v->storage_batch_id) {
                 try {
-                    //NotifyServer::sendError('该BulkStorageBoxItem找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
+                    //NotifyServer::sendError('该WarehouseStorageBoxCommodity找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
                     ScheduleDealer::setNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH, $v->id);
                 } catch (\Exception $e) {
                 }
@@ -74,7 +71,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
                     ->first();
                 if (!$commodityBatch) {
                     try {
-                        NotifyServer::sendError('该BulkStorageBoxItem找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
+                        NotifyServer::sendError('该WarehouseStorageBoxCommodity找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
                     } catch (\Exception $e) {
                     }
                     continue;
@@ -113,7 +110,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
                     ->whereNull('s.release_at');
             })->where('mounted_count', '>', 0)
             ->where('s.is_transport', '=', false)
-            ->where($boxItemTable . '.source', '=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->where($boxItemTable . '.source', '=', WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->whereNull('released_at');
         $query = PutawayWarehouseCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
         return $query->count();
@@ -141,7 +138,7 @@ class ReturnBulkStorageHistoryManager extends PutCommodityBatchManager
                 ->where('mounted_count', '>', 0)
                 ->whereHas('batch', function ($query) {
                     // 从上架批次这里只拿取退仓的数据来源
-                    return $query->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+                    return $query->where('source', WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
                 })
                 ->whereHas('box.container', function ($query) {
                     // 由于拿的是所有的大宗的批次，会涉及到转运批次，所以此处去除转运部分的

@@ -2,16 +2,16 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkStorageHistory;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Services\Notify\Feishu;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -25,13 +25,13 @@ class OldReturnBulkStorageHistoryManager extends ChargeManager
     public $newMessage = [];
     public static function getAllChargeables()
     {
-        $query = BulkStorageHistory::query()
+        $query = WarehouseStorageHistory::query()
             ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
                 return $query->whereNull('released_at')
                     ->orWhere('released_at', '>', DB::raw("last_paid_at + interval '15' day"));
             })
-            ->where('source', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+            ->where('source', WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
 
         /*if ($getCount) {
             return $query->count();
@@ -40,7 +40,7 @@ class OldReturnBulkStorageHistoryManager extends ChargeManager
         return $query->get();
     }
 
-    public function __construct(BulkStorageHistory $currentStorage)
+    public function __construct(WarehouseStorageHistory $currentStorage)
     {
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();
@@ -121,7 +121,7 @@ class OldReturnBulkStorageHistoryManager extends ChargeManager
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加15天，到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
@@ -136,8 +136,8 @@ class OldReturnBulkStorageHistoryManager extends ChargeManager
 
         if (!$releasedAt) {
             // 判断仓库是否存在库存
-            $ids = BulkStorageBox::where('container_id', $containerId)->pluck('id');
-            $totalMountedCount = BulkStorageBoxItem::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
+            $ids = WarehouseStorageBox::where('container_id', $containerId)->pluck('id');
+            $totalMountedCount = WarehouseStorageBoxCommodity::whereIn('box_id', $ids)->get()->filter(function ($item, $key) {
                 return $item->mounted_count >= 0;
             })->sum("mounted_count");
 

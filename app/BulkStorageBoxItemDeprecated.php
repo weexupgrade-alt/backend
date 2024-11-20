@@ -7,9 +7,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property BulkStorageBox $box
+ * @property WarehouseStorageBox $box
+ * @deprecated 需要作废
  */
-class BulkStorageBoxItem extends WarehouseStorageBoxCommodity implements Auditable
+class BulkStorageBoxItemDeprecated extends WarehouseStorageBoxCommodity implements Auditable
 {
     use HasSnowflakePrimary;
 

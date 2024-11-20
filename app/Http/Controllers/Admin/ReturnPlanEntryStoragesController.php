@@ -3,15 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseStorage;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseBox;
 use App\Commodity;
 use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
 use App\WarehouseStorageBox;
 use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
@@ -147,18 +144,18 @@ class ReturnPlanEntryStoragesController extends BaseController
 
         \DB::transaction(function () use ($ids) {
             foreach ($ids as $id) {
-                $box = BulkStorageBox::findOrFail($id);
+                $box = WarehouseStorageBox::findOrFail($id);
                 //如果已被头程箱子关联，且client已经选择了该头程箱子来创建发货订单，那么就不能被删除
                 if (!is_null($box->occupiedByOrder())) {
                     throw new LogicException('The storage box is occupied by an order. ID:' . $box->id);
                 }
 
-                /** @var BulkWarehouseStorage $container */
+                /** @var WarehouseStorage $container */
                 $container = $box->container;
                 $warehouseId = $container->warehouse_id;
 
-                $items = BulkStorageBoxItem::where('box_id', $id)->get();
-                /** @var BulkStorageBoxItem $item */
+                $items = WarehouseStorageBoxCommodity::where('box_id', $id)->get();
+                /** @var WarehouseStorageBoxCommodity $item */
                 foreach ($items as $item) {
                     if (!$container->is_transport) {
                         $aviableCount = $item->commodity->availableCount($warehouseId);

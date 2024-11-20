@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;

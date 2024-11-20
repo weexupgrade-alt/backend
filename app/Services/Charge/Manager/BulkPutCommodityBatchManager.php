@@ -3,16 +3,16 @@
 namespace App\Services\Charge\Manager;
 
 use App\Commodity;
-use App\BulkStorageBoxItem;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -39,7 +39,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     public static function getAllChargeables()
     {
-        $query = BulkStorageBoxItem::chargeableItemsQuery();
+        $query = WarehouseStorageBoxCommodity::chargeableItemsQuery();
         self::getMountedCountRealAllChargeablesCountCache();
 
         $commodityBatchMap = [];
@@ -48,7 +48,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
             $v->setAppends([]);
             if (!$v->storage_batch_id) {
                 try {
-                    //NotifyServer::sendError('该BulkStorageBoxItem找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
+                    //NotifyServer::sendError('该WarehouseStorageBoxCommodity找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
                     ScheduleDealer::setNeedForCheckId(ScheduleDealer::BULKSTORAGEBOXITEMNOBATCH, $v->id);
                 } catch (\Exception $e) {
                 }
@@ -58,13 +58,13 @@ class BulkPutCommodityBatchManager extends ChargeManager
                 $commodityBatchMap[$v->storage_batch_id] = [];
             }
             if (!isset($commodityBatchMap[$v->storage_batch_id][$v->commodity_id])) {
-                $commodityBatch = BulkWarehousesPutCommodityBatch::query()
+                $commodityBatch = PutawayWarehouseCommodityBatch::query()
                     ->where('parent_batch_id', $v->storage_batch_id)
                     ->where('commodity_id', $v->commodity_id)
                     ->first();
                 if (!$commodityBatch) {
                     try {
-                        NotifyServer::sendError('该BulkStorageBoxItem找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
+                        NotifyServer::sendError('该WarehouseStorageBoxCommodity找不到所属 commodity_batch 记录, 无法扣费：id=' . $v->id, [Feishu::TAG_CHARGE], Feishu::LEVEL_ERROR);
                     } catch (\Exception $e) {
                     }
                     continue;
@@ -92,9 +92,9 @@ class BulkPutCommodityBatchManager extends ChargeManager
      */
     public static function getMountedCountRealAllChargeablesCount()
     {
-        $storageTable = (new BulkWarehouseStorage())->getTable();
-        $boxItemTable = (new BulkStorageBoxItem())->getTable();
-        $boxItemQuery = BulkStorageBoxItem::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
+        $storageTable = (new WarehouseStorage())->getTable();
+        $boxItemTable = (new WarehouseStorageBoxCommodity())->getTable();
+        $boxItemQuery = WarehouseStorageBoxCommodity::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
             ->leftJoin($storageTable . ' as s', function ($join) use ($boxItemTable) {
                 $join->on($boxItemTable . '.warehouse_id', '=', 's.warehouse_id')
                     ->on($boxItemTable . '.commodity_id', '=', 's.commodity_id')
@@ -103,13 +103,13 @@ class BulkPutCommodityBatchManager extends ChargeManager
                     ->whereNull('s.release_at');
             })->where('mounted_count', '>', 0)
             ->where('s.is_transport', '=', false)
-            ->where($boxItemTable . '.source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->where($boxItemTable . '.source', '!=', WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->whereNull('released_at');
-        $query = BulkWarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
+        $query = PutawayWarehouseCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
         return $query->count();
     }
 
-    public function __construct(BulkWarehousesPutCommodityBatch $putCommodityBatch)
+    public function __construct(PutawayWarehouseCommodityBatch $putCommodityBatch)
     {
         // 大宗储位，非转运，按货型及库龄收费
         $this->chargeable = $putCommodityBatch;
@@ -135,13 +135,13 @@ class BulkPutCommodityBatchManager extends ChargeManager
         return $this->chargeableBoxItems;
     }
 
-    protected function lastPaidAt(BulkStorageBoxItem $boxItem)
+    protected function lastPaidAt(WarehouseStorageBoxCommodity $boxItem)
     {
         $scheduleDate = $this->scheduleService->getScheduleDate();
         return Carbon::parse($scheduleDate . ' ' . $this->scheduleService::PAID_AT_STATIC_TIME);
     }
 
-    protected function nextPaidAt(BulkStorageBoxItem $boxItem)
+    protected function nextPaidAt(WarehouseStorageBoxCommodity $boxItem)
     {
         return $this->lastPaidAt($boxItem)->addDays($this->costTerm);
     }
@@ -251,7 +251,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
-        $priceTable = BulkStorageBoxItem::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
+        $priceTable = WarehouseStorageBoxCommodity::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
         $bulkDiscount = $this->bulkCommodity->user->getBulkStorageDiscount($this->meta['warehouse_id']);
 
         foreach ($boxItems as $_boxItem) {
@@ -282,7 +282,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
     }
 
     /**
-     * @param BulkStorageBoxItem $boxItem
+     * @param WarehouseStorageBoxCommodity $boxItem
      * @param Commodity $bulkCommodity
      * @param array $priceTable
      * @param $bulkDiscount
@@ -291,7 +291,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
      * @throws \App\Exceptions\InventoryException
      * @throws \App\Exceptions\LogicException
      */
-    protected function getBoxItemCharge(BulkStorageBoxItem $boxItem, Commodity $bulkCommodity, array $priceTable, $bulkDiscount)
+    protected function getBoxItemCharge(WarehouseStorageBoxCommodity $boxItem, Commodity $bulkCommodity, array $priceTable, $bulkDiscount)
     {
         $currentStorageHistory = $boxItem->container->currentHistory();
         $releasedAt = $currentStorageHistory->released_at;
@@ -370,7 +370,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
         }
 
         $boxItems = $this->getChargeableBoxItems();
-        $priceTable = BulkStorageBoxItem::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
+        $priceTable = WarehouseStorageBoxCommodity::getBulkPriceTable($this->bulkCommodity->user_id, $this->meta['warehouse_id']);
 
         $totalChargeMoney = 0;
         $totalCommodityCount = 0;
@@ -390,14 +390,14 @@ class BulkPutCommodityBatchManager extends ChargeManager
     }
 
     /**
-     * @param BulkStorageBoxItem $boxItem
+     * @param WarehouseStorageBoxCommodity $boxItem
      * @param Commodity $bulkCommodity
      * @param $priceTable
      * @return array|null
      * @throws \Exception
      * 旺季附加费
      */
-    protected function boxItemExtraCharge(BulkStorageBoxItem $boxItem, Commodity $bulkCommodity, $priceTable)
+    protected function boxItemExtraCharge(WarehouseStorageBoxCommodity $boxItem, Commodity $bulkCommodity, $priceTable)
     {
         $originPrice = $boxItem->getCurrentPrice($priceTable);
 

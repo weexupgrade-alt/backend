@@ -3,9 +3,6 @@
 namespace Tests\Commands\Sys\Warehouse3;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
@@ -84,9 +81,9 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => null , // 假设该储位已经释放，没有占据商品
@@ -95,9 +92,9 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -156,9 +153,9 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(BulkWarehouseStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity,
@@ -166,9 +163,9 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => $commodity,

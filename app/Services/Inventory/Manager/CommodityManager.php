@@ -2,9 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkWarehouseBox;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\MessageHelper;
@@ -80,7 +77,7 @@ class CommodityManager extends InventoryManager
                 $this->bulkCommodity->id,
                 $this->externalData['warehouse_id'],
                 $count,
-                BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
+                WarehouseStorage::SOURCE_FROM_COMMODITY,
                 null,
                 $firstBacklog['put_on_at'],
                 null,

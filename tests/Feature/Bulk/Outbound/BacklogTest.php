@@ -3,8 +3,8 @@
 namespace Tests\Feature\Bulk\Outbound;
 
 use App\Commodity;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorage;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\WarehouseStorageBox;
@@ -48,7 +48,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function prepareContainer(mixed $bulkCommodity, $area, $putOnAt1, $putOnAt2): array
     {
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => 1,
             'user_id' => null,
@@ -74,11 +74,11 @@ class BacklogTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => $container->storage_area
         ];
-        $batch1 = factory(BulkStorageBoxItem::class)->create(array_merge($attributes, [
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($attributes, [
             'put_on_at' => $putOnAt1,
             'box_id' => $box->id,
         ]));
-        $batch2 = factory(BulkStorageBoxItem::class)->create(array_merge($attributes, [
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($attributes, [
             'put_on_at' => $putOnAt2,
             'box_id' => $box->id,
         ]));

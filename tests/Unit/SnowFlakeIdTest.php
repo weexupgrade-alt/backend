@@ -11,7 +11,6 @@ use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryTempBox;
 use App\BulkOutboundOrderDeliveryTempItem;
 use App\BulkPackingMaterial;
-use App\BulkWarehouseStorage;
 use App\EventLog;
 use App\Http\Controllers\Home\UserEmployeeRolesController;
 use App\InventoryCheck;
@@ -77,7 +76,7 @@ class SnowFlakeIdTest extends TestCase
 
     public function testBulkWarehouseStorage()
     {
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => 'truck'
         ]);

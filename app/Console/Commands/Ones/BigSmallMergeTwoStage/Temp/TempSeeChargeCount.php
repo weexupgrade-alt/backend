@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp;
 
-use App\BulkWarehouseStorage;
 use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -54,7 +53,7 @@ class TempSeeChargeCount extends Command
                 ->whereHas('box.container.histories', function ($query) {
                     // 这里有一个 BulkWarehouseStorage的调用，等到三阶段的时候，会将 来源从 InventoryLog 移出来
                     // 到时候在修改下这里的大宗调用
-                    $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, WarehouseStorage::TYPE_BOX, WarehouseStorage::TYPE_TRUCK];
+                    $types = [WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, WarehouseStorage::TYPE_BOX, WarehouseStorage::TYPE_TRUCK];
                     return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
                 })
                 ->get();

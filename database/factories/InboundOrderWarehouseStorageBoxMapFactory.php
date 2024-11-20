@@ -1,8 +1,8 @@
 <?php
 
-use App\BulkStorageBox;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\WarehouseEntryBox;
+use \App\WarehouseStorageBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -13,7 +13,7 @@ $factory->define(InboundOrderWarehouseStorageBoxMap::class, function (Faker $fak
             return factory(WarehouseEntryBox::class)->create()->id;
         },
         'bulk_storage_box_id' => function () {
-            return factory(BulkStorageBox::class)->create()->id;
+            return factory(WarehouseStorageBox::class)->create()->id;
         },
         'updated_at' => Carbon::now(),
         'created_at' => Carbon::now(),

@@ -2,9 +2,7 @@
 
 namespace Tests\Api\Robot;
 
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\Robot;
@@ -1147,7 +1145,7 @@ class RobotPutawayJobCallbackTest extends TestCase
         ]);
 
         // 构建储位信息
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'is_transport' => false,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $entry->warehouse_id,
@@ -1155,10 +1153,10 @@ class RobotPutawayJobCallbackTest extends TestCase
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $bulkBox = factory(BulkStorageBox::class)->create([
+        $bulkBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkBox->id,
             'warehouse_id' => $storage->warehouse_id,

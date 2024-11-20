@@ -26,17 +26,27 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int|string $containerId
  * @property bool $is_transport
  * @property Collection|null $storageBoxes
+ * @deprecated 需要作废
  */
-class BulkWarehouseStorage extends WarehouseStorage
+class BulkWarehouseStorageDeprecated extends WarehouseStorage
 {
     // 设置表名
     protected $table = 'warehouse_storages';
 
     public function bulkWarehouseLogs()
     {
-        return $this->morphMany(BulkWarehouseInventoryLog::class, 'logable');
+        return $this->morphMany(WarehouseInventoryLog::class, 'logable');
     }
 
+    /**
+     * @deprecated 废弃
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $addCount
+     * @param $logMeta
+     * @return void
+     * @throws \Exception
+     */
     public static function scatterPutawayWithNewContainer($commodityId, $warehouseId, $addCount, $logMeta)
     {
         try {
@@ -53,14 +63,14 @@ class BulkWarehouseStorage extends WarehouseStorage
                         'count' => $addCount
                     ],
                     $warehouse->id,
-                    BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+                    WarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
                     null,
                     false,
                     false
                 );
 
                 //创建上架批次记录
-                $storageBatch = new BulkWarehousesPutStorageBatch();
+                $storageBatch = new PutawayWarehouseStorageBatch();
                 $storageBatch->user_id = $bulkWarehouseBox->userId();
                 $storageBatch->warehouse_id = $bulkWarehouseBox->warehouseId();
                 $storageBatch->source = $bulkWarehouseBox->sourceFrom();

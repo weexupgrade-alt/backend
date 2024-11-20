@@ -7,14 +7,10 @@ use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
 use App\InboundOrderWarehouseStorageBoxMap;
-use App\BulkStorageHistory;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseInventoryLog;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\WarehouseStorageBox;
@@ -49,9 +45,9 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulkCommodity->id,
@@ -59,7 +55,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'maxcount' => 1000,
         ]);
 
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
         /**
@@ -92,7 +88,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
             'bulk_storage_box_id' => $bulkStorageBox->id
         ]);
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'box_id' => $bulkStorageBox->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -236,35 +232,35 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerBox = factory(BulkWarehouseStorage::class)->create([
+        $containerBox = factory(WarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
         ]);
-        $containerTruck = factory(BulkWarehouseStorage::class)->create([
+        $containerTruck = factory(WarehouseStorage::class)->create([
             'type' => 'truck',
             'warehouse_id' => 1,
             'user_id' => $this->user->id,
         ]);
-        $box1 = factory(BulkStorageBox::class)->create([
+        $box1 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerBox->id,
         ]);
-        $box2 = factory(BulkStorageBox::class)->create([
+        $box2 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerTruck->id,
         ]);
-        factory(BulkStorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'type' => 'box',
             'container_id' => $containerBox->id,
             'user_id' => $this->user->id,
             'released_at' => null
         ]);
-        factory(BulkStorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'type' => 'truck',
             'container_id' => $containerTruck->id,
             'user_id' => $this->user->id,
             'released_at' => null
         ]);
-        $item1 = factory(BulkStorageBoxItem::class)->create([
+        $item1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'box_id' => $box1->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -276,7 +272,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $containerBox->take_batch_time = $item1->put_on_at;
         $containerBox->save();
 
-        $item2 = factory(BulkStorageBoxItem::class)->create([
+        $item2 = factory(WarehouseStorageBoxCommodity::class)->create([
             'box_id' => $box2->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -306,7 +302,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $this->assertEquals(1, $box2->items()->count());
 
         // 断言最新的生成的出入库日志 before_id 为null
-        $log = BulkWarehouseInventoryLog::where([
+        $log = WarehouseInventoryLog::where([
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
         ])->latest('id')->first();
@@ -314,7 +310,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $this->assertEquals($log->before_quantity, 2);
 
         // 看出入库日志
-        $this->assertTrue(BulkWarehouseInventoryLog::where([
+        $this->assertTrue(WarehouseInventoryLog::where([
             'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,
@@ -385,7 +381,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
     {
         // 扣费时的大锁
         $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Bulk'")->assertSuccessful();
-        $box = factory(BulkStorageBox::class)->create();
+        $box = factory(WarehouseStorageBox::class)->create();
         $response = $this->adminSignIn()->get(
             route('admin.return-plan-entry-tracking.delete', [
                 'ids' => $box->id,
@@ -415,7 +411,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
         $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
 
         // 看出入库日志
-        $this->assertTrue(BulkWarehouseInventoryLog::where([
+        $this->assertTrue(WarehouseInventoryLog::where([
             'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
             'commodity_id' => $bulkCommodity->id,
             'change_method' => InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE,

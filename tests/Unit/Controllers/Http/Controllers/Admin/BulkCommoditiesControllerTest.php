@@ -3,7 +3,7 @@
 namespace Http\Controllers\Admin;
 
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
+use App\WarehouseInventoryLog;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Traits\SignIn;
@@ -102,7 +102,7 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
             ]),
         ];
         foreach ($arrData as $key => $commodity) {
-            factory(BulkWarehouseInventoryLog::class)->create([
+            factory(WarehouseInventoryLog::class)->create([
                 'commodity_id' => $commodity->id,
             ]);
         }

@@ -4,7 +4,6 @@ namespace App\Console\Commands\Ones;
 
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\Jobs\Inventory\OrderBacklogLockJob;

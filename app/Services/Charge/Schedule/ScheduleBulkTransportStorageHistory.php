@@ -2,7 +2,6 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkStorageHistory;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;

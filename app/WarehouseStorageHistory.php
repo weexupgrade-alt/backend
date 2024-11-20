@@ -11,14 +11,13 @@ use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\Manager\BulkStorageHistoryManager;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use Carbon\Carbon;
 
 /**
- * App\BulkStorageHistory
+ * App\WarehouseStorageHistory
  * @property int $id
  * @property int $container_id
  * @property int $user_id

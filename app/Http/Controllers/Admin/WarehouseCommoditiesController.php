@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
@@ -121,7 +120,7 @@ class WarehouseCommoditiesController extends BaseController
 
         // 为了保证审计日志类型正确，如果是大宗储位，用大宗 model 重新查询一下
         if ('bulk_commodity' == $container->data_type) {
-            $container = BulkWarehouseStorage::query()
+            $container = WarehouseStorage::query()
                 ->find($container->id);
         }
 

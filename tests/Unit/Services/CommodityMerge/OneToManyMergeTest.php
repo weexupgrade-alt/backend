@@ -4,10 +4,6 @@ namespace CommodityMerge;
 
 use App\Commodity;
 use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\CommodityPlan;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\UniqueCommodity;

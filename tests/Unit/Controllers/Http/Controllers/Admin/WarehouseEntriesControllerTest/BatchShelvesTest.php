@@ -3,10 +3,10 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutStorageBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseInventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -367,20 +367,20 @@ class BatchShelvesTest extends UnitTestCase
         $response->assertOk();
 
         // 上架成功， 看下出入库日志
-        $log = BulkWarehouseInventoryLog::query()->orderByDesc('id')->get()->toArray();
+        $log = WarehouseInventoryLog::query()->orderByDesc('id')->get()->toArray();
         $this->assertCount(6, $log);
         // 看下批次
-        $batch = BulkWarehousesPutStorageBatch::query()->orderByDesc('id')->get()->toArray();
+        $batch = PutawayWarehouseStorageBatch::query()->orderByDesc('id')->get()->toArray();
         // 应该是6个批次
         $this->assertCount(6, $batch);
 
         // 看下储位箱子
-        $box = BulkStorageBox::query()->orderByDesc('id')->get()->toArray();
+        $box = WarehouseStorageBox::query()->orderByDesc('id')->get()->toArray();
         // 占据了3个储位，应该三个箱子
         $this->assertCount(3, $box);
 
         // 看下上架批次
-        $boxItem = BulkStorageBoxItem::query()->orderByDesc('id')->get()->toArray();
+        $boxItem = WarehouseStorageBoxCommodity::query()->orderByDesc('id')->get()->toArray();
         // 应该有6个上架批次
         $this->assertCount(6, $boxItem);
     }

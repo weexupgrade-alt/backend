@@ -2,7 +2,10 @@
 
 namespace App;
 
-class BulkWarehousesPutCommodityBatch extends PutawayWarehouseCommodityBatch
+/**
+ * @deprecated 需要作废
+ */
+class BulkWarehousesPutCommodityBatchDeprecated extends PutawayWarehouseCommodityBatch
 {
 
     protected $table = 'putaway_warehouse_commodity_batches';

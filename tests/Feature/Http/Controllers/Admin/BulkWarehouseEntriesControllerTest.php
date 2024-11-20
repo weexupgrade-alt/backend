@@ -3,11 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkWarehouseBox;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
-use App\BulkWarehouseStorage;
 use App\Helper;
 use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;

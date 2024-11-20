@@ -2,15 +2,15 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\BulkStorageBoxManager;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property BulkWarehouseStorage $container
+ * @deprecated 需要作废
  */
-class BulkStorageBox extends WarehouseStorageBox implements Auditable
+class BulkStorageBoxDeprecated extends WarehouseStorageBox implements Auditable
 {
     use HasSnowflakePrimary;
 

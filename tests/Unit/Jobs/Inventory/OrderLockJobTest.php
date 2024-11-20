@@ -6,9 +6,6 @@ use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\OrderLockJob;
@@ -355,9 +352,9 @@ class OrderLockJobTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -366,9 +363,9 @@ class OrderLockJobTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,

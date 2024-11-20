@@ -401,7 +401,7 @@ class WarehouseStorage extends Storage implements Auditable
     }
 
     /**
-     * 原大宗BulkWarehouseStorage::class 的newTryHold合并进此方法
+     * 原大宗WarehouseStorage::class 的newTryHold合并进此方法
      *  储位占用
      * @param $commodityId
      * @param $warehouseId

@@ -4,9 +4,6 @@ namespace Tests\Feature\Home;
 
 use App\Commodity;
 use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\WarehouseStorageBox;
 use App\User;

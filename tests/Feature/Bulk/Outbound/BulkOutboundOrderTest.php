@@ -7,14 +7,13 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use App\InboundOrderWarehouseStorageBoxMap;
-use App\BulkStorageHistory;
 use App\WarehouseEntryBox;
 use App\WarehouseEntryBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
 use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
@@ -25,6 +24,7 @@ use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -61,18 +61,18 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
         ]);
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -154,9 +154,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -164,9 +164,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
         ]);
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -222,7 +222,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()
@@ -249,9 +249,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -280,7 +280,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $storageBox = factory(BulkStorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
@@ -316,7 +316,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ];
         $order->save();
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
             'box_id' => $storageBox->id,
             'mounted_count' => 100,
@@ -361,7 +361,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()
@@ -388,9 +388,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -398,7 +398,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'is_transport' => true,
         ]);
 
-        $stoargeHistory = factory(BulkStorageHistory::class)->create([
+        $stoargeHistory = factory(WarehouseStorageHistory::class)->create([
             'released_at' => null,
             'user_id' => $this->user->id,
             'container_id' => $container->id,
@@ -430,7 +430,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $boxes = [];
         $items = [];
         for ($i = 0; $i < 2; $i++) {
-            $storageBox = factory(BulkStorageBox::class)->create([
+            $storageBox = factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
@@ -454,7 +454,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
                 'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
             ]);
 
-            $item = factory(BulkStorageBoxItem::class)->create([
+            $item = factory(WarehouseStorageBoxCommodity::class)->create([
                 'commodity_id' => $bulk->id,
                 'box_id' => $storageBox->id,
                 'mounted_count' => 1,
@@ -521,7 +521,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         }
 
         // 断言有出入库日志
-        $logs = BulkWarehouseInventoryLog::query()
+        $logs = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->orderBy('id', 'desc')
@@ -572,9 +572,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -603,7 +603,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $storageBox = factory(BulkStorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
 
@@ -627,7 +627,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
             'box_id' => $storageBox->id,
             'mounted_count' => 100,
@@ -691,7 +691,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals($item->refresh()->mounted_count, 99);
         $this->assertEquals($bulk->commodityWarehouse(1)->total_mounted_count, 99);
         // 断言有出入库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()

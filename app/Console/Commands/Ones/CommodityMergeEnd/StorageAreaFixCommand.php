@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Ones\CommodityMergeEnd;
 
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;

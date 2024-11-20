@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Manuals\Charge;
 
-use App\BulkStorageBoxItem;
 use App\ChargeDetail;
 use App\ChargeSchedules;
 use App\Helper;

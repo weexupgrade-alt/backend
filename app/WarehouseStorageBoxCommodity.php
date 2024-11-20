@@ -204,7 +204,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     public function getChargeManager()
     {
         if (!$this->chargeManager) {
-            if ($this->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+            if ($this->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
                 $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
             } else {
                 $this->chargeManager = new CommodityStorageManager($this);
@@ -295,7 +295,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             ->where('mounted_count', '>', 0)
             ->whereHas('batch', function ($query) {
                 // 但是这里从批次来源来拿取数据的话，会拿取到转运的数据，所以在下面继续判断非转运
-                return $query->where('source', '!=', BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
+                return $query->where('source', '!=', WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY);
             })
             ->whereHas('box.container', function ($query) {
                 // 由于拿的是所有的批次，会涉及到转运批次，所以此处去除转运部分的

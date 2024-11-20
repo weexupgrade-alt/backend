@@ -6,7 +6,6 @@ use App\BulkCommodityDiscard;
 use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
@@ -41,7 +40,7 @@ class FiltersController extends BaseController
             'bulk-order-batch:1' => BulkOutboundOrderBatch::class, // 大宗拣货出库
             'return-orders:3' => ReturnOrder::class, // 退件订单列表
             'bulk-commodities:6' => BulkCommodityDiscard::class, // 大宗弃置订单列表
-            'bulk-warehouse-storages:1' => BulkWarehouseStorage::class, // 大宗储位管理
+            //'bulk-warehouse-storages:1' => BulkWarehouseStorage::class, // 大宗储位管理
             'bulk-warehouse-entries:3' => WarehouseEntry::class, // 大宗头程入库管理
             'bulk-warehouse-storages:3' => BulkCommodityWarehouse::class, // 大宗库存列表
             'bulk-outbound-orders:3' => BulkOutboundOrder::class, // 大宗订单列表

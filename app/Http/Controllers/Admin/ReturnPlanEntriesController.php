@@ -9,10 +9,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkStorageBox;
-use App\BulkWarehouseBox;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;

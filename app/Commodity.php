@@ -764,10 +764,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         ) {
             $this->transferCount = $changeCount;
 
-            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $commonBulkCommodity->user_id;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
+            $storageBatch->source = WarehouseStorage::SOURCE_FROM_COMMODITY;
             $storageBatch->source_id = $commonBulkCommodity->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();

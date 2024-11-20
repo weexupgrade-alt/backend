@@ -3,13 +3,6 @@
 namespace App\Services\DataType;
 
 use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\DirectWarehouseEntry;
@@ -56,22 +49,8 @@ class DataTypeSelector
                 //warehouses_put_storage_batch
             case PutawayWarehouseCommodityBatch::class:
                 return 'commodity';
-            // bulk_warehouse_storages
-            case BulkWarehouseStorage::class:
-                // bulk_storage_boxes
-            case BulkStorageBox::class:
-                // bulk_storage_box_items
-            case BulkStorageBoxItem::class:
                 // bulk_commodity_warehouses
             case BulkCommodityWarehouse::class:
-                // bulk_warehouse_inventory_logs
-            case BulkWarehouseInventoryLog::class:
-                //bulk_storage_histories
-            case BulkStorageHistory::class:
-                //bulk_warehouses_put_commodity_batch
-            case BulkWarehousesPutStorageBatch::class:
-                //bulk_warehouses_put_storage_batch
-            case BulkWarehousesPutCommodityBatch::class:
                 return 'bulk_commodity';
             default:
                 throw new \Exception('Scope 错误：未知的类：' . $modelClassName . ' 使用了 DataTypeScope');
@@ -174,35 +153,11 @@ class DataTypeSelector
                     'new_table' => 'v2_warehouse_inventory_logs',
                     'old_table' => 'v1_warehouse_inventory_logs',
                 ];
-            // bulk_warehouse_storages
-            case BulkWarehouseStorage::class:
-                return [
-                    'new_table' => 'v2_warehouses_storages',
-                    'old_table' => 'v1_bulk_warehouse_storages',
-                ];
-            // bulk_storage_boxes
-            case BulkStorageBox::class:
-                return [
-                    'new_table' => 'v2_warehouses_storage_boxes',
-                    'old_table' => 'v1_bulk_storage_boxes',
-                ];
-            // bulk_storage_box_items
-            case BulkStorageBoxItem::class:
-                return [
-                    'new_table' => 'v2_warehouses_storage_box_commodities',
-                    'old_table' => 'v1_bulk_storage_box_items',
-                ];
             // bulk_commodity_warehouses
             case BulkCommodityWarehouse::class:
                 return [
                     'new_table' => 'v2_commodity_warehouses',
                     'old_table' => 'v1_bulk_commodity_warehouses',
-                ];
-            // bulk_warehouse_inventory_logs
-            case BulkWarehouseInventoryLog::class:
-                return [
-                    'new_table' => 'v2_warehouse_inventory_logs',
-                    'old_table' => 'v1_bulk_warehouse_inventory_logs',
                 ];
             case Commodity::class:
                 return [

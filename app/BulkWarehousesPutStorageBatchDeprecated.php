@@ -2,7 +2,10 @@
 
 namespace App;
 
-class BulkWarehousesPutStorageBatch extends PutawayWarehouseStorageBatch
+/**
+ * @deprecated 需要作废
+ */
+class BulkWarehousesPutStorageBatchDeprecated extends PutawayWarehouseStorageBatch
 {
     protected $table = 'putaway_warehouse_storage_batches';
 

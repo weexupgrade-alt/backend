@@ -6,15 +6,14 @@ use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -42,14 +41,14 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testTransferSearchShowContainerSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -71,24 +70,24 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testTransferSearchShowTaskSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $recommandContainer = factory(BulkWarehouseStorage::class)->create([
+        $recommandContainer = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 200,
             'release_at' => null,
         ]);
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $bulkBox = factory(BulkStorageBox::class)->create([
+        $bulkBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkBox->id,
             'warehouse_id' => $containerStack->warehouse_id,
@@ -120,17 +119,17 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testCreateTransferTaskSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $bulkBox = factory(BulkStorageBox::class)->create([
+        $bulkBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkBox->id,
             'warehouse_id' => $containerRack->warehouse_id,
@@ -155,17 +154,17 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testCreateCrossTransferTaskSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $bulkBox = factory(BulkStorageBox::class)->create([
+        $bulkBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkBox->id,
             'warehouse_id' => $containerStack->warehouse_id,
@@ -193,35 +192,35 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testFinishCrossAreaTransferTaskSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $rackBox = factory(BulkStorageBox::class)->create([
+        $rackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
             'warehouse_id' => $containerRack->warehouse_id,
             'storage_area' => $containerRack->storage_area,
             'container_id' => $containerRack->container_id,
         ]);
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
-            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
+            'allow_type' => WarehouseStorage::ALLOW_TYPE_ALL,
             'maxcount' => 200,
             'release_at' => null,
         ]);
-        $stackBox = factory(BulkStorageBox::class)->create([
+        $stackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $containerStack->warehouse_id,
@@ -262,7 +261,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testFinishSameAreaTransferTaskSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'user_id' => $bulkCommodity->user_id,
@@ -270,10 +269,10 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $rackBox = factory(BulkStorageBox::class)->create([
+        $rackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $rackItem = factory(BulkStorageBoxItem::class)->create([
+        $rackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
             'warehouse_id' => $containerStack->warehouse_id,
@@ -285,7 +284,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_id = $rackItem->id;
         $containerStack->take_batch_time = $rackItem->put_on_at;
         $containerStack->save();
-        factory(BulkStorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'container_id' => $containerStack->id,
             'user_id' => $bulkCommodity->user_id,
             'released_at' => null,
@@ -330,7 +329,7 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testFinishSameAreaTransferTaskFail()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'user_id' => $bulkCommodity->user_id,
@@ -338,10 +337,10 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $rackBox = factory(BulkStorageBox::class)->create([
+        $rackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $rackItem = factory(BulkStorageBoxItem::class)->create([
+        $rackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
             'warehouse_id' => $containerRack->warehouse_id,
@@ -351,19 +350,19 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerRack->take_batch_id = $rackItem->id;
         $containerRack->take_batch_time = $rackItem->put_on_at;
         $containerRack->save();
-        factory(BulkStorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'container_id' => $containerRack->id,
             'user_id' => $bulkCommodity->user_id,
             'released_at' => null,
         ]);
-        $targetContaner = factory(BulkWarehouseStorage::class)->create([
+        $targetContaner = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
-            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND, // 历史储位类型
+            'allow_type' => WarehouseStorage::ALLOW_TYPE_OUTBOUND, // 历史储位类型
             'release_at' => null,
         ]);
-        factory(BulkStorageBox::class)->create([
+        factory(WarehouseStorageBox::class)->create([
             'container_id' => $targetContaner->id,
         ]);
 
@@ -393,17 +392,17 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testCanTransferListSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $rackBox = factory(BulkStorageBox::class)->create([
+        $rackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
             'warehouse_id' => $containerRack->warehouse_id,
@@ -411,17 +410,17 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => $containerRack->container_id,
             'mounted_count' => 1,
         ]);
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $stackBox = factory(BulkStorageBox::class)->create([
+        $stackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $containerStack->warehouse_id,
@@ -459,18 +458,18 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testCreateTransferSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
-            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
+            'allow_type' => WarehouseStorage::ALLOW_TYPE_ALL,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $rackBox = factory(BulkStorageBox::class)->create([
+        $rackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $rackItem = factory(BulkStorageBoxItem::class)->create([
+        $rackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
             'warehouse_id' => $containerRack->warehouse_id,
@@ -481,17 +480,17 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerRack->take_batch_id = $rackItem->id;
         $containerRack->take_batch_time = $rackItem->put_on_at;
         $containerRack->save();
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $stackBox = factory(BulkStorageBox::class)->create([
+        $stackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $containerStack->warehouse_id,
@@ -522,18 +521,18 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
     public function testCreateOrderTransferSuccess()
     {
         $bulkCommodity = factory(Commodity::class)->create();
-        $containerRack = factory(BulkWarehouseStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
-            'allow_type' => BulkWarehouseStorage::ALLOW_TYPE_ALL,
+            'allow_type' => WarehouseStorage::ALLOW_TYPE_ALL,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $rackBox = factory(BulkStorageBox::class)->create([
+        $rackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $rackBox->id,
             'warehouse_id' => $containerRack->warehouse_id,
@@ -541,17 +540,17 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => $containerRack->container_id,
             'mounted_count' => 10,
         ]);
-        $containerStack = factory(BulkWarehouseStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $stackBox = factory(BulkStorageBox::class)->create([
+        $stackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $containerStack->warehouse_id,

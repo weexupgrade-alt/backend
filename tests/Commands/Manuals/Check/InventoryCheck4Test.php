@@ -7,9 +7,6 @@ use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseBox;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
@@ -311,7 +308,7 @@ class InventoryCheck4Test extends FeatureTestCase
         $backlog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
         $backlog->saveQuietly();
 
-        factory(BulkWarehouseInventoryLog::class)->create([
+        factory(WarehouseInventoryLog::class)->create([
             'event' => InventoryLog::EVENT_BULK_STORAGE_CHANGE,
             'warehouse_id' => $bulkOutboundOrder->warehouse_id,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,

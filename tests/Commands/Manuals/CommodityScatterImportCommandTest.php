@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Manuals;
 
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\InventoryLog;
@@ -40,7 +39,7 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         ];
 
         //构建多个空储位，并初始化数据
-        $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
+        $containers = factory(WarehouseStorage::class, 50)->create($containerData);
     }
 
     public function testCheck()

@@ -360,7 +360,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $scanedAt = null;
 
         if ($realCount) {
-            // $box typeof BulkStorageBox
+            // $box typeof WarehouseStorageBox
             $trackingNo = $box->tracking_no;
             $containerId = $box->container->join_container_id;
 

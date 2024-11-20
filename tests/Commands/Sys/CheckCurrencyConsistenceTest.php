@@ -5,15 +5,13 @@ namespace Tests\Commands\Sys;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
-use App\BulkStorageHistory;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Commodity;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\WarehouseStorageBox;
@@ -61,12 +59,12 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
 
         $commodity = factory(Commodity::class)->create();
 
-        $storage = factory(BulkWarehousesPutStorageBatch::class)->create([
+        $storage = factory(PutawayWarehouseStorageBatch::class)->create([
             'warehouse_id' => $warehouse->id,
             'user_id' => 80000,
         ]);
 
-        $bulkWarehousePutCommodityBatch = factory(BulkWarehousesPutCommodityBatch::class)->create([
+        $bulkWarehousePutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $storage->id,
             'commodity_id' => $commodity->id,
         ]);
@@ -74,7 +72,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => BulkWarehousesPutCommodityBatch::class,
+            'chargeable_type' => PutawayWarehouseCommodityBatch::class,
         ]);
 
         $this->setUserPanelMock([
@@ -134,7 +132,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $warehouse->id,
             'user_id' => 80000,
         ]);

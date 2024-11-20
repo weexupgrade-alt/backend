@@ -3,12 +3,6 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Charge\Schedule\ScheduleReturnBulkStorageHistory;
 use App\WarehouseStorageBox;
@@ -264,7 +258,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
         ]);
         // 创建大宗批次
         $bulkPutBatch = factory(PutawayWarehouseStorageBatch::class)->create([
-            'source' => BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
         $bulkPutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $bulkPutBatch->id,
@@ -413,7 +407,7 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
             'user_id' => $commodity->user_id,
             'is_transport' => false,
         ]);
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
         // 创建大宗批次

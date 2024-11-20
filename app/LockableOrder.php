@@ -504,8 +504,8 @@ class LockableOrder extends AppModel
         ])->where(function ($query) {
             $query->whereNull('type')
                 ->orWhereNotIn('type', [
-                    BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
-                    BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+                    WarehouseStorage::TYPE_TRANSPORT_BOX,
+                    WarehouseStorage::TYPE_TRANSPORT_TRUCK,
                 ]);
         })->first();
     }
@@ -522,8 +522,8 @@ class LockableOrder extends AppModel
         ])->where(function ($query) {
             $query->whereNull('type')
                 ->orWhereNotIn('type', [
-                    BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
-                    BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+                    WarehouseStorage::TYPE_TRANSPORT_BOX,
+                    WarehouseStorage::TYPE_TRANSPORT_TRUCK,
                 ]);
         })->get();
     }

@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys;
 
-use App\BulkStorageHistory;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -15,6 +14,7 @@ use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -73,7 +73,7 @@ class TimingTask extends Command
      */
     private function checkBulkStorageCharge()
     {
-        $storages = BulkStorageHistory::query()
+        $storages = WarehouseStorageHistory::query()
             ->where(function (Builder $query) {
                 // 要扣储位费的储位应该是未释放的储位（released_at is null）
                 // 或者已经释放的储位但释放时间离上次扣费时间超过15天，

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkStorageBoxItem;
 use App\Helper;
 use App\RangeMatcher;
 use App\Warehouse;

@@ -3,9 +3,6 @@
 namespace Tests\Commands\Sys\Warehouse3;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
@@ -97,9 +94,9 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
         $bulks = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulks->first(),
@@ -108,7 +105,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $box = factory(BulkStorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
         $batchAttribute = [
@@ -121,11 +118,11 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'put_on_at' => now(),
             'released_at' => null,
         ];
-        $batch1 = factory(BulkStorageBoxItem::class)->create(array_merge([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge([
             'commodity_id' => $bulks->first()
         ], $batchAttribute));
 
-        $batch2 = factory(BulkStorageBoxItem::class)->create(array_merge([
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge([
             'commodity_id' => $bulks->last()
         ], $batchAttribute));
         ;

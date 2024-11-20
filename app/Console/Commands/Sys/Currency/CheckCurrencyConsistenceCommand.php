@@ -3,15 +3,12 @@
 namespace App\Console\Commands\Sys\Currency;
 
 use App\BulkOutboundOrder;
-use App\BulkStorageHistory;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\PackingMaterial;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
@@ -19,7 +16,9 @@ use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseEntry;
 use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Collection;
@@ -54,7 +53,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         //WarehouseEntry::class,
         ReturnOrder::class,
         ReturnPlanEntry::class,
-        BulkStorageHistory::class,
+        //BulkStorageHistory::class,
         //BulkWarehousesPutCommodityBatch::class,
         PutawayWarehouseCommodityBatch::class,
     ];
@@ -318,6 +317,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         ];
         switch ($chargeDetail->chargeable_type) {
             case WarehouseStorageBoxCommodity::class:  // 小宗储位
+            case 'App\BulkStorageBoxItem':  // 大宗储位
                 $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()->find($chargeDetail->chargeable_id);
                 if (!$this->dataIsNull($warehouseStorageCommodity, $chargeDetail)) {
                     break;
@@ -353,22 +353,24 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                 $returnData['currency'] = $returnPlanEntry->currency;
                 $returnData['state'] = true;
                 break;
-            case BulkStorageHistory::class: // 大宗储位
-                $bulkStorageHistory = BulkStorageHistory::query()->find($chargeDetail->chargeable_id);
+            case WarehouseStorageHistory::class: // 大宗储位
+            case 'App\BulkStorageHistory': // 大宗历史
+                $bulkStorageHistory = WarehouseStorageHistory::query()->find($chargeDetail->chargeable_id);
                 if (!$this->dataIsNull($bulkStorageHistory, $chargeDetail)) {
                     break;
                 }
-                $storage = BulkWarehouseStorage::query()->findOrFail($bulkStorageHistory->container_id);
+                $storage = WarehouseStorage::query()->findOrFail($bulkStorageHistory->container_id);
                 $returnData['warehouse_id'] = $storage->warehouse_id;
                 $returnData['currency'] = $bulkStorageHistory->currency;
                 $returnData['state'] = true;
                 break;
-            case BulkWarehousesPutCommodityBatch::class: // 大宗 批次储位
-                $bulkWarehousePutCommodityBatch = BulkWarehousesPutCommodityBatch::query()->find($chargeDetail->chargeable_id);
+            case PutawayWarehouseCommodityBatch::class: // 批次储位
+            case 'App\BulkWarehousesPutCommodityBatch': // 大宗 批次储位
+                $bulkWarehousePutCommodityBatch = PutawayWarehouseCommodityBatch::query()->find($chargeDetail->chargeable_id);
                 if (!$this->dataIsNull($bulkWarehousePutCommodityBatch, $chargeDetail)) {
                     break;
                 }
-                $storageBatch = BulkWarehousesPutStorageBatch::query()->findOrFail($bulkWarehousePutCommodityBatch->parent_batch_id);
+                $storageBatch = PutawayWarehouseStorageBatch::query()->findOrFail($bulkWarehousePutCommodityBatch->parent_batch_id);
                 $returnData['warehouse_id'] = $storageBatch->warehouse_id;
                 $returnData['currency'] = $bulkWarehousePutCommodityBatch->currency;
                 $returnData['state'] = true;

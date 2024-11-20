@@ -8,11 +8,7 @@ use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkOutboundOrderDeliveryTempBox;
 use App\BulkOutboundOrderDeliveryTempItem;
-use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\CommodityDiscard;
 use App\CommodityPlan;
@@ -282,7 +278,7 @@ class UniqueMerge extends Command
                 Helper::writeLog('commodity-merge-inventory-log', $listingLogRemark);
 
                 // 开始处理下架记录
-                $log = new BulkWarehouseInventoryLog();
+                $log = new WarehouseInventoryLog();
                 $log->storage_area = $commodityItem->storage_area;
                 $log->container_type = $storage->container_type;
                 $log->container_id = strval($storage->id); //储位的id字;
@@ -337,7 +333,7 @@ class UniqueMerge extends Command
                 $afterQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex + 1];
 
                 // 对应的下架之后，要在进行上架，使用新产品上架，
-                $log = new BulkWarehouseInventoryLog();
+                $log = new WarehouseInventoryLog();
                 $log->storage_area = $commodityItem->storage_area;
                 $log->container_type = $storage->container_type;
                 $log->container_id = strval($storage->id); //储位的id字;
@@ -730,7 +726,7 @@ class UniqueMerge extends Command
         ]);
 
         // v2_warehouses_storages
-        $query = BulkWarehouseStorage::query()
+        $query = WarehouseStorage::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：v2_warehouses_storages，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);

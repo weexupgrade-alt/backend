@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Traits;
 
 use App\AdminUser;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;

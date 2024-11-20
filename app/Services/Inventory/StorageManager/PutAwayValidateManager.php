@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\StorageManager;
 
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
@@ -63,7 +62,7 @@ class PutAwayValidateManager
             // 商品SKU
             private string|null $sku;
             // 需要上架的储位实例
-            public WarehouseStorage|BulkWarehouseStorage|null $container;
+            public WarehouseStorage|null $container;
             // 商品的发货区域
             public WarehouseCommoditiesArea|null $commodityStorageArea;
             // 商品是否是首次上架
@@ -331,7 +330,7 @@ class PutAwayValidateManager
             {
                 // 首先，转运上架的储位必须存在
                 // 其次上架的储位必须是未放满的状态
-                $storage = BulkWarehouseStorage::query()
+                $storage = WarehouseStorage::query()
                     ->withoutGlobalScope(DataTypeScope::class)
                     ->where([
                         'storage_area' => $this->storageArea,

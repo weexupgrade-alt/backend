@@ -8,10 +8,7 @@ use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
 use App\BulkOutboundOrderDeliveryTempBox;
 use App\BulkOutboundOrderDeliveryTempItem;
-use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Commodity;
 use App\CommodityPlan;
@@ -26,6 +23,8 @@ use App\UniqueCommodity;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
 use App\DataScopePermission;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 
 class CheckOneToManyMergeResult extends Command
@@ -123,7 +122,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehouseEntriesStocktakeItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkWarehouseStorage::query()
+                $query = WarehouseStorage::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
@@ -163,7 +162,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：BulkCommodityWarehouse，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkStorageBoxItem::query()
+                $query = WarehouseStorageBoxCommodity::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->withTrashed()
                     ->exists();

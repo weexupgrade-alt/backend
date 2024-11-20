@@ -8,13 +8,13 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorage;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotUser;
 use App\Warehouse;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -93,17 +93,17 @@ class RobotOrderJobCallbackTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         // 储位信息
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $stackBox = factory(BulkStorageBox::class)->create([
+        $stackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $storage->warehouse_id,
@@ -214,17 +214,17 @@ class RobotOrderJobCallbackTest extends TestCase
             'delivery_id' => $delivery->id,
         ]);
         // 储位信息
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $stackBox = factory(BulkStorageBox::class)->create([
+        $stackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $storage->warehouse_id,

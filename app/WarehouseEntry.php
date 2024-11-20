@@ -867,10 +867,10 @@ class WarehouseEntry extends AppModel implements Auditable
             throw new LogicException(__("exceptions.barcode-required"));
         }
 
-        $buildBox = BulkWarehouseBox::putAwayBuild(
+        $buildBox = WarehouseStorage::putAwayBuild(
             $barcodes,
             $this->warehouse_id,
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             null,
             $isTruck,
             $isTransport
@@ -906,7 +906,7 @@ class WarehouseEntry extends AppModel implements Auditable
                 ]
             ],
             $this->warehouse_id,
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             null,
             $isTruck,
             false

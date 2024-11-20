@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Manuals\Check;
 
-use App\BulkWarehouseInventoryLog;
 use App\InventoryLog;
 use App\User;
 use App\WarehouseInventoryLog;
@@ -65,7 +64,7 @@ class InventoryCheckTest extends FeatureTestCase
             'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
         ]));
 
-        $bulkLog1 = factory(BulkWarehouseInventoryLog::class)->create(array_merge($commonData, [
+        $bulkLog1 = factory(WarehouseInventoryLog::class)->create(array_merge($commonData, [
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
             'before_quantity' => 0,
             'add_quantity' => 1,
@@ -74,7 +73,7 @@ class InventoryCheckTest extends FeatureTestCase
             'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
         ]));
 
-        $bulkLog2 = factory(BulkWarehouseInventoryLog::class)->create(array_merge($commonData, [
+        $bulkLog2 = factory(WarehouseInventoryLog::class)->create(array_merge($commonData, [
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
             'before_quantity' => 1,
             'add_quantity' => 10,
@@ -83,7 +82,7 @@ class InventoryCheckTest extends FeatureTestCase
             'event' => InventoryLog::EVENT_BULK_COMMODITY_STORAGE_CHANGE,
         ]));
 
-        $bulkLog3 = factory(BulkWarehouseInventoryLog::class)->create(array_merge($commonData, [
+        $bulkLog3 = factory(WarehouseInventoryLog::class)->create(array_merge($commonData, [
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,
             'before_quantity' => 200,
             'add_quantity' => 10,

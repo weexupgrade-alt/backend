@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkStorageBox;
 use App\WarehouseStorageBox;
 use Tests\Unit\UnitTestCase;
 

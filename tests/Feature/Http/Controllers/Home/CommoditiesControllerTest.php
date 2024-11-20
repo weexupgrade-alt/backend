@@ -4,9 +4,6 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\BackendTask;
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;

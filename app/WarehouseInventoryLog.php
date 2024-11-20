@@ -236,7 +236,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     /**
      * 找到该商品的上一条出入库记录
-     * @return WarehouseInventoryLog|BulkWarehouseInventoryLog|null
+     * @return WarehouseInventoryLog|null
      */
     public function getPreviousRecord()
     {

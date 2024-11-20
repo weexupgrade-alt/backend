@@ -3,11 +3,6 @@
 namespace App\Traits;
 
 use App\BulkOutboundOrder;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -41,15 +36,10 @@ trait CurrencyStorage
             case TemuQueryOrder::class:       // 临时模拟订单
             case DirectOrder::class:          // 虚拟仓出库单
             case WarehouseStorageBoxCommodity::class:  // 小宗储位
-            case BulkStorageBoxItem::class:   // 大宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;
             case ReturnPlanEntryBox::class:
                 $currency = Warehouse::getCurrencyForWarehouseId($model->entry->warehouse_id);
-                break;
-            case BulkStorageHistory::class:   // 大宗储位
-                $storage = BulkWarehouseStorage::query()->findOrFail($model->container_id);
-                $currency = Warehouse::getCurrencyForWarehouseId($storage->warehouse_id);
                 break;
             case WarehouseStorageHistory::class: // 小包储位历史记录
                 $storage = WarehouseStorage::query()->findOrFail($model->container_id);
@@ -59,11 +49,6 @@ trait CurrencyStorage
             case TruckInboundOrder::class:
             case TruckOutboundOrder::class:
                 $currency = Warehouse::CURRENCY_USD;
-                break;
-            case BulkWarehousesPutCommodityBatch::class:  // 大宗的批次储位
-                // 拿取批次
-                $storageBatch = BulkWarehousesPutStorageBatch::query()->findOrFail($model->parent_batch_id);
-                $currency = Warehouse::getCurrencyForWarehouseId($storageBatch->warehouse_id);
                 break;
             case PutawayWarehouseCommodityBatch::class: // 小包批次储位记录
                 // 拿取批次

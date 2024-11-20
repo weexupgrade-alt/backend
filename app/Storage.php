@@ -65,7 +65,7 @@ class Storage extends AppModel
 
     public function storageCommodity()
     {
-        return $this->hasMany($this->isBulk() ? BulkStorageBoxItem::class : WarehouseStorageBoxCommodity::class, 'container_id', 'container_id')
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'container_id', 'container_id')
             ->where('warehouse_id', $this->warehouse_id)
             ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
@@ -81,6 +81,7 @@ class Storage extends AppModel
 
     public function isBulk()
     {
-        return $this instanceof BulkWarehouseStorage;
+        //return $this instanceof BulkWarehouseStorage;
+        return false;
     }
 }

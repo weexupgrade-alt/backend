@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Bulk;
 
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -16,6 +14,7 @@ use App\Services\ExcelWriter\BulkWarehouseCommodityHomeWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
+use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Exception;
 use Illuminate\Support\Facades\Auth;
@@ -120,7 +119,7 @@ class WarehouseCommoditiesController extends BaseController
         }
 
         $commodityIds = $resources->pluck('id')->toArray();
-        $countGroupByType = BulkWarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
+        $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
         /** @var Commodity $info */
         foreach ($resources as $info) {
             $info['in_stock_count_detail'] = $countGroupByType[$info->id];
@@ -189,7 +188,7 @@ class WarehouseCommoditiesController extends BaseController
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        $resources = BulkStorageBoxItem::query()->where('commodity_id', $id)->where('mounted_count', '>', 0)
+        $resources = WarehouseStorageBoxCommodity::query()->where('commodity_id', $id)->where('mounted_count', '>', 0)
             // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
             ->whereHas('box', function ($query) use ($warehouseId) {
                 $query->whereHas('container', function ($query) use ($warehouseId) {

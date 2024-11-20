@@ -2,7 +2,7 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\InventoryLog;
@@ -36,7 +36,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         $query = WarehouseStorageHistory::query()
             ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
-                $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+                $types = [WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
             });
 
@@ -190,7 +190,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         if ($warehouseEntryId) {
             $warehouseEntryId = $warehouseEntryId . ', ';
         } else {
-            \App\Services\Notify\Feishu::sendNotifyText('BulkWarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...', Feishu::LEVEL_WARN, [
+            \App\Services\Notify\Feishu::sendNotifyText('WarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...', Feishu::LEVEL_WARN, [
                 Feishu::TAG_BULK_OUTBOUND_ORDER, Feishu::TAG_STORAGE
             ]);
         }

@@ -2,8 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkWarehouseBox;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InventoryLog;

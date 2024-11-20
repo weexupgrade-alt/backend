@@ -3,7 +3,6 @@
 namespace Tests\Commands\Manuals\Check;
 
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
 use App\InventoryLog;
 use App\WarehouseStorageBox;
 use App\User;
