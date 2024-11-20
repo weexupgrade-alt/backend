@@ -11,6 +11,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -777,6 +778,78 @@ class OutboundOrderTest extends FeatureTestCase
         ])->where('id', '!=', $existBacklog->id)
             ->exists();
         $this->assertEquals($exist, false);
+    }
+
+    /**
+     * 订单库存都充足后，应当取消掉补货任务
+     */
+    public function testTryLockItemsShouldCancelSupply()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(WarehouseCommoditiesArea::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP',
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+            'is_package' => true,
+            'stock_sufficiency' => true,
+        ]);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => null,
+        ]);
+        $container = factory(WarehousesStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => mt_rand(91000, 92000),
+            'type' => null,
+        ]);
+        $box = factory(StorageBox::class)->create([
+            'container_id' => $container->id,
+        ]);
+        $batch = factory(WarehousesStorageCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $order->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $order->warehouse->id,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
+        ]);
+        $container->take_batch_id = $batch->id;
+        $container->take_batch_time = $batch->put_on_at;
+        $container->save();
+
+
+        // 假设有一个补货任务
+        $task = factory(WarehouseStorageTask::class)->create([
+            'status' => WarehouseStorageTask::STATUS_DRAFT,
+            'source_type' => WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
+            'source_id' => $order->id,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'count' => 100,
+            'user_id' => 80000,
+        ]);
+
+        $order->tryLockItems();
+        // 此时补货任务应当已经取消了
+        $this->assertEquals($task->refresh()->status, WarehouseStorageTask::STATUS_CANCELED);
     }
 
     public function testItemsToDescriptionPackageLabel()
