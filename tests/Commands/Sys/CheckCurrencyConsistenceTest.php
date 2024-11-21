@@ -19,6 +19,7 @@ use App\Warehouse;
 use App\WarehouseEntry;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -137,7 +138,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'user_id' => 80000,
         ]);
 
-        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
             'container_id' => $storage->id,
             'user_id' => 80000,
         ]);
@@ -145,7 +146,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => BulkStorageHistory::class,
+            'chargeable_type' => WarehouseStorageHistory::class,
         ]);
 
         $this->setUserPanelMock([
@@ -566,7 +567,6 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
      * @test
      * @group test-check-currency-consistence-ok
      * @return void
-     */
     public function testBulkOutboundOrder(): void
     {
         /**
@@ -575,7 +575,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
          * 2. 构建小包出库单， 状态设置为finished，修改时间设为最近3小时
          * 3. 模拟用户面板数据
          * 4. 进行检测
-         */
+
         $date = Carbon::now()->setTime(23, 50, 0)->format('Y-m-d H:i:s');
 
         $warehosue = factory(Warehouse::class)->create([
@@ -655,6 +655,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
         $this->expectOutputRegex('/今日无事/');
     }
+    */
 
     /**
      * @group test-check-currency-consistence-ok

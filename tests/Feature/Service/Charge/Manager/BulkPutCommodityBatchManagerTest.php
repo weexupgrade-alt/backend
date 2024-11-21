@@ -72,6 +72,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $container->warehouse_id,
             'container_id' => $container->container_id,
+            'last_executed_at' => null,
         ]);
 
         factory(WarehouseStorageHistory::class)->create([

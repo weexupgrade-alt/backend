@@ -63,6 +63,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
 
     /**
      * 测试： 大宗产品占据多个流通区储位，应当能检测出来
+     * @group testRackContainerWithMultiBulkCommodity
      */
     public function testRackContainerWithMultiBulkCommodity()
     {
@@ -78,6 +79,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
         $this->artisan("sys:check-warehouse-storage-rack");
         $logPath = storage_path('logs/check-warehouse-storage-rack.log');
@@ -100,7 +102,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 1000,
             'is_transport' => false,
-            'container_id' => 100
+            'container_id' => 100,
         ]);
         $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->last(),
@@ -109,7 +111,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 1000,
             'is_transport' => false,
-            'container_id' => 100
+            'container_id' => 100,
         ]);
         $this->artisan("sys:check-warehouse-storage-rack");
         $logPath = storage_path('logs/check-warehouse-storage-rack.log');
@@ -136,6 +138,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'container_id' => $containerId,
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
         $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
@@ -146,6 +149,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'container_id' => $containerId,
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
 
         $this->artisan("sys:check-warehouse-storage-rack");
@@ -222,6 +226,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
 
         factory(WarehouseCommoditiesArea::class)->create([
@@ -240,6 +245,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
 
         factory(WarehouseCommoditiesArea::class)->create([
