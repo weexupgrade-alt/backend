@@ -13,7 +13,7 @@ use App\InboundOrderWarehouseStorageBoxMap;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;

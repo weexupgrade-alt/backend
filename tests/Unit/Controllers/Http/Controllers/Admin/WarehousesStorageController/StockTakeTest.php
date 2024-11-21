@@ -401,7 +401,7 @@ class StockTakeTest extends FeatureTestCase
             'weight' => 100,
             'need_measure' => true  // 全仓库首次上架，以清点数据为准
         ]);
-        $entry = factory(WarehouseInboundOrderEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryBox = factory(InboundOrderBox::class)->create([
