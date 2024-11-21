@@ -53,7 +53,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         //InboundOrder::class,
         ReturnOrder::class,
         ReturnPlanEntry::class,
-        //BulkStorageHistory::class,
+        WarehouseStorageHistory::class,
         //BulkWarehousesPutCommodityBatch::class,
         PutawayWarehouseCommodityBatch::class,
     ];
