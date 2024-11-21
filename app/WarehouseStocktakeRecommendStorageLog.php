@@ -16,9 +16,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $user_id
  * @property int $warehouses_storages_id
  */
-class RecommendWarehouseStorage extends Model
+class WarehouseStocktakeRecommendStorageLog extends Model
 {
-    protected $table = 'recommend_warehouses_storage';
+    //protected $table = 'recommend_warehouses_storage';
 
     public const SOURCE_TYPE_TRANSFER = 'commodity_transfer';
 

@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands\Ones\BulkWarehouse3;
 
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Helper;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -196,29 +196,29 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
             $expandedContainerDataMapping = [];
             DB::transaction(function () use ($container, &$expandedContainerDataMapping, &$expandedContainerDataMappingCount) {
                 // 查询原储位信息
-                /** @var BulkWarehouseStorage $existBulkWarehouseStorage */
-                $existBulkWarehouseStorage = BulkWarehouseStorage::query()->find($container->container_id);
+                /** @var WarehouseStorage $existBulkWarehouseStorage */
+                $existBulkWarehouseStorage = WarehouseStorage::query()->find($container->container_id);
 
                 // 查询起始储位编号
                 $startContainerId = self::getLastBulkContainerId();
                 $this->handelMsg('startContainerId:' . $startContainerId);
 
                 // 遍历箱子
-                $boxes = BulkStorageBox::query()
+                $boxes = WarehouseStorageBox::query()
                     ->where('container_id', $container->container_id)
                     ->get();
 
-                /** @var BulkStorageBox $box */
+                /** @var WarehouseStorageBox $box */
                 foreach ($boxes as $box) {
                     $items = $box->items()
                         ->where('mounted_count', '>', 0)
                         ->whereNull('released_at')
                         ->get();
 
-                    /** @var BulkStorageBoxItem $item */
+                    /** @var WarehouseStorageBoxCommodity $item */
                     foreach ($items as $item) {
                         // 生成新储位
-                        $newBulkWarehouseStorage = new BulkWarehouseStorage();
+                        $newBulkWarehouseStorage = new WarehouseStorage();
                         $newBulkWarehouseStorage->fill($existBulkWarehouseStorage->toArray());
                         // 设置新的雪花id
                         $newBulkWarehouseStorage->id = self::createSnowtId();
@@ -227,12 +227,12 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
                         // 设置最大存放容量为当前储位箱子商品的数量
                         $newBulkWarehouseStorage->maxcount = $item->mounted_count;
                         // 设置储位为只支持下架的储位
-                        $newBulkWarehouseStorage->allow_type = BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND;
+                        $newBulkWarehouseStorage->allow_type = WarehouseStorage::ALLOW_TYPE_OUTBOUND;
                         $newBulkWarehouseStorage->save();
                         $this->handelMsg('newNumContainerId:' . $newBulkWarehouseStorage->container_id);
 
                         // 生成新箱子
-                        $newBox = new BulkStorageBox();
+                        $newBox = new WarehouseStorageBox();
                         $newBox->fill($box->toArray());
                         // 设置新的雪花id
                         $newBox->id = self::createSnowtId();
@@ -241,7 +241,7 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
                         $newBox->save();
 
                         // 生成新箱子商品
-                        $newBoxItem = new BulkStorageBoxItem();
+                        $newBoxItem = new WarehouseStorageBoxCommodity();
                         $newBoxItem->fill($item->toArray());
                         // 设置新的雪花id
                         $newBoxItem->id = self::createSnowtId();
@@ -274,7 +274,7 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
 
                 // 检查原储位编号是否生成了对应商品数量的储位箱子商品
                 foreach ($container->commodity_ids as $commodity_id) {
-                    $existNewStorageBoxItem = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+                    $existNewStorageBoxItem = WarehouseStorageBoxCommodity::query() /** @phpstan-ignore-line */
                         ->where('commodity_id', $commodity_id)
                         ->whereHas('box.container', function (Builder $query) use ($existBulkWarehouseStorage) {
                             $query->where('letter_container_id', $existBulkWarehouseStorage->letter_container_id)
@@ -282,7 +282,7 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
                                 ->where('container_id', '<>', $existBulkWarehouseStorage->container_id)
                                 ->where('warehouse_id', $existBulkWarehouseStorage->warehouse_id)
                                 ->where('user_id', $existBulkWarehouseStorage->user_id)
-                                ->where('allow_type', BulkWarehouseStorage::ALLOW_TYPE_OUTBOUND);
+                                ->where('allow_type', WarehouseStorage::ALLOW_TYPE_OUTBOUND);
                         })
                         ->exists();
                     if ($existNewStorageBoxItem) {
@@ -350,7 +350,7 @@ class ExpandNonTransportBulkWarehouseStorageCommand extends Command
     public static function getLastBulkContainerId()
     {
         // 查询大宗最大储位编号
-        $lastBulkContainer = BulkWarehouseStorage::query()
+        $lastBulkContainer = WarehouseStorage::query()
             ->orderByDesc(DB::raw('container_id::integer'))
             ->first();
         $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;

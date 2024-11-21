@@ -41,7 +41,7 @@ class CommodityDiscardRecord extends AppModel implements Auditable
 
     public function storageContainer()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 
     public static function boot()

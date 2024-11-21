@@ -11,7 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * 大宗批次 BulkStorageBoxItem 模型 和 小包批次模型 WarehousesStorageCommodity
+ * 大宗批次 WarehouseStorageBoxCommodity 模型 和 小包批次模型 WarehousesStorageCommodity
  * 有很多逻辑类似，集中到这里，避免代码重复，也为了后续真正合并做准备
  * @property int $mounted_count
  * @property Carbon|null $released_at
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $commodity_id
  * @property int $count
- * @property BulkWarehouseStorage|WarehousesStorage $container
+ * @property BulkWarehouseStorage|WarehouseStorage $container
  */
 class BoxItem extends Model
 {
@@ -52,7 +52,7 @@ class BoxItem extends Model
      */
     public function container()
     {
-        $storageClass = $this instanceof WarehousesStorageCommodity ? WarehousesStorage::class : BulkWarehouseStorage::class;
+        $storageClass = WarehouseStorage::class;
         return $this->belongsTo($storageClass, 'container_id', 'container_id')->where([
             'warehouse_id' => $this->warehouse_id,
             'storage_area' => $this->storage_area
@@ -90,7 +90,7 @@ class BoxItem extends Model
 
         // 创建了新 小包箱子物品 或 大宗非转运 箱子物品，需要触发增加库存事件
         self::created(function ($model) {
-            if ($model instanceof WarehousesStorageCommodity || ($model->contaiener && $model->container->is_transport === false)) {
+            if ($model instanceof WarehouseStorageBoxCommodity || ($model->contaiener && $model->container->is_transport === false)) {
                 BusinessEventsInventory::availableIncreaseEvent(
                     $model->user_id,
                     $model->warehouse_id,

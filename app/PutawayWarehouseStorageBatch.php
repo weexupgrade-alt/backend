@@ -10,13 +10,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class WarehousesPutStorageBatch extends Model implements Auditable
+class PutawayWarehouseStorageBatch extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $table = 'warehouse_putaway_storage_batches';
+    //protected $table = 'warehouse_putaway_storage_batches';
 
     public function user()
     {
@@ -25,7 +25,7 @@ class WarehousesPutStorageBatch extends Model implements Auditable
 
     public function getCommodityBatch($commodityId)
     {
-        $result = WarehousesPutCommodityBatch::query()
+        $result = PutawayWarehouseCommodityBatch::query()
             ->where('parent_batch_id', $this->id)
             ->where('commodity_id', $commodityId)
             ->first();

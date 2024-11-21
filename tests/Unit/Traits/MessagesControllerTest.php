@@ -2,9 +2,8 @@
 
 namespace Tests\Unit\Traits;
 
-use App\BulkStorageBoxItem;
 use App\WarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Commodity;
 use App\Http\Controllers\Admin\MessagesController;
 use App\InventoryLog;
@@ -28,7 +27,7 @@ class MessagesControllerTest extends FeatureTestCase
     public function testFindSourcePosition()
     {
         $commodity = factory(Commodity::class)->create();
-        $container = factory(BulkWarehouseStorage::class)->create();
+        $container = factory(WarehouseStorage::class)->create();
         $commodityId = $commodity->id;
         factory(WarehouseInventoryLog::class)->create([
             'event' => InventoryLog::EVENT_BULK_STORAGE_CHANGE,

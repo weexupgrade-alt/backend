@@ -2156,7 +2156,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $s[$item->commodity_id] = [
                         "commodity" => $item->commodity,
                         "sum" => $item->count,
-                        "storages" => WarehousesStorage::getOrderedContainers(
+                        "storages" => WarehouseStorage::getOrderedContainers(
                             $item->commodity_id,
                             $this->warehouse_id,
                             $this->is_transport,

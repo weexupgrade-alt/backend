@@ -3,12 +3,9 @@
 namespace Tests\Feature\Admin;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\BulkWarehouseStorage;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
 use App\Models\RobotTote;
@@ -16,7 +13,7 @@ use App\Models\RobotToteBin;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;

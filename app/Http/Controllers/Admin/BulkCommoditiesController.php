@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
-use App\WarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\InventoryLog;
 use App\ModelLog;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -92,7 +92,7 @@ class BulkCommoditiesController extends CommoditiesController
 
         if ($containerId) {
             // 储位编号转为储位id
-            $queryContainer = BulkWarehouseStorage::query()
+            $queryContainer = WarehouseStorage::query()
                 ->where('warehouse_id', $warehouseId)
                 ->where(function (Builder $query) use ($containerId) {
                     $query->where('container_id', $containerId)
@@ -116,7 +116,7 @@ class BulkCommoditiesController extends CommoditiesController
         });
 
         // 批量查询储位
-        $containers = BulkWarehouseStorage::query()
+        $containers = WarehouseStorage::query()
             ->whereIn('id', $containerIds)
             ->get();
 

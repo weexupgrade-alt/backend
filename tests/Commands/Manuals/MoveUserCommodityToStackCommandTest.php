@@ -9,13 +9,13 @@ use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -95,7 +95,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
             $this->assertEquals($oldContainer->getTotalMountedCountAttribute(), 0);
 
             // 断言密集区储位的库存等于原流通区的库存，即库存转移到了密集区了
-            $stackContainer = WarehousesStorage::query()->where([
+            $stackContainer = WarehouseStorage::query()->where([
                 'storage_area' => Warehouse::AREA_STACK,
                 'warehouse_id' => $warehouseId,
                 'commodity_id' => $commodityId,
@@ -118,7 +118,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         $this->assertFileExists('move-user-commodity-to-stack-list.csv');
         $logContent = file_get_contents('move-user-commodity-to-stack-list.csv');
 
-        $stackContainer = WarehousesStorage::query()->where([
+        $stackContainer = WarehouseStorage::query()->where([
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
         ])
@@ -137,23 +137,23 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
      */
     public function prepareData($commodity, $storageArea = Warehouse::AREA_RACK)
     {
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => $storageArea,
             'container_id' => $commodity->id,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $commodity->user_id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => $this->faker->numberBetween(1, 100),
             'user_id' => $commodity->user_id,

@@ -17,6 +17,7 @@ namespace App;
  * @property string $entry_no
  * @property string $request_id
  * @property Commodity $commodity|null
+ * @deprecated 需要作废
  */
 class BulkWarehouseInventoryLogDeprecated extends WarehouseInventoryLog
 {

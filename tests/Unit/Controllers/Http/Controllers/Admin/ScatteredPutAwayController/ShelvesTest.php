@@ -4,16 +4,16 @@ namespace Http\Controllers\Admin\ScatteredPutAwayController;
 
 use App\Commodity;
 use App\InventoryLog;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
@@ -65,13 +65,13 @@ class ShelvesTest extends TestCase
 
         // 整理测试数据
         $commodity1 = factory(Commodity::class)->create();
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $warehouseId,
             'commodity_id' => null
         ]);
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
@@ -104,7 +104,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals(20, $storage->maxcount);
         $this->assertEquals(20, $storage->total_mounted_count);
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where([
                 'container_id' => $storage->container_id,
                 'commodity_id' => $commodity1->id,
@@ -125,7 +125,7 @@ class ShelvesTest extends TestCase
 
         // 查看箱子数据是否正常写入
         $storage->refresh();
-        $box = StorageBox::query()->where('container_id', $storage->id)->first();
+        $box = WarehouseStorageBox::query()->where('container_id', $storage->id)->first();
         if (empty($box)) {
             throw new \Exception('创建箱子失败');
         }
@@ -135,7 +135,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals('commodity', $box->data_type);
 
         // 查看批次数据是否写入
-        $batch = WarehousesPutStorageBatch::query()->where([
+        $batch = PutawayWarehouseStorageBatch::query()->where([
             'source' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
             'source_id' => $commodity1->id,
         ])->first();
@@ -154,7 +154,7 @@ class ShelvesTest extends TestCase
         // 查看下储位历史是否正常创建
         $history = $storage->currentHistory();
         $this->assertNotNull($history);
-        $this->assertEquals(WarehousesStorage::TYPE_BOX, $history->type);
+        $this->assertEquals(WarehouseStorage::TYPE_BOX, $history->type);
         $this->assertEquals($commodity1->user_id, $history->user_id);
         $this->assertEquals(InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $history->source);
         $this->assertEquals('USD', $history->currency);
@@ -189,7 +189,7 @@ class ShelvesTest extends TestCase
         ]);
 
         // 卡板区
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
@@ -198,7 +198,7 @@ class ShelvesTest extends TestCase
         ]);
 
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
@@ -230,7 +230,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals(30, $storage->maxcount);
         $this->assertEquals(10, $storage->total_mounted_count);
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $commodity1->id)
             ->where('warehouse_id', $warehouseId)
@@ -287,7 +287,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals(40, $storage->maxcount);
         $this->assertEquals(15, $storage->total_mounted_count);
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $commodity1->id)
             ->where('warehouse_id', $warehouseId)
@@ -336,7 +336,7 @@ class ShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(422);
 
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
@@ -371,7 +371,7 @@ class ShelvesTest extends TestCase
             ],
         ]);
 
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
@@ -399,7 +399,7 @@ class ShelvesTest extends TestCase
             'warehouse_id' => $warehouseId,
         ];
 
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,

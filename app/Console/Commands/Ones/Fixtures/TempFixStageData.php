@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands\Ones\Fixtures;
 
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +26,7 @@ class TempFixStageData extends Command
         // 储位箱子表：软删 v2_warehouses_storage_boxes
         // 储位占据历史，直接释放 v2_storage_histories
 
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             ->whereNotNull('commodity_id')
             ->where('mounted_count', '>', 0);
         $bar = $this->output->createProgressBar($query->count());
@@ -38,7 +38,7 @@ class TempFixStageData extends Command
                     // 查看一下当前储位箱子物品表的产品是否存在于 unique内
                     if (empty($item->commodity)) {
                         // 储位表：储位初始化
-                        /** @var WarehousesStorage $storage */
+                        /** @var WarehouseStorage $storage */
                         $storage = DB::table('v2_warehouses_storages')
                             ->where('warehouse_id', $item->warehouse_id)
                             ->where('container_id', $item->container_id)

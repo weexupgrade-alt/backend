@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -56,7 +56,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // 查找一个流通区储位
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -99,7 +99,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // 查找一个 密集区储位
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -165,7 +165,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // 查找一个流通区储位
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -192,7 +192,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
 
         // ok 上架成功，现在流通区不满，同一个商品直接上架密集区，查看是否会报错
         // 查找一个密集区储位
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -285,13 +285,13 @@ class DoPutAwayStorageNotFullTest extends TestCase
         ]);
         // 清点10个, 上 5个流通，5个密集，流通区设置最大数量10
         // 查找一个流通区储位
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
             ->first();
         // 查找一个密集区储位
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)

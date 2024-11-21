@@ -7,10 +7,6 @@ use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseBox;
-use App\BulkWarehouseStorage;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -18,7 +14,7 @@ use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
@@ -27,8 +23,8 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\App;
@@ -65,16 +61,16 @@ class InventoryCheck3Test extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         // 设置当前的库存，不为 3
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
             'maxcount' => 10000,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 300,
             'mounted_count' => 300,
             'user_id' => $this->user->id,
@@ -97,11 +93,11 @@ class InventoryCheck3Test extends FeatureTestCase
         ];
 
         //构建多个空储位，并初始化数据
-        $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
+        $containers = factory(WarehouseStorage::class, 50)->create($containerData);
         $this->mockMessageServer();
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -109,9 +105,9 @@ class InventoryCheck3Test extends FeatureTestCase
             'maxcount' => 1000,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,

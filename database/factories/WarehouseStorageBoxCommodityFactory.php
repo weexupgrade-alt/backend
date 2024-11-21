@@ -1,13 +1,13 @@
 <?php
 
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehousesStorageCommodity::class, function (Faker $faker) {
+$factory->define(WarehouseStorageBoxCommodity::class, function (Faker $faker) {
     $now = Carbon::now();
     return [
         'count' => $faker->randomNumber(),
@@ -34,13 +34,13 @@ $factory->define(WarehousesStorageCommodity::class, function (Faker $faker) {
         'last_executed_at' => Carbon::now(),
         'source' => $faker->word(),
         'container_id' => function () {
-            return factory(WarehousesStorage::class)->create()->container_id;
+            return factory(WarehouseStorage::class)->create()->container_id;
         },
         'commodity_id' => function () {
             return factory(\App\Commodity::class)->create()->id;
         },
         'box_id' => function () {
-            return factory(\App\StorageBox::class)->create()->id;
+            return factory(\App\WarehouseStorageBox::class)->create()->id;
         },
     ];
 });

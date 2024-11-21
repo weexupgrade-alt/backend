@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\WarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\Helper;
 use App\InventoryLog;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -87,7 +87,7 @@ trait MessagesController
 
     private function findSourcePosition($commodityID)
     {
-        $items = BulkStorageBoxItem::query()
+        $items = WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -127,7 +127,7 @@ trait MessagesController
             $warehouseId = 1;
 
             if (is_numeric($pid)) {
-                $container = BulkWarehouseStorage::find($pid);
+                $container = WarehouseStorage::find($pid);
                 $containerId = $container->join_container_id ?? $pid;
                 $warehouseId = $container->warehouse_id ?? $warehouseId;
             }
@@ -211,7 +211,7 @@ trait MessagesController
     public function destroyStorage(Request $request, $type, $planid, $id)
     {
         if ($type != 1) {
-            $storage = BulkStorageBox::where('tracking_no', $planid)->first();
+            $storage = WarehouseStorageBox::where('tracking_no', $planid)->first();
             $storage->delete();
         }
 

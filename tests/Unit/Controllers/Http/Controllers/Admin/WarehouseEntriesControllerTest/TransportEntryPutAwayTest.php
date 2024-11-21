@@ -2,22 +2,22 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkStorageBoxMap;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\InboundOrderStocktakeBox;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\Assert;
@@ -189,7 +189,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertStringContainsString(' 储位不存在', $content['message']);
 
         //储位不能上架
-        $storageStack = factory(WarehousesStorage::class)->create([
+        $storageStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -214,7 +214,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertStringContainsString('系统中未查找到需要上架的储位', $content['message']);
 
         //储位已经放满，不可以在继续放入
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -326,7 +326,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0], $warehouseEntryBoxs[1]]);
         $stockTakeBox2Item1 = $stockTakeBoxItems[0];
         $stockTakeBox2Item2 = $stockTakeBoxItems[1];
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -353,7 +353,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBox2Item1 = $stockTakeBoxItems[0];
         //不能上到历史储位
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => null,
             'warehouse_id' => 1,
@@ -390,7 +390,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
 
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -457,7 +457,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
         $stockTakeBoxItem2 = $stockTakeBoxItems[1];
 
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -499,7 +499,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
 
         //再次上架，不能对已上架的箱子重复上架
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -526,7 +526,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         //再上架一个箱子
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[2]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -584,7 +584,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
         $stockTakeBoxItem2 = $stockTakeBoxItems[1];
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -636,7 +636,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $stockTakeBoxItem2 = $stockTakeBoxItems[1];
         $stockTakeBoxItem3 = $stockTakeBoxItems[2];
         $stockTakeBoxItem4 = $stockTakeBoxItems[3];
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -692,39 +692,39 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
 
         //验证上架箱子数和头程箱子数一致
-        $storageBoxs = StorageBox::query()->whereIn('container_id', [
+        $storageBoxs = WarehouseStorageBox::query()->whereIn('container_id', [
             $storage1->id, $storage2->id
         ])->get();
         $this->assertEquals($storageBoxs->count(), 4);
 
         //箱子物品表
-        $boxItems = WarehousesStorageCommodity::query()->where('warehouse_id', 1)
+        $boxItems = WarehouseStorageBoxCommodity::query()->where('warehouse_id', 1)
             ->whereIn('container_id', [$storage1->container_id, $storage1->container_id])
             ->where('commodity_id', $this->commodity1->id)
             ->whereNull('released_at')->get();
         $this->assertEquals($boxItems->count(), 2);
 
         //验证储位上架历史
-        $historyCount = StorageHistory::query()->whereIn('container_id', [
+        $historyCount = WarehouseStorageHistory::query()->whereIn('container_id', [
             $storage1->id, $storage2->id
         ])->count();
         $this->assertEquals($historyCount, 2);
 
         //验证储位上架批次
-        $batchCount = WarehousesPutStorageBatch::query()->whereIn('id', $boxItems->pluck('storage_batch_id'))->count();
-        $batchCommodityCount = WarehousesPutCommodityBatch::query()->whereIn('parent_batch_id', $boxItems->pluck('storage_batch_id'))->count();
+        $batchCount = PutawayWarehouseStorageBatch::query()->whereIn('id', $boxItems->pluck('storage_batch_id'))->count();
+        $batchCommodityCount = PutawayWarehouseCommodityBatch::query()->whereIn('parent_batch_id', $boxItems->pluck('storage_batch_id'))->count();
         $this->assertEquals($batchCount, 1);
         $this->assertEquals($batchCommodityCount, 1);
 
         //bulk_storage_box_maps
         $entryBoxIds = $warehouseEntryBoxs->pluck('id');
         $storageBoxIds = $storageBoxs->pluck('id');
-        $boxMaps = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)->get();
+        $boxMaps = InboundOrderWarehouseStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)->get();
         $this->assertEquals($boxMaps->count(), 4);
         foreach ($boxMaps as $maps) {
             $this->assertTrue(in_array($maps->bulk_storage_box_id, $storageBoxIds->toArray()), true);
         }
-        $boxMaps = BulkStorageBoxMap::query()->whereIn('bulk_storage_box_id', $storageBoxIds)->get();
+        $boxMaps = InboundOrderWarehouseStorageBoxMap::query()->whereIn('bulk_storage_box_id', $storageBoxIds)->get();
         $this->assertEquals($boxMaps->count(), 4);
         foreach ($boxMaps as $maps) {
             $this->assertTrue(in_array($maps->bulk_warehouse_entry_box_id, $entryBoxIds->toArray()), true);
@@ -741,7 +741,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(3, 2, true);
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -764,11 +764,11 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        $historys = StorageHistory::query()->whereIn('container_id', [
+        $historys = WarehouseStorageHistory::query()->whereIn('container_id', [
             $storage1->id
         ])->get();
         foreach ($historys as $his) {
-            $this->assertEquals($his->type, WarehousesStorage::TYPE_TRANSPORT_TRUCK);
+            $this->assertEquals($his->type, WarehouseStorage::TYPE_TRANSPORT_TRUCK);
             $this->assertEquals($his->source, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
         }
 
@@ -809,11 +809,11 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        $historys = StorageHistory::query()->whereIn('container_id', [
+        $historys = WarehouseStorageHistory::query()->whereIn('container_id', [
             $storage2->id
         ])->get();
         foreach ($historys as $his) {
-            $this->assertEquals($his->type, WarehousesStorage::TYPE_TRANSPORT_BOX);
+            $this->assertEquals($his->type, WarehouseStorage::TYPE_TRANSPORT_BOX);
             $this->assertEquals($his->source, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
         }
     }
@@ -855,7 +855,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)

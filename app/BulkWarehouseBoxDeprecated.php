@@ -4,7 +4,10 @@ namespace App;
 
 use App\Exceptions\LogicException;
 
-class BulkWarehouseBox
+/**
+ * @deprecated 需要作废
+ */
+class BulkWarehouseBoxDeprecated
 {
     protected $tracking;
     protected $barcodes;
@@ -88,20 +91,20 @@ class BulkWarehouseBox
     {
         return [
             // 普通批次
-            BulkWarehouseStorage::TYPE_BOX,
+            WarehouseStorage::TYPE_BOX,
             // 转运普通批次
-            BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            WarehouseStorage::TYPE_TRANSPORT_BOX,
             // 卡车批次
-            BulkWarehouseStorage::TYPE_TRUCK,
+            WarehouseStorage::TYPE_TRUCK,
             // 转运卡车批次
-            BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+            WarehouseStorage::TYPE_TRANSPORT_TRUCK,
         ];
     }
 
     public static function shouldAlwaysAllocateNewContainer($type)
     {
         // 非转运；卡车批次；每次都分配一个新的储位
-        return $type == BulkWarehouseStorage::TYPE_TRUCK;
+        return $type == WarehouseStorage::TYPE_TRUCK;
     }
 
     protected function buildItems()
@@ -132,8 +135,8 @@ class BulkWarehouseBox
 
     public function validate()
     {
-        if ($this->storageType == BulkWarehouseStorage::TYPE_TRANSPORT_BOX && $this->storageType() == BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK) {
-            if ($this->source != BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) {
+        if ($this->storageType == WarehouseStorage::TYPE_TRANSPORT_BOX && $this->storageType() == WarehouseStorage::TYPE_TRANSPORT_TRUCK) {
+            if ($this->source != WarehouseStorage::SOURCE_WAREHOUSE_ENTRY) {
                 // 只有头程上架有转运批次；非头程上架且为转运批次为非法条件
                 throw new LogicException("Transport box/truck only avaliable for warehouse entry.");
             }
@@ -159,8 +162,8 @@ class BulkWarehouseBox
     public function setSource($source)
     {
         $supports = [
-            BulkWarehouseStorage::SOURCE_FROM_COMMODITY,
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY
+            WarehouseStorage::SOURCE_FROM_COMMODITY,
+            WarehouseStorage::SOURCE_WAREHOUSE_ENTRY
         ];
 
         if (!in_array($source, $supports)) {
@@ -178,10 +181,10 @@ class BulkWarehouseBox
     public function getStorageType($isTransport, $isTruck)
     {
         if ($isTruck) {
-            return $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK : BulkWarehouseStorage::TYPE_TRUCK;
+            return $isTransport ? WarehouseStorage::TYPE_TRANSPORT_TRUCK : WarehouseStorage::TYPE_TRUCK;
         }
 
-        return $isTransport ? BulkWarehouseStorage::TYPE_TRANSPORT_BOX : BulkWarehouseStorage::TYPE_BOX;
+        return $isTransport ? WarehouseStorage::TYPE_TRANSPORT_BOX : WarehouseStorage::TYPE_BOX;
     }
 
     public function getMeta($key, $value = null)
@@ -225,15 +228,15 @@ class BulkWarehouseBox
             return $this->tracking;
         }
 
-        if ($this->source == BulkWarehouseStorage::SOURCE_FROM_COMMODITY) {
+        if ($this->source == WarehouseStorage::SOURCE_FROM_COMMODITY) {
             return $this->source . static::joinKey() . time();
-        } elseif ($this->source == BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY) {
+        } elseif ($this->source == WarehouseStorage::SOURCE_WAREHOUSE_ENTRY) {
             $entryId = $this->getMeta("entryId");
             if (!$entryId) {
                 throw new LogicException("非法的头程ID, BulkWarehouseBox构造失败");
             }
             return $this->source . static::joinKey() . $entryId;
-        } elseif ($this->source == BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY) {
+        } elseif ($this->source == WarehouseStorage::SOURCE_SCATTERED_PUT_AWAY) {
             return $this->source . static::joinKey() . time();
         }
 

@@ -4,7 +4,7 @@ namespace Tests\Unit\Controllers\Traits;
 
 use App\Commodity;
 use App\WarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Http\Controllers\Traits\MessagesController;
 use App\InventoryLog;
 use App\User;
@@ -30,7 +30,7 @@ class MessagesControllerTest extends FeatureTestCase
             'barCode' => 'rem',
             'state' => 'enabled',
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => $warehouseId,
             'user_id' => $user->id,

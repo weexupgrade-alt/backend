@@ -5,7 +5,7 @@ namespace App\Services\EBay;
 use App\Exceptions\LogicException;
 use App\Models\OrderLogistics;
 use App\OutboundOrder;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use Helper;

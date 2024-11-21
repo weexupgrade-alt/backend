@@ -4,7 +4,7 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\InboundOrderBox;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
 use App\Models\InboundOrderStocktakeBox;
@@ -55,11 +55,11 @@ class BulkWarehouseEntryManager extends InventoryManager
             // 根据箱子号 去查询对应头程箱子数据
             $warehouseBox = InboundOrderBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
-            $trackingNo = BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY . '-' . $entry->entryId;
+            $trackingNo = WarehouseStorage::SOURCE_WAREHOUSE_ENTRY . '-' . $entry->entryId;
             $this->result = $this->warehouseManager->transportPutAway(
                 $warehouseBox,
                 $this->externalData['warehouse_id'],
-                BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
                 $this->getMeta(),
                 null,
                 $sourceId,
@@ -78,7 +78,7 @@ class BulkWarehouseEntryManager extends InventoryManager
                 $this->inventoryable->id,
                 $this->externalData['warehouse_id'],
                 $this->inventoryChangeCount,
-                BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
                 $this->getMeta(),
                 null,
                 $sourceId,

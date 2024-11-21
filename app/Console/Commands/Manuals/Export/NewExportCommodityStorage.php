@@ -6,7 +6,7 @@ use App\User;
 use App\Helper;
 use App\Warehouse;
 use App\Commodity;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
 class NewExportCommodityStorage extends Command
@@ -136,7 +136,7 @@ class NewExportCommodityStorage extends Command
         file_put_contents($filePath, $this->getHeader() . PHP_EOL);
 
         foreach ($commodityQuery->cursor() as $commodity) {
-            $containersQuery = WarehousesStorage::query();
+            $containersQuery = WarehouseStorage::query();
             $containersQuery->where('commodity_id', $commodity->id);
             if ($warehouseCode != 'all') {
                 $containersQuery->where('warehouse_id', $warehouseId);

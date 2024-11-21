@@ -14,12 +14,12 @@ use App\Models\RobotUser;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -129,7 +129,7 @@ class RobotTestCase extends FeatureTestCase
             $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
             $orderItem->save();
 
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $order->warehouse->id,
@@ -161,18 +161,18 @@ class RobotTestCase extends FeatureTestCase
     {
         // 构造仓储货物
         if (null === $container) {
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $order->warehouse->id,
             ]);
         }
 
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $order->user->id,

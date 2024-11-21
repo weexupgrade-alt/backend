@@ -17,17 +17,17 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
-use App\RecommendWarehouseStorage;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrderBoxItem;
 use App\DataScopePermission;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -132,7 +132,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouses_storages
         $this->info('开始检查表：v2_warehouses_storages');
-        $query = WarehousesStorage::query()
+        $query = WarehouseStorage::query()
             ->select(['v2_warehouses_storages.*'])
             ->leftJoin('unique_commodities', 'v2_warehouses_storages.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -162,7 +162,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouse_putaway_commodity_batches
         $this->info('开始检查表：v2_warehouse_putaway_commodity_batches');
-        $query = WarehousesPutCommodityBatch::query()
+        $query = PutawayWarehouseCommodityBatch::query()
             ->select(['v2_warehouse_putaway_commodity_batches.*'])
             ->leftJoin('unique_commodities', 'v2_warehouse_putaway_commodity_batches.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -193,7 +193,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouses_storage_box_commodities
         $this->info('开始检查表：v2_warehouses_storage_box_commodities');
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             ->select(['v2_warehouses_storage_box_commodities.*'])
             ->leftJoin('unique_commodities', 'v2_warehouses_storage_box_commodities.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -208,7 +208,7 @@ class CheckMergeEndCommodityId extends Command
 
         // recommend_warehouses_storage
         $this->info('开始检查表：recommend_warehouses_storage');
-        $query = RecommendWarehouseStorage::query()
+        $query = WarehouseStocktakeRecommendStorageLog::query()
             ->select(['recommend_warehouses_storage.*'])
             ->leftJoin('unique_commodities', 'recommend_warehouses_storage.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');

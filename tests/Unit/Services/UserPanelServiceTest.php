@@ -19,11 +19,11 @@ use App\ReturnOrder;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Exception\ConnectException;
 use App\Services\UserPanel\UserPanelService;
-use App\StorageHistory;
+use App\WarehouseStorageHistory;
 use App\InboundOrder;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -869,15 +869,15 @@ class UserPanelServiceTest extends TestCase
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
         // 普通储位
-        $parentDefault = factory(WarehousesPutStorageBatch::class)->create(['source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY]);
-        $batchDefault = factory(WarehousesPutCommodityBatch::class)->create(['parent_batch_id' => $parentDefault->id]);
+        $parentDefault = factory(PutawayWarehouseStorageBatch::class)->create(['source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY]);
+        $batchDefault = factory(PutawayWarehouseCommodityBatch::class)->create(['parent_batch_id' => $parentDefault->id]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_NORMAL_STORAGE, UserPanelService::getDiscountTypeMap($batchDefault));
         // 退仓储位
-        $parentReturn = factory(WarehousesPutStorageBatch::class)->create(['source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY]);
-        $batchReturn = factory(WarehousesPutCommodityBatch::class)->create(['parent_batch_id' => $parentReturn->id]);
+        $parentReturn = factory(PutawayWarehouseStorageBatch::class)->create(['source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY]);
+        $batchReturn = factory(PutawayWarehouseCommodityBatch::class)->create(['parent_batch_id' => $parentReturn->id]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_RETURN_PLAN_STORAGE, UserPanelService::getDiscountTypeMap($batchReturn));
         // 批量转运储位
-        $transport = factory(StorageHistory::class)->create(['type' => 'transport_box']);
+        $transport = factory(WarehouseStorageHistory::class)->create(['type' => 'transport_box']);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($transport));
     }
     /**

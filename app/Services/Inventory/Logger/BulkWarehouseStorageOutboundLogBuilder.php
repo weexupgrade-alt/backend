@@ -2,11 +2,11 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\InventoryLog;
 use App\WarehouseInventoryLog;
 use App\Services\Inventory\Manager\BulkWarehouseEntryManager;
+use App\WarehouseStorageBoxCommodity;
 
 /**
  * 大宗库存日志
@@ -55,12 +55,12 @@ class BulkWarehouseStorageOutboundLogBuilder extends LogBuilder
     }
 
 
-    public function saveLog(BulkStorageBoxItem $item)
+    public function saveLog(WarehouseStorageBoxCommodity $item)
     {
         $box = $item->box;
 
-        /** @var BulkWarehouseStorage $container */
-        $container = BulkWarehouseStorage::find($box->container_id); // 储位表主键
+        /** @var WarehouseStorage $container */
+        $container = WarehouseStorage::find($box->container_id); // 储位表主键
 
         $logger = new BulkWarehouseInventoryLogger();
         $logger->setWarehouseId($this->getWarehouseId());

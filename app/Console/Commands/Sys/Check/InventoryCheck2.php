@@ -26,7 +26,9 @@ class InventoryCheck2 extends Command
     private function getQueryByType($commodityId, $warehouseId, $oldTable = false)
     {
         if ($oldTable) {
-            $model = DB::table('warehouse_inventory_log_histories');
+            //warehouse_inventory_log_history_2023 每2年分一次历史表，按年份来命名
+            //下次分表warehouse_inventory_log_history_2025，包含：2023/2024年历史数据
+            $model = DB::table('warehouse_inventory_log_history_2023');
         } else {
             $model = DB::table('warehouse_inventory_logs');
         }

@@ -12,8 +12,8 @@ use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Warehouse;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -140,6 +140,7 @@ class UserPanelService
             self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE,
         ];
     }
+
     /**
      * 根据 model类型获取discount_type
      * @param object $model
@@ -149,7 +150,7 @@ class UserPanelService
     {
         // 退件折扣
         if ($model instanceof ReturnOrder) {
-            return  self::DISCOUNT_TYPE_RETURN_ORDER;
+            return self::DISCOUNT_TYPE_RETURN_ORDER;
         }
         // 继承 OutboundOrder 为父类的判断要在这之前
         if ($model instanceof OutboundOrder) {
@@ -164,9 +165,9 @@ class UserPanelService
             }
         }
         // 大宗非转运,小包仓储,退仓储位折扣
-        if ($model instanceof WarehousesPutCommodityBatch) {
+        if ($model instanceof PutawayWarehouseCommodityBatch) {
             // 退仓储位来源类型
-            if ($model->parentBatch && $model->parentBatch->source == WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY) {
+            if ($model->parentBatch && $model->parentBatch->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
                 return self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE;
             } else {
                 return self::DISCOUNT_TYPE_NORMAL_STORAGE;
@@ -712,7 +713,7 @@ class UserPanelService
     public function postInvoicesListsForTransfer(array $postData): mixed
     {
         return $this->requestAuthentic('Invoices', "POST", "/invoices/identifiers", [
-            'json' => $postData
+            'json' => $this->identifierTypeOldToMapsRelation($postData)
         ]);
     }
 
@@ -1029,6 +1030,29 @@ class UserPanelService
         ], 'data', 'throw');
     }
 
+    /**
+     * @todo wxh
+     *    因为：表和模型进行了改名，导致模型名变更。计费流水为了兼容旧数据，传递给用户面板的数据都使用旧模型名称
+     *    identifier_type字段临时映射关系，保留传递到用户面板的参数还是使用旧值
+     *    后续用户面板所有数据处理完成后，则此函数可以废弃
+     * @return void
+     */
+    public static function identifierTypeOldToMapsRelation(array $queryData): array
+    {
+        /**
+         * @var array $mapsRelation
+         * identifier_type映射关系 ['新模型命名空间'=>'旧模型命名空间']
+         */
+        $mapsRelation = [
+            'App\WarehouseStorageHistory' => 'App\StorageHistory',
+            'App\PutawayWarehouseCommodityBatch' => 'App\WarehousesPutCommodityBatch',
+        ];
+        if (isset($queryData['identifier_type']) && isset($mapsRelation[$queryData['identifier_type']])) {
+            $queryData['identifier_type'] = $mapsRelation[$queryData['identifier_type']];
+        }
+        return $queryData;
+    }
+
     private function toInvoices($details, $mode)
     {
         $invoices = [];
@@ -1043,14 +1067,14 @@ class UserPanelService
                 continue;
             }
 
-            $invoices[] = [
+            $invoices[] = $this->identifierTypeOldToMapsRelation([
                 "name" => $this->toName($detail->name),
                 "plan_amount" => round($detail->plan_amount, 2),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
                 "mode" => $mode,
-            ];
+            ]);
         }
 
         return $invoices;

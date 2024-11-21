@@ -7,10 +7,9 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageBoxMap;
-use App\BulkStorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
@@ -25,6 +24,7 @@ use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -61,18 +61,18 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
         ]);
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -154,9 +154,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -164,9 +164,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
         ]);
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -249,9 +249,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -280,7 +280,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $storageBox = factory(BulkStorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
@@ -300,7 +300,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
 
-        factory(BulkStorageBoxMap::class)->create([
+        factory(InboundOrderWarehouseStorageBoxMap::class)->create([
             'bulk_storage_box_id' => $storageBox->id,
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
         ]);
@@ -316,7 +316,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ];
         $order->save();
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
             'box_id' => $storageBox->id,
             'mounted_count' => 100,
@@ -388,9 +388,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -398,7 +398,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'is_transport' => true,
         ]);
 
-        $stoargeHistory = factory(BulkStorageHistory::class)->create([
+        $stoargeHistory = factory(WarehouseStorageHistory::class)->create([
             'released_at' => null,
             'user_id' => $this->user->id,
             'container_id' => $container->id,
@@ -430,7 +430,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $boxes = [];
         $items = [];
         for ($i = 0; $i < 2; $i++) {
-            $storageBox = factory(BulkStorageBox::class)->create([
+            $storageBox = factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
                 'storage_area' => Warehouse::AREA_RACK,
             ]);
@@ -449,12 +449,12 @@ class BulkOutboundOrderTest extends FeatureTestCase
                 'box_id' => $bulkWarehouseEntryBox->id,
             ]);
 
-            factory(BulkStorageBoxMap::class)->create([
+            factory(InboundOrderWarehouseStorageBoxMap::class)->create([
                 'bulk_storage_box_id' => $storageBox->id,
                 'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
             ]);
 
-            $item = factory(BulkStorageBoxItem::class)->create([
+            $item = factory(WarehouseStorageBoxCommodity::class)->create([
                 'commodity_id' => $bulk->id,
                 'box_id' => $storageBox->id,
                 'mounted_count' => 1,
@@ -572,9 +572,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -603,7 +603,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $storageBox = factory(BulkStorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
 
@@ -622,12 +622,12 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
 
-        factory(BulkStorageBoxMap::class)->create([
+        factory(InboundOrderWarehouseStorageBoxMap::class)->create([
             'bulk_storage_box_id' => $storageBox->id,
             'bulk_warehouse_entry_box_id' => $bulkWarehouseEntryBox->id,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
             'box_id' => $storageBox->id,
             'mounted_count' => 100,

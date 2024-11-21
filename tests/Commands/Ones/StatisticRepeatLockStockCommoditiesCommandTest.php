@@ -6,10 +6,6 @@ use App\Commodity;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
@@ -19,12 +15,12 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Queue\Jobs\Job;
 use Illuminate\Support\Facades\Bus;
@@ -147,16 +143,16 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -207,9 +203,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulkCommodity->id,
@@ -218,9 +214,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -290,21 +286,23 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'commodity_id' => $bulkCommodity->id,
             'maxcount' => 1000,
         ]);
 
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        $boxItem = factory(BulkStorageBoxItem::class)->create([
+        $boxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkStorageBox->id,
             'container_id' => $bulkWarehouseStorage->container_id,
+            'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
+            'storage_area' => $bulkWarehouseStorage->storage_area,
             'mounted_count' => 100,
         ]);
 
@@ -435,7 +433,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'count' => 1,
             'lock_status' => OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
         ]);
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -474,9 +472,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'lock_status' => OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
         ]);
 
-        factory(BulkWarehouseStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'warehouse_id' => $order->warehouse_id,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -515,7 +513,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'count' => 1,
             'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
         ]);
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -555,9 +553,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
         ]);
         // 只初始化储位，但没有批次(库存)
-        factory(BulkWarehouseStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'warehouse_id' => $order->warehouse_id,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -596,7 +594,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'lock_status' => OrderItem::SKU_SUFFINCIENCY,
         ]);
 
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -649,9 +647,9 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $order->warehouse_id,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,

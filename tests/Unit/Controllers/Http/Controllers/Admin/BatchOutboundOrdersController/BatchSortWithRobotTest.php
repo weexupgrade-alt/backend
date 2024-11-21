@@ -8,7 +8,6 @@ use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseStorage;
 use App\Models\RobotOrderJob;
 use App\OrderItem;
 use App\OutboundOrder;

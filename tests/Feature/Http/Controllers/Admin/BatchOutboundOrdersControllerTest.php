@@ -16,8 +16,8 @@ use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -478,7 +478,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -487,8 +487,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $this->withoutEvents();
         // 如果触发事件，会触发补货，然后会报异常没有可用储位，因为此时 $container 还没设置最老批次
-        $batch = WarehousesStorageCommodity::withoutEvents(function () use ($container, $commodity, $order) {
-            return factory(WarehousesStorageCommodity::class)->create([
+        $batch = WarehouseStorageBoxCommodity::withoutEvents(function () use ($container, $commodity, $order) {
+            return factory(WarehouseStorageBoxCommodity::class)->create([
                 'count' => 100,
                 'mounted_count' => 100,
                 'user_id' => $order->user->id,

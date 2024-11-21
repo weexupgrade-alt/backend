@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use Faker\Generator as Faker;
@@ -19,7 +19,7 @@ $factory->define(ReturnPlanEntryBox::class, function (Faker $faker) {
             return factory(ReturnPlanEntry::class)->create()->id;
         },
         'container_id' => function () {
-            return factory(BulkWarehouseStorage::class)->create()->id;
+            return factory(WarehouseStorage::class)->create()->id;
         },
     ];
 });

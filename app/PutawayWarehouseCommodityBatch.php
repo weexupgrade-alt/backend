@@ -13,21 +13,21 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * App\WarehousesPutCommodityBatch
+ * App\PutawayWarehouseCommodityBatch
  * @property Commodity|null $commodity
  */
-class WarehousesPutCommodityBatch extends Model implements Auditable
+class PutawayWarehouseCommodityBatch extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
     use CurrencyStorage;
 
-    protected $table = 'warehouse_putaway_commodity_batches';
+    //protected $table = 'warehouse_putaway_commodity_batches';
 
     protected $chargeManager = null;
 
-    public static function tryGenerate(WarehousesPutStorageBatch $storageBatch, $commodityId)
+    public static function tryGenerate(PutawayWarehouseStorageBatch $storageBatch, $commodityId)
     {
         $existed = static::query()
             ->where('parent_batch_id', $storageBatch->id)
@@ -62,7 +62,7 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 
     public function parentBatch()
     {
-        return $this->belongsTo(WarehousesPutStorageBatch::class, 'parent_batch_id');
+        return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'parent_batch_id');
     }
 
     public function commodity()
@@ -82,7 +82,7 @@ class WarehousesPutCommodityBatch extends Model implements Auditable
 
     public function chargeableBoxItems()
     {
-        $baseQuery = WarehousesStorageCommodity::chargeableItemsQuery();
+        $baseQuery = WarehouseStorageBoxCommodity::chargeableItemsQuery();
         $baseQuery->where('storage_batch_id', $this->parent_batch_id);
         $baseQuery->where('commodity_id', $this->commodity_id);
         return $baseQuery->get();

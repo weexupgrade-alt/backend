@@ -8,7 +8,7 @@ use Carbon\Carbon;
 use App\Commodity;
 use App\InboundOrder;
 use App\Models\RobotTote;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Models\RobotToteBin;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
@@ -86,7 +86,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
         }
         Helper::writeLog('robot_putaway_job', 'stocktake shelvesData:' . json_encode($shelvesData));
         // 检查储位是否被占用
-        WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+        WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
     }
     /**
      * 后续明细保存数据

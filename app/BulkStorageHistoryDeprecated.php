@@ -2,8 +2,6 @@
 
 namespace App;
 
-use App\Services\Charge\Manager\BulkStorageHistoryManager;
-
 /**
  * App\BulkStorageHistory
  * @property int $id
@@ -12,10 +10,11 @@ use App\Services\Charge\Manager\BulkStorageHistoryManager;
  * @property string $type
  * @property string $source
  * @property string $currency
+ * @deprecated 需要作废
  */
-class BulkStorageHistory extends StorageHistory
+class BulkStorageHistoryDeprecated extends WarehouseStorageHistory
 {
-    protected $table = 'storage_histories';
+    protected $table = 'warehouse_storage_histories';
 
     public function chargeDetails()
     {

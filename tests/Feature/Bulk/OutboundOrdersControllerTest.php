@@ -8,9 +8,9 @@ use App\BulkOutboundOrderDelivery;
 use App\BulkOutboundOrderDeliveryBox;
 use App\BulkOutboundOrderDeliveryBoxItem;
 use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorage;
 use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\OutboundOrder;
@@ -144,9 +144,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $this->warehouse->id,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $this->bulkCommodity->id,
@@ -154,11 +154,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $storageBox = factory(BulkStorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'box_id' => $storageBox->id,
             'mounted_count' => 100,

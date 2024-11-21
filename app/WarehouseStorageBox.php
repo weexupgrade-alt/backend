@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class StorageBox extends Model implements Auditable
+class WarehouseStorageBox extends Model implements Auditable
 {
     use HasSnowflakePrimary;
 
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $table = 'warehouses_storage_boxes';
+    //protected $table = 'warehouses_storage_boxes';
 
     protected $fillable = [
         'container_id',
@@ -49,7 +49,7 @@ class StorageBox extends Model implements Auditable
 
     public function items()
     {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'box_id');
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'box_id');
     }
 
     /**
@@ -58,7 +58,7 @@ class StorageBox extends Model implements Auditable
      */
     public function container()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 
     public function entryBox()
@@ -68,7 +68,7 @@ class StorageBox extends Model implements Auditable
 
     public function boxMap()
     {
-        return $this->hasMany(BulkStorageBoxMap::class, 'bulk_storage_box_id');
+        return $this->hasMany(InboundOrderWarehouseStorageBoxMap::class, 'bulk_storage_box_id');
     }
 
 

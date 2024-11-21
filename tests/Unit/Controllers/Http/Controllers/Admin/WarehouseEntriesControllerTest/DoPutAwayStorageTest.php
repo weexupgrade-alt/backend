@@ -4,7 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use App\Commodity;
 use App\InventoryLog;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
@@ -13,9 +13,9 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
@@ -100,7 +100,7 @@ class DoPutAwayStorageTest extends TestCase
         ]);
 
         // 卡板区
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
@@ -109,7 +109,7 @@ class DoPutAwayStorageTest extends TestCase
         ]);
 
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
@@ -158,7 +158,7 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // 拿一个流通区，一个密集区出来
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -166,7 +166,7 @@ class DoPutAwayStorageTest extends TestCase
             ])
             ->first();
 
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -220,7 +220,7 @@ class DoPutAwayStorageTest extends TestCase
         ]);
         // -------------- 测试异常情况 此商品已经有流通区储位，不能开通新的流通区
         // 首先 清点的商品去流通区区占个储位，然后再尝试上架流通区试试
-        $storageRack1 = WarehousesStorage::query()
+        $storageRack1 = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -231,7 +231,7 @@ class DoPutAwayStorageTest extends TestCase
         $storageRack1->save();
 
         // 查找一个流通区储位准备开始上架
-        $storageRack2 = WarehousesStorage::query()
+        $storageRack2 = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -306,7 +306,7 @@ class DoPutAwayStorageTest extends TestCase
         ]);
         // -------------- 测试异常情况 此商品已经有密集区储位，不可以上架流通区
         // 首先 清点的商品去密集区占个储位，然后再尝试上架流通区试试
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -317,7 +317,7 @@ class DoPutAwayStorageTest extends TestCase
         $storageStack->save();
 
         // 查找一个流通区储位准备开始上架
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -366,7 +366,7 @@ class DoPutAwayStorageTest extends TestCase
         // -------------- 第一种情况 -------------
         // 测试商品首次上架之前， 就已经存在发货区域，并且发货区域是密集区，那么测试一下是否会报错
         // 查找一个空的流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
@@ -406,7 +406,7 @@ class DoPutAwayStorageTest extends TestCase
         $commodityArea->save();
 
         // 找一个新储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -460,7 +460,7 @@ class DoPutAwayStorageTest extends TestCase
         ]);
 
         // ---- 1: 配置了独占密集区的情况下，不能上架到流通区储位-----
-        $containerRack = WarehousesStorage::query()
+        $containerRack = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
@@ -487,7 +487,7 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals($content['message'], "用户{$this->commodity1->user_id}只能上架到密集区的80-90储位");
 
         // 2, 上架到密集区储位，且会设置发货区域为密集区
-        $containerStack = WarehousesStorage::query()
+        $containerStack = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -529,7 +529,7 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // 拿一个流通区，一个密集区出来
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -649,7 +649,7 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // 找一个空的密集区储位，直接上架密集区
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -725,7 +725,7 @@ class DoPutAwayStorageTest extends TestCase
 
         // 如果要上架的储位已经有其他商品了， 那么查看会怎么报错
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -755,7 +755,7 @@ class DoPutAwayStorageTest extends TestCase
 
         // 首次上架，上架数量超过储位最大容量，查看怎么报错
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -785,7 +785,7 @@ class DoPutAwayStorageTest extends TestCase
 
         // 正式上架
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -824,7 +824,7 @@ class DoPutAwayStorageTest extends TestCase
             ->orderBy('id', 'desc')
             ->first();
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $this->commodity1->id)
             ->first();
@@ -839,7 +839,7 @@ class DoPutAwayStorageTest extends TestCase
 
         // 查看箱子数据是否正常写入
         $storage->refresh();
-        $box = StorageBox::query()->where('container_id', $storage->id)->first();
+        $box = WarehouseStorageBox::query()->where('container_id', $storage->id)->first();
         if (empty($box)) {
             throw new \Exception('创建箱子失败');
         }
@@ -849,7 +849,7 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals('commodity', $box->data_type);
 
         // 查看批次数据是否写入
-        $batch = WarehousesPutStorageBatch::query()->where([
+        $batch = PutawayWarehouseStorageBatch::query()->where([
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'source_id' => $entry->id,
         ])->first();
@@ -869,7 +869,7 @@ class DoPutAwayStorageTest extends TestCase
         // 查看下储位历史是否正常创建
         $history = $storage->currentHistory();
         $this->assertNotNull($history);
-        $this->assertEquals(WarehousesStorage::TYPE_BOX, $history->type);
+        $this->assertEquals(WarehouseStorage::TYPE_BOX, $history->type);
         $this->assertEquals(80000, $history->user_id);
         $this->assertEquals(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY, $history->source);
         $this->assertEquals('USD', $history->currency);
@@ -892,7 +892,7 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -928,7 +928,7 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals(30, $storage->maxcount);
         $this->assertEquals(20, $storage->total_mounted_count);
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $this->commodity1->id)
             ->first();
@@ -986,7 +986,7 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals(40, $storage->maxcount);
         $this->assertEquals(40, $storage->total_mounted_count);
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $this->commodity1->id)
             ->orderBy('id', 'desc')
@@ -1025,7 +1025,7 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
 
-        $containerRack = WarehousesStorage::query()
+        $containerRack = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
@@ -1111,13 +1111,13 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
 
-        $containerRack1 = factory(WarehousesStorage::class)->create([
+        $containerRack1 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => 1000,
         ]);
-        $containerRack2 = factory(WarehousesStorage::class)->create([
+        $containerRack2 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
@@ -1195,13 +1195,13 @@ class DoPutAwayStorageTest extends TestCase
             'warehouse_id' => 1,
         ]);
 
-        $containerRack1 = factory(WarehousesStorage::class)->create([
+        $containerRack1 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => 1000,
         ]);
-        $containerRack2 = factory(WarehousesStorage::class)->create([
+        $containerRack2 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,

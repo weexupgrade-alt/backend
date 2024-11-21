@@ -12,7 +12,7 @@ use App\OutboundOrder;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -77,14 +77,14 @@ class MoveUserCommodityToStackCommand extends Command
 
         \DB::transaction(function () use ($commodities, $warehouseId, $toStackContainerId, $fromStackContainerId) {
             foreach ($commodities as $commodity) {
-                $containers = WarehousesStorage::where([
+                $containers = WarehouseStorage::where([
                     'warehouse_id' => $warehouseId,
                 ])->where('commodity_id', $commodity->id)
                     ->get();
                 foreach ($containers as $container) {
                     Helper::writeLog('move-user-commodity-to-stack', "开始转移流通区储位：{$container->container_id}，当前储位为商品为: {$container->commodity_id} 库存为：{$container->getTotalMountedCountAttribute()}");
                     // 1.选择一个储位：
-                    $targetContainer = WarehousesStorage::query()->where([
+                    $targetContainer = WarehouseStorage::query()->where([
                         'storage_area' => Warehouse::AREA_STACK,
                         'warehouse_id' => $container->warehouse_id,
                     ])->whereNull('commodity_id')

@@ -72,7 +72,6 @@ class SystemReconcile extends Command
             // \App\ReturnPlanEntryBox::class,
             // \App\InboundOrder::class,
             // \App\ReturnPlanEntry::class,
-            // \App\BulkStorageHistory::class,
             // \App\Commodity::class,
             // \App\Commodity::class,
         ];

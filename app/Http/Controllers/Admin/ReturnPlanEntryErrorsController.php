@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
@@ -13,8 +11,8 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -155,17 +153,17 @@ class ReturnPlanEntryErrorsController extends BaseController
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $userId;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = WarehousesStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
+            $storageBatch->source = WarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
             $storageBatch->source_id = $entryError->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 foreach ($shelvesData as $shelves) {
                     $storageArea = $shelves['storage_area'];
                     $maxcount = $shelves['maxcount'];
@@ -282,17 +280,17 @@ class ReturnPlanEntryErrorsController extends BaseController
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $userId;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = WarehousesStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
+            $storageBatch->source = WarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR;
             $storageBatch->source_id = $entryError->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 foreach ($shelvesData as $shelves) {
                     $storageArea = $shelves['storage_area'];
                     $maxcount = $shelves['maxcount'];

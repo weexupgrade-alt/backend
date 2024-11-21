@@ -9,7 +9,7 @@ use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\InboundOrder;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -35,7 +35,7 @@ class StorageManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
         foreach (StorageManager::getSourceType() as $type) {
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'storage_area' => Warehouse::AREA_RACK
             ]);
             $shelvesData = [[
@@ -63,7 +63,7 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK
         ]);
@@ -92,7 +92,7 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK
         ]);
@@ -139,7 +139,7 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100
@@ -183,7 +183,7 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 10

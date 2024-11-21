@@ -3,7 +3,7 @@
 namespace App\Services\Inventory\Logger;
 
 use App\WarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Services\SnowflakeService;
 
 /**
@@ -103,7 +103,7 @@ class BulkWarehousePutAwayLogBuilder extends BulkWarehouseInventoryBuilder
 
             $log = WarehouseInventoryLog::build($logger->buildLog());
             if ('container' == $this->saveType) {
-                $container = BulkWarehouseStorage::query()->whereIn('id', $containerIds)->first();
+                $container = WarehouseStorage::query()->whereIn('id', $containerIds)->first();
                 $container->bulkWarehouseLogs()->save($log);
             } elseif ('commodity' == $this->saveType) {
                 $commodity->warehouseLogs()->save($log);

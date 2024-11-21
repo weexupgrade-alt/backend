@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkStorageBoxItem;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Admin\BulkScatteredPutAwayController\QueryRequest;
@@ -13,21 +11,23 @@ use App\Services\Inventory\Manager\BulkScatteredPutAwayManager;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Traits\RoleUser;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
+ * @deprecated 已作废
  * 大宗商品，零星上下架
  */
 class BulkScatteredPutAwayController extends BaseController
 {
     private $container_source = [
-        BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => '退仓',
-        BulkWarehouseStorage::SOURCE_FROM_COMMODITY => '小转大',
-        BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => '头程入库',
-        BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY => '零星上架',
+        WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => '退仓',
+        WarehouseStorage::SOURCE_FROM_COMMODITY => '小转大',
+        WarehouseStorage::SOURCE_WAREHOUSE_ENTRY => '头程入库',
+        WarehouseStorage::SOURCE_SCATTERED_PUT_AWAY => '零星上架',
     ];
 
     /**
@@ -82,7 +82,7 @@ class BulkScatteredPutAwayController extends BaseController
         try {
             DB::transaction(function () use (&$res, $storageNumberList, $storageManager, $warehouseId, $shelvesData) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY,
@@ -136,7 +136,7 @@ class BulkScatteredPutAwayController extends BaseController
         }
 
         //不能上架到退仓储位
-        if ($changeMethod == 'add' && !empty($container_id) && BulkWarehouseStorage::find($container_id)->source == BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+        if ($changeMethod == 'add' && !empty($container_id) && WarehouseStorage::find($container_id)->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
             return $this->response([], '不能上架到退仓储位', 422);
         }
         if ($changeMethod == 'add') {
@@ -210,8 +210,8 @@ class BulkScatteredPutAwayController extends BaseController
     private function add($commodity_id, $container_id, $count): \Illuminate\Http\JsonResponse
     {
         // 找到该储位的 所有box_items，按 put_on_at 倒序，因为要上架到最新的批次中，取第一个做为要上架的 boxItem
-        /** @var BulkStorageBoxItem $putOnItem */
-        $putOnItem = BulkStorageBoxItem::query()
+        /** @var WarehouseStorageBoxCommodity $putOnItem */
+        $putOnItem = WarehouseStorageBoxCommodity::query()
             ->where([
                 'commodity_id' => $commodity_id
             ])
@@ -224,7 +224,7 @@ class BulkScatteredPutAwayController extends BaseController
             ->first();
 
 
-        /** @var BulkWarehouseStorage $container */
+        /** @var WarehouseStorage $container */
         $container = $putOnItem->container();
 
         /** @var Commodity $commodity */
@@ -236,7 +236,7 @@ class BulkScatteredPutAwayController extends BaseController
                 'count' => $count
             ],
             $container->warehouse_id,
-            BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+            WarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
             null,
             false,
             false,

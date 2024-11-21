@@ -8,8 +8,8 @@ use App\UniqueCommodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\Unit\UnitTestCase;
 
 class CheckMergeDeleteResultTest extends UnitTestCase

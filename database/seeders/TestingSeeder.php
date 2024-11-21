@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -145,9 +145,9 @@ class TestingSeeder extends Seeder
         ]);
         // 5, 创建几个小包储位
         for ($i = 1; $i <= 100; $i++) {
-            WarehousesStorage::withoutEvents(function () use ($i) {
+            WarehouseStorage::withoutEvents(function () use ($i) {
                 if ($i <= 50) {
-                    WarehousesStorage::create([
+                    WarehouseStorage::create([
                         'container_id' => $i,
                         'warehouse_id' => 1,
                         'storage_area' => Warehouse::AREA_RACK,
@@ -157,7 +157,7 @@ class TestingSeeder extends Seeder
                         'allow_type' => 'all'
                     ]);
                 } else {
-                    WarehousesStorage::create([
+                    WarehouseStorage::create([
                         'container_id' => $i,
                         'warehouse_id' => 1,
                         'storage_area' => Warehouse::AREA_STACK,
