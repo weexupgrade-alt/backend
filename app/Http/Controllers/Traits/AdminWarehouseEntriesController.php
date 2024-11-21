@@ -444,7 +444,10 @@ trait AdminWarehouseEntriesController
                 'boxes.items',
                 'boxes.items.commodity'
             ])
-            ->findOrFail($id);
+            ->find($id);
+        if (!$warehouseEntry) {
+            return $this->response([], '入库单已删除，无法打印', 403);
+        }
         return view('admin.warehouse-entries.print', compact('warehouseEntry'));
     }
 
