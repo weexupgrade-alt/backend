@@ -302,6 +302,8 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $bulkStorageBox->id,
             'container_id' => $bulkWarehouseStorage->container_id,
+            'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
+            'storage_area' => $bulkWarehouseStorage->storage_area,
             'mounted_count' => 100,
         ]);
 

@@ -103,6 +103,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at' => null,
         ]);
 
         $box = factory(WarehouseStorageBox::class)->create([
@@ -117,6 +118,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'warehouse_id' => 1,
             'put_on_at' => now(),
             'released_at' => null,
+            'deleted_at' => null,
         ];
         $batch1 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge([
             'commodity_id' => $bulks->first()
@@ -125,7 +127,6 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
         $batch2 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge([
             'commodity_id' => $bulks->last()
         ], $batchAttribute));
-        ;
 
         $this->artisan("sys:check-warehouse3-storage-commodity");
         $logPath = storage_path('logs/check-warehouse3-storage-commodity.log');
