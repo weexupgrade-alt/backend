@@ -702,6 +702,7 @@ class StockTakeTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
             'need_measure' => false,
+            'weight' => 20,
         ]);
         $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,

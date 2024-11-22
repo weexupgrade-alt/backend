@@ -32,7 +32,7 @@ class MoveBulkOutboundNewBarcodeToTableCommandTest extends FeatureTestCase
         $this->artisan('move:bulk-outbound-new-barcode-to-table')->assertExitCode(0);
 
         // 断言数据已经写入到了新的表里面
-        $this->assertDatabaseHas('bulk_outbound_order_delivery_item_new_barcodes', [
+        $this->assertDatabaseHas('outbound_order_delivery_item_new_barcodes', [
             'new_barcode' => '123456789',
             'count' => 1,
         ]);

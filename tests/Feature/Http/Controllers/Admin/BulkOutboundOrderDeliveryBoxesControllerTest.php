@@ -111,7 +111,7 @@ class BulkOutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             $response->assertStatus(200);
 
             // 断言这个成功写入的box,其 weight 就等于传递的值，也就是没有都是g,未经转换为lb
-            $this->assertDatabaseHas('bulk_outbound_order_delivery_boxes', [
+            $this->assertDatabaseHas('outbound_order_delivery_boxes', [
                 'delivery_id' => $bulkOutboundOrderDelivery->id,
                 'weight' => $weight
             ]);
