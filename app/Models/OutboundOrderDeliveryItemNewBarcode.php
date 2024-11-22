@@ -12,7 +12,7 @@ use OwenIt\Auditing\Auditable;
  * @property int $count
  * @property string $new_barcode_image_url
  */
-class BulkOutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Auditing\Contracts\Auditable
+class OutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Auditing\Contracts\Auditable
 {
     use HasSnowflakePrimary;
     use Auditable;

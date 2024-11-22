@@ -20,18 +20,18 @@ class AddRobotJobCreatedToBatchOutboundOrders extends Migration
         });
 
         // 判断已有批次是否创建作业
-        $batchOutboundOrders = OutboundOrderPickingBatch::query()
-            ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_ROBOT)
-            ->get();
-
-        // 已创建机器人作业的批次 robot_job_created 更新为 true
-        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
-        foreach ($batchOutboundOrders as $batchOutboundOrder) {
-            if ($batchOutboundOrder->robotOrderJobs) {
-                $batchOutboundOrder->robot_job_created = true;
-                $batchOutboundOrder->save();
-            }
-        }
+//        $batchOutboundOrders = OutboundOrderPickingBatch::query()
+//            ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_ROBOT)
+//            ->get();
+//
+//        // 已创建机器人作业的批次 robot_job_created 更新为 true
+//        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+//        foreach ($batchOutboundOrders as $batchOutboundOrder) {
+//            if ($batchOutboundOrder->robotOrderJobs) {
+//                $batchOutboundOrder->robot_job_created = true;
+//                $batchOutboundOrder->save();
+//            }
+//        }
     }
 
     /**
