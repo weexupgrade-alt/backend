@@ -807,7 +807,7 @@ class ChargeManager
         $channelPrice = $channel->getBusySeasonPrice();
 
         if (isset($channelPrice['stages']) && count($channelPrice['stages']) > 0) {
-            foreach($channelPrice['stages'] as $stage) {
+            foreach ($channelPrice['stages'] as $stage) {
                 if (!isset($stage['>=']) || !isset($stage['<']) || !isset($stage[$type])) {
                     continue;
                 }
