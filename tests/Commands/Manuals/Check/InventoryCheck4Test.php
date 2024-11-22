@@ -5,8 +5,8 @@ namespace Commands\Manuals\Check;
 use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
@@ -245,8 +245,8 @@ class InventoryCheck4Test extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->changeState('finished');
         $commodity = factory(Commodity::class)->create();
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
             ])->id,
             'commodity_id' => $commodity->id,
@@ -282,8 +282,8 @@ class InventoryCheck4Test extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->changeState('finished');
         $commodity = factory(Commodity::class)->create();
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
             ])->id,
             'commodity_id' => $commodity->id,

@@ -5,7 +5,7 @@ namespace App;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 
-class BulkOutboundOrderDeliveryTempItem extends Model
+class OutboundOrderDeliveryTempItem extends Model
 {
     use HasSnowflakePrimary;
 

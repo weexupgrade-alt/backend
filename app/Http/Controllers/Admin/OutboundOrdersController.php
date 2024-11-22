@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -91,7 +91,7 @@ class OutboundOrdersController extends BaseController
         $order = $order->first();
 
         // 查不到小包订单，查大宗订单
-        $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
+        $deliveryBoxes = OutboundOrderDeliveryBox::query()
             ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
             ->where(function ($query) use ($query1, $query2) {
                 $query->orWhere('tracking_no', $query1)
@@ -410,10 +410,10 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
 
-            $toArray = BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            $toArray = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
-                    return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
+                    return OutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
                 })->toArray();
 
             $idIn = array_merge($toArray, $idIn);
@@ -850,7 +850,7 @@ class OutboundOrdersController extends BaseController
             $data = $request->all();
 
             DB::transaction(function () use ($data) {
-                /** @var BulkOutboundOrderDeliveryBox $box */
+                /** @var OutboundOrderDeliveryBox $box */
                 $box = $data['box'];
                 $box->dimension_info = [
                     'length' => $data['length'],
@@ -1360,7 +1360,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException('订单不存在');
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
-        $boxes = BulkOutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderDeliveryBox::query()
             ->whereIn('delivery_id', $boxIds)
             ->with([
                 'items.commodity',

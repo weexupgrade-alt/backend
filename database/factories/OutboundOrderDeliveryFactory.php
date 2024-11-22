@@ -1,14 +1,14 @@
 <?php
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
+use App\OutboundOrderDelivery;
 use App\User;
 use App\Warehouse;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(BulkOutboundOrderDelivery::class, function (Faker $faker) {
+$factory->define(OutboundOrderDelivery::class, function (Faker $faker) {
     return [
         'order_id' =>  function () {
             return factory(BulkOutboundOrder::class)->create()->id;

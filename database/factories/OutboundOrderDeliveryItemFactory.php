@@ -2,16 +2,16 @@
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(BulkOutboundOrderDeliveryItem::class, function (Faker $faker) {
+$factory->define(OutboundOrderDeliveryItem::class, function (Faker $faker) {
     return [
         'delivery_id' => function () {
-            return factory(BulkOutboundOrderDelivery::class)->create()->id;
+            return factory(OutboundOrderDelivery::class)->create()->id;
         },
         'count' => $faker->randomNumber(),
         'commodity_id' => function () {

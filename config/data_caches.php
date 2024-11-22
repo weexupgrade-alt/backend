@@ -1,6 +1,6 @@
 <?php
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\OutboundOrder;
 
@@ -29,10 +29,10 @@ return [
                 ],
             ]
         ],
-        BatchOutboundOrder::class => [
+        OutboundOrderPickingBatch::class => [
             'name'=>'batch_orders',
             'fields' => [
-                BatchOutboundOrder::CACHE_FIELD_ORDER_ITEMS_COUNT=>[
+                OutboundOrderPickingBatch::CACHE_FIELD_ORDER_ITEMS_COUNT=>[
                     'mapFieldNum'=>3
                 ],
             ]

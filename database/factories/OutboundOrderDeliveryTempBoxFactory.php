@@ -1,11 +1,11 @@
 <?php
 
-use App\BulkOutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempBox;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(BulkOutboundOrderDeliveryTempBox::class, function (Faker $faker) {
+$factory->define(OutboundOrderDeliveryTempBox::class, function (Faker $faker) {
     return [
         'delivery_id' => $faker->randomNumber(),
         'packing_material_id' => $faker->randomNumber(),

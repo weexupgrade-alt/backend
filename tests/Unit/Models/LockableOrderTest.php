@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;

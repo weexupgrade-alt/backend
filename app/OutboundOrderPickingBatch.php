@@ -29,7 +29,7 @@ use Throwable;
  * @property string|null $bulk_print_error
  * @property Collection|null $orders
  */
-class BatchOutboundOrder extends Model implements Auditable
+class OutboundOrderPickingBatch extends Model implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -90,7 +90,7 @@ class BatchOutboundOrder extends Model implements Auditable
                 'to' => static::STATE_SORTED,
                 'before' => function () {
                     // 机器人拣货直接跳过对订单的 finish_sort 处理，因为机器人在拣货作业完成时已自动执行了该操作
-                    if (BatchOutboundOrder::SORT_WITH_ROBOT == $this->sort_with) {
+                    if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $this->sort_with) {
                         return false;
                     }
 
@@ -359,7 +359,7 @@ class BatchOutboundOrder extends Model implements Auditable
             }
 
             // 更新该批次为机器人分拣，是否已创建机器人作业为 true
-            $this->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+            $this->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
             $this->robot_job_created = \true;
             $this->save();
         });

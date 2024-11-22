@@ -4,8 +4,8 @@ namespace Tests\Commands\Ones\BulkWarehouse3;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
@@ -67,17 +67,17 @@ class InitOrderBacklogTest extends FeatureTestCase
             'stock_sufficiency' => true,
             'is_transport' => false,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $commodityRack->id,
             'count' => 1,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $commodityStack->id,
             'count' => 1,

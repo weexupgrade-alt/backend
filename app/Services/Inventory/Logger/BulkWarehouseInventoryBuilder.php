@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryItem;
 use App\BulkWarehouseBox;
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -34,7 +34,7 @@ class BulkWarehouseInventoryBuilder
     protected $meta;
     protected Commodity|null $commodity = null;
     protected BulkWarehouseBox|null $box = null;
-    protected BulkOutboundOrderDeliveryItem|null $item = null;
+    protected OutboundOrderDeliveryItem|null $item = null;
 
     protected $containerType = Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
     protected string $storageArea;
@@ -346,9 +346,9 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param BulkOutboundOrderDeliveryItem $item
+     * @param OutboundOrderDeliveryItem $item
      */
-    public function setItem(BulkOutboundOrderDeliveryItem $item): void
+    public function setItem(OutboundOrderDeliveryItem $item): void
     {
         $this->item = $item;
     }

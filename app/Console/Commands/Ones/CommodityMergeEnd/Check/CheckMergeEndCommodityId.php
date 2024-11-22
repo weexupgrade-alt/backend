@@ -3,10 +3,10 @@
 namespace App\Console\Commands\Ones\CommodityMergeEnd\Check;
 
 use App\BulkCommodityDiscard;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkOutboundOrderDeliveryTempBox;
-use App\BulkOutboundOrderDeliveryTempItem;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
 use App\ChargeDetail;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
@@ -346,7 +346,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_temp_items
         $this->info('开始检查表：bulk_outbound_order_delivery_temp_items');
-        $query = BulkOutboundOrderDeliveryTempItem::query()
+        $query = OutboundOrderDeliveryTempItem::query()
             ->select(['bulk_outbound_order_delivery_temp_items.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_temp_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -361,7 +361,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_temp_boxes
         $this->info('开始检查表：bulk_outbound_order_delivery_temp_boxes');
-        $query = BulkOutboundOrderDeliveryTempBox::query()
+        $query = OutboundOrderDeliveryTempBox::query()
             ->select(['bulk_outbound_order_delivery_temp_boxes.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_temp_boxes.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -376,7 +376,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_items
         $this->info('开始检查表：bulk_outbound_order_delivery_items');
-        $query = BulkOutboundOrderDeliveryItem::query()
+        $query = OutboundOrderDeliveryItem::query()
             ->select(['bulk_outbound_order_delivery_items.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -391,7 +391,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_box_items
         $this->info('开始检查表：bulk_outbound_order_delivery_box_items');
-        $query = BulkOutboundOrderDeliveryBoxItem::query()
+        $query = OutboundOrderDeliveryBoxItem::query()
             ->select(['bulk_outbound_order_delivery_box_items.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_box_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');

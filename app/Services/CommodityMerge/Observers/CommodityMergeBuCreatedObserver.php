@@ -3,7 +3,7 @@
 namespace App\Services\CommodityMerge\Observers;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -45,7 +45,7 @@ class CommodityMergeBuCreatedObserver
         $className = get_class($model);
         switch ($className) {
             case InboundOrderBoxItem::class:
-            case BulkOutboundOrderDeliveryItem::class:
+            case OutboundOrderDeliveryItem::class:
             case WarehouseStorageTask::class:
             case ReturnPlanEntryBoxItem::class:
             case OrderItem::class:

@@ -10,7 +10,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryBoxItem;
 use App\InboundOrderBoxItem;
 use App\Commodity;
 use App\Http\Requests\Admin\StatisticalDataController\BulkOutboundOrdersRequest;

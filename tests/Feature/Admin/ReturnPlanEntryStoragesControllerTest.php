@@ -5,8 +5,8 @@ namespace Tests\Feature\Admin;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\InboundOrderWarehouseStorageBoxMap;
 use App\WarehouseEntry;
 use App\WarehouseEntryBox;
@@ -70,10 +70,10 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'price_table' => json_encode(['sum' => 0, 'items' => []])
         ]);
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $bulkOutboundOrderDelivery->id
         ]);
         /**                 循环引用问题 end                       */

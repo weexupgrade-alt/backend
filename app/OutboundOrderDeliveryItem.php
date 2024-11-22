@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use Illuminate\Database\Eloquent\Model;
@@ -10,12 +10,12 @@ use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property BulkOutboundOrderDelivery $delivery
+ * @property OutboundOrderDelivery $delivery
  * @property Commodity $commodity
  * @property mixed $total_mounted_count
  * @property mixed $storage_infos
  */
-class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
+class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
 
@@ -42,16 +42,16 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
         // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
         self::observe(CommodityMergeBuCreatedObserver::class);
 
-        self::created(function (BulkOutboundOrderDeliveryItem $model) {
+        self::created(function (OutboundOrderDeliveryItem $model) {
             //通知order重新生成冗余信息
             BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
         });
-        self::updated(function (BulkOutboundOrderDeliveryItem $model) {
+        self::updated(function (OutboundOrderDeliveryItem $model) {
             //通知order重新生成冗余信息
             BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
         });
 
-        self::saved(function (BulkOutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
+        self::saved(function (OutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
             $delivery = $bulkOutboundOrderDeliveryItem->delivery;
             if ($delivery && $delivery->order){
                 $order = $delivery->order;
@@ -59,7 +59,7 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
                 $order->save();
             }
         });
-        self::deleting(function (BulkOutboundOrderDeliveryItem $model) {
+        self::deleting(function (OutboundOrderDeliveryItem $model) {
             //通知order重新生成冗余信息
             BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
         });
@@ -72,7 +72,7 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
     public function delivery()
     {
-        return $this->belongsTo(BulkOutboundOrderDelivery::class);
+        return $this->belongsTo(OutboundOrderDelivery::class);
     }
 
     public function storageItems()
@@ -140,6 +140,6 @@ class BulkOutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
     public function newBarcodes()
     {
-        return $this->hasMany(BulkOutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
+        return $this->hasMany(OutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
     }
 }

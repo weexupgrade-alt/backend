@@ -3,8 +3,8 @@
 namespace Tests\Commands\Sys\Check;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -79,10 +79,10 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
     public function testCheckBulkOutboundOrderDeliveryBox()
     {
         $order = factory(BulkOutboundOrder::class)->create();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $box->weight = -10;

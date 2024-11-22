@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\Helper;
 use App\Services\Lock\SimpleRoughLock;
@@ -214,7 +214,7 @@ class ReturnPlanEntryStoragesController extends BaseController
         if ($type == 'commodity') {
             $commodIds = Commodity::whereIn('SKU', $value)->orWhereIn('barCode', $value)->pluck('id')->toArray();
 
-            $total = BulkOutboundOrderDeliveryItem::whereIn('commodity_id', $commodIds)
+            $total = OutboundOrderDeliveryItem::whereIn('commodity_id', $commodIds)
                 ->whereHas('delivery.order', function ($query) {
                     return $query->where('state', 'waiting_for_ship');
                 })

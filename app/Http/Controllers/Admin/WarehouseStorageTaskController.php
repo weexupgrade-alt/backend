@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
@@ -128,9 +128,9 @@ class WarehouseStorageTaskController extends BaseController
                     $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
                 } else {
-                    $itemTable = (new BulkOutboundOrderDeliveryItem)->getTable();
-                    $deliveryTable = (new BulkOutboundOrderDelivery())->getTable();
-                    $orderItem = BulkOutboundOrderDeliveryItem::query()
+                    $itemTable = (new OutboundOrderDeliveryItem)->getTable();
+                    $deliveryTable = (new OutboundOrderDelivery())->getTable();
+                    $orderItem = OutboundOrderDeliveryItem::query()
                         ->select("{$itemTable}.id")
                         ->join($deliveryTable, "{$deliveryTable}.id", '=', "{$itemTable}.delivery_id")
                         ->where("{$deliveryTable}.order_id", $task->source_id)
@@ -285,11 +285,11 @@ class WarehouseStorageTaskController extends BaseController
         $orderClass = OutboundOrder::class;
         /** @var OutboundOrder $order */
         $order = $orderClass::withTrashed()->find($order_id);
-        /** @var OrderItem|BulkOutboundOrderDeliveryItem $itemClass */
-        $itemClass = !$order->isSmallOrder() ? BulkOutboundOrderDeliveryItem::class : OrderItem::class;
+        /** @var OrderItem|OutboundOrderDeliveryItem $itemClass */
+        $itemClass = !$order->isSmallOrder() ? OutboundOrderDeliveryItem::class : OrderItem::class;
         $sourceType = WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER;
 
-        /** @var  OrderItem|BulkOutboundOrderDeliveryItem $orderItem */
+        /** @var  OrderItem|OutboundOrderDeliveryItem $orderItem */
         $orderItem = $itemClass::find($item_id);
         $commodity = $orderItem->commodity;
         // 先查看有无未完成的任务：

@@ -4,14 +4,14 @@ namespace Tests\Feature\Bulk;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorage;
-use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -235,7 +235,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
 
-        factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
@@ -663,13 +663,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'type' => BulkOutboundOrder::TYPE_TRANSFER,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $material = factory(PackingMaterial::class)->create();
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'packing_material_id' => $material->id,
         ]);
@@ -677,18 +677,18 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class,
+            'orderable_type' => OutboundOrderDelivery::class,
         ]);
 
         $response = $this->signIn($this->user)->getJson(route('home.outbound-orders.show', ['outbound_order' => $order->id]));

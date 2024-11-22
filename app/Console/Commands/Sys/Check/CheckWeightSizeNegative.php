@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Helper;
 use App\OutboundOrder;
@@ -195,7 +195,7 @@ class CheckWeightSizeNegative extends Command
             $commodityTable = (new Commodity())->getTable();
             $packingMaterialTable = (new PackingMaterial())->getTable();
             $warehouseEntryBoxTable = (new InboundOrderBox())->getTable();
-            $bulkOutboundOrderDeliveryBoxesTable = (new BulkOutboundOrderDeliveryBox())->getTable();
+            $bulkOutboundOrderDeliveryBoxesTable = (new OutboundOrderDeliveryBox())->getTable();
             $this->tabels = [
                 self::TABLE_OUTBOUND_ORDERS_NAME => $outboundOrderTable,
                 self::TABLE_COMMODITIES_NAME => $commodityTable,

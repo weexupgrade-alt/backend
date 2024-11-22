@@ -37,34 +37,34 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $audits_count
  * @property-read int|null $boxes_count
  * @property-read mixed $unfit_custom_channel_barcodes
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryItem[] $items
  * @property-read int|null $items_count
  * @property-read \App\BulkOutboundOrder|null $order
  * @property-read \App\OrderAddress|null $shipTo
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newModelQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery newQuery()
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery query()
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereBillOfLanding($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereCreatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereCustomChannel($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereIsPartnered($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereMeta($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereOrderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery wherePackingSlipUrl($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereReference1($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereReference2($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShipFrom($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShipmentId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShipmentType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereShippingChannelKey($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereSubBoxType($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereThirdPartOrderId($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereUpdatedAt($value)
- * @method static \Illuminate\Database\Eloquent\Builder|BulkOutboundOrderDelivery whereWarehouseCode($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery newModelQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery newQuery()
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery query()
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereBillOfLanding($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereCreatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereCustomChannel($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereIsPartnered($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereMeta($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereOrderId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery wherePackingSlipUrl($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereReference1($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereReference2($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereShipFrom($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereShipmentId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereShipmentType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereShippingChannelKey($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereSubBoxType($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereThirdPartOrderId($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereUpdatedAt($value)
+ * @method static \Illuminate\Database\Eloquent\Builder|OutboundOrderDelivery whereWarehouseCode($value)
  * @mixin \Eloquent
  */
-class BulkOutboundOrderDelivery extends AppModel implements Auditable
+class OutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -126,12 +126,12 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
      */
     public function items(): HasMany
     {
-        return $this->hasMany(BulkOutboundOrderDeliveryItem::class, 'delivery_id');
+        return $this->hasMany(OutboundOrderDeliveryItem::class, 'delivery_id');
     }
 
     public function boxes()
     {
-        return $this->hasMany(BulkOutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
+        return $this->hasMany(OutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
     }
 
     public function boxesItemsBatch($batchNum = 500)
@@ -140,13 +140,13 @@ class BulkOutboundOrderDelivery extends AppModel implements Auditable
         $boxIds = $this->boxes->pluck('id')->toArray();
         // 分页查找items，并且回填到箱子内的items字段
         if (count($boxIds) <= $batchNum) {
-            $boxItems = BulkOutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxIds)->get();
+            $boxItems = OutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxIds)->get();
         } else {
             // 切割 $boxIds，分为500个一组，多次查询 boxitem表
             $boxItems = collect([]);
             $boxIds = array_chunk($boxIds, $batchNum);
             foreach ($boxIds as $boxId) {
-                $boxItems = $boxItems->merge(BulkOutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxId)->get());
+                $boxItems = $boxItems->merge(OutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxId)->get());
             }
         }
         $boxItems = $boxItems->groupBy('box_id')->all();

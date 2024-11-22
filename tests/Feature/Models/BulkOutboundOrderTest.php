@@ -3,13 +3,13 @@
 namespace Tests\Feature\Models;
 
 use App\BackendTask;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseInventoryLog;
@@ -65,7 +65,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id
         ]);
 
@@ -86,7 +86,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
         // 初始化订单商品
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -95,7 +95,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->subBoxes();
 
         // 分箱之后的 box 的 weight字段，应当等于商品的 weight + 包材的 weight
-        $box = BulkOutboundOrderDeliveryBox::latest()->first();
+        $box = OutboundOrderDeliveryBox::latest()->first();
         if ($box->packing_material_id) {
             $this->assertEquals($commodity->weight + $packageWeight, $box->getAttributes()['weight']);
         } else {
@@ -127,7 +127,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create();
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
@@ -168,16 +168,16 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOrder->id
         ]);
 
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => 'http://www.baidu.com'
         ]);
 
-        $deliveryItem = factory(BulkOutboundOrderDeliveryItem::class)->create([
+        $deliveryItem = factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulk->id,
             'count' => 2,

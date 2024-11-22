@@ -5,8 +5,8 @@ namespace Tests\Commands\Manuals\Check;
 use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -241,10 +241,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $orders->first()->id
             ])
         ]);
@@ -259,10 +259,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => "出库单单号：" . $orders->first()->orderId,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $orders->last()->id
             ])
         ]);

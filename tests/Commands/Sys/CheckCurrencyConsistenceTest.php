@@ -3,8 +3,8 @@
 namespace Tests\Commands\Sys;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\ChargeDetail;
 use App\Commodity;
 use App\OrderAddress;

@@ -33,10 +33,10 @@ use Psr\Container\ContainerExceptionInterface;
  * @property string $label_image_url
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
- * @property \App\BulkOutboundOrderDelivery $delivery
+ * @property \App\OutboundOrderDelivery $delivery
  *
  */
-class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
+class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -71,7 +71,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
 
-        self::creating(function (BulkOutboundOrderDeliveryBox $model) {
+        self::creating(function (OutboundOrderDeliveryBox $model) {
             $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
@@ -79,7 +79,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                     throw new LogicException('该订单类型只能创建一个箱子。');
                 }
                 if (!is_null($model->tracking_no)) {
-                    $trackingExBoxes = BulkOutboundOrderDeliveryBox::query()
+                    $trackingExBoxes = OutboundOrderDeliveryBox::query()
                         ->where('tracking_no', $model->tracking_no)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->whereHas('delivery')
@@ -104,17 +104,17 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
 
-        self::created(function (BulkOutboundOrderDeliveryBox $model) {
+        self::created(function (OutboundOrderDeliveryBox $model) {
             if (strlen($model->tracking_no) > 0) { //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
             }
         });
-        self::updating(function (BulkOutboundOrderDeliveryBox $model) {
+        self::updating(function (OutboundOrderDeliveryBox $model) {
             $delivery = $model->delivery;
             $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
-                    $trackingExCount = BulkOutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
+                    $trackingExCount = OutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
                         ->where('id', '!=', $model->id)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->whereHas('delivery.order')
@@ -125,7 +125,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                 }
             }
         });
-        self::updated(function (BulkOutboundOrderDeliveryBox $model) {
+        self::updated(function (OutboundOrderDeliveryBox $model) {
             if ($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
                 //通知order重新生成冗余信息
                 BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
@@ -136,7 +136,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
                 Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|' . $model->id);
             }
         });
-        self::deleting(function (BulkOutboundOrderDeliveryBox $model) {
+        self::deleting(function (OutboundOrderDeliveryBox $model) {
             //通知order重新生成冗余信息
             BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
         });
@@ -148,7 +148,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
      */
     public function items(): HasMany
     {
-        return $this->hasMany(BulkOutboundOrderDeliveryBoxItem::class, 'box_id');
+        return $this->hasMany(OutboundOrderDeliveryBoxItem::class, 'box_id');
     }
 
     /**
@@ -157,7 +157,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
      */
     public function delivery(): BelongsTo
     {
-        return $this->belongsTo(BulkOutboundOrderDelivery::class, 'delivery_id');
+        return $this->belongsTo(OutboundOrderDelivery::class, 'delivery_id');
     }
 
     public function packingMaterial()
@@ -259,7 +259,7 @@ class BulkOutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public function getLabel($channel = null, $boxIndex = null)
     {
-        $delivery = BulkOutboundOrderDelivery::find($this->delivery_id);
+        $delivery = OutboundOrderDelivery::find($this->delivery_id);
 
         $channel = $channel ?: $delivery->getShippingChannel();
         $boxIndex = $boxIndex ?: $this->id;

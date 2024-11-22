@@ -4,8 +4,8 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\Models\WarehouseStorageTask;
@@ -436,11 +436,11 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => $containerRack->warehouse_id,
             'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 10,
             'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $order->id
             ])
         ]);
@@ -566,11 +566,11 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => $containerRack->warehouse_id,
             'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
         ]);
-        $orderItem = factory(BulkOutboundOrderDeliveryItem::class)->create([
+        $orderItem = factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 10,
             'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $order->id
             ])
         ]);

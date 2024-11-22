@@ -4,12 +4,12 @@ namespace Tests\Unit;
 
 use App\ChargeOrder;
 use App\Address;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\BulkCommodityDiscardRecord;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryTempBox;
-use App\BulkOutboundOrderDeliveryTempItem;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
 use App\BulkPackingMaterial;
 use App\EventLog;
 use App\Http\Controllers\Home\UserEmployeeRolesController;
@@ -52,7 +52,7 @@ class SnowFlakeIdTest extends TestCase
 
     public function testBatchOutboundOrders()
     {
-        $item = factory(BatchOutboundOrder::class)->create();
+        $item = factory(OutboundOrderPickingBatch::class)->create();
     }
 
     public function testBulkCommodityDiscardRecord()
@@ -65,8 +65,8 @@ class SnowFlakeIdTest extends TestCase
         //        $boxitem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
         //            'commodity_id' => Commodity::first()->id
         //        ]);
-        $tempbox = factory(BulkOutboundOrderDeliveryTempBox::class)->create();
-        $tempitem = factory(BulkOutboundOrderDeliveryTempItem::class)->create();
+        $tempbox = factory(OutboundOrderDeliveryTempBox::class)->create();
+        $tempitem = factory(OutboundOrderDeliveryTempItem::class)->create();
     }
 
     public function testBulkPackingMaterials()

@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
 use App\Models\RobotOrderJob;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -35,18 +35,18 @@ class BatchSortWithRobotTest extends RobotTestCase
         $warehouseId = 1;
         $batchIds = [];
         for ($j = 0; $j < 6; $j++) {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+            $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
-                'state' => BatchOutboundOrder::STATE_SORTING,
+                'state' => OutboundOrderPickingBatch::STATE_SORTING,
                 'batchable_type' => OutboundOrder::class,
             ]);
 
             // mock 一个类型为「手动」的
             if (0 == $j) {
-                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+                $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_MANUAL;
             } else {
-                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+                $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
             }
             $batchOutboundOrder->save();
 
@@ -72,13 +72,13 @@ class BatchSortWithRobotTest extends RobotTestCase
 
         $response->assertOk();
 
-        $batchOutboundOrders = BatchOutboundOrder::query()
+        $batchOutboundOrders = OutboundOrderPickingBatch::query()
             ->whereIn('id', $batchIds)
             ->where('batchable_type', OutboundOrder::class)
             ->orderByDesc('id')
             ->get();
 
-        /** @var BatchOutboundOrder $batchOutboundOrder */
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
             $this->newRobotCallback($batchOutboundOrder);
         }
@@ -119,13 +119,13 @@ class BatchSortWithRobotTest extends RobotTestCase
         $warehouseId = 1;
         $batchIds = [];
         for ($j = 0; $j < 4; $j++) {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+            $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
-                'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL,
+                'sort_with' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
                 'batchable_type' => OutboundOrder::class,
             ]);
-            $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
+            $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
             $batchOutboundOrder->save();
             \factory(RobotOrderJob::class)->create([
                 'batch_id' => $batchOutboundOrder->id
@@ -156,13 +156,13 @@ class BatchSortWithRobotTest extends RobotTestCase
         $warehouseId = 1;
         $batchIds = [];
         for ($j = 0; $j < 4; $j++) {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+            $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
-                'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL,
+                'sort_with' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
                 'batchable_type' => OutboundOrder::class,
             ]);
-            $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
+            $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
             $batchOutboundOrder->save();
             // 模拟上锁
             Cache::put('batch_create_robot_job_' . $batchOutboundOrder->id, 1);
@@ -192,13 +192,13 @@ class BatchSortWithRobotTest extends RobotTestCase
         $warehouseId = 1;
         $batchIds = [];
         for ($j = 0; $j < 4; $j++) {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+            $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
-                'sort_with' => BatchOutboundOrder::SORT_WITH_MANUAL,
+                'sort_with' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
                 'batchable_type' => OutboundOrder::class,
             ]);
-            $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
+            $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
             $batchOutboundOrder->save();
             $batchIds[] = $batchOutboundOrder->id;
         }
@@ -226,18 +226,18 @@ class BatchSortWithRobotTest extends RobotTestCase
         $warehouseId = 1;
         $batchIds = [];
         for ($j = 0; $j < 6; $j++) {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+            $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
-                'state' => BatchOutboundOrder::STATE_SORTING,
+                'state' => OutboundOrderPickingBatch::STATE_SORTING,
                 'batchable_type' => BulkOutboundOrder::class,
             ]);
 
             // mock 一个类型为「手动」的
             if (0 == $j) {
-                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+                $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_MANUAL;
             } else {
-                $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+                $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
             }
             $batchOutboundOrder->save();
 
@@ -252,14 +252,14 @@ class BatchSortWithRobotTest extends RobotTestCase
                 'batch_id' => $batchOutboundOrder->id
             ]);
             $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-            $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+            $delivery = factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutbound->id
             ]);
-            factory(BulkOutboundOrderDeliveryBox::class)->create([
+            factory(OutboundOrderDeliveryBox::class)->create([
                 'delivery_id' => $delivery->id,
                 'label_image_url' => "label-image-url",
             ]);
-            factory(BulkOutboundOrderDeliveryItem::class)->create([
+            factory(OutboundOrderDeliveryItem::class)->create([
                 'commodity_id' => $bulkCommodity->id,
                 'count' => 1,
                 'delivery_id' => $delivery->id,
@@ -275,13 +275,13 @@ class BatchSortWithRobotTest extends RobotTestCase
             ]
         )->assertOk();
 
-        $batchOutboundOrders = BatchOutboundOrder::query()
+        $batchOutboundOrders = OutboundOrderPickingBatch::query()
             ->whereIn('id', $batchIds)
             ->where('batchable_type', BulkOutboundOrder::class)
             ->orderByDesc('id')
             ->get();
 
-        /** @var BatchOutboundOrder $batchOutboundOrder */
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
             $this->newRobotCallback($batchOutboundOrder);
         }

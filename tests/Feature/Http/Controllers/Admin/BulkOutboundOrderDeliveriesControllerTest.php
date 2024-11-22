@@ -3,8 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -30,10 +30,10 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'state' => BulkOutboundOrder::STATE_FINISHED
         ]);
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => $trackIngNumber,
             'delivery_id' => $bulkOutboundOrderDelivery->id,
         ]);
@@ -60,10 +60,10 @@ class BulkOutboundOrderDeliveriesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'state' => BulkOutboundOrder::STATE_FINISHED
         ]);
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => $trackIngNumber,
             'delivery_id' => $bulkOutboundOrderDelivery->id,
         ]);

@@ -4,8 +4,8 @@ namespace Tests\Unit\Jobs\Inventory;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\CommodityWarehouse;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Inventory\OrderBacklogLockJob;
@@ -188,17 +188,17 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
         $orderUnsufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $orderUnsufficiency,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulk->id,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $orderUnsufficiency->id,
             ])->id,
             'commodity_id' => $bulk->id,
@@ -223,11 +223,11 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
         $orderUnLockItem->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $orderUnLockItem->id,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulk->id,
         ]);

@@ -9,7 +9,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use App\BackendTask;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use Carbon\Carbon;
 use App\Exceptions\LogicException;
 
@@ -60,7 +60,7 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
         $task->params = $this->data;
 
         $id = $this->data->ids;
-        $batchOrder = BatchOutboundOrder::find($id);
+        $batchOrder = OutboundOrderPickingBatch::find($id);
         if (isset($this->data->progress->result) && $this->data->progress->result == 100) {
             $task->status = BackendTask::STATUS_ENDED;
             $log .= ' task finished，';

@@ -2,12 +2,12 @@
 
 namespace Tests\Api\Robot;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
 use App\WarehouseStorageBox;
 use App\WarehouseStorage;
 use App\Models\RobotOrderJob;
@@ -63,11 +63,11 @@ class RobotOrderJobCallbackTest extends TestCase
      */
     public function testRobotOrderJobCompleteSuccess()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => 1,
-            'state' => BatchOutboundOrder::STATE_SORTING,
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
             'batchable_type' => BulkOutboundOrder::class,
-            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
@@ -80,14 +80,14 @@ class RobotOrderJobCallbackTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => "label-image-url",
         ]);
-        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+        $item = factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'delivery_id' => $delivery->id,
@@ -185,11 +185,11 @@ class RobotOrderJobCallbackTest extends TestCase
      */
     public function testRobotOrderJobCompleteFail()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => 1,
-            'state' => BatchOutboundOrder::STATE_SORTING,
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
             'batchable_type' => BulkOutboundOrder::class,
-            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
@@ -201,14 +201,14 @@ class RobotOrderJobCallbackTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => "label-image-url",
         ]);
-        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+        $item = factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'delivery_id' => $delivery->id,

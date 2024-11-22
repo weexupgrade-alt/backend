@@ -2,7 +2,7 @@
 
 namespace Tests\Commands;
 
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -25,7 +25,7 @@ class MoveBulkOutboundNewBarcodeToTableCommandTest extends FeatureTestCase
 
     public function testHandle()
     {
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'count' => 1,
             'new_barcode' => '123456789',
         ]);

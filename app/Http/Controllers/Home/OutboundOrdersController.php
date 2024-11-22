@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -15,7 +15,7 @@ use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -301,10 +301,10 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
 
-            $idIn = array_merge(BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            $idIn = array_merge(OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
-                    return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
+                    return OutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
                 })->toArray(), $idIn);
 
             $useIdIn = true;
@@ -331,7 +331,7 @@ class OutboundOrdersController extends BaseController
                 $query->where('contact_name', $queryContactName);
             })->pluck('id')->toArray(), $idIn);
 
-            $idIn = array_merge(BulkOutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
+            $idIn = array_merge(OutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
                     $query->where('contact_name', $queryContactName);
             })->pluck('order_id')->toArray(), $idIn);
             $removeTime = true;
@@ -1409,7 +1409,7 @@ class OutboundOrdersController extends BaseController
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
         /** @var mixed $boxes */
-        $boxes = BulkOutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderDeliveryBox::query()
             ->whereIn('delivery_id', $boxIds)
             ->with([
                 'items.commodity',
@@ -1518,7 +1518,7 @@ class OutboundOrdersController extends BaseController
 
     public function getPackingSlip($id)
     {
-        $delivery = BulkOutboundOrderDelivery::find($id);
+        $delivery = OutboundOrderDelivery::find($id);
         $res_filepath = storage_path('/labels/');
 
         $res_filepath = $res_filepath . \auth()->id() . "_" . $delivery->third_part_order_id . ".zip";

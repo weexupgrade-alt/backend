@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\OrderAddress;
@@ -23,7 +23,7 @@ class OutboundOrderDeliveriesController extends Controller
 
     public function batchUploadTracking($id, Request $request)
     {
-        $delivery = BulkOutboundOrderDelivery::find($id);
+        $delivery = OutboundOrderDelivery::find($id);
         $trackings = $request->input('tracking_numbers');
 
         if (!$trackings) {
@@ -42,7 +42,7 @@ class OutboundOrderDeliveriesController extends Controller
             // 根据Tracking索引找到对应箱子
             $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
-            $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking)
+            $boxes = OutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking)
                 ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
                 ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
                 ->where('bulk_outbound_orders.state', 'finished')
@@ -75,7 +75,7 @@ class OutboundOrderDeliveriesController extends Controller
 
     public function addressSave(Request $request, $id)
     {
-        $delivery = BulkOutboundOrderDelivery::find($id);
+        $delivery = OutboundOrderDelivery::find($id);
         $address = $request->all();
         $addressData['company_name'] = $address['company_name'];
         $addressData['country'] = $address['country'];

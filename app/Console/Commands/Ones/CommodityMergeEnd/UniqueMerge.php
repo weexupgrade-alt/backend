@@ -3,10 +3,10 @@
 namespace App\Console\Commands\Ones\CommodityMergeEnd;
 
 use App\BulkCommodityDiscard;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkOutboundOrderDeliveryTempBox;
-use App\BulkOutboundOrderDeliveryTempItem;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
 use App\BulkWarehouseEntryBoxItem;
 use App\ChargeDetail;
 use App\CommodityDiscard;
@@ -840,7 +840,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_temp_items
-        $query = BulkOutboundOrderDeliveryTempItem::query()
+        $query = OutboundOrderDeliveryTempItem::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_temp_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -849,7 +849,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_temp_boxes
-        $query = BulkOutboundOrderDeliveryTempBox::query()
+        $query = OutboundOrderDeliveryTempBox::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_temp_boxes，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -858,7 +858,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_items
-        $query = BulkOutboundOrderDeliveryItem::query()
+        $query = OutboundOrderDeliveryItem::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -867,7 +867,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_box_items
-        $query = BulkOutboundOrderDeliveryBoxItem::query()
+        $query = OutboundOrderDeliveryBoxItem::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);

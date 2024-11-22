@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
