@@ -45,11 +45,11 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         }
 
         $tracking_no = $request->input('tracking_number');
-        $boxes = OutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
+        $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
+            ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
+            ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
             ->where('bulk_outbound_orders.state', 'finished')
-            ->select("bulk_outbound_order_delivery_boxes.*")
+            ->select("outbound_order_delivery_boxes.*")
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {

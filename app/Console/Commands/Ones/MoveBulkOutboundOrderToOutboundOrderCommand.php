@@ -107,9 +107,9 @@ class MoveBulkOutboundOrderToOutboundOrderCommand extends Command
                 $bulkOrderIds = $bulkOrders->pluck('id')->toArray();
 
                 $deliveryItems = DB::table('bulk_outbound_order_deliveries')
-                    ->join('bulk_outbound_order_delivery_items', 'bulk_outbound_order_deliveries.id', '=', 'bulk_outbound_order_delivery_items.delivery_id')
+                    ->join('outbound_order_delivery_items', 'bulk_outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
                     ->whereIn('bulk_outbound_order_deliveries.order_id', $bulkOrderIds)
-                    ->select('bulk_outbound_order_deliveries.order_id', DB::raw('SUM(bulk_outbound_order_delivery_items.count) as item_count'))
+                    ->select('bulk_outbound_order_deliveries.order_id', DB::raw('SUM(outbound_order_delivery_items.count) as item_count'))
                     ->groupBy('bulk_outbound_order_deliveries.order_id')
                     ->get();
 

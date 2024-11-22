@@ -204,7 +204,7 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         $orderItemJoinTable = 'order_items';
-        $deliveryJoinTable = 'bulk_outbound_order_delivery_items';
+        $deliveryJoinTable = 'outbound_order_delivery_items';
         $storageTable = (new WarehouseStorage())->getTable();
         $orderSumQuery = $storageClass::query()
             ->whereIn("{$storageTable}.commodity_id", $arrayMergeData)

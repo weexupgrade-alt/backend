@@ -1105,9 +1105,9 @@ class OutboundOrdersController extends BaseController
 
         $orders = BulkOutboundOrder::setEagerLoads([])
             ->select(DB::raw("id, type, order_type, created_at, warehouse_id,
-            (select string_agg(commodity_id || ':' || count, ',') from bulk_outbound_order_delivery_items
-            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_items.delivery_id
-            where bulk_outbound_order_deliveries.order_id = outbound_orders.id
+            (select string_agg(commodity_id || ':' || count, ',') from outbound_order_delivery_items
+            left join outbound_order_deliveries on outbound_order_deliveries.id = outbound_order_delivery_items.delivery_id
+            where outbound_order_deliveries.order_id = outbound_orders.id
             and outbound_orders.is_mws = false
             and outbound_orders.deleted_at IS NULL) as commodity_id_with_counts"))
             ->whereIn('id', $ids)
