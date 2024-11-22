@@ -24,17 +24,6 @@ class StorageTableRenameTable extends Migration
         Schema::rename('warehouses_storage_boxes', 'warehouse_storage_boxes');
         Schema::rename('warehouses_storages', 'warehouse_storages');
         Schema::rename('warehouse_inventory_log_histories', 'warehouse_inventory_log_history_2023');
-
-        //出库单相关表改名
-        /*Schema::rename('batch_outbound_orders', 'outbound_order_picking_batches');
-        Schema::rename('bulk_outbound_order_deliveries', 'outbound_order_deliveries');
-        Schema::rename('bulk_outbound_order_delivery_box_items', 'outbound_order_delivery_box_items');
-        Schema::rename('bulk_outbound_order_delivery_boxes', 'outbound_order_delivery_boxes');
-        Schema::rename('bulk_outbound_order_delivery_item_new_barcodes', 'outbound_order_delivery_items_new_barcodes');
-        Schema::rename('bulk_outbound_order_delivery_items', 'outbound_order_delivery_items');
-        Schema::rename('bulk_outbound_order_delivery_temp_boxes', 'outbound_order_delivery_temp_boxes');
-        Schema::rename('bulk_outbound_order_delivery_temp_items', 'outbound_order_delivery_temp_items');
-        Schema::rename('order_logistics', 'outbound_order_logistics');*/
     }
 
     /**
