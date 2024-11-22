@@ -236,10 +236,34 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_ups' => [
                 'UPS_GRD' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2024-01-01 00:00:00',
+                        'end_at' => '2025-01-19 23:59:59',
                     ],
                     'busy_season_price' => [
+                        // 时间必须完全衔接，注意 >= 和 <
+                        'stages' => [
+                            [
+                                // 2024-09-30 ~ 2024-11-24
+                                '>=' => '2024-09-30 00:00:00',
+                                '<' => '2024-11-25 00:00:00',
+                                'large' => 100,  //超大旺季附加费
+                                'long_weight' => 9.15, //超长超重旺季附加费
+                            ],
+                            [
+                                // 2024-11-25 ~ 2024-12-29
+                                '>=' => '2024-11-25 00:00:00',
+                                '<' => '2024-12-30 00:00:00',
+                                'large' => 117,  //超大旺季附加费
+                                'long_weight' => 11.74, //超长超重旺季附加费
+                            ],
+                            [
+                                // 2024-12-29 ~ 2025-01-19
+                                '>=' => '2024-12-30 00:00:00',
+                                '<' => '2025-01-20 00:00:00',
+                                'large' => 100,  //超大旺季附加费
+                                'long_weight' => 9.15, //超长超重旺季附加费
+                            ],
+                        ],
                         'large' => 100,
                         'long_weight' => 9.15
                     ],
@@ -424,10 +448,33 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_fedex' => [
                 'FedEx_GRD' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2024-01-01 00:00:00',
+                        'end_at' => '2025-01-19 23:59:59',
                     ],
                     'busy_season_price' => [
+                        'stages' => [
+                            [
+                                // 2024-09-30 ~ 2024-11-24
+                                '>=' => '2024-09-30 00:00:00',
+                                '<' => '2024-11-25 00:00:00',
+                                'large' => 99.71,  //超大旺季附加费
+                                'long_weight' => 9.15, //超长超重旺季附加费
+                            ],
+                            [
+                                // 2024-11-25 ~ 2024-12-29
+                                '>=' => '2024-11-25 00:00:00',
+                                '<' => '2024-12-30 00:00:00',
+                                'large' => 118,  //超大旺季附加费
+                                'long_weight' => 11.8, //超长超重旺季附加费
+                            ],
+                            [
+                                // 2024-12-29 ~ 2025-01-19
+                                '>=' => '2024-12-30 00:00:00',
+                                '<' => '2025-01-20 00:00:00',
+                                'large' => 99.71,  //超大旺季附加费
+                                'long_weight' => 9.15, //超长超重旺季附加费
+                            ],
+                        ],
                         'large' => 99.71,
                         'long_weight' => 9.15
                     ],
@@ -439,10 +486,33 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'FedEx_GRD_LARGE' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2024-01-01 00:00:00',
+                        'end_at' => '2025-01-19 23:59:59',
                     ],
                     'busy_season_price' => [
+                        'stages' => [
+                            [
+                                // 2024-09-30 ~ 2024-11-24
+                                '>=' => '2024-09-30 00:00:00',
+                                '<' => '2024-11-25 00:00:00',
+                                'large' => 50,  //超大旺季附加费
+                                'long_weight' => 4.6, //超长超重旺季附加费
+                            ],
+                            [
+                                // 2024-11-25 ~ 2024-12-29
+                                '>=' => '2024-11-25 00:00:00',
+                                '<' => '2024-12-30 00:00:00',
+                                'large' => 59,  //超大旺季附加费
+                                'long_weight' => 5.9, //超长超重旺季附加费
+                            ],
+                            [
+                                // 2024-12-29 ~ 2025-01-19
+                                '>=' => '2024-12-30 00:00:00',
+                                '<' => '2025-01-20 00:00:00',
+                                'large' => 50,  //超大旺季附加费
+                                'long_weight' => 4.6, //超长超重旺季附加费
+                            ],
+                        ],
                         'large' => 50,
                         'long_weight' => 4.6
                     ],
@@ -611,16 +681,16 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ]);
                 // 模拟退件订单数据
                 $returnOrder = factory(ReturnOrder::class)->create([
-                   'shipping_channel_key' => $channelName,
+                    'shipping_channel_key' => $channelName,
                 ]);
 
                 // 模拟大宗订单数据
                 $bulkOrder = factory(BulkOutboundOrder::class)->create([
-                   'user_id' => 80000,
-                   'type' => BulkOutboundOrder::TYPE_TRANSFER,
+                    'user_id' => 80000,
+                    'type' => BulkOutboundOrder::TYPE_TRANSFER,
                 ]);
                 $bulkOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
-                   'order_id' => $bulkOrder->id,
+                    'order_id' => $bulkOrder->id,
                     'shipping_channel_key' => $channelName,
                 ]);
 
@@ -883,5 +953,167 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 趁着在旺季时间段内，查看下旺季附加费的价格是否准确
         $price = $chargeManager->getBusySeasonCharge();
         $this->assertEquals(2, $price->base());
+    }
+
+    /**
+     * 测试配置文件里面的旺季附加费超大stag计费是否准确
+     * @test
+     * @group test-busy-season-time-slot
+     * @group test-busy-season-test
+     * @return void
+     */
+    public function testBusySeasonLargePriceStagesForConfig(): void
+    {
+        // 读取配置文件创建渠道类
+        $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
+        $channelsConfig['key'] = 'UPS_GRD';
+        $shippingChannel = new ShippingChannel($channelsConfig);
+
+        $user = User::query()->find(80000);
+        $warehouse = factory(Warehouse::class)->create();
+        factory(WarehouseShippingChannel::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => $shippingChannel->getAttribute('key')
+        ]);
+        factory(WarehouseShippingChannel::class)->create([
+            'warehouse_id' => 1,
+            'channel_key' => $shippingChannel->getAttribute('key')
+        ]);
+
+        // 模拟超大件
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'category_id' => 201,
+            "declareChineseName" => "测试商品一",
+            "declareEnglishName" => "test produc 1",
+            "declareValue" => "1000",
+            "weight" => "80",
+            "length" => "1211",
+            "width" => "15",
+            "height" => "8",
+            "image" => ""
+        ]);
+
+        $postData = [
+            "consigneeAddress" => [
+                "country" => "US",
+                "contact_name" => "	Carsen Anderson",
+                "state" => "TX",
+                "city" => "Dallas",
+                "street1" => "6303 Fox Trl",
+                "postal_code" => '75248',
+                "phone" => "(859) 492-7596"
+            ],
+            "warehouse_id" => $warehouse->id,
+            "shipping_channel_key" => 'UPS_GRD',
+            "ref_no" => "234234",
+            "shop_name" => "测试店铺",
+            "remark" => "出库单备注",
+            "is_package" => true,
+            "is_sigcon" => true,
+            "items" => [
+                [
+                    "count" => 1,
+                    "key" => $commodity->id
+                ]
+            ],
+            "orderType" => "outbound_order",
+        ];
+
+        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData);
+
+        $outbound = OutboundOrder::query()->orderBy('id', 'desc')->first();
+        $outbound->setShippingChannel($shippingChannel);
+
+        // 获取chargeManager
+        $chargeManager = $outbound->getChargeManager();
+        // 测试每个 stage 的超大附加费
+        foreach ($channelsConfig['busy_season_price']['stages'] as $stage) {
+            Carbon::setTestNow(Carbon::parse($stage['>='])->addDays(1));
+            $this->assertTrue($chargeManager->isBusySeason());
+            $price = $chargeManager->getBusySeasonCharge();
+            $this->assertEquals($stage['large'], $price->base());
+        }
+    }
+
+     /**
+     * 测试配置文件里面的旺季附加费超重stag计费是否准确
+     * @test
+     * @group test-busy-season-time-slot
+     * @group test-busy-season-test
+     * @return void
+     */
+    public function testBusySeasonOverWeightPriceStagesForConfig(): void
+    {
+        // 读取配置文件创建渠道类
+        $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
+        $channelsConfig['key'] = 'UPS_GRD';
+        $shippingChannel = new ShippingChannel($channelsConfig);
+
+        $user = User::query()->find(80000);
+        $warehouse = factory(Warehouse::class)->create();
+        factory(WarehouseShippingChannel::class)->create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => $shippingChannel->getAttribute('key')
+        ]);
+        factory(WarehouseShippingChannel::class)->create([
+            'warehouse_id' => 1,
+            'channel_key' => $shippingChannel->getAttribute('key')
+        ]);
+
+        // 模拟超重件
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'category_id' => 201,
+            "declareChineseName" => "测试商品一",
+            "declareEnglishName" => "test produc 1",
+            "declareValue" => "1000",
+            "weight" => "80000",
+            "length" => "11",
+            "width" => "15",
+            "height" => "8",
+            "image" => ""
+        ]);
+
+        $postData = [
+            "consigneeAddress" => [
+                "country" => "US",
+                "contact_name" => "	Carsen Anderson",
+                "state" => "TX",
+                "city" => "Dallas",
+                "street1" => "6303 Fox Trl",
+                "postal_code" => '75248',
+                "phone" => "(859) 492-7596"
+            ],
+            "warehouse_id" => $warehouse->id,
+            "shipping_channel_key" => 'UPS_GRD',
+            "ref_no" => "234234",
+            "shop_name" => "测试店铺",
+            "remark" => "出库单备注",
+            "is_package" => true,
+            "is_sigcon" => true,
+            "items" => [
+                [
+                    "count" => 1,
+                    "key" => $commodity->id
+                ]
+            ],
+            "orderType" => "outbound_order",
+        ];
+
+        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData);
+
+        $outbound = OutboundOrder::query()->orderBy('id', 'desc')->first();
+        $outbound->setShippingChannel($shippingChannel);
+
+        // 获取chargeManager
+        $chargeManager = $outbound->getChargeManager();
+        // 测试每个 stage 的超大附加费
+        foreach ($channelsConfig['busy_season_price']['stages'] as $stage) {
+            Carbon::setTestNow(Carbon::parse($stage['>='])->addDays(1));
+            $this->assertTrue($chargeManager->isBusySeason());
+            $price = $chargeManager->getBusySeasonCharge();
+            $this->assertEquals($stage['long_weight'], $price->base());
+        }
     }
 }
