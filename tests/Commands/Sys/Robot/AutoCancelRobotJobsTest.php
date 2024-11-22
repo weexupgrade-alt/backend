@@ -22,6 +22,7 @@ class AutoCancelRobotJobsTest extends TestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();
@@ -72,13 +73,13 @@ class AutoCancelRobotJobsTest extends TestCase
             'created_at' => Carbon::yesterday()->addHours(1),
         ]);
         $entryJob->changeState(RobotPutawayJob::STATE_ACCEPT);
-        $this->forgeEventLog($entryJob, Carbon::now()->subHours(7));
+        $this->forgeEventLog($entryJob, Carbon::now()->subHours(10));
         $transferJob = factory(RobotPutawayJob::class)->create([
             'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER,
             'created_at' => Carbon::yesterday()->addHours(1),
         ]);
         $transferJob->changeState(RobotPutawayJob::STATE_ACCEPT);
-        $this->forgeEventLog($transferJob, Carbon::now()->subHours(7));
+        $this->forgeEventLog($transferJob, Carbon::now()->subHours(10));
 
         // 拣货作业测试chunk
         $orderJobs = [];
@@ -91,7 +92,7 @@ class AutoCancelRobotJobsTest extends TestCase
             factory(RobotOrderJobTask::class)->create([
                 'job_id' => $orderJob->id,
             ]);
-            $this->forgeEventLog($orderJob, Carbon::now()->subHours(7));
+            $this->forgeEventLog($orderJob, Carbon::now()->subHours(10));
             $orderJobs[] = $orderJob;
         }
 
