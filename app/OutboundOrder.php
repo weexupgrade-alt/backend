@@ -1000,25 +1000,42 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->chargeManager;
     }
 
-    //重新称重
+    //重新称重：https://github.com/zipto/backend-app/issues/3193
     public function calCommodityWeight()
     {
-        //判断订单是否是单一SKU单件货物, 及数量是1
+        //判断订单是否是单一SKU
         $items = $this->items;
-        if (count($items) != 1 || $items->first()->count != 1) {
+        if (count($items) != 1) {
             return;
         }
         $orderItem = $items->first();
 
-        $actual_weight = $this->actual_weight;
-
-        $weight = $actual_weight > $this->weight ? $actual_weight : $this->weight;
-        $commodity = $orderItem->commodity;
-
-        if (abs($weight - $commodity->weight) / $commodity->weight > 0.3) { // 更新重量只能浮动在 30% 以内
+        // 确保有实重才更新
+        $actualWeight = $this->actual_weight;
+        if (!$actualWeight || $actualWeight <= 0){
             return;
         }
+
+        // 减去包材重量
+        if ($this->package_id){
+            $material = PackingMaterial::find($this->package_id);
+            if ($material){
+                $actualWeight -= $material->weight;
+            }
+        }
+
+        $commodity = $orderItem->commodity;
+
+        $totalCommodityWeight = $commodity->weight * $orderItem->count;
+        if (abs($actualWeight - $totalCommodityWeight) / $totalCommodityWeight > 0.3) { // 更新重量只能浮动在 30% 以内
+            return;
+        }
+
+        // 计算单个商品的重量， 保留两位小数
+        $weight = round($actualWeight / $orderItem->count, 2);
+
         if ($weight > $commodity->weight) { //更新重量
+            Helper::writeLog('outbound-calc-commodity-weight', "订单号：{$this->orderId}，商品ID：{$commodity->barCode}，数量：{$orderItem->count} 包材: {$this->package_id} 原重量：{$commodity->weight}，更新为重量：{$weight}");
             $commodity->weight = $weight;
             $commodity->save();
         }
