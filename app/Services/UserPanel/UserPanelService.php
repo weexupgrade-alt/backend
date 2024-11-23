@@ -1047,6 +1047,7 @@ class UserPanelService
             'App\WarehouseStorageHistory' => 'App\StorageHistory',
             'App\PutawayWarehouseCommodityBatch' => 'App\WarehousesPutCommodityBatch',
             'App\InboundOrder' => 'App\WarehouseEntry',
+            'App\WarehouseStorageBoxCommodity' => 'App\WarehousesStorageCommodity',
         ];
         if (isset($queryData['identifier_type']) && isset($mapsRelation[$queryData['identifier_type']])) {
             $queryData['identifier_type'] = $mapsRelation[$queryData['identifier_type']];

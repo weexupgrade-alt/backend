@@ -21,6 +21,8 @@ class UpdateWarehouseStorageData extends Command
         $monthChargeDetailModelList = [
             'App\StorageHistory' => 'App\WarehouseStorageHistory',
             'App\WarehousesPutCommodityBatch' => 'App\PutawayWarehouseCommodityBatch',
+            'App\WarehousesStorageCommodity' => 'App\WarehouseStorageBoxCommodity',
+            'App\WarehouseEntry' => 'App\InboundOrder',
         ];
 
         //从这时间来开始。24年以前以上模型的数据都是无
