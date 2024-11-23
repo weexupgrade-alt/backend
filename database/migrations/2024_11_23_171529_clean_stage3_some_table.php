@@ -14,8 +14,8 @@ class CleanStage3SomeTable extends Migration
      */
     public function up()
     {
-        Schema::dropIfExists("commodities_transfer");
         Schema::dropIfExists("commodities_transfer_logs");
+        Schema::dropIfExists("commodities_transfer");
         Schema::dropIfExists("commodity_categories");
         Schema::dropIfExists("warehouse_commodities_transfer");
         Schema::dropIfExists("v1_order_logistics");
