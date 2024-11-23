@@ -74,7 +74,6 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
         }
         $query->orderBy('created_at');
         $totalCheck = $query->count();
-
         $query->chunkById(500, function ($rows) {
             foreach ($rows as $row) {
                 try {
