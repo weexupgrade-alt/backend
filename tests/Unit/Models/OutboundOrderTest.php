@@ -809,7 +809,7 @@ class OutboundOrderTest extends FeatureTestCase
             'count' => 1,
             'lock_status' => null,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -817,10 +817,10 @@ class OutboundOrderTest extends FeatureTestCase
             'container_id' => mt_rand(91000, 92000),
             'type' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,
