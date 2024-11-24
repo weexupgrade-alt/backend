@@ -145,4 +145,53 @@ class OutboundOrderTest extends FeatureTestCase
             'sorting_count' => $sortingCount
         ]);
     }
+
+
+    /**
+     * @return void
+     * 测试更新产品实重的方法
+     */
+    public function testCalCommodityWeight()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'weight' => 100,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 3,
+        ]);
+
+        // 1. 没有 actual_weight 的情况下，商品的重量不会更新
+        $order->calCommodityWeight();
+        $this->assertEquals(100, $commodity->refresh()->weight);
+
+        // 2. 有实重，但浮动超过 30% 的情况下，商品的重量不会更新
+        $order->actual_weight = 1000;
+        $order->save();
+        $order->calCommodityWeight();
+        $this->assertEquals(100, $commodity->refresh()->weight);
+
+        // 3. 有实重，但实重比原先的重量小的情况下，商品的重量不会更新
+        $order->actual_weight = 270;
+        $order->save();
+        $order->calCommodityWeight();
+        $this->assertEquals(100, $commodity->refresh()->weight);
+
+        // 4. 有实重，浮动在 30% 以内，且实重比原先的重量大的情况下，商品的重量会更新
+        $order->actual_weight = 330;
+        $order->save();
+        $order->calCommodityWeight();
+        $this->assertEquals(round(330 / 3, 2), $commodity->refresh()->weight);
+    }
 }
