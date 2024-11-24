@@ -116,6 +116,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
             /** @var WarehouseStorageCommodityBacklog $backLog */
             foreach ($backLogs as $backLog) {
                 $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID) : $containerId;
+                $backLog->storage_area = $sortArea;
                 $backLog->save();
                 $backLog->container->container_id = $backLog->container_id;
                 $backLog->container->save();
@@ -207,6 +208,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
             return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');
         });
+
         $this->assertEquals(1, \count($result));
     }
 
