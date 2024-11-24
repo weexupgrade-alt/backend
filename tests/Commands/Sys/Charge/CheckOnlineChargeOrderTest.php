@@ -260,6 +260,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      * @group CheckOnlineChargeOrderTest-testJoinPayBankUnpaid
      * @return void
      * @throws \Throwable
+     * @group caca
      */
     public function testJoinPayBankUnpaid()
     {
@@ -286,12 +287,12 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
                     "callback_param" => "83225|20|USD",
                     "mch_order_no" => "240727832250006",
                     "jp_order_no" => "100320240727700736631627358208",
+                    "order_amount" => '1',
                     "order_status" => "P1000",              //支付成功
                     "pay_success_time" => "2024-07-27 15:59:49",
                 ],
             ]
         ];
-
         $paymentService = new PaymentService($accountChargeOrder->payment, $accountChargeOrder->sub_payment_name);
         $res = $paymentService->orderQueryStrategy($accountChargeOrder, $apiRes);
         $artisan = new CheckOnlineChargeOrder();
@@ -340,6 +341,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
                 "data" => [
                     "callback_param" => "83225|20|USD",
                     "mch_order_no" => "240727832250006",
+                    "order_amount" => '1',
                     "jp_order_no" => "100320240727700736631627358208",
                     "order_status" => "P2000",              //支付失败
                     "pay_success_time" => "2024-07-27 15:59:49",
@@ -395,6 +397,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
                 "data" => [
                     "callback_param" => "83225|20|USD",
                     "mch_order_no" => "240727832250006",
+                    "order_amount" => '1',
                     "jp_order_no" => "100320240727700736631627358208",
                     "order_status" => "P1000",              //支付成功
                     "pay_success_time" => "2024-07-27 15:59:49",
