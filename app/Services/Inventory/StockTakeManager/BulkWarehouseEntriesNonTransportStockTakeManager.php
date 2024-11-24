@@ -6,14 +6,14 @@ use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 /**
  * 大宗非转运头程的清点逻辑
  */
 class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
 {
-    /** @var WarehouseEntry $entry  */
+    /** @var InboundOrder $entry  */
     public $entry = null;
 
     /** 是否卡车属性 */
@@ -38,10 +38,10 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
             throw new LogicException('卡车清点，第一次清点必须填写实到卡板数');
         }
 
-        if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+        if (!$this->containerStandard && $this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
             throw new LogicException('货柜规格必填');
         }
-        if ($this->getEntry()->state == WarehouseEntry::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
+        if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
             throw new LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
         }
     }
@@ -49,7 +49,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
     public function getEntry()
     {
         if ($this->entry == null) {
-            $this->entry = WarehouseEntry::query()->find($this->sourceId);
+            $this->entry = InboundOrder::query()->find($this->sourceId);
             if ($this->entry == null) {
                 throw new LogicException('根据来源id未查找到对应订单');
             }
@@ -85,7 +85,7 @@ class BulkWarehouseEntriesNonTransportStockTakeManager extends StockTakeManager
             $isSave = true;
         }
 
-        if ($this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+        if ($this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
             $entry->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
             $isSave = true;
         }

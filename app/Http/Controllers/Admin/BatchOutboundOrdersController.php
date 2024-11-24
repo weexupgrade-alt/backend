@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
@@ -19,8 +19,8 @@ use App\OutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -197,8 +197,8 @@ class BatchOutboundOrdersController extends BaseController
 
         $type = null; // 判断打印类型
         foreach ($ids as $id) {
-            /** @var BatchOutboundOrder $batch */
-            $batch = BatchOutboundOrder::withTrashed()->find($id);
+            /** @var OutboundOrderPickingBatch $batch */
+            $batch = OutboundOrderPickingBatch::withTrashed()->find($id);
 
             if ($batch === null) {
                 throw new LogicException("分拣批次不存在");
@@ -224,7 +224,7 @@ class BatchOutboundOrdersController extends BaseController
     public function index(IndexRequest $request)
     {
         $warehouseId = Commodity::currentWarehouse();
-        $queryState = $request->input('state', BatchOutboundOrder::STATE_SORTING);
+        $queryState = $request->input('state', OutboundOrderPickingBatch::STATE_SORTING);
         $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
         $sortWith = $request->input('sortWith'); // 拣货方式
@@ -233,10 +233,10 @@ class BatchOutboundOrdersController extends BaseController
         $robotJobCreated = $request->input('robotJobCreated'); // 是否创建机器人拣货作业
 
         // 如果 isDeleted 为 true, 则查询已删除的 BULK_PRINT_ERR 批次； 否则查询未删除的 BULK_PRINT_SUCCESS / null  批次
-        $batchQuery = $isDeleted ? BatchOutboundOrder::onlyTrashed()->where([
-            'bulk_print_state' => BatchOutboundOrder::BULK_PRINT_ERR,
-        ]) : BatchOutboundOrder::withoutTrashed()->where(function ($query) {
-            $query->whereNull('bulk_print_state')->orWhere('bulk_print_state', BatchOutboundOrder::BULK_PRINT_SUCCESS);
+        $batchQuery = $isDeleted ? OutboundOrderPickingBatch::onlyTrashed()->where([
+            'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINT_ERR,
+        ]) : OutboundOrderPickingBatch::withoutTrashed()->where(function ($query) {
+            $query->whereNull('bulk_print_state')->orWhere('bulk_print_state', OutboundOrderPickingBatch::BULK_PRINT_SUCCESS);
         })->orderBy('id', 'desc');
 
         $batchQuery = $batchQuery->where('warehouse_id', $warehouseId)->orderBy('id', 'desc');
@@ -389,7 +389,7 @@ class BatchOutboundOrdersController extends BaseController
 
     public function show($id, ShowRequest $request)
     {
-        $batchOrder = BatchOutboundOrder::find($id);
+        $batchOrder = OutboundOrderPickingBatch::find($id);
 
         if (empty($batchOrder)) {
             throw new LogicException('批次详情未找到');
@@ -466,11 +466,11 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function finish($id)
     {
-        /** @var BatchOutboundOrder $batchOrder */
-        $batchOrder = BatchOutboundOrder::find($id);
+        /** @var OutboundOrderPickingBatch $batchOrder */
+        $batchOrder = OutboundOrderPickingBatch::find($id);
 
         // 拣货类型为机器人且有未完成作业时不支持完成
-        if (BatchOutboundOrder::SORT_WITH_ROBOT == $batchOrder->sort_with) {
+        if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $batchOrder->sort_with) {
             // 检查是否可以点完成
             if (!$batchOrder->checkIsRobotCompleted()) {
                 throw new LogicException('拣货类型为机器人且有未完成的作业，不能完成批次');
@@ -495,9 +495,9 @@ class BatchOutboundOrdersController extends BaseController
      */
     public function cancel($id)
     {
-        /** @var BatchOutboundOrder $batchOrder */
-        $batchOrder = BatchOutboundOrder::query()
-            ->where('state', BatchOutboundOrder::STATE_SORTING)
+        /** @var OutboundOrderPickingBatch $batchOrder */
+        $batchOrder = OutboundOrderPickingBatch::query()
+            ->where('state', OutboundOrderPickingBatch::STATE_SORTING)
             ->find($id);
 
         if ($batchOrder) {
@@ -543,17 +543,17 @@ class BatchOutboundOrdersController extends BaseController
         $this->validate($request, [
             'sortWith' => [
                 Rule::in([
-                    BatchOutboundOrder::SORT_WITH_MANUAL,
-                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                    OutboundOrderPickingBatch::SORT_WITH_MANUAL,
+                    OutboundOrderPickingBatch::SORT_WITH_ROBOT,
                 ])
             ]
         ]);
 
-        $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
+        $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $query = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::query() : BulkOutboundOrder::query();
         $ordersQuery = $query->whereIn('id', $ids);
         // 机器人分拣默认跳过机器人拣货失败的订单
-        if ($sortWith == BatchOutboundOrder::SORT_WITH_ROBOT) {
+        if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
             $ordersQuery->whereNull('robot_pick_failed_at');
         }
         if ($ordersQuery->count() == 0) {
@@ -564,9 +564,9 @@ class BatchOutboundOrdersController extends BaseController
 
         $batch = null;
         DB::transaction(function () use ($orderType, $orders, $sortWith, &$batch) {
-            $batch = new BatchOutboundOrder();
+            $batch = new OutboundOrderPickingBatch();
             $batch->batchable_type = $orderType == OutboundOrder::TYPE_OUTBOUND_ORDER ? OutboundOrder::class : BulkOutboundOrder::class;
-            $batch->bulk_print_state = OutboundOrder::TYPE_OUTBOUND_ORDER ? null : BatchOutboundOrder::BULK_PRINTING;
+            $batch->bulk_print_state = OutboundOrder::TYPE_OUTBOUND_ORDER ? null : OutboundOrderPickingBatch::BULK_PRINTING;
             $batch->sort_with = $sortWith;
             $batch->save();
 
@@ -603,7 +603,7 @@ class BatchOutboundOrdersController extends BaseController
                         }
 
                         // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
-                        if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
+                        if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $sortWith) {
                             RobotOrderJob::checkStorageAvailable($order, $item->commodity_id, $storageArea);
                         }
                     }
@@ -618,7 +618,7 @@ class BatchOutboundOrdersController extends BaseController
                             $areaStack++;
                         }
                         // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
-                        if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
+                        if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $sortWith) {
                             RobotOrderJob::checkStorageAvailable($order, $commodityId, $storageArea);
                         }
                     }
@@ -639,13 +639,13 @@ class BatchOutboundOrdersController extends BaseController
 
             // 流通区拣货
             if (0 != $areaRack && 0 == $areaStack) {
-                $batch->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+                $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_RACK;
                 // 密集区拣货
             } elseif (0 == $areaRack && 0 != $areaStack) {
-                $batch->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+                $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_STACK;
                 // 混合拣货
             } elseif (0 != $areaRack && 0 != $areaStack) {
-                $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+                $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_MIX;
             }
 
             $batch->warehouse_id = $warehouseId;
@@ -709,16 +709,16 @@ class BatchOutboundOrdersController extends BaseController
         $this->validate($request, [
             'sortWith' => [
                 Rule::in([
-                    BatchOutboundOrder::SORT_WITH_MANUAL,
-                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                    OutboundOrderPickingBatch::SORT_WITH_MANUAL,
+                    OutboundOrderPickingBatch::SORT_WITH_ROBOT,
                 ])
             ]
         ]);
 
-        $sortWith = $request->input('sortWith', BatchOutboundOrder::SORT_WITH_MANUAL);
+        $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $ordersQuery = BulkOutboundOrder::query()->whereIn('id', $ids);
         // 机器人分拣默认跳过机器人拣货失败的订单
-        if ($sortWith == BatchOutboundOrder::SORT_WITH_ROBOT) {
+        if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
             $ordersQuery->whereNull('robot_pick_failed_at');
         }
         if ($ordersQuery->count() == 0) {
@@ -730,9 +730,9 @@ class BatchOutboundOrdersController extends BaseController
 
         $batch = null;
         DB::transaction(function () use ($orders, &$batch, $sortWith) {
-            $batch = new BatchOutboundOrder();
+            $batch = new OutboundOrderPickingBatch();
             $batch->batchable_type = BulkOutboundOrder::class;
-            $batch->bulk_print_state = BatchOutboundOrder::BULK_PRINTING;
+            $batch->bulk_print_state = OutboundOrderPickingBatch::BULK_PRINTING;
             $batch->sort_with = $sortWith;
             $batch->save();
 
@@ -758,7 +758,7 @@ class BatchOutboundOrdersController extends BaseController
                         $areaStack++;
                     }
                     // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
-                    if (BatchOutboundOrder::SORT_WITH_ROBOT == $sortWith) {
+                    if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $sortWith) {
                         RobotOrderJob::checkStorageAvailable($order, $commodityId, $storageArea);
                     }
                 }
@@ -770,13 +770,13 @@ class BatchOutboundOrdersController extends BaseController
             }
             if (0 != $areaRack && 0 == $areaStack) {
                 // 流通区拣货
-                $batch->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+                $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_RACK;
             } elseif (0 == $areaRack && 0 != $areaStack) {
                 // 密集区拣货
-                $batch->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+                $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_STACK;
             } elseif (0 != $areaRack && 0 != $areaStack) {
                 // 混合拣货
-                $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+                $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_MIX;
             }
             $batch->warehouse_id = $warehouseId;
             $batch->save();
@@ -901,7 +901,7 @@ class BatchOutboundOrdersController extends BaseController
     {
         $batchId = $request->input('id');
 
-        $batch = BatchOutboundOrder::withTrashed()->find($batchId);
+        $batch = OutboundOrderPickingBatch::withTrashed()->find($batchId);
 
         if (!$batch) {
             throw new LogicException('批次不存在');
@@ -947,13 +947,13 @@ class BatchOutboundOrdersController extends BaseController
 
     public function printPickList($id, PrintPickListRequest $request)
     {
-        /** @var BatchOutboundOrder $batchOutboundOrder */
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         $batchOutboundOrder = $request->input('order');
 
-        if (!\in_array($batchOutboundOrder->state, [BatchOutboundOrder::STATE_SORTED, BatchOutboundOrder::STATE_SORTING])) {
+        if (!\in_array($batchOutboundOrder->state, [OutboundOrderPickingBatch::STATE_SORTED, OutboundOrderPickingBatch::STATE_SORTING])) {
             throw new LogicException('状态为：' . $batchOutboundOrder->state . '，不能查看拣货单');
         }
-        $batch = BatchOutboundOrder::find($id);
+        $batch = OutboundOrderPickingBatch::find($id);
         if ($batch->batchable_type == BulkOutboundOrder::class) {
             throw new LogicException('该类型的分拣批次，不能查看拣货单');
         }
@@ -1015,18 +1015,18 @@ class BatchOutboundOrdersController extends BaseController
 
         // 遍历每一个id，查到批次，校验看是否都打印完成
         foreach ($ids as $id) {
-            /** @var BatchOutboundOrder $batch */
-            $batch = BatchOutboundOrder::withTrashed()->find($id);
-            if ($batch->bulk_print_state != BatchOutboundOrder::BULK_PRINT_SUCCESS) {
+            /** @var OutboundOrderPickingBatch $batch */
+            $batch = OutboundOrderPickingBatch::withTrashed()->find($id);
+            if ($batch->bulk_print_state != OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
                 throw new LogicException($id . '大宗label未合成，不能打印标签，状态为：' . $batch->bulk_print_state);
             }
         }
 
         if ($count == 1) {
             //只选了一个批次，直接显示下载连接
-            /** @var \App\BatchOutboundOrder $batch */
-            $batch = BatchOutboundOrder::find($ids[0]);
-            if ($batch->bulk_print_state == BatchOutboundOrder::BULK_PRINT_SUCCESS) {
+            /** @var \App\OutboundOrderPickingBatch $batch */
+            $batch = OutboundOrderPickingBatch::find($ids[0]);
+            if ($batch->bulk_print_state == OutboundOrderPickingBatch::BULK_PRINT_SUCCESS) {
                 if ($batch->label_url) {
                     echo '<a href="' . $batch->label_url . '">下载标签</a>';
                 } else {
@@ -1056,7 +1056,7 @@ class BatchOutboundOrdersController extends BaseController
             throw new LogicException('no ids found');
         }
 
-        $orders = BatchOutboundOrder::whereIn('id', $ids)->get();
+        $orders = OutboundOrderPickingBatch::whereIn('id', $ids)->get();
 
         if ($orders->count() == 0) {
             Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | exited with an error : no orders found');
@@ -1143,10 +1143,10 @@ class BatchOutboundOrdersController extends BaseController
         $batchOutboundOrders = $data['batchOutboundOrders'];
         $isHold = $data['isHold'] ?? false;
 
-        /** @var BatchOutboundOrder $batchOutboundOrder */
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         foreach ($batchOutboundOrders as $batchOutboundOrder) {
             // 拣货类型不是机器人的直接跳过
-            if (BatchOutboundOrder::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
+            if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
                 continue;
             }
 
@@ -1176,7 +1176,7 @@ class BatchOutboundOrdersController extends BaseController
         $this->checkWarehouseSupport();
         $data = $request->all();
 
-        /** @var BatchOutboundOrder $batchOutboundOrder */
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
         $isHold = $data['isHold'] ?? false;
 
@@ -1206,7 +1206,7 @@ class BatchOutboundOrdersController extends BaseController
     {
         $this->checkWarehouseSupport();
         $data = $request->all();
-        /** @var BatchOutboundOrder $batchOutboundOrder */
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
 
         // 创建新建作业 Event
@@ -1324,7 +1324,7 @@ class BatchOutboundOrdersController extends BaseController
         $robotOrderJobs = $data['robotOrderJobs'];
 
         // 取消机器人拣货
-        BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
+        OutboundOrderPickingBatch::cancelRobotSort($robotOrderJobs);
 
         return $this->response();
     }
@@ -1417,7 +1417,7 @@ class BatchOutboundOrdersController extends BaseController
         $this->checkWarehouseSupport();
         $data = $request->all();
         $perPage = $request->input('perPage', 20);
-        /** @var BatchOutboundOrder $batchOutboundOrder */
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
         $batchOutboundOrder = $data['batchOutboundOrder'];
 
         $robotOrderJobs = $batchOutboundOrder->robotOrderJobs()

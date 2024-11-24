@@ -11,7 +11,7 @@ use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Queue\Jobs\Job;

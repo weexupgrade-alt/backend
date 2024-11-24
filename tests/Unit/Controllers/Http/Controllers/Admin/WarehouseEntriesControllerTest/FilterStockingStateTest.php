@@ -3,7 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\ReturnOrder;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -54,10 +54,10 @@ class FilterStockingStateTest extends TestCase
      */
     public function testFilterReturnOrderStocking()
     {
-        $warehouseEntryOrder1 = factory(WarehouseEntry::class)->create([
+        $warehouseEntryOrder1 = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        $warehouseEntryOrder1->state = WarehouseEntry::STATE_CONFIRMED;
+        $warehouseEntryOrder1->state = InboundOrder::STATE_CONFIRMED;
         $warehouseEntryOrder1->save();
 
         // 普通查询看下效果
@@ -69,11 +69,11 @@ class FilterStockingStateTest extends TestCase
         // 数据能够正常地查找出来
         $this->assertEquals(1, $content['data']['total']);
         // 看下数据状态
-        $this->assertEquals(WarehouseEntry::STATE_CONFIRMED, $content['data']['data'][0]['show_state']);
+        $this->assertEquals(InboundOrder::STATE_CONFIRMED, $content['data']['data'][0]['show_state']);
 
         // 接下来加入参数筛选，筛选一个清点中的单，看看返回结果
         $query = [
-            'state' => WarehouseEntry::SHOW_STATE_STOCKING,
+            'state' => InboundOrder::SHOW_STATE_STOCKING,
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($query));
         $response->assertOk();
@@ -82,8 +82,8 @@ class FilterStockingStateTest extends TestCase
         // 这个时候查询 出来0个数据是正常的
         $this->assertEquals(0, $content['data']['total']);
         // 接下来构建一个有清点状态的订单，看看能否查询的到。
-        $entryOrder2 = factory(WarehouseEntry::class)->create([
-            'state' => WarehouseEntry::STATE_CONFIRMED,
+        $entryOrder2 = factory(InboundOrder::class)->create([
+            'state' => InboundOrder::STATE_CONFIRMED,
             'warehouse_id' => 1,
         ]);
 
@@ -93,7 +93,7 @@ class FilterStockingStateTest extends TestCase
            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
         // 手动修改一些属性
-        $entryOrder2->state = WarehouseEntry::STATE_CONFIRMED;
+        $entryOrder2->state = InboundOrder::STATE_CONFIRMED;
         $entryOrder2->save();
         $stockTake2->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake2->save();
@@ -118,10 +118,10 @@ class FilterStockingStateTest extends TestCase
         $this->assertEquals(1, $count);
 
         // 查看返回回来的状态
-        $this->assertEquals(WarehouseEntry::SHOW_STATE_STOCKING, $data['data'][0]['show_state']);
+        $this->assertEquals(InboundOrder::SHOW_STATE_STOCKING, $data['data'][0]['show_state']);
 
         // 测试查询 已删除的订单
-        $entryOrder3 = factory(WarehouseEntry::class)->create([
+        $entryOrder3 = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         $entryOrder3->deleted_at = now();
@@ -129,7 +129,7 @@ class FilterStockingStateTest extends TestCase
 
         // 查询已删除的订单
         $query = [
-            'state' => WarehouseEntry::SHOW_STATE_DELETED,
+            'state' => InboundOrder::SHOW_STATE_DELETED,
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($query));
         $response->assertOk();
@@ -137,6 +137,6 @@ class FilterStockingStateTest extends TestCase
         // 检查一下数据是否正常
         $data = $content['data'];
         $this->assertEquals(1, $data['total']);
-        $this->assertEquals(WarehouseEntry::SHOW_STATE_DELETED, $data['data'][0]['show_state']);
+        $this->assertEquals(InboundOrder::SHOW_STATE_DELETED, $data['data'][0]['show_state']);
     }
 }

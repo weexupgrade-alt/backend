@@ -26,7 +26,7 @@ use App\User;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\UserPanel\UserPanelService;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Support\Facades\Auth;
 
 class UserStatementsController extends BaseController
@@ -35,7 +35,7 @@ class UserStatementsController extends BaseController
     {
         $order = null;
         if (substr($id, 0, 2) == 'BA') {
-            $order = WarehouseEntry::where('entryId', $id)->first();
+            $order = InboundOrder::where('entryId', $id)->first();
         }
         if (!$order && substr($id, 0, 2) == 'RP') {
             $order = ReturnPlanEntry::where('entryId', $id)->first();
@@ -50,7 +50,7 @@ class UserStatementsController extends BaseController
             $order = ReturnOrder::where('orderId', $id)->first();
         }
         if (!$order && substr($id, 0, 1) == 'A') {
-            $order = WarehouseEntry::where('entryId', $id)->first();
+            $order = InboundOrder::where('entryId', $id)->first();
         }
         return $order;
     }

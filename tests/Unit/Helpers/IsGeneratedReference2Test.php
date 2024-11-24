@@ -4,7 +4,7 @@ namespace Tests\Unit\Helpers;
 
 use Tests\TestCase;
 use App\Helper;
-use App\BulkOutboundOrderDelivery;
+use App\OutboundOrderDelivery;
 use Illuminate\Foundation\Testing\WithFaker;
 
 /**
@@ -39,7 +39,7 @@ class IsGeneratedReference2Test extends TestCase
     {
         $userId = 80000;
         $orderType = 'bill_to_third';
-        $test = BulkOutboundOrderDelivery::calcRef2($userId, $orderType);
+        $test = OutboundOrderDelivery::calcRef2($userId, $orderType);
         $this->assertTrue(Helper::isGeneratedReference2($test, $userId, $orderType));
     }
 }

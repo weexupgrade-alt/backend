@@ -5,18 +5,18 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\Commodity;
 use App\Helper;
 use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\StorageHistory;
+use App\WarehouseStorageHistory;
 use App\Warehouse;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
 use Mockery;
 use App\User;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Schedule\ScheduleCommodityStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 
 class PutCommodityBatchManagerTest extends FeatureTestCase
@@ -43,8 +43,8 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             'getStorageCharge',
             'extraCharge',
         ];
-        $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-        $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $commodity = Mockery::mock(Commodity::class)->makePartial();
         $commodity->user_id = 80000;
         $warehousesStorageCommodity->commodity = $commodity;
@@ -75,12 +75,12 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
     public function testGetStorageCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_STORAGE') as $item) {
-            $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-            $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+            $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+            $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
             $schedule = Mockery::mock(ScheduleCommodityStorage::class)->makePartial();
             $commodity = Mockery::mock(Commodity::class)->makePartial();
-            $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
-            $history = Mockery::mock(StorageHistory::class)->makePartial();
+            $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+            $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
             $user = Mockery::mock(User::class)->makePartial();
             $user->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
             $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
@@ -133,8 +133,8 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionInTwelveHours()
     {
-        $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-        $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $warehousesStorageCommodity->last_executed_at = Carbon::now();
         $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$warehousesStorageCommodity]));
         $warehousesStorageCommodity->shouldReceive('getMutatedAttributes')->andReturn([]);
@@ -150,13 +150,13 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionInAlreadyReleased()
     {
-        $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-        $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$warehousesStorageCommodity]));
         $putCommodityBatch->shouldReceive('getRawStorageChargeDiscount');
         $commodity = Mockery::mock(Commodity::class)->makePartial();
-        $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
-        $history = Mockery::mock(StorageHistory::class)->makePartial();
+        $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+        $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
         $user = Mockery::mock(User::class)->makePartial();
         $history->released_at = Carbon::now();
         $history->shouldReceive('isTransport')->andReturn(false);
@@ -183,12 +183,12 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
     public function testExtraCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL') as $item) {
-            $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-            $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+            $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+            $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
             $schedule = Mockery::mock(ScheduleCommodityStorage::class)->makePartial();
             $commodity = Mockery::mock(Commodity::class)->makePartial();
-            $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
-            $history = Mockery::mock(StorageHistory::class)->makePartial();
+            $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+            $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
             $history->released_at = null;
 
             $history->shouldReceive('isTransport')->andReturn(false);

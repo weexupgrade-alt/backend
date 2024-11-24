@@ -4,7 +4,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use Mockery;
 use App\Helper;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
 
@@ -44,12 +44,12 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING') as $item) {
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->arrived_truck_count = $item['arrived_truck_count'];
             $entry->is_truck = !(($item['is_truck'] == 0));
-            $entry->state = WarehouseEntry::STATE_SHIPPING;
+            $entry->state = InboundOrder::STATE_SHIPPING;
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
             $manager = new UnloadingPartlyManager($entry);
             $chargeItem = $manager->getUnloadingCharge();
@@ -64,7 +64,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingBoxesCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_BOXES') as $item) {
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
@@ -81,7 +81,7 @@ class ThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingSkusCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);

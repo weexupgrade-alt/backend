@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\ShippingOrder;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
+use App\OutboundOrderDelivery;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -619,7 +619,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                    'user_id' => 80000,
                    'type' => BulkOutboundOrder::TYPE_TRANSFER,
                 ]);
-                $bulkOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+                $bulkOrderDelivery = factory(OutboundOrderDelivery::class)->create([
                    'order_id' => $bulkOrder->id,
                     'shipping_channel_key' => $channelName,
                 ]);

@@ -6,7 +6,7 @@ use App\Helper;
 use App\Http\Requests\Admin\DailyOrdersController\IndexRequest;
 use App\OutboundOrder;
 use App\StateMachineLog;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Commodity;
@@ -19,7 +19,7 @@ class DailyOrdersController extends BaseController
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        $warehousesStorageBoxCommoditiesTable = (new WarehousesStorageCommodity())->getTable();
+        $warehousesStorageBoxCommoditiesTable = (new WarehouseStorageBoxCommodity())->getTable();
 
         $ordersQuery = OutboundOrder::query()
             ->with([

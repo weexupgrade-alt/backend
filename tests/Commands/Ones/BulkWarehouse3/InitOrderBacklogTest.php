@@ -4,11 +4,11 @@ namespace Tests\Commands\Ones\BulkWarehouse3;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use App\CommodityWarehouse;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\User;
@@ -67,17 +67,17 @@ class InitOrderBacklogTest extends FeatureTestCase
             'stock_sufficiency' => true,
             'is_transport' => false,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $commodityRack->id,
             'count' => 1,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $commodityStack->id,
             'count' => 1,
@@ -122,9 +122,9 @@ class InitOrderBacklogTest extends FeatureTestCase
      */
     public function storage($bulk, $order, $area): void
     {
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => $area,
             'commodity_id' => $bulk->id,
@@ -133,9 +133,9 @@ class InitOrderBacklogTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,

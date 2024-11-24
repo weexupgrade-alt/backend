@@ -7,10 +7,10 @@ use App\OutboundOrder;
 use App\Providers\AppServiceProvider;
 use App\ReturnPlanEntryError;
 use App\Services\UserPanel\UserPanelService;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 
 class EmptyCommodityStorage extends Command
@@ -119,16 +119,16 @@ class EmptyCommodityStorage extends Command
             foreach ($userIds as $userId) {
                 foreach ($warehouseIds as $warehouseId) {
                     //清转运库存
-                    $storages = WarehousesStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->where("is_transport", true)->get();
+                    $storages = WarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->where("is_transport", true)->get();
                     if (count($storages) > 0) {
                         $this->line('==> ' . $userId . ' Found storages is_transport=true ' . '[' . $warehouseId . '] ' . count($storages) . '...');
                     }
                     if ($this->option('save') != 0) {
-                        /** @var WarehousesStorage $storage */
+                        /** @var WarehouseStorage $storage */
                         foreach ($storages as $storage) {
-                            /** @var StorageBox $box */
+                            /** @var WarehouseStorageBox $box */
                             foreach ($storage->storageBoxes as $box) {
-                                /** @var WarehousesStorageCommodity $item */
+                                /** @var WarehouseStorageBoxCommodity $item */
                                 foreach ($box->items as $item) {
                                     $this->line(json_encode($storage->getAttributes()));
                                     $item->mounted_count = 0;
@@ -149,7 +149,7 @@ class EmptyCommodityStorage extends Command
                     //清非转运库存
                     foreach ($commodities as $commodity) {
                         $commodityId = $commodity->id;
-                        $storages = WarehousesStorage::where('warehouse_id', $warehouseId)
+                        $storages = WarehouseStorage::where('warehouse_id', $warehouseId)
                             ->where('commodity_id', $commodityId)
                             ->where("is_transport", false)
                             ->get();
@@ -157,11 +157,11 @@ class EmptyCommodityStorage extends Command
                             $this->line($commodityId . '[' . $warehouseId . ']' . ' find storages is_transport=false ' . count($storages) . '...');
                         }
                         if ($this->option('save') != 0) {
-                            /** @var WarehousesStorage $storage */
+                            /** @var WarehouseStorage $storage */
                             foreach ($storages as $storage) {
-                                /** @var StorageBox $box */
+                                /** @var WarehouseStorageBox $box */
                                 foreach ($storage->storageBoxes as $box) {
-                                    /** @var WarehousesStorageCommodity $item */
+                                    /** @var WarehouseStorageBoxCommodity $item */
                                     foreach ($box->items as $item) {
                                         $this->line(json_encode($storage->getAttributes()));
                                         $item->mounted_count = 0;

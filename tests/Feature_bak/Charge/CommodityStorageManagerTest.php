@@ -6,7 +6,7 @@ use Tests\TestCase;
 use App\Exceptions\ChargeException;
 use App\Commodity;
 use App\Services\Charge\Manager\CommodityStorageManager;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 
 class CommodityStorageManagerTest extends TestCase
 {
@@ -21,7 +21,7 @@ class CommodityStorageManagerTest extends TestCase
             ]
         );
         // 小包仓储
-        $WarehousesStorageCommodity = factory(WarehousesStorageCommodity::class)->make();
+        $WarehousesStorageCommodity = factory(WarehouseStorageBoxCommodity::class)->make();
         $WarehousesStorageCommodity->commodity = $Commodity;
 
         // 小包仓储计费

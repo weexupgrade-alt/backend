@@ -7,10 +7,10 @@ use App\CommodityWarehouse;
 use App\OutboundOrder;
 use App\OrderItem;
 use App\Warehouse;
-use App\StorageBox;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Console\Commands\BulkScatterImportCommand;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -40,7 +40,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         ];
 
         //构建多个空储位，并初始化数据
-        $containers = factory(WarehousesStorage::class, 50)->create($containerData);
+        $containers = factory(WarehouseStorage::class, 50)->create($containerData);
     }
 
     public function testCheck()
@@ -81,7 +81,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
 
 
          // 有库存, 但是库存不足，校验不通过
-         $container = factory(WarehousesStorage::class)->create([
+         $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -89,10 +89,10 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'is_transport' => false,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'box_id' => $box,
             'mounted_count' => 1,
@@ -109,7 +109,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         $this->assertFalse($command->check($data));
 
         // 库存足，但是非转运库存不足，校验不通过
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -117,10 +117,10 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'is_transport' => true,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'box_id' => $box,
             'mounted_count' => 100,
@@ -135,9 +135,9 @@ class BulkScatterImportCommandTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
         $this->assertFalse($command->check($data));
-        
+
         // 这回真正库存充足，校验通过
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -145,10 +145,10 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'is_transport' => false,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 9,
             'box_id' => $box,
             'mounted_count' => 9,
@@ -340,7 +340,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'count' => 2,
         ]);
 
-        
+
         // 构造有货订单
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,

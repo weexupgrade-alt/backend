@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
@@ -29,7 +29,7 @@ class SortWithRobotRequest extends Request
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (
-                        !$batchOutboundOrder = BatchOutboundOrder::query()
+                        !$batchOutboundOrder = OutboundOrderPickingBatch::query()
                             ->where('id', $value)
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
@@ -38,7 +38,7 @@ class SortWithRobotRequest extends Request
                     }
 
                     // 非机器人拣货批次不支持创建机器作业
-                    if (BatchOutboundOrder::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
+                    if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
                         return $fail($this->attributes()[$attribute] . '不是「机器人拣货批次」不支持创建机器人作业');
                     }
 
@@ -52,7 +52,7 @@ class SortWithRobotRequest extends Request
                         return $fail($this->attributes()[$attribute] . '机器人作业创建中，请勿重复操作');
                     }
 
-                    if (BatchOutboundOrder::STATE_SORTING != $batchOutboundOrder->state) {
+                    if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
                         return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持创建机器人分拣');
                     }
 
@@ -65,6 +65,6 @@ class SortWithRobotRequest extends Request
 
     public function attributes(): array
     {
-        return BatchOutboundOrder::$validationAttributes;
+        return OutboundOrderPickingBatch::$validationAttributes;
     }
 }

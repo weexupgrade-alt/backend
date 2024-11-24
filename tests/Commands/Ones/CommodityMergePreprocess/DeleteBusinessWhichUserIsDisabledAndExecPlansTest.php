@@ -3,7 +3,7 @@
 namespace Tests\Commands\Ones\CommodityMergePreprocess;
 
 use App\BulkOutboundOrder;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Models\WarehouseStorageTask;
@@ -58,10 +58,10 @@ class DeleteBusinessWhichUserIsDisabledAndExecPlansTest extends FeatureTestCase
 //                ]);
 //
 //                // 创建未完成的业务
-//                $warehouseEntry = factory(WarehouseEntry::class)->create([
+//                $warehouseEntry = factory(InboundOrder::class)->create([
 //                    'user_id' => $user->id,
 //                    'warehouse_id' => $user->default_warehouse,
-//                    'state' => WarehouseEntry::STATE_DRAFT,
+//                    'state' => InboundOrder::STATE_DRAFT,
 //                ]);
 //                $warehouseEntries[] = $warehouseEntry->id;
 //
@@ -146,7 +146,7 @@ class DeleteBusinessWhichUserIsDisabledAndExecPlansTest extends FeatureTestCase
 //        }
 //
 //        foreach ($warehouseEntries as $id) {
-//            $warehouseEntry = WarehouseEntry::query()->withTrashed()->find($id);
+//            $warehouseEntry = InboundOrder::query()->withTrashed()->find($id);
 //            $this->assertNotNull($warehouseEntry->deleted_at);
 //        }
 //

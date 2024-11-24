@@ -10,18 +10,18 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\OutboundOrder;
 use App\ShippingChannel;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -503,29 +503,29 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class,
+            'orderable_type' => OutboundOrderDelivery::class,
         ]);
 
         $this->signIn($order->user)->patchJson(
@@ -546,29 +546,29 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD
         ]);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class,
+            'orderable_type' => OutboundOrderDelivery::class,
         ]);
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])
@@ -588,29 +588,29 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class,
+            'orderable_type' => OutboundOrderDelivery::class,
         ]);
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])
@@ -703,17 +703,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->refresh();
         $commodity->refresh();
         // 构造需要核算的仓储货物
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $order->warehouse->id,
             'type' => null,
             'maxcount' => 1000,
         ]);
-        $storageBox = factory(StorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $order->user->id,

@@ -1,13 +1,13 @@
 <?php
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\Warehouse;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(BulkCommodityWarehouse::class, function (Faker $faker) {
+$factory->define(CommodityWarehouse::class, function (Faker $faker) {
     return [
         'warehouse_id' => function () {
             return factory(Warehouse::class)->create()->id;

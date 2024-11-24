@@ -101,12 +101,12 @@ class DeprecatedUserStatement extends AppModel implements Auditable
 
     public function entry()
     {
-        return $this->belongsTo(WarehouseEntry::class, 'order_id', 'entryId');
+        return $this->belongsTo(InboundOrder::class, 'order_id', 'entryId');
     }
 
     public function bulkEntry()
     {
-        return $this->belongsTo(WarehouseEntry::class, 'order_id', 'entryId');
+        return $this->belongsTo(InboundOrder::class, 'order_id', 'entryId');
     }
 
     public function getDetailPrice($item)

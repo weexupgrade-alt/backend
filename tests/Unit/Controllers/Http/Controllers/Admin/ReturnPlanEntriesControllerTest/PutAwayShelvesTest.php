@@ -3,7 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
 use App\Commodity;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -79,7 +79,7 @@ class PutAwayShelvesTest extends UnitTestCase
         ]);
 
         // 找一个储位
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'allow_type' => 'all',
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,

@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Home\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Home\WarehouseCommoditiesController\IndexRequest;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 
 class WarehouseCommoditiesController extends BaseController
 {
@@ -38,7 +38,7 @@ class WarehouseCommoditiesController extends BaseController
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        $resources = WarehousesStorageCommodity::query()
+        $resources = WarehouseStorageBoxCommodity::query()
             ->where('commodity_id', $id)
             ->whereHas('box', function ($query) use ($warehouseId) {
                 $query->whereHas('container', function ($query) use ($warehouseId) {

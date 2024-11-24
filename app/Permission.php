@@ -48,7 +48,7 @@ class Permission
             ],
             static::resource_permission(BulkOutboundOrder::class, ['index', 'create']),
             static::resource_permission(Commodity::class),
-            static::resource_permission(WarehouseEntry::class),
+            static::resource_permission(InboundOrder::class),
             static::resource_permission(ReturnOrder::class),
             static::resource_permission(InventoryLog::class, ['index']),
             static::resource_permission(OutboundOrder::class),

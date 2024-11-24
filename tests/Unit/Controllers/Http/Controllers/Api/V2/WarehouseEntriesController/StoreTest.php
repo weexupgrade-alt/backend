@@ -4,7 +4,7 @@ namespace Http\Controllers\Api\V2\WarehouseEntriesController;
 
 use App\Commodity;
 use App\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -96,7 +96,7 @@ class StoreTest extends TestCase
         $response = $this->apiSignIn($user)->post($url, $request);
         $response->assertOk();
         // 看下头程单 item_count 数量是否正确
-        $entry = WarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
         $this->assertEquals(5, $entry->item_count);
     }
 
@@ -150,7 +150,7 @@ class StoreTest extends TestCase
         $response = $this->apiSignIn($user)->post($url, $request);
         $response->assertOk();
         // 看下头程单 item_count 数量是否正确
-        $entry = WarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
         $this->assertEquals(5, $entry->item_count);
     }
 }

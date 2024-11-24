@@ -8,7 +8,7 @@ use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -131,7 +131,7 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
             OutboundOrder::class => 'orderId',
             BulkOutboundOrder::class => 'orderId',
             ReturnOrder::class => 'orderId',
-            WarehouseEntry::class => 'entryId',
+            InboundOrder::class => 'entryId',
         ];
         foreach ($orderList as $class => $idKey) {
             $order = factory($class)->create([

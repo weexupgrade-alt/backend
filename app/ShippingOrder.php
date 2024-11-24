@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use Illuminate\Support\Facades\Log;
 use App\Traits\HasPriceTable;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -824,7 +824,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function logistics()
     {
-        $this->morphMany(OrderLogistics::class, 'order');
+        $this->morphMany(OutboundOrderLogistics::class, 'order');
     }
 
     public function shipTo()

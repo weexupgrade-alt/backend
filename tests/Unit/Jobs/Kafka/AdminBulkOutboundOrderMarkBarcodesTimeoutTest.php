@@ -87,12 +87,12 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         ]);
 
 
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'aaa',
             'delivery_id' => $delivery->id,
@@ -135,12 +135,12 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         ]);
 
 
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'aaa',
             'delivery_id' => $delivery->id,
@@ -189,12 +189,12 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         ]);
 
 
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'aaa',
             'delivery_id' => $delivery->id,
@@ -255,12 +255,12 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
         ]);
 
 
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'aaa',
             'delivery_id' => $delivery->id,
@@ -314,11 +314,11 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
             'state' => 'draft',
             'order_type' => 'customer_label'
         ]);
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'aaa',
             'delivery_id' => $delivery->id,

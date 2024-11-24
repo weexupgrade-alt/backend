@@ -59,14 +59,14 @@ return [
                 'title' => 'menu.warehouse_entries_create',
                 'route' => 'home.warehouse-entries.create',
                 'show' => function () {
-                    return app('permission_guard')->can(\App\WarehouseEntry::permissionNameOfAction('create'));
+                    return app('permission_guard')->can(\App\InboundOrder::permissionNameOfAction('create'));
                 },
             ],
             [
                 'title' => 'menu.warehouse_entries_index',
                 'route' => 'home.warehouse-entries.index',
                 'show' => function () {
-                    return app('permission_guard')->can(\App\WarehouseEntry::permissionNameOfAction('index'));
+                    return app('permission_guard')->can(\App\InboundOrder::permissionNameOfAction('index'));
                 }
             ],
             [

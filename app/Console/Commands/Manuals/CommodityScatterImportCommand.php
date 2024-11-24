@@ -9,7 +9,7 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
@@ -87,7 +87,7 @@ class CommodityScatterImportCommand extends Command
             // 如果是下架，那么看对应的储位 库存是否足够下架
             if ($item[6] == '下架') {
                 // 先找到是否有储位
-                $container = WarehousesStorage::where([
+                $container = WarehouseStorage::where([
                     'commodity_id' => $commodity->id,
                     'warehouse_id' => $item[7],
                     'storage_area' => $item[5],
@@ -133,7 +133,7 @@ class CommodityScatterImportCommand extends Command
                     $shelvesStorageInfo = $manager->shelvesStorageInfo();
                     $shelvesStorageInfo[0]['count'] = $count;
                     $shelvesStorageInfo[0]['maxcount'] += $count;
-                    WarehousesStorage::tryHoldJudge([$shelvesStorageInfo[0]], $warehouseId);
+                    WarehouseStorage::tryHoldJudge([$shelvesStorageInfo[0]], $warehouseId);
                     ScatteredShelvesManager::putAway([$shelvesStorageInfo[0]], $warehouseId);
                 } elseif ($item[6] == '下架') {
                     $task = WarehouseStorageTask::generate(

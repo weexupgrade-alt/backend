@@ -2,20 +2,20 @@
 
 namespace Tests\Unit\Models;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
+use App\WarehouseStorageBox;
+use App\WarehouseStorage;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -45,7 +45,7 @@ class BatchOutboundOrderTest extends TestCase
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
             'shipping_channel_key' => 'PAC_SS'
@@ -59,7 +59,7 @@ class BatchOutboundOrderTest extends TestCase
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
             'shipping_channel_key' => 'PAC_SS'
@@ -73,7 +73,7 @@ class BatchOutboundOrderTest extends TestCase
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'batchable_type' => \App\BulkOutboundOrder::class
         ]);
         factory(BulkOutboundOrder::class)->create([
@@ -88,7 +88,7 @@ class BatchOutboundOrderTest extends TestCase
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
             'shipping_channel_key' => 'ZIPTO_EXP'
@@ -102,11 +102,11 @@ class BatchOutboundOrderTest extends TestCase
      */
     public function testCreateOrderJobSuccess()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => 1,
-            'state' => BatchOutboundOrder::STATE_SORTING,
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
             'batchable_type' => BulkOutboundOrder::class,
-            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
@@ -117,30 +117,30 @@ class BatchOutboundOrderTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(BulkOutboundOrder::STATE_SORTING);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => "label-image-url",
         ]);
-        $item = factory(BulkOutboundOrderDeliveryItem::class)->create([
+        $item = factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
             'delivery_id' => $delivery->id,
         ]);
         // 储位信息
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'maxcount' => 100,
             'release_at' => null,
         ]);
-        $stackBox = factory(BulkStorageBox::class)->create([
+        $stackBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        $stackItem = factory(BulkStorageBoxItem::class)->create([
+        $stackItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $stackBox->id,
             'warehouse_id' => $storage->warehouse_id,

@@ -5,8 +5,8 @@ namespace Tests\Commands\Sys\Charge;
 use App\OutboundOrder;
 use App\OrderAddress;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -189,12 +189,12 @@ class UnpaidOrderSchedulesTest extends TestCase
         ]);
         $order->state = BulkOutboundOrder::STATE_UNCHARGED;
         $order->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => 'http://baidu.com'
         ]);

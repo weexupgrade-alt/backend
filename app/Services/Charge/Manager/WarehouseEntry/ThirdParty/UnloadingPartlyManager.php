@@ -5,11 +5,11 @@ namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class UnloadingPartlyManager extends UnloadingFullManager
 {
-    public function __construct(WarehouseEntry $entry)
+    public function __construct(InboundOrder $entry)
     {
         parent::__construct($entry);
         $this->chargeable = $entry;
@@ -43,7 +43,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
         // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
         $arrivedTruckCount = 0;
         // 第一次上架才收取
-        if ($this->chargeable->is_truck == true && $this->chargeable->state != WarehouseEntry::STATE_ON_SHELVES) {
+        if ($this->chargeable->is_truck == true && $this->chargeable->state != InboundOrder::STATE_ON_SHELVES) {
             $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
         }
         $charge = $perBoxCharge * $arrivedTruckCount;

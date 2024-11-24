@@ -6,12 +6,7 @@ use App\BackendTask;
 use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkCommodityDiscardRecord;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\CommodityWarehouse;
 use App\InventoryLog;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -112,12 +107,12 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //     $container->take_batch_time = $batch->put_on_at;
     //     $container->save();
 
-    //     $bulkCommodityWarehouse = BulkCommodityWarehouse::query()->where([
+    //     $bulkCommodityWarehouse = CommodityWarehouse::query()->where([
     //         'commodity_id' => $commodity->id,
     //         'warehouse_id' => $warehouseId,
     //     ])->exists();
     //     if (!$bulkCommodityWarehouse) {
-    //         factory(BulkCommodityWarehouse::class)->create([
+    //         factory(CommodityWarehouse::class)->create([
     //             'commodity_id' => $commodity->id,
     //             'warehouse_id' => $warehouseId,
     //             'sorting_count' => 0,
@@ -157,7 +152,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //     $commodityWarehouse->save();
 
     //     // 锁住库存
-    //     $storage = BulkCommodityWarehouse::where([
+    //     $storage = CommodityWarehouse::where([
     //         'commodity_id' => $bulkCommodity->id,
     //         'warehouse_id' => 1,
     //     ])->first();
@@ -242,7 +237,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //     );
 
     //     // 找到对应的一条出入库日志，before_quantity 应当为 2
-    //     $log = BulkWarehouseInventoryLog::where([
+    //     $log = WarehouseInventoryLog::where([
     //         'commodity_id' => $bulkCommodity->id,
     //         'change_method' => InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
     //     ])->latest('id')->first();
@@ -286,7 +281,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     //     )->assertStatus(200);
 
     //     // 断言出库日志
-    //     $logs = BulkWarehouseInventoryLog::query()
+    //     $logs = WarehouseInventoryLog::query()
     //         ->where('commodity_id', $bulkCommodity->id)
     //         ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD)
     //         ->orderBy('id', 'desc')
@@ -381,7 +376,7 @@ class BulkCommodityDiscardControllerTest extends FeatureTestCase
     // $response->assertStatus(200);
 
     // // 断言出库日志
-    // $log = BulkWarehouseInventoryLog::query()
+    // $log = WarehouseInventoryLog::query()
     //     ->where('commodity_id', $bulkCommodity->id)
     //     ->latest()
     //     ->first();

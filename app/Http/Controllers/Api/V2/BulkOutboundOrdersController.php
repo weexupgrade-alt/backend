@@ -6,7 +6,7 @@ use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequ
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Warehouse;
 use App\User;
 use App\Helper;
@@ -113,7 +113,7 @@ class BulkOutboundOrdersController extends ApiController
             return response()->json(['message' => '请输入Tracking'], 400);
         }
 
-        $box = BulkOutboundOrderDeliveryBox::query()
+        $box = OutboundOrderDeliveryBox::query()
             ->whereHas('delivery.order', function ($query) {
                 $query->where('user_id', \auth()->id());
             })

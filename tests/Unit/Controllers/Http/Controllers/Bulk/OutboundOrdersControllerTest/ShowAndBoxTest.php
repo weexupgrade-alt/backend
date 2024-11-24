@@ -4,9 +4,9 @@ namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -128,21 +128,21 @@ class ShowAndBoxTest extends TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
         // 两个箱子
-        $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box1 = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box2 = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box2->id,
         ]);
@@ -173,21 +173,21 @@ class ShowAndBoxTest extends TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
         // 两个箱子
-        $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box1 = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box2 = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box2->id,
         ]);

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Http\Requests\Temu\OrderTrackingController\OrderTrackingRequest;
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\Services\Notify\TemuNotify;
 use Illuminate\Http\Request;
@@ -68,7 +68,7 @@ class OrderTrackingController extends TemuController
             $destination = $address->country . ',' . $address->state . ',' . $address->city;
             $company = config('temu.carrier_map')[$order->shipping_channel_key];
             $tracking = $order->tracking_no;
-            $traceEventList = OrderLogistics::getFullOrderLogisticsForTemuByOrderId($order->id);
+            $traceEventList = OutboundOrderLogistics::getFullOrderLogisticsForTemuByOrderId($order->id);
 
             return [
                 'success' => true,

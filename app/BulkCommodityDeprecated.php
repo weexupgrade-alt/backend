@@ -43,7 +43,7 @@ class BulkCommodityDeprecated extends Commodity implements Auditable
      */
     public function warehouseLogs()
     {
-        return $this->morphMany(BulkWarehouseInventoryLog::class, 'logable');
+        return $this->morphMany(WarehouseInventoryLog::class, 'logable');
     }
 
     /**

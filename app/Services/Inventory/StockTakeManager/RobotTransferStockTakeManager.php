@@ -6,7 +6,7 @@ use App\Warehouse;
 use Carbon\Carbon;
 use App\OutboundOrder;
 use App\Models\RobotTote;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Models\RobotToteBin;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
@@ -58,7 +58,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
     public function stockTakeBefore()
     {
         foreach ($this->commodities as $item) {
-            $warehouseStorage = WarehousesStorage::where('commodity_id', $item['id'])
+            $warehouseStorage = WarehouseStorage::where('commodity_id', $item['id'])
                             ->where('warehouse_id', $this->warehouseId)
                             ->where('storage_area', Warehouse::AREA_RACK)
                             ->first();

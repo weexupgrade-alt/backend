@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
@@ -21,9 +20,9 @@ use App\ScanOutboundOrder;
 use App\SupportTicket;
 use App\User;
 use App\DeprecatedUserStatement;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 
 class FiltersController extends BaseController
 {
@@ -33,17 +32,17 @@ class FiltersController extends BaseController
             'users:1' => User::class, // 客户信息列表
             'commodities:1' => Commodity::class, // 小包产品列表
             'warehouse-storages:1' => WarehouseInventoryLog::class, // 小包出入库记录
-            'warehouse-storages:2' => WarehousesStorageCommodity::class, // 库存查询
-            'warehouse-entries:3' => WarehouseEntry::class, // 小包预报入库清单
+            'warehouse-storages:2' => WarehouseStorageBoxCommodity::class, // 库存查询
+            'warehouse-entries:3' => InboundOrder::class, // 小包预报入库清单
             'outbound-orders:3' => OutboundOrder::class, // 出库订单列表
             'outbound-orders:7' => ScanOutboundOrder::class, // 未扣费订单列表
             'outbound-orders-scan:0' => OutboundOrderBatch::class, // 产品拣货出库
             'bulk-order-batch:1' => BulkOutboundOrderBatch::class, // 大宗拣货出库
             'return-orders:3' => ReturnOrder::class, // 退件订单列表
             'bulk-commodities:6' => BulkCommodityDiscard::class, // 大宗弃置订单列表
-            'bulk-warehouse-storages:1' => BulkWarehouseStorage::class, // 大宗储位管理
-            'bulk-warehouse-entries:3' => WarehouseEntry::class, // 大宗头程入库管理
-            'bulk-warehouse-storages:3' => BulkCommodityWarehouse::class, // 大宗库存列表
+            //'bulk-warehouse-storages:1' => BulkWarehouseStorage::class, // 大宗储位管理
+            'bulk-warehouse-entries:3' => InboundOrder::class, // 大宗头程入库管理
+            'bulk-warehouse-storages:3' => CommodityWarehouse::class, // 大宗库存列表
             'bulk-outbound-orders:3' => BulkOutboundOrder::class, // 大宗订单列表
             'support-tickets:1' => SupportTicket::class, // 工单列表
             'messages:0' => Message::class, // 站内消息列表

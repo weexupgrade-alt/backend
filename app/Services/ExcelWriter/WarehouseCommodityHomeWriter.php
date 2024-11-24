@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 
 class WarehouseCommodityHomeWriter extends DefaultWriter
 {
@@ -47,7 +47,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
             $item->out_of_sotck_count = $this->getStockOutCount($item);
 
             // 查询批次，按批次返回数据
-            $batches = WarehousesStorageCommodity::query()
+            $batches = WarehouseStorageBoxCommodity::query()
                 ->where('commodity_id', $item->id)
                 ->whereNull('released_at')
                 ->where('warehouse_id', $warehouseId)
@@ -78,7 +78,7 @@ class WarehouseCommodityHomeWriter extends DefaultWriter
                 continue;
             }
 
-            /** @var WarehousesStorageCommodity $batch */
+            /** @var WarehouseStorageBoxCommodity $batch */
             foreach ($batches as $batch) {
                 // 计算库龄
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */

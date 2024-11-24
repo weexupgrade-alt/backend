@@ -6,8 +6,8 @@ use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use OSS\Model\Tag;
@@ -46,9 +46,9 @@ class CheckWarehouseStorageCommodity extends Command
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
 
-        $warehousesStorageTable = (new WarehousesStorage())->getTable();
-        $warehousesStorageBoxCommoditiesTable = (new WarehousesStorageCommodity())->getTable();
-        $data = WarehousesStorage::query()
+        $warehousesStorageTable = (new WarehouseStorage())->getTable();
+        $warehousesStorageBoxCommoditiesTable = (new WarehouseStorageBoxCommodity())->getTable();
+        $data = WarehouseStorage::query()
             ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
             ->selectRaw(
                 "distinct {$warehousesStorageTable}.commodity_id,{$warehousesStorageTable}.container_id,{$warehousesStorageTable}.warehouse_id,{$warehousesStorageTable}.storage_area"
@@ -72,7 +72,7 @@ class CheckWarehouseStorageCommodity extends Command
             $isCommodityError = true;
             $num = 1;
             foreach ($data as $val) {
-                $checkCommodity = WarehousesStorageCommodity::query()
+                $checkCommodity = WarehouseStorageBoxCommodity::query()
                     ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
                     ->select('commodity_id')
                     ->where("container_id", $val->container_id)

@@ -3,7 +3,7 @@
 namespace Http\Controllers\Home\WarehouseCommoditiesControllerTest;
 
 use App\User;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

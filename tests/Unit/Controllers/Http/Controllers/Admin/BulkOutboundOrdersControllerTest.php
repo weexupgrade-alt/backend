@@ -4,11 +4,11 @@ namespace Http\Controllers\Admin;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkOutboundOrderDeliveryTempItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryTempItem;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -131,21 +131,21 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
         // 两个箱子
-        $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box1 = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box2 = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box2->id,
         ]);
@@ -173,14 +173,14 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
             'user_id' => 80000,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
         // 1个箱子
-        $box1 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box1 = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);
@@ -223,12 +223,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             ]),
         ];
         $arrOrderDeliveryData = [
-            'delivery1' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery1' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $arrOrderData['order1']->id,
                 'reference_1' => 'reference_1',
                 'reference_2' => '',
             ]),
-            'delivery2' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery2' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $arrOrderData['order2']->id,
                 'reference_1' => '',
                 'reference_2' => 'reference_2',
@@ -286,19 +286,19 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             ]),
         ];
         $arrOrderDeliveryData = [
-            'delivery1' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery1' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $arrOrderData['order1']->id,
             ]),
-            'delivery2' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery2' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $arrOrderData['order2']->id,
             ]),
         ];
         $arrOrderItemData = [
-            'item1' => factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'item1' => factory(OutboundOrderDeliveryItem::class)->create([
                 'delivery_id' => $arrOrderDeliveryData['delivery1']->id,
                 'commodity_id' => $arrData['commodity1']->id,
             ]),
-            'item2' => factory(BulkOutboundOrderDeliveryItem::class)->create([
+            'item2' => factory(OutboundOrderDeliveryItem::class)->create([
                 'delivery_id' => $arrOrderDeliveryData['delivery2']->id,
                 'commodity_id' => $arrData['commodity2']->id,
             ]),
@@ -349,12 +349,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         ]);
 
         for ($i = 0; $i < 2; $i++) {
-            $BulkOutboundOrderDelivery = \factory(BulkOutboundOrderDelivery::class)->create([
+            $BulkOutboundOrderDelivery = \factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
             ]);
 
             for ($j = 0; $j < 2; $j++) {
-                $box = \factory(BulkOutboundOrderDeliveryBox::class)->create([
+                $box = \factory(OutboundOrderDeliveryBox::class)->create([
                     'delivery_id' => $BulkOutboundOrderDelivery->id,
                     'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
                 ]);
@@ -395,12 +395,12 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         ]);
 
         for ($i = 0; $i < 2; $i++) {
-            $BulkOutboundOrderDelivery = \factory(BulkOutboundOrderDelivery::class)->create([
+            $BulkOutboundOrderDelivery = \factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
             ]);
 
             for ($j = 0; $j < 2; $j++) {
-                $box = \factory(BulkOutboundOrderDeliveryBox::class)->create([
+                $box = \factory(OutboundOrderDeliveryBox::class)->create([
                     'delivery_id' => $BulkOutboundOrderDelivery->id,
                     'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
                 ]);

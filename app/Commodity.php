@@ -242,7 +242,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function storageItems()
     {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'commodity_id');
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'commodity_id');
     }
 
 
@@ -253,12 +253,12 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public function entryBoxItems()
     {
-        return $this->hasMany(WarehouseEntryBoxItem::class);
+        return $this->hasMany(InboundOrderBoxItem::class);
     }
 
     public function warehouseStorage()
     {
-        return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
+        return $this->hasMany(WarehouseStorage::class, 'commodity_id', 'id');
     }
 
     public function getBarCodeAttribute()
@@ -336,7 +336,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false, $area = null)
     {
 
-        return WarehousesStorageCommodity::query()
+        return WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -365,7 +365,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 占用的储位ID
     public function warehouseStorageId($warehouseId)
     {
-        $item = WarehousesStorageCommodity::query()
+        $item = WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -376,7 +376,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where('mounted_count', '>', 0)
             ->first();
 
-        $box = StorageBox::find($item->box_id);
+        $box = WarehouseStorageBox::find($item->box_id);
         return $box->container_id;
     }
 
@@ -602,7 +602,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function shippingCount($warehouseId = null)
     {
         $count = 0;
-        $items = WarehouseEntryBoxItem::where('commodity_id', $this->id)->get();
+        $items = InboundOrderBoxItem::where('commodity_id', $this->id)->get();
         foreach ($items as $item) {
             $entry = $item->box->entry;
             if ($entry && $entry->state == 'shipping') {
@@ -764,10 +764,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         ) {
             $this->transferCount = $changeCount;
 
-            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $commonBulkCommodity->user_id;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
+            $storageBatch->source = WarehouseStorage::SOURCE_FROM_COMMODITY;
             $storageBatch->source_id = $commonBulkCommodity->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
@@ -1190,15 +1190,15 @@ class Commodity extends AppModel implements PrintAble, Auditable
             return false;
         }
         // 如果没有清点数据（储位2.0，3.0前的历史数据），查询是否有头程箱，且头程是否已经上架
-        $itemTableName = (new WarehouseEntryBoxItem())->getTable();
-        $boxTableName = (new WarehouseEntryBox())->getTable();
-        $entryTableName = (new WarehouseEntry())->getTable();
+        $itemTableName = (new InboundOrderBoxItem())->getTable();
+        $boxTableName = (new InboundOrderBox())->getTable();
+        $entryTableName = (new InboundOrder())->getTable();
         $entryBoxItemCount = DB::table($itemTableName)
             ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
             ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
             ->where($itemTableName . '.commodity_id', $this->id)
             ->where($entryTableName . '.warehouse_id', $warehouseId)
-            ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+            ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
             ->where(function ($query) use ($itemTableName) {
                 // 头程箱子清点数量是否等于上架数量
@@ -1330,7 +1330,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function warehouseMountedCountRealTime($warehouseId)
     {
-        return WarehousesStorageCommodity::query()
+        return WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })

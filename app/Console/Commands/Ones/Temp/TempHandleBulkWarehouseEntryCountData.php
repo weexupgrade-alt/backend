@@ -4,7 +4,7 @@ namespace App\Console\Commands\Ones\Temp;
 
 use App\BulkWarehouseEntry;
 use App\Services\Notify\Feishu;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
