@@ -67,6 +67,9 @@ class OrderDeleteStatus implements ShouldQueue
     {
         $temuOrderList = TemuQueryBatchOrderList::where('outbound_order_id', $this->outboundOrder->id)->first();
         $errorMessage = TemuQueryBatchOrderList::DELETE_REASON_ADMIN_DELETE;
+        if (!$temuOrderList) { // 多次请求删除，可能会出现已删除的订单找不到
+            return;
+        }
 
         $businessData = [
             'batchOrderNo' => $temuOrderList->batch_order_no,
