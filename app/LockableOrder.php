@@ -5,6 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\Models\WarehouseStorageTask;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
@@ -369,6 +370,11 @@ class LockableOrder extends AppModel
             Helper::writeLog('item_lock', 'before call label image watermark');
             Helper::writeLog('item_lock', $allSufficiency);
             Helper::writeLog('item_lock', $this->state);
+
+            if ($allSufficiency){  // 如果订单充足了，取消掉补货任务 https://github.com/zipto/backend-app/issues/3015
+                $this->cancelSupply();
+            }
+
             if (
                 $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
                     static::STATE_WAITING_FOR_SORT,
@@ -546,5 +552,20 @@ class LockableOrder extends AppModel
                     WarehouseStorage::TYPE_TRANSPORT_TRUCK,
                 ]);
         })->get();
+    }
+
+    /**
+     * 取消该订单的补货
+     * @return void
+     */
+    public function cancelSupply(): void
+    {
+        WarehouseStorageTask::where([
+            'source_id' => $this->id,
+            'status' => WarehouseStorageTask::STATUS_DRAFT
+        ])->each(function ($task) {
+            Helper::writeLog('inventory', 'cancel supply task: ' . $task->id);
+            $task->runEvent('cancel');
+        });
     }
 }
