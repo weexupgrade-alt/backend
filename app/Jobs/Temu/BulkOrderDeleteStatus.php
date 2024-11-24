@@ -71,6 +71,9 @@ class BulkOrderDeleteStatus implements ShouldQueue
     {
         $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
         $errorMessage = TemuQueryBulkBatchOrderList::DELETE_REASON_ADMIN_DELETE;
+        if (!$temuBulkOrderList) { // 多次请求删除，可能会出现已删除的订单找不到
+            return;
+        }
 
         $businessData = [
             'batchOrderNo' => $temuBulkOrderList->batch_order_no,
