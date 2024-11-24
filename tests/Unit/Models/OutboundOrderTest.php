@@ -679,8 +679,8 @@ class OutboundOrderTest extends FeatureTestCase
         $backlog = WarehouseStorageCommodityBacklog::where([
             'source_id' => $order->id,
         ])->first();
-        // 此时应当有下架方案，但是标记为取消了
-        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
+        // 此时应当不会生成下架方案
+        $this->assertEquals($backlog, null);
     }
 
     /**

@@ -1644,8 +1644,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::currencyBoot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
-//        static::addGlobalScope(new OutboundOrderTypeScope());
-
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
         // 业务删除时，标明业务结束
@@ -1668,6 +1666,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::deleting(function (OutboundOrder $model) {
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
+
+            // 如果这里拿不到锁，说明正在操作库存，此时不能删除
+            $lock = Cache::lock($model->getDeleteLock(), 5);
+            if (!$lock->get()) {
+                throw new LogicException('当前订单正在锁定库存，请稍后再作废');
+            }
+
             // 作废订单 释放占用数量
             $model->freeStockSufficiency();
             $model->cancelBackLog();

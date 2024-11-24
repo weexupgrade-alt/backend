@@ -7,7 +7,9 @@ use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\Notify\Feishu;
 use Cache;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Redis;
 
@@ -41,6 +43,15 @@ class LockableOrder extends AppModel
 
     private $areaRack = 0; // 流通区发货 SKU 数
     private $areaStack = 0; // 密集区发货 SKU 数
+
+    /**
+     * 删除订单的锁
+     * 要确保订单删除时，没有正在做其他操作
+     */
+    public function getDeleteLock()
+    {
+        return $this->orderId . '_delete_lock';
+    }
 
     /**
      * 判断是否小包订单
@@ -300,6 +311,21 @@ class LockableOrder extends AppModel
             return;
         }
 
+        $lock = Cache::lock($this->getDeleteLock(), 10);
+        try {
+            $lock->block(10);  // 如果这里拿不到锁，则说明订单可能正被删除，等待10秒
+        } catch (LockTimeoutException $e) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 无法拿到删除锁");
+            Feishu::sendNotifyText('订单：' . $this->orderId . ' 无法拿到删除锁');
+            return;
+        }
+
+        // 运行到这里，拿到锁了，再次确认下，如果订单删除了，则无需继续
+        if ($this->refresh()->trashed()) {
+            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 已经被删除了");
+            return;
+        }
+
         \DB::transaction(function () {
             foreach ($this->items as $item) {
                 if ($item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY) {
@@ -333,13 +359,7 @@ class LockableOrder extends AppModel
             $this->save();
         });
 
-        // 有可能出现一种情况，在进入这个函数前，订单是正常状态。但是在执行过程中，订单被作废了，会造成了订单作废但是下架方案未删除的情况
-        // 所以下架方案生成后，再次判断订单是否被作废，如果是，则取消下架方案
-        if ($this->refresh()->trashed()) {
-            Helper::writeLog('item_lock', "订单：{$this->orderId}, {$this->id} 已经被删除，将取消下架方案");
-            $this->cancelBackLog();
-            return;
-        }
+        $lock->release();
 
         // 如果 所有 sku 都有货，则打水印
         try {
