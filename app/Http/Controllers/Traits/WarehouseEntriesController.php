@@ -59,8 +59,10 @@ trait WarehouseEntriesController
                 },
                 'boxes.items.commodity'
             ])
-            ->findOrFail($id);
-
+            ->find($id);
+        if (!$warehouse_entry) {
+            return $this->response([], '入库单已删除，无法打印', 403);
+        }
         return view('home.warehouse-entries.print', compact('warehouse_entry'));
     }
 

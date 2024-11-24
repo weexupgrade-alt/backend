@@ -89,7 +89,7 @@ class BulkWarehouseEntriesControllerTest extends FeatureTestCase
     public function testPrintWithErrorId()
     {
         $response = $this->adminSignIn()->json('GET', 'admin/bulk-warehouse-entries/' . $this->faker->numberBetween(1, 9999999) . '/print');
-        $response->assertStatus(404);
+        $response->assertStatus(403);
     }
 
     /**
