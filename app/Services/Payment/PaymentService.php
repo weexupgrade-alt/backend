@@ -251,6 +251,8 @@ class PaymentService
                                 ];
                             } else {
                                 $bodyData = $res['data']['data'];
+                                $resData['amount_exist'] = true;
+                                $resData['amount'] = $bodyData['order_amount'];
                                 $resData['my_order_no'] = $bodyData['mch_order_no'];
                                 $resData['payment_order_no'] = $bodyData['jp_order_no'];
                                 //P1000=交易成功 交易失败=P2000 交易处理中=P3000 订单已取消=P4000 风控阻断=P5000  订单已关闭=P6000
