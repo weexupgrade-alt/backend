@@ -165,7 +165,9 @@ class OrderFeeLogic
                 $returnData['feeList'][] = $feeData;
             }
         }
-
+        // TODO:后续做统一精度处理
+        $returnData['volumeWeight'] = (int) $returnData['volumeWeight'];
+        $returnData['chargeWeight'] = (int) $returnData['chargeWeight'];
         return $returnData;
     }
 
@@ -231,7 +233,9 @@ class OrderFeeLogic
                 $returnData['feeList'][] = $feeData;
             }
         }
-
+        // TODO:后续做统一精度处理
+        $returnData['volumeWeight'] = (int) $returnData['volumeWeight'];
+        $returnData['chargeWeight'] = (int) $returnData['chargeWeight'];
         return $returnData;
     }
 }
