@@ -4,10 +4,10 @@ namespace Tests\Feature\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -34,15 +34,15 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
         factory(CommodityWarehouse::class)->create([
             'commodity_id' => $commodity->id,
         ]);
-        $storage1 = factory(WarehousesStorage::class)->create([
+        $storage1 = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
-        $storageBox1 = factory(StorageBox::class)->create([
+        $storageBox1 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage1->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $commodity->user_id,
@@ -53,15 +53,15 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
             'released_at' => null,
             'box_id' => $storageBox1->id,
         ]);
-        $storage2 = factory(WarehousesStorage::class)->create([
+        $storage2 = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
         ]);
-        $storageBox2 = factory(StorageBox::class)->create([
+        $storageBox2 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage2->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $commodity->user_id,

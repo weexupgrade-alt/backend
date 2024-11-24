@@ -4,14 +4,14 @@ namespace Tests\Commands\Ones\BulkWarehouse3;
 
 use App\Commodity;
 use App\BulkCommodityDiscardRecord;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Warehouse;
+use App\WarehouseStorageHistory;
 use Tests\FeatureTestCase;
 
 class ExpandBulkWarehouseStorageTest extends FeatureTestCase
@@ -33,14 +33,14 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
         ]);
 
         // 给储位1箱子1放入商品1
-        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity1->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
-                'container_id' => factory(BulkWarehouseStorage::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
+                'container_id' => factory(WarehouseStorage::class)->create([
                     'warehouse_id' => 1,
-                    'type' => BulkWarehouseStorage::TYPE_BOX,
+                    'type' => WarehouseStorage::TYPE_BOX,
                     'user_id' => $userId,
-                    'source' => BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+                    'source' => WarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
                 ]),
             ]),
             'mounted_count' => 88,
@@ -53,26 +53,26 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
         $container1 = $bulkStorageBoxItem->box->container;
 
         // 给储位1的箱子1放入商品2
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity2->id,
             'box_id' => $box1->id,
             'mounted_count' => 88,
         ]);
 
         // 构造箱子2
-        $box2 = factory(BulkStorageBox::class)->create([
+        $box2 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container1->id,
         ]);
 
         // 给储位1箱子2放入商品3
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity3->id,
             'box_id' => $box2->id,
             'mounted_count' => 88,
         ]);
 
         // 给储位1箱子2放入商品3
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity4->id,
             'box_id' => $box2->id,
             'mounted_count' => 88,
@@ -122,7 +122,7 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
         ]);
 
         // warehouse_inventory_logs
-        factory(BulkWarehouseInventoryLog::class)->createMany([
+        factory(WarehouseInventoryLog::class)->createMany([
             [
                 'container_id' => $container1->id,
                 'commodity_id' => $bulkCommodity1->id,
@@ -155,7 +155,7 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
         ]);
 
         // bulk_storage_histories
-        factory(BulkStorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'container_id' => $container1->id,
             'user_id' => $userId,
             'released_at' => null,

@@ -2,16 +2,15 @@
 
 namespace Tests\Commands\Manuals;
 
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\InventoryLog;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -40,7 +39,7 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         ];
 
         //构建多个空储位，并初始化数据
-        $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
+        $containers = factory(WarehouseStorage::class, 50)->create($containerData);
     }
 
     public function testCheck()
@@ -76,16 +75,16 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         $this->assertFalse($command->check($data));
 
         // 有库存, 但是库存不足，校验不通过
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $this->user->id,
@@ -103,7 +102,7 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         $this->assertFalse($command->check($data));
 
         // 这回真正库存充足，校验通过
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $this->user->id,
@@ -177,7 +176,7 @@ class CommodityScatterImportCommandTest extends FeatureTestCase
         $this->assertEquals(1, $inventoryLogs->count());
 
         // 断言储位释放
-        $container = WarehousesStorage::where([
+        $container = WarehouseStorage::where([
             'container_id' => $inventoryLogs->first()->container,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,

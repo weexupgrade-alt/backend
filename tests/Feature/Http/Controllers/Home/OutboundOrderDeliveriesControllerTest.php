@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
+use App\OutboundOrderDelivery;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -118,7 +118,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
                 'user_id' => 80000,
             ]);
-            $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
             ]);
             /**
@@ -140,7 +140,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $response = $this->json('POST', 'home/outbound-order-deliveries/' . $bulkOutboundOrderDelivery->id . '/address-save', [
@@ -163,7 +163,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $bulkOutboundOrder->delete(); // 作废订单
@@ -206,7 +206,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
                 'user_id' => 80000,
             ]);
-            $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
             ]);
             /**

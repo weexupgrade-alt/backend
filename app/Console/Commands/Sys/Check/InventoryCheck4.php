@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Sys\Check;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
@@ -181,7 +180,7 @@ class InventoryCheck4 extends Command
         foreach ($orderByCommodity as $commodityId => $items) {
             $count = $items->sum('count');
             $commodityIds = [$commodityId];
-            $logs = BulkWarehouseInventoryLog::where([
+            $logs = WarehouseInventoryLog::where([
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
             ])->whereIn('commodity_id', $commodityIds)
                 ->where(function ($q) use ($order) {

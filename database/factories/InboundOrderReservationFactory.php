@@ -14,6 +14,6 @@ $factory->define(InboundOrderReservation::class, function (Faker $faker) {
         'end_at' => $faker->dateTime()->format('Y-m-d H:i:s'),
         'is_bulk' => false,
         'reservable_id' => $faker->randomNumber(),
-        'reservable_type' => 'App\WarehouseEntry',
+        'reservable_type' => 'App\InboundOrder',
     ];
 });

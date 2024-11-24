@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Robot;
 use App\Warehouse;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
+use App\InboundOrder;
+use App\WarehouseStorage;
 use App\Scopes\DataAccessScope;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
@@ -146,8 +146,8 @@ class RobotPutawayJobsAdminController extends Controller
             $boxId = $entryArray[1];
         }
 
-        /** @var WarehouseEntry $entry */
-        $entry = WarehouseEntry::query()
+        /** @var InboundOrder $entry */
+        $entry = InboundOrder::query()
             ->where('entryId', $entryId)->with([
                 'boxes' => function ($q) use ($boxId) {
                     if ($boxId) {
@@ -312,7 +312,7 @@ class RobotPutawayJobsAdminController extends Controller
      */
     public function createTransfer(RobotCreateTransferRequest $request)
     {
-        $container = WarehousesStorage::where('id', $request->input('storage_id'))->first();
+        $container = WarehouseStorage::where('id', $request->input('storage_id'))->first();
         $task = [];
         DB::transaction(function () use ($container, &$task) {
             $commodity = $container->commodity;
@@ -356,7 +356,7 @@ class RobotPutawayJobsAdminController extends Controller
             $task = null;
         }
         if (!$task) {
-            $container = WarehousesStorage::where([
+            $container = WarehouseStorage::where([
                 'warehouse_id' => $order->warehouse_id,
                 'commodity_id' => $commodity->id,
                 'storage_area' => Warehouse::AREA_RACK,

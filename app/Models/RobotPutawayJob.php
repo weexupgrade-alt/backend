@@ -5,8 +5,8 @@ namespace App\Models;
 use App\Helper;
 use App\AdminUser;
 use App\Warehouse;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
+use App\InboundOrder;
+use App\WarehouseStorage;
 use App\Traits\StateMachine;
 use App\InboundOrderStocktake;
 use Illuminate\Support\Facades\DB;
@@ -315,7 +315,7 @@ class RobotPutawayJob extends Model implements Auditable
          * 若为 0 ，则释放储位
          * */
         foreach ($storageNumberList as $containerId => $storageArea) {
-            $storage = WarehousesStorage::where('container_id', $containerId)
+            $storage = WarehouseStorage::where('container_id', $containerId)
                                         ->where('storage_area', $storageArea)
                                         ->where('warehouse_id', $this->warehouse_id)
                                         ->first();
@@ -417,8 +417,8 @@ class RobotPutawayJob extends Model implements Auditable
     {
         $entry = $this->getTaskOrder();
         if (
-            (!$entry instanceof WarehouseEntry && $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) ||
-            (!$entry instanceof WarehouseEntry && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
+            (!$entry instanceof InboundOrder && $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) ||
+            (!$entry instanceof InboundOrder && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
         ) {
             throw new LogicException('头程订单不存在');
         }
@@ -462,7 +462,7 @@ class RobotPutawayJob extends Model implements Auditable
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
         try {
             // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+            WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
             $entry->runCharge([$shelvesData, $this->stocktake_id, false]);
 
             // 解除储位锁定

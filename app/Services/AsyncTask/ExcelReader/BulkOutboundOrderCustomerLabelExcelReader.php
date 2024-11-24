@@ -5,7 +5,7 @@ namespace App\Services\AsyncTask\ExcelReader;
 use App\BulkOutboundOrder;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class BulkOutboundOrderCustomerLabelExcelReader extends BackendTaskService

@@ -3,7 +3,7 @@
 namespace Http\Controllers\Traits;
 
 use App\BackendTask;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
@@ -20,7 +20,7 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
         $this->adminSignIn();
 
         $baseUrl = 'admin.warehouse-entries.search';
-        $order = factory(WarehouseEntry::class)->create([
+        $order = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
 
@@ -42,7 +42,7 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
         $this->adminSignIn();
         $baseUrl = 'admin.warehouse-entries.show';
 
-        $order = factory(WarehouseEntry::class)->create([
+        $order = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
 
@@ -70,7 +70,7 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
         $this->adminSignIn();
         $baseUrl = 'admin.warehouse-entries.show';
 
-        $order = factory(WarehouseEntry::class)->create([
+        $order = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
 
@@ -146,7 +146,7 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
         $this->adminSignIn();
 
         $baseUrl = 'admin.warehouse-entries.print';
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $response = $this->get(route($baseUrl, ['id' => $warehouseEntry->id]));

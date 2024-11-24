@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Models\RobotOrderJob;
 use Illuminate\Support\Facades\Cache;
 
@@ -72,9 +72,9 @@ class SortWithRobotTest extends RobotTestCase
      */
     public function testSortWithRobotExistRobotJob()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
         \factory(RobotOrderJob::class)->create([
             'batch_id' => $batchOutboundOrder->id
@@ -98,9 +98,9 @@ class SortWithRobotTest extends RobotTestCase
      */
     public function testSortWithRobotCreatingRobotJob()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
 
         // 模拟上锁
@@ -125,9 +125,9 @@ class SortWithRobotTest extends RobotTestCase
      */
     public function testSortWithRobotBatchOutboundOrderNotSorting()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
         $response = $this->adminSignIn()->post(
             route('admin.batch-outbound-orders.sort-with-robot', [
@@ -148,9 +148,9 @@ class SortWithRobotTest extends RobotTestCase
      */
     public function testSortWithRobotBatchOutboundOrderNotSortWithRobot()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTING;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_MANUAL;
         $batchOutboundOrder->save();
         $response = $this->adminSignIn()->post(
             route('admin.batch-outbound-orders.sort-with-robot', [

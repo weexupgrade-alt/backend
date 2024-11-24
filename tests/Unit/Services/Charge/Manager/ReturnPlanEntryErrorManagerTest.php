@@ -6,8 +6,8 @@ use App\ReturnPlanEntryError;
 use Mockery;
 use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
+use App\InboundOrder;
+use App\InboundOrderBox;
 
 class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
 {
@@ -135,8 +135,8 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
         foreach ($testList as $item) {
             $order = Mockery::mock(ReturnPlanEntryError::class)->makePartial();
             $manager = Mockery::mock(ReturnPlanEntryErrorManager::class)->makePartial();
-            $entryBox = Mockery::mock(WarehouseEntryBox::class)->makePartial();
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entryBox = Mockery::mock(InboundOrderBox::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->is_truck = $item['is_truck'];
             $entryBox->entry = $entry;
             $order->entryBox = $entryBox;
@@ -154,7 +154,7 @@ class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
     {
         $order = Mockery::mock(ReturnPlanEntryError::class)->makePartial();
         $manager = Mockery::mock(ReturnPlanEntryErrorManager::class)->makePartial();
-        $entryBox = Mockery::mock(WarehouseEntryBox::class)->makePartial();
+        $entryBox = Mockery::mock(InboundOrderBox::class)->makePartial();
         $order->entryBox = $entryBox;
         $order->shouldReceive('getCurrencyAttribute')->andReturn('USD');
         $manager->chargeable = $order;

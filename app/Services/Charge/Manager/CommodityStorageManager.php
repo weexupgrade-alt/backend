@@ -7,7 +7,7 @@ use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -26,7 +26,7 @@ class CommodityStorageManager extends ChargeManager
 
     public static function getAllChargeables()
     {
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             // ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0);
 
@@ -37,7 +37,7 @@ class CommodityStorageManager extends ChargeManager
         return $query->get();
     }
 
-    public function __construct(WarehousesStorageCommodity $currentStorage)
+    public function __construct(WarehouseStorageBoxCommodity $currentStorage)
     {
         $this->chargeable = $currentStorage;
         $this->today = Carbon::now();

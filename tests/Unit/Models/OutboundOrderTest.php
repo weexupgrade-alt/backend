@@ -14,13 +14,13 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -275,7 +275,7 @@ class OutboundOrderTest extends FeatureTestCase
 
     private function factoryContainer($commodity, $warehouseId, $area)
     {
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => $area,
@@ -295,10 +295,10 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function factoryBatch($count, $commodity, $container, $warehouseId, $storageArea, $putOnAt = null): mixed
     {
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => $count,
             'mounted_count' => $count,
             'user_id' => $commodity->user_id,
@@ -322,12 +322,12 @@ class OutboundOrderTest extends FeatureTestCase
     {
         $container = $this->factoryContainer($commodity, $warehouseId, $area);
         $batch = $this->factoryBatch($count, $commodity, $container, $warehouseId, $area);
-        factory(StorageBox::class)->create([
+        factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => 80000,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $container->id,
         ]);
@@ -550,17 +550,17 @@ class OutboundOrderTest extends FeatureTestCase
             'is_package' => true,
             'stock_sufficiency' => true,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(76000, 86000),
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,
@@ -649,7 +649,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->stock_sufficiency = true;
         $order->save();
 
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -657,10 +657,10 @@ class OutboundOrderTest extends FeatureTestCase
             'container_id' => mt_rand(92000, 93000),
             'type' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,
@@ -749,7 +749,7 @@ class OutboundOrderTest extends FeatureTestCase
         $item->lock_status = null;
         $item->save();
         // 测试当已经存在对应的backlog了，也不会重新生成
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -922,17 +922,17 @@ class OutboundOrderTest extends FeatureTestCase
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(93000, 94000),
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,
@@ -993,7 +993,7 @@ class OutboundOrderTest extends FeatureTestCase
             'commodity_id' => $commodity['id'],
             'count' => 1,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -1001,10 +1001,10 @@ class OutboundOrderTest extends FeatureTestCase
             'container_id' => mt_rand(91000, 92000),
             'type' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,

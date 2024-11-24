@@ -2,9 +2,9 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkStorageBoxItem;
 use App\Services\Charge\Manager\BulkStorageBoxItemManager;
 use App\Services\Charge\Manager\ChargeManager;
+use App\WarehouseStorageBoxCommodity;
 
 class ScheduleBulkStorageBoxItem extends ScheduleServer
 {
@@ -15,7 +15,7 @@ class ScheduleBulkStorageBoxItem extends ScheduleServer
 
     public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
 
-    public static $chargeableClass = BulkStorageBoxItem::class;
+    public static $chargeableClass = WarehouseStorageBoxCommodity::class;
 
     /**
      * @param $scheduleSymbol

@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Sys\Robot;
 
 use App\AdminUser;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
@@ -102,7 +102,7 @@ class AutoCancelRobotJobs extends Command
     public function cancelJob()
     {
         if ($this->orderJobs->isNotEmpty()) {
-            BatchOutboundOrder::cancelRobotSort($this->orderJobs);
+            OutboundOrderPickingBatch::cancelRobotSort($this->orderJobs);
         }
         if ($this->putawayJobs->isNotEmpty()) {
             DB::transaction(function () {

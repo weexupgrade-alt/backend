@@ -3,8 +3,8 @@
 namespace App\Console\Commands\Ones\Temp\Export;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\OrderAddress;
 use App\OutboundOrder;
@@ -39,18 +39,18 @@ class ExportBulkOutboundOrderHandleData extends Command
 
             // 拿取总数量
             // 创建进度条
-            $count = BulkOutboundOrderDelivery::query()
+            $count = OutboundOrderDelivery::query()
                 ->whereBetween('created_at', $timeBetween)
                 ->where('shipping_channel_key', $shippingChannelKey)
                 ->count();
             $bar = $this->output->createProgressBar($count);
 
-            BulkOutboundOrderDelivery::query()
+            OutboundOrderDelivery::query()
                 ->whereBetween('created_at', $timeBetween)
                 ->where('shipping_channel_key', $shippingChannelKey)
                 ->with('shipTo')
                 ->chunkById(1000, function ($rows) use ($filePath, $warehouses, $bar) {
-                    /** @var BulkOutboundOrderDelivery $row */
+                    /** @var OutboundOrderDelivery $row */
                     foreach ($rows as $row) {
                         // 拿取对应大宗订单
                         $order = BulkOutboundOrder::query()->find($row->order_id);

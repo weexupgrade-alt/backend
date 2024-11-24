@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Traits;
 
 use App\AdminUser;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -23,7 +22,7 @@ use App\UniqueCommodity;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Exception;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -173,7 +172,7 @@ trait CommoditiesController
         }
         // 是否带库存查询
         if ($needStorage) {
-            $countGroupByType = WarehousesStorage::getCountGroupByType($commodities->pluck('id'), $warehouseId);
+            $countGroupByType = WarehouseStorage::getCountGroupByType($commodities->pluck('id'), $warehouseId);
             foreach ($commodities as $commodity) {
                 $commodity->in_stock_count_detail = $countGroupByType[$commodity->id];
                 $commodity->in_stock_count = $commodity->in_stock_count_detail['total'];

@@ -4,10 +4,10 @@ namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Tests\FeatureTestCase;
 use App\InboundOrderStocktake;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use App\Models\WarehouseStorageRobotTask;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -116,13 +116,13 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
         ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create([]);
         // 构建储位信息
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $commodity->user_id,

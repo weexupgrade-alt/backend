@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Commodity;
 use Carbon\Carbon;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
@@ -21,7 +21,7 @@ $factory->define(
             'user_id' => $commodity->user_id,
             'warehouse_id' => 1,
         ]);
-        $container = factory(WarehousesStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
+        $container = factory(WarehouseStorage::class)->create(['warehouse_id' => 1, 'commodity_id' => $commodity->id]);
         return [
             'job_id' => function () {
                 return factory(RobotOrderJob::class)->create()->id;

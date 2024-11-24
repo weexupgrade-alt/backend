@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Ones\CommodityStorageMerge;
 
-use App\BulkWarehouseStorage;
 use App\Helper;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

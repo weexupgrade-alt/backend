@@ -1,6 +1,6 @@
 <?php
 
-use App\BulkStorageBox;
+use App\WarehouseStorageBox;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\User;
@@ -25,7 +25,7 @@ $factory->define(ReturnPlanEntryError::class, function (Faker $faker) {
             return factory(User::class)->create()->id;
         },
         'tracking' => function () {
-            return factory(BulkStorageBox::class)->create()->tracking_no;
+            return factory(WarehouseStorageBox::class)->create()->tracking_no;
         },
     ];
 });

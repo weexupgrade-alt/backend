@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,15 +14,15 @@ class IndexRequest extends FormRequest
         return [
             'sortWith' => [
                 Rule::in([
-                    BatchOutboundOrder::SORT_WITH_MANUAL,
-                    BatchOutboundOrder::SORT_WITH_ROBOT,
+                    OutboundOrderPickingBatch::SORT_WITH_MANUAL,
+                    OutboundOrderPickingBatch::SORT_WITH_ROBOT,
                 ]),
             ],
             'sortArea' => [
                 Rule::in([
-                    BatchOutboundOrder::SORT_AREA_MIX,
-                    BatchOutboundOrder::SORT_AREA_RACK,
-                    BatchOutboundOrder::SORT_AREA_STACK,
+                    OutboundOrderPickingBatch::SORT_AREA_MIX,
+                    OutboundOrderPickingBatch::SORT_AREA_RACK,
+                    OutboundOrderPickingBatch::SORT_AREA_STACK,
                 ]),
             ],
             'state' => [

@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\CommodityWarehouse;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
@@ -16,8 +16,8 @@ use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
@@ -50,7 +50,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         Queue::fake();
         putenv("KAFKA_ENABLE=true");
 
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs'
@@ -89,8 +89,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             0 =>
                 array(),
         );
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
-            'state' => BatchOutboundOrder::STATE_SORTING,
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
         ]);
         foreach ($bodyList as $body) {
             /**
@@ -110,9 +110,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testFinishSortWithRobotNotComplete()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
-            'state' => BatchOutboundOrder::STATE_SORTING,
-            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             'robot_completed' => false,
         ]);
 
@@ -142,9 +142,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testFinishSortWithFailedRobotOrderJob()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
-            'state' => BatchOutboundOrder::STATE_SORTING,
-            'sort_with' => BatchOutboundOrder::SORT_WITH_ROBOT,
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
+            'sort_with' => OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             'robot_completed' => false,
         ]);
 
@@ -169,8 +169,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             0 =>
                 array(),
         );
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([
-            'state' => BatchOutboundOrder::STATE_SORTING,
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
             'robot_job_created' => false
         ]);
         $outboundOrder = factory(OutboundOrder::class)->create([
@@ -198,7 +198,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
                     'language' => 'zh_CN',
                 ),
         );
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id,
         ]);
@@ -306,7 +306,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             0 =>
                 array(),
         );
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         $outboundOrder = factory(OutboundOrder::class)->create();
         $outboundOrder->batch_id = $batchOutboundOrder->id;
         $outboundOrder->save();
@@ -355,10 +355,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $bulkOrder->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-        $delivery = \factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = \factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOrder->id,
         ]);
-        \factory(BulkOutboundOrderDeliveryItem::class)->create([
+        \factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $commodity->id,
             'count' => 2,
@@ -478,7 +478,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'release_at' => null,
@@ -487,8 +487,8 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $this->withoutEvents();
         // 如果触发事件，会触发补货，然后会报异常没有可用储位，因为此时 $container 还没设置最老批次
-        $batch = WarehousesStorageCommodity::withoutEvents(function () use ($container, $commodity, $order) {
-            return factory(WarehousesStorageCommodity::class)->create([
+        $batch = WarehouseStorageBoxCommodity::withoutEvents(function () use ($container, $commodity, $order) {
+            return factory(WarehouseStorageBoxCommodity::class)->create([
                 'count' => 100,
                 'mounted_count' => 100,
                 'user_id' => $order->user->id,
@@ -517,7 +517,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($backlog->batch_id, $batch->id);
         $this->assertEquals($backlog->warehouses_storages_id, $container->id);
 
-        $orderBatch = BatchOutboundOrder::first();
+        $orderBatch = OutboundOrderPickingBatch::first();
         $this->cancelOutboundBatch($orderBatch, $backlog);
     }
 
@@ -590,7 +590,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testCancelBatchOutboundOrderRobotJobCreatedFail()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
             'robot_job_created' => true
         ]);
 
@@ -614,7 +614,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testCancelBatchOutboundOrderRobotJobCreatedAndDeletedSuccess()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
             'robot_job_created' => true
         ]);
 

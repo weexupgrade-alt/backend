@@ -2,9 +2,9 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Services\SnowflakeService;
+use App\WarehouseInventoryLog;
 
 /**
  * @deprecated 大宗小包合并进行废弃大宗所有出入库文件。统一使用小包库日志记录类
@@ -38,7 +38,7 @@ class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
     {
         $logData = $this->buildLog();
         $logData['request_id'] = SnowflakeService::getInstance()->getRequestId();
-        $logModel = BulkWarehouseInventoryLog::build($logData);
+        $logModel = WarehouseInventoryLog::build($logData);
         $logModel->save();
 //        $this->checkAndSaveOld();
 //        $this->clearLogData();
@@ -107,9 +107,9 @@ class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
                 ], $params);
             }
 
-            $log = BulkWarehouseInventoryLog::build($params);
+            $log = WarehouseInventoryLog::build($params);
             if ('container' == $this->saveType) {
-                $container = BulkWarehouseStorage::query()->whereIn('id', $containerIds)->first();
+                $container = WarehouseStorage::query()->whereIn('id', $containerIds)->first();
                 $container->bulkWarehouseLogs()->save($log);
             } elseif ('commodity' == $this->saveType) {
                 $commodity->warehouseLogs()->save($log);

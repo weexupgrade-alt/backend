@@ -5,10 +5,7 @@ namespace Tests\Feature\Bulk;
 use App\BackendTask;
 use App\Commodity;
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
@@ -137,7 +134,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
 //         ]);
 
 //         // 锁住库存
-//         $storage = BulkCommodityWarehouse::where([
+//         $storage = CommodityWarehouse::where([
 //             'commodity_id' => $bulkCommodity->id,
 //             'warehouse_id' => 1,
 //         ])->first();
@@ -336,12 +333,12 @@ class CommodityDiscardControllerTest extends FeatureTestCase
 //         $container->take_batch_time = $batch->put_on_at;
 //         $container->save();
 
-//         $bulkCommodityWarehouse = BulkCommodityWarehouse::query()->where([
+//         $bulkCommodityWarehouse = CommodityWarehouse::query()->where([
 //             'commodity_id' => $commodity->id,
 //             'warehouse_id' => $warehouseId,
 //         ])->exists();
 //         if (!$bulkCommodityWarehouse) {
-//             factory(BulkCommodityWarehouse::class)->create([
+//             factory(CommodityWarehouse::class)->create([
 //                 'commodity_id' => $commodity->id,
 //                 'warehouse_id' => $warehouseId,
 //                 'sorting_count' => 0,

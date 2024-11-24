@@ -2,13 +2,12 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkWarehouseStorage;
 use App\Helper;
 use App\InventoryLog;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Database\Eloquent\Model;
 
 class WarehouseInventoryLogger extends Logger
@@ -25,7 +24,7 @@ class WarehouseInventoryLogger extends Logger
     protected $orderId;
     protected $orderNo;
     protected $orderType;
-    protected WarehousesStorageCommodity $storageCommodity;
+    protected WarehouseStorageBoxCommodity $storageCommodity;
 
     protected $remark = '';
     protected $containerType = Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
@@ -181,7 +180,7 @@ class WarehouseInventoryLogger extends Logger
     }
 
 
-    public function setWarehousesStorageCommodity(WarehousesStorageCommodity $storageCommodity)
+    public function setWarehousesStorageCommodity(WarehouseStorageBoxCommodity $storageCommodity)
     {
         $this->storageCommodity = $storageCommodity;
     }
@@ -202,11 +201,11 @@ class WarehouseInventoryLogger extends Logger
     {
         $changeMethod = [
             // 大宗头程上架
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+            WarehouseStorage::SOURCE_WAREHOUSE_ENTRY => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             // 小转大
-            BulkWarehouseStorage::SOURCE_FROM_COMMODITY => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            WarehouseStorage::SOURCE_FROM_COMMODITY => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
             // 退仓上架
-            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+            WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
         ];
         if (in_array($source, array_keys($changeMethod))) {
             return $changeMethod[$source];

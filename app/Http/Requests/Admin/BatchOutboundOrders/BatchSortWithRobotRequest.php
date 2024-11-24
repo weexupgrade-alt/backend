@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
@@ -19,7 +19,7 @@ class BatchSortWithRobotRequest extends Request
                 'bail',
                 function ($attribute, $value, $fail) {
 
-                    $batchOutboundOrders = BatchOutboundOrder::query()
+                    $batchOutboundOrders = OutboundOrderPickingBatch::query()
                         ->whereIn('id', $value)
                         ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                         ->orderByDesc('id')
@@ -40,7 +40,7 @@ class BatchSortWithRobotRequest extends Request
                             return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-机器人作业创建中，请勿重复操作');
                         }
 
-                        if (BatchOutboundOrder::STATE_SORTING != $batchOutboundOrder->state) {
+                        if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
                             return $fail($this->attributes()['id'] . '-' . $batchOutboundOrder->id . '-不是「分拣中状态」不支持机创建器人分拣');
                         }
                     }
@@ -53,6 +53,6 @@ class BatchSortWithRobotRequest extends Request
 
     public function attributes(): array
     {
-        return BatchOutboundOrder::$validationAttributes;
+        return OutboundOrderPickingBatch::$validationAttributes;
     }
 }

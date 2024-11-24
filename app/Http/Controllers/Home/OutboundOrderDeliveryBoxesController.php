@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -13,12 +13,12 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 {
     protected function resourceQuery()
     {
-        return BulkOutboundOrderDeliveryBox::query()->whereHas('delivery.order', function ($query) {
+        return OutboundOrderDeliveryBox::query()->whereHas('delivery.order', function ($query) {
             $query->where('user_id', \Auth::user()->id);
         });
     }
 
-    protected function findResource($id): BulkOutboundOrderDeliveryBox
+    protected function findResource($id): OutboundOrderDeliveryBox
     {
         return $this->resourceQuery()->find($id);
     }
@@ -45,11 +45,11 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         }
 
         $tracking_no = $request->input('tracking_number');
-        $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
+        $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
+            ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
+            ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
             ->where('bulk_outbound_orders.state', 'finished')
-            ->select("bulk_outbound_order_delivery_boxes.*")
+            ->select("outbound_order_delivery_boxes.*")
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {
@@ -89,7 +89,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             $_tracking = $v['tracking'];
 
             try {
-                $matchedBoxes = BulkOutboundOrderDeliveryBox::query()
+                $matchedBoxes = OutboundOrderDeliveryBox::query()
                     ->where('tracking_no', $_tracking)
                     ->whereHas('delivery.order', function ($query) use ($user, $orderTypes) {
                         $query->where('user_id', $user->id)

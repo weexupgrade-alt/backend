@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -100,7 +100,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
      * @throws ExpectationFailedException
      * @throws GlobalInvalidArgumentException
      */
-    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = BatchOutboundOrder::SORT_WITH_MANUAL, $containerId = 'rand')
+    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = OutboundOrderPickingBatch::SORT_WITH_MANUAL, $containerId = 'rand')
     {
         $orderIds = [];
         for ($i = 0; $i < 10; $i++) {
@@ -148,8 +148,8 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_RACK)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_RACK)
                 ->count()
         );
     }
@@ -161,13 +161,13 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
      */
     public function testStoreSortAreaStackSuccess()
     {
-        $response = $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_STACK);
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_STACK);
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_STACK)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_STACK)
                 ->count()
         );
     }
@@ -179,13 +179,13 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
      */
     public function testStoreSortAreaMixSuccess()
     {
-        $response = $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_MIX);
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_MIX);
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_MIX)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_MIX)
                 ->count()
         );
     }
@@ -198,8 +198,8 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortWithRobotStackContainerIdLtMaxFail()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_STACK,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_STACK,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(RobotOrderJob::MAX_STACK_CONTAINER_ID + 1, 10000)
         );
 
@@ -218,8 +218,8 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortWithRobotRackContainerIdLtMaxFail()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_RACK,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_RACK,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000)
         );
 
@@ -238,17 +238,17 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortAreaStackSortWithRobotSuccess()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_STACK,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_STACK,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(1, (RobotOrderJob::MAX_STACK_CONTAINER_ID - 1))
         );
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_STACK)
-                ->where('sort_with', BatchOutboundOrder::SORT_WITH_ROBOT)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_STACK)
+                ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_ROBOT)
                 ->count()
         );
     }
@@ -261,17 +261,17 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortAreaMixSortWithRobotSuccess()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_MIX,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_MIX,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(1, (RobotOrderJob::MAX_STACK_CONTAINER_ID - 1))
         );
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_MIX)
-                ->where('sort_with', BatchOutboundOrder::SORT_WITH_ROBOT)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_MIX)
+                ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_ROBOT)
                 ->count()
         );
     }

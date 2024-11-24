@@ -9,7 +9,7 @@ use App\Models\Temu\TemuQueryEntryItems;
 use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
 use App\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -55,7 +55,7 @@ class WarehouseStockApplyChangeStatusTest extends FeatureTestCase
 //        $this->assertEquals(TemuQueryEntries::STATE_ACCEPTED, $temuEntry->currentState());
 //        // 关联小包头程入库单
 //        $warehouseEntry = $temuEntry->entry;
-//        $this->assertEquals(WarehouseEntry::STATE_CONFIRMED, $warehouseEntry->refresh()->currentState());
+//        $this->assertEquals(InboundOrder::STATE_CONFIRMED, $warehouseEntry->refresh()->currentState());
 //        Queue::assertPushedOn('temu:warehouseStockApplyChangeStatus', WarehouseStockApplyChangeStatus::class);
 //    }
 //    /**
@@ -65,14 +65,14 @@ class WarehouseStockApplyChangeStatusTest extends FeatureTestCase
 //    public function testTemuListenWarehouseEntryChangeShippingSuccess()
 //    {
 //        Queue::fake();
-//        $entry = factory(WarehouseEntry::class)->create(['user_id' => $this->user->id]);
+//        $entry = factory(InboundOrder::class)->create(['user_id' => $this->user->id]);
 //        $temuItem = factory(TemuQueryEntryItems::class)->create();
 //        $temuEntry = $temuItem->entry;
 //        $temuEntry->entryable_id = $entry->id;
-//        $temuEntry->entryable_type = WarehouseEntry::class;
+//        $temuEntry->entryable_type = InboundOrder::class;
 //        $temuEntry->state = TemuQueryEntries::STATE_ACCEPTED;
 //        $temuEntry->save();
-//        $entry->state = WarehouseEntry::STATE_CONFIRMED;
+//        $entry->state = InboundOrder::STATE_CONFIRMED;
 //        $entry->save();
 //        $entry->runEvent('approved');
 //        $this->assertEquals(TemuQueryEntries::STATE_DOMESTIC_SHIPPED, $temuEntry->refresh()->currentState());
@@ -85,15 +85,15 @@ class WarehouseStockApplyChangeStatusTest extends FeatureTestCase
 //    public function testTemuListenWarehouseEntryChangeFinishSuccess()
 //    {
 //        Queue::fake();
-//        $entry = factory(WarehouseEntry::class)->create(['user_id' => $this->user->id]);
+//        $entry = factory(InboundOrder::class)->create(['user_id' => $this->user->id]);
 //        $temuItem = factory(TemuQueryEntryItems::class)->create();
 //        $temuEntry = $temuItem->entry;
 //        $temuEntry->entryable_id = $entry->id;
-//        $temuEntry->entryable_type = WarehouseEntry::class;
+//        $temuEntry->entryable_type = InboundOrder::class;
 //        $temuEntry->state = TemuQueryEntries::STATE_DOMESTIC_SHIPPED;
 //        $temuEntry->save();
-//        $entry->state = WarehouseEntry::STATE_SHIPPING;
-//        $entry->entry_type = WarehouseEntry::TYPE_EXPRESS;
+//        $entry->state = InboundOrder::STATE_SHIPPING;
+//        $entry->entry_type = InboundOrder::TYPE_EXPRESS;
 //        $entry->save();
 //        $entry->runEvent('finished');
 //        $this->assertEquals(TemuQueryEntries::STATE_FINISHED, $temuEntry->refresh()->currentState());
@@ -105,13 +105,13 @@ class WarehouseStockApplyChangeStatusTest extends FeatureTestCase
 //     */
 //    public function testWarehouseStockApplyChangeStatusSuccess()
 //    {
-//        $entry = factory(WarehouseEntry::class)->create(['user_id' => $this->user->id]);
+//        $entry = factory(InboundOrder::class)->create(['user_id' => $this->user->id]);
 //        factory(TemuQueryEntries::class)->create([
 //            'user_id' => $this->user->id,
 //            'entryable_id' => $entry->id,
-//            'entryable_type' => WarehouseEntry::class
+//            'entryable_type' => InboundOrder::class
 //        ]);
-//        $instance = new FakeWarehouseStockApplyChangeStatus($entry->toArray(), WarehouseEntry::STATE_CONFIRMED, WarehouseEntry::STATE_SHIPPING);
+//        $instance = new FakeWarehouseStockApplyChangeStatus($entry->toArray(), InboundOrder::STATE_CONFIRMED, InboundOrder::STATE_SHIPPING);
 //        $instance->setTestFunc(function ($request, $logAppend, $pushType) {
 //            $this->assertEquals(config('temu.common_uri.warehouse-stock-apply-change-status'), $pushType);
 //            // 校验推送包含信息

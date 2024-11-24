@@ -3,11 +3,11 @@
 namespace App\Console\Commands\Ones\BulkWarehouse3;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
 class InitOrderBacklog extends Command
@@ -90,7 +90,7 @@ class InitOrderBacklog extends Command
         $logException = "warehouse-3-init-order-backlog-exception";
         if ($order->stock_sufficiency === true) {
             foreach ($order->items as $item) {
-                $container = BulkWarehouseStorage::where([
+                $container = WarehouseStorage::where([
                     'warehouse_id' => $order->warehouse_id,
                     'commodity_id' => $item->commodity->id,
                     'is_transport' => false,

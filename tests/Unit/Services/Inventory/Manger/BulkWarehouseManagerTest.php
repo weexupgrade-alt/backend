@@ -3,18 +3,16 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorageBox;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
@@ -46,14 +44,14 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $storageBatch = new BulkWarehousesPutStorageBatch();
+        $storageBatch = new PutawayWarehouseStorageBatch();
         $storageBatch->user_id = $this->user->id;
         $storageBatch->warehouse_id = $container->warehouse_id;
         $storageBatch->source = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
@@ -91,16 +89,16 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 1000,
         ]);
-        $batch = factory(BulkStorageBoxItem::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,

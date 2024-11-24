@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use Auth;
-use App\BulkCommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\User;
 use Illuminate\Http\Request;

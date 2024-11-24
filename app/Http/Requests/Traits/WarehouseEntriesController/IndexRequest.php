@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Traits\WarehouseEntriesController;
 
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,13 +19,13 @@ class IndexRequest extends FormRequest
             'state' => [
                 'nullable',
                 Rule::in([
-                    WarehouseEntry::SHOW_STATE_DELETED,
-                    WarehouseEntry::SHOW_STATE_STOCKING,
-                    WarehouseEntry::STATE_DRAFT,
-                    WarehouseEntry::STATE_CONFIRMED,
-                    WarehouseEntry::STATE_SHIPPING,
-                    WarehouseEntry::STATE_RESERVED,
-                    WarehouseEntry::STATE_ON_SHELVES,
+                    InboundOrder::SHOW_STATE_DELETED,
+                    InboundOrder::SHOW_STATE_STOCKING,
+                    InboundOrder::STATE_DRAFT,
+                    InboundOrder::STATE_CONFIRMED,
+                    InboundOrder::STATE_SHIPPING,
+                    InboundOrder::STATE_RESERVED,
+                    InboundOrder::STATE_ON_SHELVES,
                     'user_shipping',
                 ])
             ],

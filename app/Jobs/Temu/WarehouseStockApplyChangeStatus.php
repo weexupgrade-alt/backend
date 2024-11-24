@@ -6,7 +6,7 @@ use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryEntries;
 use App\Services\Temu\Tools\TemuTools;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -35,7 +35,7 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
     //    108 到达海外仓 货物到达海外仓签收后推送该状态。
     //    109 备货完成 海外仓入库完成后推送该状态。
 
-    private array $data;   // warehouse_entries
+    private array $data;   // inbound_orders
     private string $fromState;                  // 转换前的状态
     private string $toState;                  // 转换到的状态
 
@@ -68,7 +68,7 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
         // 如果不存在 备货单号 或者 备货来源不是 temu
         $temuEntry = TemuQueryEntries::where([
             'entryable_id' => $this->data['id'],
-            'entryable_type' => WarehouseEntry::class
+            'entryable_type' => InboundOrder::class
         ])->first();
         if (!$temuEntry) {
             return;
@@ -98,7 +98,7 @@ class WarehouseStockApplyChangeStatus implements ShouldQueue
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         // 集装箱柜号，当状态为离港时必传 shipping 状态 TODO:需要确认这块创建的时候没有写 trackingNumber 后面也没法修改，因为已经自动确认了，但是temu里又没有给运单信息
-        if ($this->toState == WarehouseEntry::STATE_SHIPPING) {
+        if ($this->toState == InboundOrder::STATE_SHIPPING) {
             $request['containerNo'] = $this->data['trackingNumber'];
         }
         $this->sendRequest($request, [

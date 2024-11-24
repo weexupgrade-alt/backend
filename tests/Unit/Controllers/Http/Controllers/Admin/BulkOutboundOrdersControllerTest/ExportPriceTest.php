@@ -4,9 +4,9 @@ namespace Http\Controllers\Admin\BulkOutboundOrdersControllerTest;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\OrderAddress;
 use App\PackingMaterial;
 use App\Services\ExcelWriter\BulkOutboundOrderWriter;
@@ -121,14 +121,14 @@ class ExportPriceTest extends TestCase
         $order->state = BulkOutboundOrder::STATE_FINISHED;
         $order->save();
 
-        $deliveries = factory(BulkOutboundOrderDelivery::class)->create([
+        $deliveries = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
 
         // 订单地址
         $address = factory(OrderAddress::class)->create([
             'orderable_id' => $deliveries->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class,
+            'orderable_type' => OutboundOrderDelivery::class,
         ]);
         $address->postal_code = '10001';
         $address->save();
@@ -140,14 +140,14 @@ class ExportPriceTest extends TestCase
             'height' => 1,
             'charge' => 20,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'weight' => 20,
             'delivery_id' => $deliveries->id,
             'packing_material_id' => $packing->id,
         ]);
         $box->weight = 20;
         $box->save();
-        $boxItem1 = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        $boxItem1 = factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $commodity1->id,
             'box_id' => $box->id,
         ]);
@@ -159,14 +159,14 @@ class ExportPriceTest extends TestCase
             'height' => 1,
             'charge' => 30,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'weight' => 30,
             'delivery_id' => $deliveries->id,
             'packing_material_id' => $packing->id,
         ]);
         $box->weight = 30;
         $box->save();
-        $boxItem2 = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        $boxItem2 = factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $commodity2->id,
             'box_id' => $box->id,
         ]);
@@ -182,14 +182,14 @@ class ExportPriceTest extends TestCase
             $order2->state = BulkOutboundOrder::STATE_FINISHED;
             $order2->save();
 
-            $deliveries2 = factory(BulkOutboundOrderDelivery::class)->create([
+            $deliveries2 = factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $order2->id,
             ]);
 
             // 订单地址
             $address2 = factory(OrderAddress::class)->create([
                 'orderable_id' => $deliveries2->id,
-                'orderable_type' => BulkOutboundOrderDelivery::class,
+                'orderable_type' => OutboundOrderDelivery::class,
             ]);
             $address2->postal_code = '10002';
             $address2->save();
@@ -201,7 +201,7 @@ class ExportPriceTest extends TestCase
                 'height' => 1,
                 'charge' => 20,
             ]);
-            $box2 = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            $box2 = factory(OutboundOrderDeliveryBox::class)->create([
                 'weight' => 20,
                 'delivery_id' => $deliveries2->id,
                 'packing_material_id' => $packing2->id,
@@ -216,7 +216,7 @@ class ExportPriceTest extends TestCase
                 'height' => 1,
                 'charge' => 30,
             ]);
-            $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+            $box = factory(OutboundOrderDeliveryBox::class)->create([
                 'weight' => 30,
                 'delivery_id' => $deliveries2->id,
                 'packing_material_id' => $packing2->id,

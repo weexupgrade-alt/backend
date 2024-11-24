@@ -7,9 +7,9 @@ use App\Exceptions\LogicException;
 use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
 use Illuminate\Database\QueryException;
@@ -49,7 +49,7 @@ class WarehouseEntryManager extends InventoryManager
             // 是否放满参数传递
             $isFull = $this->externalData['is_full'];
             // 根据箱子号 去查询对应头程箱子数据
-            $warehouseBox = WarehouseEntryBox::query()->with(['items'])
+            $warehouseBox = InboundOrderBox::query()->with(['items'])
                 ->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
             $trackingNo = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . $entry->entryId;
@@ -103,7 +103,7 @@ class WarehouseEntryManager extends InventoryManager
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         if ($stockTake->is_transport) {
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry $entry */
+            /** @var InboundOrder $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
@@ -134,7 +134,7 @@ class WarehouseEntryManager extends InventoryManager
             }
 
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry $entry */
+            /** @var InboundOrder $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
@@ -152,7 +152,7 @@ class WarehouseEntryManager extends InventoryManager
             foreach ($entry->items as $item) {
                 if ($item->commodity_id == $this->inventoryable->id) {
                     try {
-                        $affected = WarehouseEntryBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
+                        $affected = InboundOrderBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
                         $affected->real_count += $this->inventoryChangeCount;
                         $affected->mounted_count += $this->inventoryChangeCount;
                         $affected->save();
