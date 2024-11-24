@@ -3,20 +3,20 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\AdminUser;
-use App\BulkStorageBoxMap;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\Commodity;
 use App\Models\InboundOrderStocktakeBox;
-use App\RecommendWarehouseStorage;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
-use App\WarehousesStorage;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -75,7 +75,7 @@ class TransportShelvesStorageInfoTest extends TestCase
         // 首先找个储位，营造一个 已上架的情况
         $commodity1 = factory(Commodity::class)->create();
         // 进一个密集区
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'container_id' => 123,
             'commodity_id' => $commodity1->id,
             'maxcount' => 6,
@@ -169,13 +169,13 @@ class TransportShelvesStorageInfoTest extends TestCase
         $warehouseId = $warehouse->id;
 
         for ($i = 1; $i < 30; $i++) {
-            WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $b = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+            WarehouseStorage::withoutEvents(function () use ($warehouseId, $i) {
+                $b = WarehouseStorage::create(['data_type' => 'commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
                 $b->storage_area = Warehouse::AREA_RACK;
                 $b->save();
             });
-            WarehousesStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $a = WarehousesStorage::create(['data_type' => 'commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+            WarehouseStorage::withoutEvents(function () use ($warehouseId, $i) {
+                $a = WarehouseStorage::create(['data_type' => 'commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
                 $a->storage_area = Warehouse::AREA_STACK;
                 $a->save();
             });
@@ -206,7 +206,7 @@ class TransportShelvesStorageInfoTest extends TestCase
 
         // 这个时候 其中一个推荐的储位被占领了，查看是否会推荐新的储位出来
         $containerId = $content['data']['data'][0];
-        $storage = WarehousesStorage::query()->where('id', $containerId)->first();
+        $storage = WarehouseStorage::query()->where('id', $containerId)->first();
         $storage->commodity_id = 123123123;
         $storage->save();
 
@@ -262,7 +262,7 @@ class TransportShelvesStorageInfoTest extends TestCase
 
         // 在创建一个商品，已经有储位了，但是后续推荐，那么这种情况，应该不会有倒计时标识
         $commodity2 = factory(Commodity::class)->create();
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
             ->where('warehouse_id', $warehouseId)
@@ -444,12 +444,12 @@ class TransportShelvesStorageInfoTest extends TestCase
         $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
         $response->assertOk();
         $content = json_decode($response->content(), true);
-        $recommendCount = RecommendWarehouseStorage::query()->get();
+        $recommendCount = WarehouseStocktakeRecommendStorageLog::query()->get();
         $this->assertCount(2, $recommendCount);
 
         $commodity2 = factory(Commodity::class)->create();
         // 非首次上架
-        $warehouseStorage = WarehousesStorage::query()
+        $warehouseStorage = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->first();
         $warehouseStorage->data_type = 'commodity';
@@ -511,15 +511,15 @@ class TransportShelvesStorageInfoTest extends TestCase
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
-        factory(WarehouseEntryBox::class, 5)->create([
+        factory(InboundOrderBox::class, 5)->create([
             'entry_id' => $entry->id,
         ]);
-        $entryList = WarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        $entryList = InboundOrderBox::query()->where('entry_id', $entry->id)->get();
         foreach ($entryList as $info) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'commodity_id' => $commodity1->id,
                 'box_id' => $info->id,
             ]);
@@ -563,16 +563,16 @@ class TransportShelvesStorageInfoTest extends TestCase
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
         ]);
-        factory(WarehouseEntryBox::class, 5)->create([
+        factory(InboundOrderBox::class, 5)->create([
             'entry_id' => $entry->id,
             'order_id' => null,
         ]);
-        $entryBoxList = WarehouseEntryBox::query()->where('entry_id', $entry->id)->get();
+        $entryBoxList = InboundOrderBox::query()->where('entry_id', $entry->id)->get();
         foreach ($entryBoxList as $info) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'commodity_id' => $commodity1->id,
                 'box_id' => $info->id,
             ]);
@@ -595,13 +595,13 @@ class TransportShelvesStorageInfoTest extends TestCase
         }
         //占据1个储位已满，2个储位未满
         $storageBoxMap = [];
-        $storageList = WarehousesStorage::query()
+        $storageList = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
             ->where("storage_area", Warehouse::AREA_STACK)
             ->limit(3)->get();
         foreach ($storageList as $info) {
-            $storageBoxInfo = factory(StorageBox::class)->create([
+            $storageBoxInfo = factory(WarehouseStorageBox::class)->create([
                 'container_id' => $info->id,
                 'storage_area' => Warehouse::AREA_STACK
             ]);
@@ -618,7 +618,7 @@ class TransportShelvesStorageInfoTest extends TestCase
             $info->data_type = 'commodity';
             $info->is_transport = true;
             $info->save();
-            factory(BulkStorageBoxMap::class)->create([
+            factory(InboundOrderWarehouseStorageBoxMap::class)->create([
                 'bulk_storage_box_id' => $storageBoxMap[$info->id],
                 'bulk_warehouse_entry_box_id' => $entryBoxList[$k]->id
             ]);

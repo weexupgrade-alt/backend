@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Manuals\Sync;
 
 use App\Helper;
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Logistics\LogisticsService;
@@ -120,7 +120,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                             // 重新对 events 排序，时间最早的先插入
                             krsort($events);
                             foreach ($events as $event) {
-                                OrderLogistics::firstOrCreate([
+                                OutboundOrderLogistics::firstOrCreate([
                                     'orderable_id'          => $order->id,
                                     'orderable_type'        => 'App\OutboundOrder',
                                     'channel'               => $company,
@@ -167,7 +167,7 @@ class SyncOrdersLogisticsStatusV2 extends Command
                 ->where('orderable_type', OutboundOrder::class)
                 ->first();
 
-            OrderLogistics::create([
+            OutboundOrderLogistics::create([
                 'orderable_id'          => $order->id,
                 'orderable_type'        => 'App\OutboundOrder',
                 'channel'               => $company,
@@ -177,11 +177,11 @@ class SyncOrdersLogisticsStatusV2 extends Command
                 'country'               => $shipTo->country,
                 'country_code'          => $shipTo->country,
                 'postal_code'           => $shipTo->postal_code,
-                'time_zone'             => OrderLogistics::$teateToTimeZone[$shipTo->state],
+                'time_zone'             => OutboundOrderLogistics::$teateToTimeZone[$shipTo->state],
                 'event_time'            => Carbon::parse($order->created_at)->addMonths(-9)->setTimezone('UTC')->toISOString(), // 设置为 UTC 时间
-                'event_code'            => OrderLogistics::CODE_DELIVERED['code'],
-                'event_description'     => OrderLogistics::CODE_DELIVERED['en'],
-                'event_cn_description'  => OrderLogistics::CODE_DELIVERED['cn'],
+                'event_code'            => OutboundOrderLogistics::CODE_DELIVERED['code'],
+                'event_description'     => OutboundOrderLogistics::CODE_DELIVERED['en'],
+                'event_cn_description'  => OutboundOrderLogistics::CODE_DELIVERED['cn'],
             ]);
             $message = "$order->id, $order->created_at, $company,$order->shipping_channel_key, $order->tracking_no, 状态更新为送达";
             Helper::writeLog('track_update_finished', $message);

@@ -5,9 +5,9 @@ namespace App\Console\Commands\Ones;
 use App\Commodity;
 use App\Helper;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -56,14 +56,14 @@ class AlterCommodityNeedMeasure extends Command
                         if ($stockTakeCount > 0) {
                             continue; // 有清点数据，有表示已有上架
                         }
-                        $itemTableName = (new WarehouseEntryBoxItem())->getTable();
-                        $boxTableName = (new WarehouseEntryBox())->getTable();
-                        $entryTableName = (new WarehouseEntry())->getTable();
+                        $itemTableName = (new InboundOrderBoxItem())->getTable();
+                        $boxTableName = (new InboundOrderBox())->getTable();
+                        $entryTableName = (new InboundOrder())->getTable();
                         $entryBoxItemCount = DB::table($itemTableName)
                             ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
                             ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
                             ->where($itemTableName . '.commodity_id', $commodity->id)
-                            ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+                            ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
                             ->where($entryTableName . '.is_transport', false)
                             ->where(function ($query) use ($itemTableName) {
                                 // 头程箱子清点数量是否等于上架数量

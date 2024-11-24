@@ -3,7 +3,7 @@
 namespace App\Services\ExcelWriter;
 
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 
 class WarehouseCommodityWriter extends DefaultWriter
 {
@@ -46,7 +46,7 @@ class WarehouseCommodityWriter extends DefaultWriter
         if (!$item->has_container_stack) {
             return [];
         }
-        return WarehousesStorage::where([
+        return WarehouseStorage::where([
             'commodity_id' => $item->id,
             'warehouse_id' => $item->warehouse_id,
             'storage_area' => Warehouse::AREA_STACK,

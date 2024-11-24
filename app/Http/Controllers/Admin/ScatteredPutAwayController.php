@@ -11,8 +11,8 @@ use App\InventoryLog;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -80,7 +80,7 @@ class ScatteredPutAwayController extends BaseController
         try {
             DB::transaction(function () use (&$res, $storageNumberList, $storageManager, $warehouseId, $shelvesData) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY,

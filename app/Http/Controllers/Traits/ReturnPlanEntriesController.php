@@ -8,9 +8,9 @@ use Auth;
 use Excel;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
-use App\WarehouseEntry;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseEntryBox;
+use App\InboundOrder;
+use App\InboundOrderBoxItem;
+use App\InboundOrderBox;
 use App\ReturnPlanEntryBox;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
@@ -75,7 +75,7 @@ trait ReturnPlanEntriesController
             $data['user_id'] = \auth()->id();
             $warehouseEntry = new $warehouseEntryModelName($data);
 
-            if ($warehouseEntryModelName == WarehouseEntry::class) {
+            if ($warehouseEntryModelName == InboundOrder::class) {
                 $warehouseEntry->is_transport = !!$isTransport;
             }
             $warehouseEntry->save();

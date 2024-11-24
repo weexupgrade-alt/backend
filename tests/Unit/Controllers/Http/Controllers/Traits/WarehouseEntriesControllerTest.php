@@ -3,7 +3,7 @@
 namespace Http\Controllers\Traits;
 
 use App\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -36,7 +36,7 @@ class WarehouseEntriesControllerTest extends TestCase
     public function testShow()
     {
         $user = User::query()->find(80000);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
         ]);
 
@@ -60,7 +60,7 @@ class WarehouseEntriesControllerTest extends TestCase
     public function testIndex()
     {
         $user = User::query()->find(80000);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $api = $this->signIn($user);
@@ -177,7 +177,7 @@ class WarehouseEntriesControllerTest extends TestCase
     public function testPrint()
     {
         $user = User::query()->find(80000);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $response = $this->signIn($user)->get(route('home.warehouse-entries.print', ['id' => $warehouseEntry->id]));

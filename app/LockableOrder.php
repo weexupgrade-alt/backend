@@ -497,15 +497,15 @@ class LockableOrder extends AppModel
      */
     public function getContainerRack($commodityId)
     {
-        return WarehousesStorage::query()->where([
+        return WarehouseStorage::query()->where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $commodityId,
             'storage_area' => Warehouse::AREA_RACK,
         ])->where(function ($query) {
             $query->whereNull('type')
                 ->orWhereNotIn('type', [
-                    BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
-                    BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+                    WarehouseStorage::TYPE_TRANSPORT_BOX,
+                    WarehouseStorage::TYPE_TRANSPORT_TRUCK,
                 ]);
         })->first();
     }
@@ -515,15 +515,15 @@ class LockableOrder extends AppModel
      */
     public function getContainerStacks($commodityId)
     {
-        return WarehousesStorage::query()->where([
+        return WarehouseStorage::query()->where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $commodityId,
             'storage_area' => Warehouse::AREA_STACK,
         ])->where(function ($query) {
             $query->whereNull('type')
                 ->orWhereNotIn('type', [
-                    BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
-                    BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK,
+                    WarehouseStorage::TYPE_TRANSPORT_BOX,
+                    WarehouseStorage::TYPE_TRANSPORT_TRUCK,
                 ]);
         })->get();
     }

@@ -2,16 +2,15 @@
 
 namespace Tests\Feature\Home;
 
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;

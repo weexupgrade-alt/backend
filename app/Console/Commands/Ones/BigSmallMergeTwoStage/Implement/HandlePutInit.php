@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement;
 
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -23,7 +23,7 @@ class HandlePutInit extends Command
             DB::statement('set statement_timeout=0 ');
             DB::statement('DROP TABLE IF EXISTS tmp_warehouse_storage_id_storage_batch_id;');
             // 批次处理思路，给现有小包未释放批次都拿出来，每一条都创建一个批次记录 以及批次详情
-            $query = WarehousesStorageCommodity::query()
+            $query = WarehouseStorageBoxCommodity::query()
                 ->where('mounted_count', '>', 0)
                 ->whereNull('storage_batch_id')
                 ->whereNull('released_at');

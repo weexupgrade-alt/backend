@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Home;
 
 use App\Exceptions\LogicException;
-use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -25,7 +25,7 @@ class OutboundOrderDeliveryItemNewBarcodesController extends BaseController
             'new_barcode' => 'nullable|letters|min:5|max:35'
         ]);
         // 验证id必须存在
-        $newBarCode = BulkOutboundOrderDeliveryItemNewBarcode::find($id);
+        $newBarCode = OutboundOrderDeliveryItemNewBarcode::find($id);
         throw_if(!$newBarCode, LogicException::class, '无法找到NewBarcode信息: ' . $id);
 
         // 更新数据

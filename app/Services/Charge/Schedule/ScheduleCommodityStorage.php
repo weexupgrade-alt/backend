@@ -5,8 +5,8 @@ namespace App\Services\Charge\Schedule;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorageBoxCommodity;
 
 class ScheduleCommodityStorage extends ScheduleServer
 {
@@ -21,10 +21,10 @@ class ScheduleCommodityStorage extends ScheduleServer
 
     // 2024-5-16 大宗小包合并，切换新的扣费manager,
 //    public static $chargeableClass = WarehousesStorageCommodity::class;
-    public static $chargeableClass = WarehousesPutCommodityBatch::class;
+    public static $chargeableClass = PutawayWarehouseCommodityBatch::class;
 
     /**
-     * @param $commodityStorage WarehousesPutCommodityBatch
+     * @param $commodityStorage PutawayWarehouseCommodityBatch
      * @param $scheduleSymbol
      * @throws \Exception
      */

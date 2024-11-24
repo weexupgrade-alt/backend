@@ -3,11 +3,11 @@
 namespace Tests\Feature\Bulk\Outbound;
 
 use App\Commodity;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorage;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
@@ -48,7 +48,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function prepareContainer(mixed $bulkCommodity, $area, $putOnAt1, $putOnAt2): array
     {
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => 1,
             'user_id' => null,
@@ -59,7 +59,7 @@ class BacklogTest extends FeatureTestCase
             'data_type' => 'bulk_commodity',
             'maxcount' => 1000,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
             'data_type' => 'bulk_commodity'
         ]);
@@ -74,11 +74,11 @@ class BacklogTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => $container->storage_area
         ];
-        $batch1 = factory(BulkStorageBoxItem::class)->create(array_merge($attributes, [
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($attributes, [
             'put_on_at' => $putOnAt1,
             'box_id' => $box->id,
         ]));
-        $batch2 = factory(BulkStorageBoxItem::class)->create(array_merge($attributes, [
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($attributes, [
             'put_on_at' => $putOnAt2,
             'box_id' => $box->id,
         ]));

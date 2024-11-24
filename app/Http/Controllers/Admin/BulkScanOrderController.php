@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Exceptions\InventoryException;
 use App\PackingMaterial;
 use App\Services\Lock\SimpleRoughLock;

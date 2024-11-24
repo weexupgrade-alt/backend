@@ -16,7 +16,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  *  也是为真正合并阶段做准备
  * @property int $orderable_id
  * @property int $commodity_id
- * @property BulkOutboundOrderDelivery|null $delivery
+ * @property OutboundOrderDelivery|null $delivery
  */
 class CommonOrderItem extends Model
 {

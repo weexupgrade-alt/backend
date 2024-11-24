@@ -4,10 +4,9 @@ namespace Tests\Unit\Services\Inventory\StorageManager;
 
 use App\AdminUser;
 use App\Commodity;
-use App\BulkWarehouseStorage;
 use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
+use App\InboundOrder;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -64,15 +63,15 @@ class ShelvesManagerTest extends FeatureTestCase
         $sourceType = ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $sourceId = '123123';
         $commodity = factory(Commodity::class)->create();
-        $storage = factory(BulkWarehouseStorage::class)->create();
+        $storage = factory(WarehouseStorage::class)->create();
         $manager = new ShelvesManager('bulk_commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
-        $count = WarehousesStorage::query()->where("id", $storage->id)->count();
+        $count = WarehouseStorage::query()->where("id", $storage->id)->count();
         $this->assertEquals($count, 1);
 
         $commodity = factory(Commodity::class)->create();
-        $storage = factory(WarehousesStorage::class)->create();
+        $storage = factory(WarehouseStorage::class)->create();
         $manager = new ShelvesManager('commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
-        $count = WarehousesStorage::query()->where("id", $storage->id)->count();
+        $count = WarehouseStorage::query()->where("id", $storage->id)->count();
         $this->assertEquals($count, 1);
     }
 
@@ -90,15 +89,15 @@ class ShelvesManagerTest extends FeatureTestCase
         $sourceType = ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES;
         $sourceId = '123123';
         $commodity = factory(Commodity::class)->create();
-        $entry = factory(WarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $manager = new ShelvesManager('bulk_commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
-        $count = WarehouseEntry::query()->where("id", $entry->id)->count();
+        $count = InboundOrder::query()->where("id", $entry->id)->count();
         $this->assertEquals($count, 1);
 
         $commodity = factory(Commodity::class)->create();
-        $entry = factory(WarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $manager = new ShelvesManager('commodity', $commodity->id, $warehouseId, $count, $sourceType, $sourceId);
-        $count = WarehouseEntry::query()->where("id", $entry->id)->count();
+        $count = InboundOrder::query()->where("id", $entry->id)->count();
         $this->assertEquals($count, 1);
     }
 }

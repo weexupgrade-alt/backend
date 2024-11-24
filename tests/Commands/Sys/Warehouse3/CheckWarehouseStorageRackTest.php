@@ -3,14 +3,11 @@
 namespace Tests\Commands\Sys\Warehouse3;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -50,7 +47,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(WarehousesStorage::class, 2)->create([
+        factory(WarehouseStorage::class, 2)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -66,21 +63,23 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
 
     /**
      * 测试： 大宗产品占据多个流通区储位，应当能检测出来
+     * @group testRackContainerWithMultiBulkCommodity
      */
     public function testRackContainerWithMultiBulkCommodity()
     {
         $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class, 2)->create([
+        $container = factory(WarehouseStorage::class, 2)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
         $this->artisan("sys:check-warehouse-storage-rack");
         $logPath = storage_path('logs/check-warehouse-storage-rack.log');
@@ -96,23 +95,23 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         $commodities = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->first(),
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 1000,
             'is_transport' => false,
-            'container_id' => 100
+            'container_id' => 100,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->last(),
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 1000,
             'is_transport' => false,
-            'container_id' => 100
+            'container_id' => 100,
         ]);
         $this->artisan("sys:check-warehouse-storage-rack");
         $logPath = storage_path('logs/check-warehouse-storage-rack.log');
@@ -130,25 +129,27 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         $containerId = $this->faker->randomNumber();
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulks->first(),
             'container_id' => $containerId,
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulks->last(),
             'container_id' => $containerId,
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
 
         $this->artisan("sys:check-warehouse-storage-rack");
@@ -167,7 +168,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         ]);
 
         // 第一种情况：发货区域是stack，但是占据的储位是rack，应当能检测出来
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->first(),
             'warehouse_id' => 1,
             'release_at' => null,
@@ -183,7 +184,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         ]);
 
         // 第二种情况：发货区域是rack，但是占据的储位是stack，应当能检测出来
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->last(),
             'warehouse_id' => 1,
             'release_at' => null,
@@ -216,15 +217,16 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         ]);
 
         // 第一种情况：发货区域是stack，但是占据的储位是rack，应当能检测出来
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodities->first(),
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
 
         factory(WarehouseCommoditiesArea::class)->create([
@@ -234,15 +236,16 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
         ]);
 
         // 第二种情况：发货区域是rack，但是占据的储位是stack，应当能检测出来
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => $commodities->last(),
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at'=>null,
         ]);
 
         factory(WarehouseCommoditiesArea::class)->create([

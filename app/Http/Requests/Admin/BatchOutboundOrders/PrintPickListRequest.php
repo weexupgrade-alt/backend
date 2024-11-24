@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -18,7 +18,7 @@ class PrintPickListRequest extends FormRequest
                 'bail',
                 new SnowflakeId('id'),
                 function ($attribute, $value, $fail) {
-                    if (!$order = BatchOutboundOrder::query()->find($value)) {
+                    if (!$order = OutboundOrderPickingBatch::query()->find($value)) {
                         return $fail('订单不存在');
                     }
                     $this->offsetSet('order', $order);

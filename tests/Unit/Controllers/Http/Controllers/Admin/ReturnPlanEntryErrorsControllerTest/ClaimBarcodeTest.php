@@ -3,15 +3,14 @@
 namespace Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\WarehouseInventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\ReturnPlanEntryError;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -198,7 +197,7 @@ class ClaimBarcodeTest extends TestCase
         $returnPlanEntryError->claim_state = ReturnPlanEntryError::CLAIM_STATE_NEW_CLAIM;
         $returnPlanEntryError->save();
 
-        $storage = WarehousesStorage::query()->where([
+        $storage = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
         ])->whereNull('commodity_id')->orderByDesc('id')->first();
@@ -226,7 +225,7 @@ class ClaimBarcodeTest extends TestCase
         $this->assertEquals(ReturnPlanEntryError::CLAIM_STATE_END_CLAIM, $returnPlanEntryError->claim_state);
 
         //验证库存数据
-        $bulkCommodityContainer = BulkWarehouseStorage::query()->where([
+        $bulkCommodityContainer = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'container_id' => $storage['container_id'],
             'storage_area' => $storage['storage_area'],
@@ -236,7 +235,7 @@ class ClaimBarcodeTest extends TestCase
         $this->assertEquals($bulkCommodityContainer->getTotalMountedCountAttribute(), 2);
 
         //检查出入库日志
-        $bulkLog = BulkWarehouseInventoryLog::query()->where(['commodity_id' => $commodity2->id])->orderByDesc('created_at')->get();
+        $bulkLog = WarehouseInventoryLog::query()->where(['commodity_id' => $commodity2->id])->orderByDesc('created_at')->get();
         $this->assertGreaterThanOrEqual(1, $bulkLog->count());
         $this->assertEquals(2, $bulkLog[0]->after_quantity);
     }

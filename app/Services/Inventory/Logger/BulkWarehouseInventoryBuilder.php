@@ -2,11 +2,8 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\BulkWarehouseBox;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -14,8 +11,9 @@ use App\InventoryLog;
 use App\ModelLog;
 use App\Services\SnowflakeService;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 
 /**
  * @deprecated 大宗小包合并进行废弃大宗所有出入库文件。统一使用小包库日志记录类
@@ -36,11 +34,11 @@ class BulkWarehouseInventoryBuilder
     protected $meta;
     protected Commodity|null $commodity = null;
     protected BulkWarehouseBox|null $box = null;
-    protected BulkOutboundOrderDeliveryItem|null $item = null;
+    protected OutboundOrderDeliveryItem|null $item = null;
 
     protected $containerType = Warehouse::CONTAINER_AREA_TYPE_DEFAULT;
     protected string $storageArea;
-    protected WarehousesStorageCommodity|BulkStorageBoxItem $storageCommodity;
+    protected WarehouseStorageBoxCommodity $storageCommodity;
     protected $remark = '';
     protected int $addQuantity = 0;
     protected int $deduceQuantity = 0;
@@ -277,7 +275,7 @@ class BulkWarehouseInventoryBuilder
     }
 
 
-    public function setWarehousesStorageCommodity(WarehousesStorageCommodity|BulkStorageBoxItem $storageCommodity)
+    public function setWarehousesStorageCommodity(WarehouseStorageBoxCommodity $storageCommodity)
     {
         $this->storageCommodity = $storageCommodity;
     }
@@ -348,9 +346,9 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param BulkOutboundOrderDeliveryItem $item
+     * @param OutboundOrderDeliveryItem $item
      */
-    public function setItem(BulkOutboundOrderDeliveryItem $item): void
+    public function setItem(OutboundOrderDeliveryItem $item): void
     {
         $this->item = $item;
     }
@@ -401,9 +399,9 @@ class BulkWarehouseInventoryBuilder
     }
 
     /**
-     * @param BulkWarehouseInventoryLogger $changedLog
+     * @param WarehouseInventoryLog $changedLog
      */
-    public function setChangedLog(BulkWarehouseInventoryLogger $changedLog): void
+    public function setChangedLog(WarehouseInventoryLog $changedLog): void
     {
         $this->changedLog[] = $changedLog;
     }
@@ -441,7 +439,7 @@ class BulkWarehouseInventoryBuilder
         $this->changedStorages = $changedStorages;
     }
 
-    public function checkAndSaveOld(BulkWarehouseInventoryLog $new, array $old, Commodity|BulkWarehouseStorage $logable)
+    public function checkAndSaveOld(WarehouseInventoryLog $new, array $old, Commodity|WarehouseStorage $logable)
     {
         if (!$this->saveToOld) {
             return;
@@ -467,11 +465,11 @@ class BulkWarehouseInventoryBuilder
     {
         $changeMethod = [
             // 大宗头程上架
-            BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
+            WarehouseStorage::SOURCE_WAREHOUSE_ENTRY => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
             // 小转大
-            BulkWarehouseStorage::SOURCE_FROM_COMMODITY => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
+            WarehouseStorage::SOURCE_FROM_COMMODITY => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
             // 退仓上架
-            BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
+            WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY => InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,
         ];
         if (in_array($source, array_keys($changeMethod))) {
             return $changeMethod[$source];

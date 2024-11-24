@@ -236,7 +236,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     /**
      * 找到该商品的上一条出入库记录
-     * @return WarehouseInventoryLog|BulkWarehouseInventoryLog|null
+     * @return WarehouseInventoryLog|null
      */
     public function getPreviousRecord()
     {
@@ -275,7 +275,7 @@ class WarehouseInventoryLog extends InventoryLog
 
             // 过滤后个数大于 0 时进行替换
             if (count($containerIdArray) > 0) {
-                $containerIds = WarehousesStorage::query()
+                $containerIds = WarehouseStorage::query()
                     ->whereIn('id', $containerIdArray)
                     ->orderBy('created_at')
                     ->get()

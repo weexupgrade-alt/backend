@@ -1,23 +1,23 @@
 <?php
 
 use App\BulkOutboundOrder;
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\User;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(OrderLogistics::class, function (Faker $faker) {
+$factory->define(OutboundOrderLogistics::class, function (Faker $faker) {
 
     $code = $faker->randomElement([
-        OrderLogistics::CODE_ACCEPTED,
-        OrderLogistics::CODE_PICKED_UP,
-        OrderLogistics::CODE_OUT_FOR_DELIVERY,
-        OrderLogistics::CODE_IN_TRANSIT,
-        OrderLogistics::CODE_ON_THE_WAY,
-        OrderLogistics::CODE_DELIVERED,
-        OrderLogistics::CODE_EXCEPTION,
+        OutboundOrderLogistics::CODE_ACCEPTED,
+        OutboundOrderLogistics::CODE_PICKED_UP,
+        OutboundOrderLogistics::CODE_OUT_FOR_DELIVERY,
+        OutboundOrderLogistics::CODE_IN_TRANSIT,
+        OutboundOrderLogistics::CODE_ON_THE_WAY,
+        OutboundOrderLogistics::CODE_DELIVERED,
+        OutboundOrderLogistics::CODE_EXCEPTION,
     ]);
 
     return [

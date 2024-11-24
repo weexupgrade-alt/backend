@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Ones\CommodityStorageMerge;
 
-use App\BulkWarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 

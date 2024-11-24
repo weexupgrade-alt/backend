@@ -3,12 +3,12 @@
 namespace App\Services\ExcelReader;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderTransferExcelReader;
@@ -309,7 +309,7 @@ class BulkOutboundOrderTransferReader implements WithColumnLimit, ToCollection, 
                 'third_part_order_id'   => $orderData['third_part_order_id'],
                 'reference_1'           => $orderData['reference_1'],
             ];
-            $delivery = new BulkOutboundOrderDelivery($deliveryData);
+            $delivery = new OutboundOrderDelivery($deliveryData);
             $order->deliveries()->save($delivery);
 
             $addressData = [
@@ -342,7 +342,7 @@ class BulkOutboundOrderTransferReader implements WithColumnLimit, ToCollection, 
                         ];
                     }
                 }
-                $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                $deliveryItem = new OutboundOrderDeliveryItem([
                     'commodity_id' => $commodity->id,
                     'count' => $row['count'],
                 ]);
@@ -351,7 +351,7 @@ class BulkOutboundOrderTransferReader implements WithColumnLimit, ToCollection, 
 
                 // 保存新条码
                 foreach ($newBarCodeDatas as $newBarcode) {
-                    $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
+                    $deliveryItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([
                         'new_barcode' => $newBarcode['new_barcode'],
                         'count' => $newBarcode['count'],
                     ]));

@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\WarehouseEntryBox;
+use App\InboundOrderBox;
 use App\Traits\HasSnowflakePrimary;
 use App\InboundOrderStocktake;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -28,6 +28,6 @@ class InboundOrderStocktakeBox extends Model
 
     public function box(): BelongsTo
     {
-        return $this->belongsTo(WarehouseEntryBox::class);
+        return $this->belongsTo(InboundOrderBox::class);
     }
 }

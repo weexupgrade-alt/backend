@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryItem;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -15,7 +15,7 @@ class BulkOutboundOrderManager extends InventoryManager
     private $order;
 
     // 库存变更业务: 大宗产品 出库订单
-    public function __construct(BulkOutboundOrderDeliveryItem $deliveryItem)
+    public function __construct(OutboundOrderDeliveryItem $deliveryItem)
     {
         $this->inventoryable = $deliveryItem;
         $this->inventoryChangeCount = $deliveryItem->count;

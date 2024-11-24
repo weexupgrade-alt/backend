@@ -3,19 +3,15 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Schedule\ScheduleBulkTransportStorageHistory;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -93,8 +89,8 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             ['day' => 99999 ,'charge_base' => 1,'currency' => 'CAD'],
         ];
         foreach ($arrDayAndPrice as $item) {
-            $bulkStorageHistory = Mockery::mock(StorageHistory::class)->makePartial();
-            $bulkWarehouseStorage = Mockery::mock(WarehousesStorage::class)->makePartial();
+            $bulkStorageHistory = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
+            $bulkWarehouseStorage = Mockery::mock(WarehouseStorage::class)->makePartial();
             $bulkWarehouseStorage->warehouse_id = 1;
             $bulkStorageHistory->container = $bulkWarehouseStorage;
             $bulkStorageHistory->currency = $item['currency'];
@@ -116,15 +112,15 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
         ]);
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'user_id' => $commodity->user_id,
         ]);
-        $bulkStorageBox = factory(StorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        $bulkStorageBoxItem = factory(WarehousesStorageCommodity::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $bulkStorageBox->id,
             'mounted_count' => 1,
@@ -133,8 +129,8 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
-            'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $commodity->user_id,
             'released_at' => null,
@@ -155,13 +151,13 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionInTwelveHours()
     {
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'user_id' => $this->user->id,
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
-            'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $this->user->id,
             'released_at' => null,
@@ -178,13 +174,13 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionAlreadyReleased()
     {
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'user_id' => $this->user->id,
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
-            'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
+            'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $this->user->id,
             'released_at' => Carbon::now(),
@@ -201,13 +197,13 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionIsTransport()
     {
-        $bulkWarehouseStorage = factory(WarehousesStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
         ]);
-        $bulkStorageHistory = factory(StorageHistory::class)->create([
-            'type' => WarehousesStorage::TYPE_BOX,
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
+            'type' => WarehouseStorage::TYPE_BOX,
             'container_id' => $bulkWarehouseStorage->id,
             'user_id' => $this->user->id,
             'released_at' => Carbon::now(),
@@ -229,7 +225,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             ['charge_base' => 50,'discount' => 0.5,'boxes_count' => 1000]
         ];
         foreach ($testList as $item) {
-            $bulkStorageHistory = Mockery::mock(StorageHistory::class)->makePartial();
+            $bulkStorageHistory = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
             $bulkStorageHistory->shouldReceive('isTransport')->andReturn(true);
             $bulkStorageHistory->shouldReceive('getStorageBusySeasonAddtionChargeDiscount')->andReturn($item['discount']);
             $boxIds = collect(array_fill(0, $item['boxes_count'], 1));

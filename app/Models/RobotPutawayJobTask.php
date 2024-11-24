@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Traits\StateMachine;
 use App\Traits\HasSnowflakePrimary;
 use App\Services\Notify\NotifyServer;
@@ -193,7 +193,7 @@ class RobotPutawayJobTask extends Model implements Auditable
     public function warehouseStorage()
     {
         // 包含大宗和小包储位
-        return WarehousesStorage::withoutGlobalScope(DataTypeScope::class)
+        return WarehouseStorage::withoutGlobalScope(DataTypeScope::class)
         ->where('container_id', $this->container_id)
         ->where('storage_area', $this->storage_area)
         ->where('warehouse_id', $this->warehouse_id)

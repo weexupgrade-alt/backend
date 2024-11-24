@@ -9,7 +9,7 @@ use App\Models\Temu\TemuQueryEntryItems;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Tools\TemuTools;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class TemuQueryEntryService extends TemuService
 {
@@ -95,7 +95,7 @@ class TemuQueryEntryService extends TemuService
 
         // 创建系统内头程
         /** @var \App\Services\Internal\Business\WarehouseEntryService $service */
-        $service = InternalService::getService(WarehouseEntry::class);
+        $service = InternalService::getService(InboundOrder::class);
         $warehouseEntry = $service::store($warehouseEntryData);
         // 保存关联关系
         $model->entryable_type = get_class($warehouseEntry);

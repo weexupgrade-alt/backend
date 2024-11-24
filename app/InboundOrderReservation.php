@@ -52,6 +52,6 @@ class InboundOrderReservation extends Model implements Auditable
 
     public static function checkEntryIdValid($entryId)
     {
-        return WarehouseEntry::query()->where('entryId', $entryId)->first();
+        return InboundOrder::query()->where('entryId', $entryId)->first();
     }
 }

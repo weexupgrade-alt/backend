@@ -7,7 +7,7 @@ use App\Commodity;
 use App\OrderItem;
 use App\Warehouse;
 use App\OutboundOrder;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -158,20 +158,20 @@ class AutoCreateRobotPickBatch extends Command
                             // 如果有订单，则创建机器人拣货批次
                             if (count($availableOrders) > 0) {
                                 // 创建机器人拣货批次
-                                $batch = new BatchOutboundOrder();
+                                $batch = new OutboundOrderPickingBatch();
                                 $batch->batchable_type = $batchAbleType;
                                 $batch->bulk_print_state = null;
-                                $batch->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+                                $batch->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
 
                                 // 流通区拣货
                                 if (0 != $areaRack && 0 == $areaStack) {
-                                    $batch->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+                                    $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_RACK;
                                     // 密集区拣货
                                 } elseif (0 == $areaRack && 0 != $areaStack) {
-                                    $batch->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+                                    $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_STACK;
                                     // 混合拣货
                                 } elseif (0 != $areaRack && 0 != $areaStack) {
-                                    $batch->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+                                    $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_MIX;
                                 }
 
                                 $batch->warehouse_id = $warehouseId;

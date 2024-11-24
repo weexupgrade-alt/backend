@@ -7,7 +7,7 @@ use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryEntryItems;
 use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

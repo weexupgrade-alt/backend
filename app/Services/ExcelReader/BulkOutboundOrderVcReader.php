@@ -4,10 +4,10 @@ namespace App\Services\ExcelReader;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Exceptions\LogicException;
-use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\Warehouse;
 use Illuminate\Support\Facades\DB;
@@ -113,7 +113,7 @@ class BulkOutboundOrderVcReader implements WithColumnLimit, ToCollection, WithHe
             'third_part_order_id'   => $orderData['third_part_order_id'],
             'reference_1'           => $orderData['reference_1'],
         ];
-        $delivery = new BulkOutboundOrderDelivery($deliveryData);
+        $delivery = new OutboundOrderDelivery($deliveryData);
         $order->deliveries()->save($delivery);
 
         $addressData = [
@@ -175,7 +175,7 @@ class BulkOutboundOrderVcReader implements WithColumnLimit, ToCollection, WithHe
                 throw new LogicException("条码为「" . $row['barCode'] . "」的新条码数量和商品数量不一致, 请检查后重新上传");
             }
 
-            $deliveryItem = new BulkOutboundOrderDeliveryItem([
+            $deliveryItem = new OutboundOrderDeliveryItem([
                 'commodity_id' => $commodity->id,
                 'count' => $row['count'],
             ]);
@@ -184,7 +184,7 @@ class BulkOutboundOrderVcReader implements WithColumnLimit, ToCollection, WithHe
 
             // 保存新条码
             foreach ($newBarCodeDatas as $newBarcode) {
-                $deliveryItem->newBarcodes()->save(new BulkOutboundOrderDeliveryItemNewBarcode([
+                $deliveryItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([
                     'new_barcode' => $newBarcode['new_barcode'],
                     'count' => $newBarcode['count'],
                 ]));

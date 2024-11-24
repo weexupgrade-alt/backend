@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\AdminUser;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use Carbon\Carbon;
 use App\Models\Robot;
 use App\Models\RobotEventLog;

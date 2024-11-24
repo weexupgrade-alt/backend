@@ -197,9 +197,9 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
+			message: "#^Access to an undefined property App\\\\PutawayWarehouseCommodityBatch\\:\\:\\$parentBatch\\.$#"
 			count: 1
-			path: app/WarehousesPutCommodityBatch.php
+			path: app/PutawayWarehouseCommodityBatch.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkWarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"

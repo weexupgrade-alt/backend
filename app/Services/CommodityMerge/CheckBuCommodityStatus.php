@@ -8,7 +8,7 @@ use App\Helper;
 use App\Jobs\CommodityMerge\QueryBuCommodityJob;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Redis;
 

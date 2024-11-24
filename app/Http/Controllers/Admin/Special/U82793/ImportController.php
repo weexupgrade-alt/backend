@@ -238,7 +238,7 @@ class ImportController extends BaseController
                 $tracking = $entry["tracking"];
                 $boxes = $entry["boxes"];
 
-                $entryBefore = \App\WarehouseEntry::where("trackingNumber", $tracking)->first();
+                $entryBefore = \App\InboundOrder::where("trackingNumber", $tracking)->first();
 
                 if ($entryBefore) {
                     Helper::writeLog("import-" . static::USER_ID . "-from-csv", $entryBefore->entryId . " / " . $tracking . " 已存在，跳过创建...");
@@ -251,7 +251,7 @@ class ImportController extends BaseController
                 }
 
                 \DB::transaction(function () use ($tracking, $boxes) {
-                    $warehouseEntry = new \App\WarehouseEntry([
+                    $warehouseEntry = new \App\InboundOrder([
                         "user_id" => static::USER_ID,
                         "warehouse_id" => static::WAREHOUSE_ID,
                         "is_transport" => static::IS_TRANSPORT,
@@ -262,14 +262,14 @@ class ImportController extends BaseController
                     $warehouseEntry->save();
 
                     foreach ($boxes as $index => $box) {
-                        $entryBox = new \App\WarehouseEntryBox(["boxId" => $index + 1]);
+                        $entryBox = new \App\InboundOrderBox(["boxId" => $index + 1]);
                         $entryBox->entry_id = $warehouseEntry->id;
                         $entryBox->save();
 
                         $commodity = \App\Commodity::where("user_id", static::USER_ID)
                             ->where("SKU", $box["sku"])
                             ->first();
-                        $boxItem = new \App\WarehouseEntryBoxItem([
+                        $boxItem = new \App\InboundOrderBoxItem([
                             "commodity_id" => $commodity->id,
                             "count" => $box["qty"]
                         ]);
@@ -337,7 +337,7 @@ class ImportController extends BaseController
                     $tracking = $order["tracking"];
                     $loadno = $order["load_no"];
 
-                    $deliveryBox = \App\BulkOutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
+                    $deliveryBox = \App\OutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
                     if ($deliveryBox) {
                         Helper::writeLog("import-" . static::USER_ID . "-from-csv", $tracking . " 已存在，跳过创建...");
                         return;
@@ -355,7 +355,7 @@ class ImportController extends BaseController
                     $order->state = static::ORDER_STATE;
                     $order->save();
 
-                    $delivery = new \App\BulkOutboundOrderDelivery([
+                    $delivery = new \App\OutboundOrderDelivery([
                         "sub_box_type" => false,
                         "shipping_channel_key" => static::SHIPPING_CHANNEL_KEY,
                         "warehouse_code" => static::WAREHOUSE_CODE,
@@ -369,20 +369,20 @@ class ImportController extends BaseController
                     $delivery->shipTo()->save($deliveryAddress);
 
                     foreach ($boxes as $box) {
-                        $newBox = new \App\BulkOutboundOrderDeliveryBox();
+                        $newBox = new \App\OutboundOrderDeliveryBox();
                         $newBox->type = "box";
                         $newBox->tracking_no = $tracking;
                         $newBox->label_image_url = static::DEFAULT_LABEL_URL;
                         $delivery->boxes()->save($newBox);
 
-                        $deliveryItem = new \App\BulkOutboundOrderDeliveryItem([
+                        $deliveryItem = new \App\OutboundOrderDeliveryItem([
                             "commodity_id" => $box["commodity_id"],
                             "count" => $box["qty"],
                         ]);
                         /** @psalm-suppress InvalidArgument */
                         $delivery->items()->save($deliveryItem);
 
-                        $boxItem = new \App\BulkOutboundOrderDeliveryBoxItem();
+                        $boxItem = new \App\OutboundOrderDeliveryBoxItem();
                         $boxItem->commodity_id = $box["commodity_id"];
                         $boxItem->count = $box["qty"];
                         /** @psalm-suppress InvalidArgument */

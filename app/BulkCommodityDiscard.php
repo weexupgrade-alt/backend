@@ -79,7 +79,7 @@ class BulkCommodityDiscard extends AppModel implements Auditable
 
             // 可扣减的库存
             $totalCount = 0;
-            $items = BulkWarehouseStorage::getOrderedContainers($commodity->id, $warehouseId, false);
+            $items = WarehouseStorage::getOrderedContainers($commodity->id, $warehouseId, false);
             foreach ($items as $item) {
                 $totalCount += $item->mounted_count;
             }

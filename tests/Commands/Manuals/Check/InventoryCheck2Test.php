@@ -3,14 +3,13 @@
 namespace Tests\Commands\Manuals\Check;
 
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
 use App\InventoryLog;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -69,15 +68,15 @@ class InventoryCheck2Test extends FeatureTestCase
             'event' => InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE,
         ]));
         // 设置当前的库存，不为 3
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 3,
             'mounted_count' => 3,
             'user_id' => $this->user->id,
