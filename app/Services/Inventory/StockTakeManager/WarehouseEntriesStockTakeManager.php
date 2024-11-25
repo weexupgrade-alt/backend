@@ -5,13 +5,13 @@ namespace App\Services\Inventory\StockTakeManager;
 use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrder;
 
 class WarehouseEntriesStockTakeManager extends StockTakeManager
 {
-    /** @var WarehouseEntry $entry  */
+    /** @var InboundOrder $entry  */
     public $entry = null;
 
     /** 是否卡车属性 */
@@ -24,7 +24,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
 
         // 只有第一次可以修改 是否卡车属性
         $this->isTruck = request('is_truck', null);
-        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
+        $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
             throw new LogicException('只有第一次清点，才能修改卡车属性');
         }
@@ -34,11 +34,11 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         if ($this->isTruck && !$existStockTake && $this->arrivedTruckCount === null) {
             throw new LogicException('卡车清点，第一次清点必须填写实到卡板数');
         }
-        if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+        if (!$this->containerStandard && $this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
             throw new LogicException('货柜规格必填');
         }
 
-        if ($this->getEntry()->state == WarehouseEntry::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
+        if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
             throw new LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
         }
     }
@@ -46,7 +46,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
     public function getEntry()
     {
         if ($this->entry == null) {
-            $this->entry = WarehouseEntry::query()->find($this->sourceId);
+            $this->entry = InboundOrder::query()->find($this->sourceId);
             if ($this->entry == null) {
                 throw new LogicException('根据来源id未查找到对应订单');
             }
@@ -69,7 +69,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         }
 
         // 如果第一次清点，且是卡车属性，那么需要存储实到卡板数
-        $count = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->count();
+        $count = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->count();
         if ($entry->is_truck && $count === 1 && $this->arrivedTruckCount !== null) {
             $entry->arrived_truck_count = $this->arrivedTruckCount;
             $isSave = true;
@@ -81,7 +81,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
             $isSave = true;
         }
 
-        if ($this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+        if ($this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
             $entry->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
             $isSave = true;
         }
@@ -102,7 +102,7 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         $user = auth('admin')->user();
         // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
         foreach ($this->commodities as $commodity) {
-            $modelItem = new WarehouseEntriesStocktakeItem();
+            $modelItem = new InboundOrderStocktakeItem();
             $modelItem->stocktake_id = $this->stockTake->id;
             $modelItem->commodity_id = $commodity['id'];
             $modelItem->warehouse_id = $entry->warehouse_id;

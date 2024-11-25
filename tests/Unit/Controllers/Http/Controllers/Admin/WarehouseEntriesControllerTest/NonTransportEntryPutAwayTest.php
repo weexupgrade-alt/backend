@@ -5,18 +5,18 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 use App\Commodity;
 use App\InventoryLog;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -64,13 +64,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
      */
     public function arrangeStockTakeData()
     {
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $item = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
@@ -92,21 +92,21 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         $warehouseId = 1;
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouseId,
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'box_id' => $warehouseEntryBox->id,
             'commodity_id' => $this->commodity1->id,
         ]);
 
         // 卡板区
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => $warehouseId,
@@ -115,7 +115,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         ]);
 
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', $warehouseId)
@@ -162,13 +162,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
         ]);
         // 拿2个密集区出来
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -176,7 +176,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ])
             ->first();
 
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -229,7 +229,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
@@ -237,7 +237,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         // -------------- 第一种情况 -------------
         // 测试商品首次上架之前， 就已经存在发货区域，并且发货区域是密集区，那么测试一下是否会报错
         // 查找一个空的流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_RACK)
@@ -276,7 +276,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $commodityArea->save();
 
         // 找一个新储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -312,13 +312,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
         ]);
         // 拿一个密集区出来
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where([
                 'warehouse_id' => 1,
@@ -387,13 +387,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertEquals($content['message'], '清点详情不存在');
 
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $this->commodity1,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
@@ -474,13 +474,13 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
         ]);
         // 找一个空的密集区储位，直接上架密集区
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('warehouse_id', 1)
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -524,10 +524,10 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
     {
         // 拿取清点数据
         list($stockTakeId, $itemId) = $this->arrangeStockTakeData();
-        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         // 开始进行上架操作
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'is_transport' => false,
@@ -558,7 +558,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         // 如果要上架的储位已经有其他商品了， 那么查看会怎么报错
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -587,7 +587,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         // 首次上架，上架数量超过储位最大容量，查看怎么报错
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -616,7 +616,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         // 正式上架
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -646,7 +646,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $storage->refresh();
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(20, $storage->maxcount);
-        $storage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
+        $storage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
         $this->assertEquals(20, $storage->total_mounted_count);
 
         // 查看出入库日志是否有问题
@@ -656,7 +656,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ->orderBy('id', 'desc')
             ->first();
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $this->commodity1->id)
             ->first();
@@ -671,7 +671,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         // 查看箱子数据是否正常写入
         $storage->refresh();
-        $box = StorageBox::query()->where('container_id', $storage->id)->first();
+        $box = WarehouseStorageBox::query()->where('container_id', $storage->id)->first();
         if (empty($box)) {
             throw new \Exception('创建箱子失败');
         }
@@ -681,7 +681,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals('commodity', $box->data_type);
 
         // 查看批次数据是否写入
-        $batch = WarehousesPutStorageBatch::query()->where([
+        $batch = PutawayWarehouseStorageBatch::query()->where([
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'source_id' => $entry->id,
         ])->first();
@@ -701,7 +701,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         // 查看下储位历史是否正常创建
         $history = $storage->currentHistory();
         $this->assertNotNull($history);
-        $this->assertEquals(WarehousesStorage::TYPE_BOX, $history->type);
+        $this->assertEquals(WarehouseStorage::TYPE_BOX, $history->type);
         $this->assertEquals(80000, $history->user_id);
         $this->assertEquals(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY, $history->source);
         $this->assertEquals('USD', $history->currency);
@@ -720,14 +720,14 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
          * 首次上架成功，继续测试后续上架
          */
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'is_transport' => false,
             'is_truck' => false,
         ]);
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -749,7 +749,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ]
         ];
         $stockTake->refresh();
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $requestData['shelves_data'] = $shelvesData;
@@ -757,12 +757,12 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
         // 首先查看储位是否被占用
-        $storage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
+        $storage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(30, $storage->maxcount);
         $this->assertEquals(20, $storage->total_mounted_count);
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $this->commodity1->id)
             ->first();
@@ -786,7 +786,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
          * 测试同一密集区，继续上架
          */
         // 整理新的头程数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'is_transport' => false,
@@ -812,17 +812,17 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $requestData['shelves_data'] = $shelvesData;
 
         $stockTake->refresh();
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $this->adminSignIn()->post($url, $requestData)->assertOk();
         // 首先查看储位是否被占用
-        $storage = WarehousesStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
+        $storage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(40, $storage->maxcount);
         $this->assertEquals(40, $storage->total_mounted_count);
         // 批次是否成功被创建
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $this->commodity1->id)
             ->orderBy('id', 'desc')
@@ -854,10 +854,10 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
     public function testWarehouseEntryItemRealCount2Ok()
     {
         // 开始进行上架操作
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         $commodity1 = factory(Commodity::class)->create([
@@ -866,25 +866,25 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $commodity2 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
         ]);
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
         ]);
 
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => false,
             'is_truck' => false,
         ]);
 
-        $containerRack = WarehousesStorage::query()->where([
+        $containerRack = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,

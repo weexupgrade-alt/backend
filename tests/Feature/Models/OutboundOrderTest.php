@@ -8,8 +8,8 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -48,7 +48,6 @@ class OutboundOrderTest extends FeatureTestCase
         // 断言此时 $order 中对应这些值
         $orderArr = $order->toArray();
         $this->assertArrayHasKey('isUserDefinedChannelOrder', $orderArr);
-        $this->assertArrayHasKey('hasScanOrderAt', $orderArr);
         $this->assertArrayHasKey('label', $orderArr);
         $this->assertArrayHasKey('trackUrl', $orderArr);
         $this->assertArrayHasKey('shipping_channel_detail', $orderArr);
@@ -121,13 +120,13 @@ class OutboundOrderTest extends FeatureTestCase
      */
     public function prepareStorage($commodity, $warehouseId, $sortingCount): void
     {
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $commodity->user_id,

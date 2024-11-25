@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Exceptions\InventoryException;
 use App\PackingMaterial;
 use App\Services\Lock\SimpleRoughLock;
@@ -99,7 +99,7 @@ class BulkScanOrderController extends BaseController
     //                 $_new = [
     //                     'commodity_id' => $item->commodity_id,
     //                     'count' => $item->count,
-    //                     'commodity' => BulkCommodity::find($item->commodity_id)
+    //                     'commodity' => Commodity::find($item->commodity_id)
     //                 ];
 
     //                 // 追溯合并前的 SKU

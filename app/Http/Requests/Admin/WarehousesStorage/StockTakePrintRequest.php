@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

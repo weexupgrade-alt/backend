@@ -3,11 +3,11 @@
 namespace App\Console\Commands\Ones\BulkWarehouse3;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
 class InitOrderBacklog extends Command
@@ -63,9 +63,9 @@ class InitOrderBacklog extends Command
                     }
                     foreach ($order->items as $item) {
                         // 如果已有方案，跳过
-                        $exists = WarehousesStorageCommoditiesBacklog::where('source_id', $order->id)
+                        $exists = WarehouseStorageCommodityBacklog::where('source_id', $order->id)
                             ->where('commodity_id', $item->commodity->id)
-                            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
+                            ->where('source', WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER)
                             ->exists();
                         if ($exists) {
                             Helper::writeLog($log, '订单：' . $order->id . '-' . $order->orderId . '-' . $item->commodity->id . '已经存在下架方案，跳过');
@@ -90,7 +90,7 @@ class InitOrderBacklog extends Command
         $logException = "warehouse-3-init-order-backlog-exception";
         if ($order->stock_sufficiency === true) {
             foreach ($order->items as $item) {
-                $container = BulkWarehouseStorage::where([
+                $container = WarehouseStorage::where([
                     'warehouse_id' => $order->warehouse_id,
                     'commodity_id' => $item->commodity->id,
                     'is_transport' => false,

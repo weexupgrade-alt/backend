@@ -1,12 +1,12 @@
 <?php
 
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(WarehousesStorage::class, function (Faker $faker) {
+$factory->define(WarehouseStorage::class, function (Faker $faker) {
     return [
         'data_type' => 'commodity',
         'type' => $faker->randomElement(['box','truck','transport_box','transport_truck']),

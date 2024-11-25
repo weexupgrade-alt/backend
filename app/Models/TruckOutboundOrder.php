@@ -11,8 +11,7 @@ use Carbon\Carbon;
 use App\Incrementer;
 use App\ChargeDetail;
 use App\OrderAddress;
-use App\WarehouseEntry;
-use App\BulkWarehouseEntry;
+use App\InboundOrder;
 use App\Traits\ChargeTable;
 use App\Traits\StateMachine;
 use App\Models\TruckInboundOrder;
@@ -321,11 +320,11 @@ class TruckOutboundOrder extends Model implements Auditable
             $entryOrder = null;
             $entryState = '';
             if ($isBulk) {
-                $entryOrder = BulkWarehouseEntry::where('entryId', $this->zipto_ref)->first();
-                $entryState = BulkWarehouseEntry::STATE_ON_SHELVES;
+                $entryOrder = InboundOrder::where('entryId', $this->zipto_ref)->first();
+                $entryState = InboundOrder::STATE_ON_SHELVES;
             } else {
-                $entryOrder = WarehouseEntry::where('entryId', $this->zipto_ref)->first();
-                $entryState = WarehouseEntry::STATE_ON_SHELVES;
+                $entryOrder = InboundOrder::where('entryId', $this->zipto_ref)->first();
+                $entryState = InboundOrder::STATE_ON_SHELVES;
             }
             if (empty($entryOrder)) {
                 throw new LogicException("{$this->outbound_sn}:至美通头程单未找到");

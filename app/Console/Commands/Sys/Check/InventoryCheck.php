@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkWarehouseInventoryLog;
 use App\Helper;
 use App\InventoryLog;
 use App\Services\Notify\Feishu;
@@ -24,10 +23,10 @@ class InventoryCheck extends Command
 
     /**
      * 1.1 检查该条日志 beforeQuantity + AddQuantity / - deduceQuantity = afterQuantity.
-     * @param WarehouseInventoryLog|BulkWarehouseInventoryLog $log
+     * @param WarehouseInventoryLog $log
      * @return bool
      */
-    private function checkCurrent(WarehouseInventoryLog|BulkWarehouseInventoryLog $log)
+    private function checkCurrent(WarehouseInventoryLog $log)
     {
         $result = $log->before_quantity + $log->add_quantity - $log->deduce_quantity == $log->after_quantity;
         if (!$result) {
@@ -38,10 +37,10 @@ class InventoryCheck extends Command
 
     /**
      * 1.2 找到该商品的前一条出入库日志，校验其 afterQuantity = 当前日志的 beforeQuantity
-     * @param WarehouseInventoryLog|BulkWarehouseInventoryLog $log
+     * @param WarehouseInventoryLog $log
      * @return bool
      */
-    private function checkPrevious(WarehouseInventoryLog|BulkWarehouseInventoryLog $log)
+    private function checkPrevious(WarehouseInventoryLog $log)
     {
         $previous = $log->getPreviousRecord();
         if (!$previous) {

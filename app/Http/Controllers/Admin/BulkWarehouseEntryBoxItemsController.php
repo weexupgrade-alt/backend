@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBoxItem;
+use App\InboundOrder;
+use App\InboundOrderBoxItem;
 
 class BulkWarehouseEntryBoxItemsController extends BaseController
 {
@@ -11,7 +11,7 @@ class BulkWarehouseEntryBoxItemsController extends BaseController
 
     protected function getResourceModelName()
     {
-        return BulkWarehouseEntryBoxItem::class;
+        return InboundOrderBoxItem::class;
     }
 
     public function show($id)

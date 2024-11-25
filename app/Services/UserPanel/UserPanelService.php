@@ -7,12 +7,13 @@ use App\User;
 use DB;
 use App\Helper;
 use Carbon\Carbon;
-use App\BulkCommodity;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Warehouse;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -39,7 +40,7 @@ class UserPanelService
     public const NAME_LIVE_UNLOADING = "live_unloading";
 
     public const MODE_DEFAULT = "default";
-    public const MODE_BY_MONTH = "by_month";
+    public const MODE_BY_MONTH = "by_month"; // 目前没有用到
     public const MODE_BY_VENDOR = "by_vendor";
     public const MODE_BY_CARGO = "by_cargo";
 
@@ -54,12 +55,14 @@ class UserPanelService
     public const TYPE_RETURN_PLAN = "return_plan";
 
     // 折扣类型
-    public const DISCOUNT_TYPE_DEFAULT = "default";
-    public const DISCOUNT_TYPE_OUTBOUND_ORDER = "outbound_order";
-    public const DISCOUNT_TYPE_CUSTOMER_LABEL = "customer_label";
-    public const DISCOUNT_TYPE_BILL_TO_THIRD = "bill_to_third";
-    public const DISCOUNT_TYPE_TRANSFER = "transfer";
-    public const DISCOUNT_TYPE_RETURN_ORDER = "return_order";
+    public const DISCOUNT_TYPE_DEFAULT = "default"; // 默认折扣
+    public const DISCOUNT_TYPE_OUTBOUND_ORDER = "outbound_order"; // 一件代发
+    public const DISCOUNT_TYPE_CUSTOMER_LABEL = "customer_label"; // 三方上传
+    public const DISCOUNT_TYPE_BILL_TO_THIRD = "bill_to_third";// 三方直连
+    public const DISCOUNT_TYPE_TRANSFER = "transfer"; // 批量中转
+    public const DISCOUNT_TYPE_RETURN_ORDER = "return_order"; // 退件订单
+    public const DISCOUNT_TYPE_RETURN_PLAN_STORAGE = "return_plan_storage"; // 退仓仓储
+    public const DISCOUNT_TYPE_NORMAL_STORAGE = "normal_storage"; // 普通仓储
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
     public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
@@ -133,17 +136,21 @@ class UserPanelService
             self::DISCOUNT_TYPE_BILL_TO_THIRD,
             self::DISCOUNT_TYPE_TRANSFER,
             self::DISCOUNT_TYPE_RETURN_ORDER,
+            self::DISCOUNT_TYPE_NORMAL_STORAGE,
+            self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE,
         ];
     }
+
     /**
      * 根据 model类型获取discount_type
      * @param object $model
-     * @return string[]
+     * @return string
      */
     public static function getDiscountTypeMap($model)
     {
+        // 退件折扣
         if ($model instanceof ReturnOrder) {
-            return  self::DISCOUNT_TYPE_RETURN_ORDER;
+            return self::DISCOUNT_TYPE_RETURN_ORDER;
         }
         // 继承 OutboundOrder 为父类的判断要在这之前
         if ($model instanceof OutboundOrder) {
@@ -153,7 +160,18 @@ class UserPanelService
                 OutboundOrder::TYPE_BILL_TO_THIRD => self::DISCOUNT_TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_TRANSFER => self::DISCOUNT_TYPE_TRANSFER,
             ];
-            return $map[$model->order_type];
+            if (isset($map[$model->order_type])) {
+                return $map[$model->order_type];
+            }
+        }
+        // 大宗非转运,小包仓储,退仓储位折扣
+        if ($model instanceof PutawayWarehouseCommodityBatch) {
+            // 退仓储位来源类型
+            if ($model->parentBatch && $model->parentBatch->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
+                return self::DISCOUNT_TYPE_RETURN_PLAN_STORAGE;
+            } else {
+                return self::DISCOUNT_TYPE_NORMAL_STORAGE;
+            }
         }
 
         return self::DISCOUNT_TYPE_DEFAULT;
@@ -340,8 +358,6 @@ class UserPanelService
     {
         if ($productType == Commodity::class) {
             $productType = 'commodity';
-        } elseif ($productType == BulkCommodity::class) {
-            $productType = 'bulk_commodity';
         }
 
         $user = User::query()->findOrFail($userId);
@@ -697,7 +713,7 @@ class UserPanelService
     public function postInvoicesListsForTransfer(array $postData): mixed
     {
         return $this->requestAuthentic('Invoices', "POST", "/invoices/identifiers", [
-            'json' => $postData
+            'json' => $this->identifierTypeOldToMapsRelation($postData)
         ]);
     }
 
@@ -842,16 +858,17 @@ class UserPanelService
 
     public function pushCommodityHandleDiscounts08($userId)
     {
-        // 创建用户时触发，IL1仓库小包处理费折扣0.8
+        // 创建用户时触发，IL1仓库一件代发处理费折扣0.8
         $warehouseIds = Warehouse::where("code", "IL1")->pluck("id");
 
         foreach ($warehouseIds as $warehouseId) {
             $discount = $this->request("Discount", "POST", "/discounts/u/{$userId}/save", [
                 "json" => [
                     "warehouse_id" => $warehouseId,
-                    "name" => "handle",
+                    "name" => self::NAME_HANDLE,
+                    "discount_type" => self::DISCOUNT_TYPE_OUTBOUND_ORDER,
                     "product_type" => self::TYPE_COMMON_COMMODITY,
-                    "mode" => "default",
+                    "mode" => self::MODE_DEFAULT,
                     "config_draft" => [
                         "value" => 0.8
                     ],
@@ -965,8 +982,7 @@ class UserPanelService
             // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
             throw new LogicException("用户初始化失败,请检查提交数据");
         }
-        // 取消IL1自动生成的用户处理费折扣 https://github.com/zipto/backend-app/issues/3206
-        // $this->pushCommodityHandleDiscounts08($user->id);
+        $this->pushCommodityHandleDiscounts08($user->id);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $amount, $currency, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
@@ -1014,6 +1030,31 @@ class UserPanelService
         ], 'data', 'throw');
     }
 
+    /**
+     * @todo wxh
+     *    因为：表和模型进行了改名，导致模型名变更。计费流水为了兼容旧数据，传递给用户面板的数据都使用旧模型名称
+     *    identifier_type字段临时映射关系，保留传递到用户面板的参数还是使用旧值
+     *    后续用户面板所有数据处理完成后，则此函数可以废弃
+     * @return void
+     */
+    public static function identifierTypeOldToMapsRelation(array $queryData): array
+    {
+        /**
+         * @var array $mapsRelation
+         * identifier_type映射关系 ['新模型命名空间'=>'旧模型命名空间']
+         */
+        $mapsRelation = [
+            'App\WarehouseStorageHistory' => 'App\StorageHistory',
+            'App\PutawayWarehouseCommodityBatch' => 'App\WarehousesPutCommodityBatch',
+            'App\InboundOrder' => 'App\WarehouseEntry',
+            'App\WarehouseStorageBoxCommodity' => 'App\WarehousesStorageCommodity',
+        ];
+        if (isset($queryData['identifier_type']) && isset($mapsRelation[$queryData['identifier_type']])) {
+            $queryData['identifier_type'] = $mapsRelation[$queryData['identifier_type']];
+        }
+        return $queryData;
+    }
+
     private function toInvoices($details, $mode)
     {
         $invoices = [];
@@ -1028,14 +1069,14 @@ class UserPanelService
                 continue;
             }
 
-            $invoices[] = [
+            $invoices[] = $this->identifierTypeOldToMapsRelation([
                 "name" => $this->toName($detail->name),
                 "plan_amount" => round($detail->plan_amount, 2),
                 "charged_at" => Carbon::now("UTC"),
                 "identifier_type" => $detail->chargeable_type,
                 "identifier" => (string)$detail->chargeable_id,
                 "mode" => $mode,
-            ];
+            ]);
         }
 
         return $invoices;

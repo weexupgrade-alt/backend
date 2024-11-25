@@ -11,12 +11,11 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\Notify\Feishu;
 use App\User;
 use App\Warehouse;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Exceptions\LogicException;
 use Exception;
 use Illuminate\Support\Collection;
@@ -172,10 +171,10 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
 //                }
 //            }
 
-            $this->delivery = new BulkOutboundOrderDelivery([
+            $this->delivery = new OutboundOrderDelivery([
                 'reference_1' => $row['reference_1']
             ]);
-            $this->box = new BulkOutboundOrderDeliveryBox();
+            $this->box = new OutboundOrderDeliveryBox();
             $this->box->type = 'box';
             $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
             $this->box->package_type = $this->setPackageType($row, $rowIndex);
@@ -281,11 +280,11 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
                 $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
                 $this->order->save();
 
-                $this->delivery = new BulkOutboundOrderDelivery([
+                $this->delivery = new OutboundOrderDelivery([
                     'reference_1' => $row['reference_1']
                 ]);
                 $this->order->deliveries()->save($this->delivery);
-                $this->box = new BulkOutboundOrderDeliveryBox();
+                $this->box = new OutboundOrderDeliveryBox();
                 $this->box->type = 'box';
                 $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
                 $this->box->package_type = $row['package_type'];
@@ -301,14 +300,14 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
                     ->where('barCode', $subordinate['barCode'])
                     ->where('user_id', $userId)
                     ->first();
-                $deliveryItem = new BulkOutboundOrderDeliveryItem([
+                $deliveryItem = new OutboundOrderDeliveryItem([
                     'commodity_id' => $commodity->id,
                     'count' => $subordinate['count']
                 ]);
                 /** @psalm-suppress InvalidArgument */
                 $this->delivery->items()->save($deliveryItem);
 
-                $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+                $boxItem = new OutboundOrderDeliveryBoxItem();
                 $boxItem->commodity_id = $commodity->id;
                 $boxItem->count = $subordinate['count'];
                 /** @psalm-suppress InvalidArgument */

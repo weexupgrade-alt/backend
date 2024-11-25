@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use Illuminate\Support\Facades\Log;
 use App\Traits\HasPriceTable;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -484,16 +484,27 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function canExportSubox()
     {
         if ($this->isSmallOrder()) {
-            return false;
+            //小包
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_CONFIRMING,
+                    static::STATE_ACCOUNTING_INVENTORY,
+                    static::STATE_CHARGING
+                ]
+            );
+        } else {
+            //大宗
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_WAITING_FOR_SUB_BOX,
+                    static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                ]
+            );
         }
-        return !in_array(
-            $this->state,
-            [
-                static::STATE_DRAFT,
-                static::STATE_WAITING_FOR_SUB_BOX,
-                static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            ]
-        );
     }
 
     // 可打印拣货单
@@ -573,6 +584,21 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             [
                 static::TYPE_CUSTOMER_LABEL,
                 static::TYPE_BILL_TO_THIRD,
+            ]
+        );
+    }
+
+    public function canDuplicate()
+    {
+        if ($this->order_type == static::TYPE_TRANSFER && $this->is_transport) {
+            return false;
+        }
+        return in_array(
+            $this->order_type,
+            [
+                static::TYPE_OUTBOUND_ORDER,
+                static::TYPE_BILL_TO_THIRD,
+                static::TYPE_TRANSFER
             ]
         );
     }
@@ -798,7 +824,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function logistics()
     {
-        $this->morphMany(OrderLogistics::class, 'order');
+        $this->morphMany(OutboundOrderLogistics::class, 'order');
     }
 
     public function shipTo()

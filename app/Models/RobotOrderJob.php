@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
@@ -37,7 +37,7 @@ use Throwable;
  * @property \App\Models\Robot $robot
  * @property \App\Models\RobotTote $tote
  * @property \App\Models\RobotToteBin $bin
- * @property \App\BatchOutboundOrder $batchOutboundOrder
+ * @property \App\OutboundOrderPickingBatch $batchOutboundOrder
  * @package App\Models
  */
 class RobotOrderJob extends Model implements Auditable
@@ -191,11 +191,11 @@ class RobotOrderJob extends Model implements Auditable
     public static function checkStorageAvailable(BulkOutboundOrder|OutboundOrder $order, int $commodityId, string $storageArea)
     {
         // 读出下架方案
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
             ->where([
                 'source_id'     => $order->id,
                 'commodity_id'  => $commodityId,
-                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             ])
             ->get();
 
@@ -283,7 +283,7 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function batchOutboundOrder()
     {
-        return $this->belongsTo(BatchOutboundOrder::class, 'batch_id');
+        return $this->belongsTo(OutboundOrderPickingBatch::class, 'batch_id');
     }
 
     /**
@@ -301,7 +301,7 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function picks()
     {
-        return $this->hasMany(RobotOrderJobPick::class, 'job_id')->withTrashed();
+        return $this->hasMany(RobotOrderJobPicking::class, 'job_id')->withTrashed();
     }
 
     public function tote()
@@ -599,8 +599,8 @@ class RobotOrderJob extends Model implements Auditable
                 });
 
                 // 检查作业所属批次的拣货作业是否全部完成
-                /** @var BatchOutboundOrder $batchOutboundOrder */
-                $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+                $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($orderJob->batch_id);
                 $batchOutboundOrder->checkIsRobotCompleted();
                 break;
             case 'CANCELREJECT':
@@ -894,8 +894,8 @@ class RobotOrderJob extends Model implements Auditable
                 });
 
                 // 检查作业所属批次的拣货作业是否全部完成
-                /** @var BatchOutboundOrder $batchOutboundOrder */
-                $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+                $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($orderJob->batch_id);
                 $batchOutboundOrder->checkIsRobotCompleted();
 
                 break;

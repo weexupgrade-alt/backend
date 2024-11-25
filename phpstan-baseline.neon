@@ -26,9 +26,9 @@ parameters:
 			path: app/OutboundOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\AccountChargeOrder\\:\\:\\$user\\.$#"
+			message: "#^Access to an undefined property App\\\\ChargeOrder\\:\\:\\$user\\.$#"
 			count: 1
-			path: app/AccountChargeOrder.php
+			path: app/ChargeOrder.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BatchOutboundOrder\\:\\:\\$commodity_count\\.$#"
@@ -197,9 +197,9 @@ parameters:
 			path: app/BulkWarehouseStorage.php
 
 		-
-			message: "#^Access to an undefined property App\\\\WarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
+			message: "#^Access to an undefined property App\\\\PutawayWarehouseCommodityBatch\\:\\:\\$parentBatch\\.$#"
 			count: 1
-			path: app/WarehousesPutCommodityBatch.php
+			path: app/PutawayWarehouseCommodityBatch.php
 
 		-
 			message: "#^Access to an undefined property App\\\\BulkWarehousesPutCommodityBatch\\:\\:\\$parentBatch\\.$#"
@@ -810,7 +810,7 @@ parameters:
 			path: app/Http/Controllers/Admin/Special/U82793/ImportController.php
 
 		-
-			message: "#^Relation 'order' is not found in App\\\\UserStatement model\\.$#"
+			message: "#^Relation 'order' is not found in App\\\\DeprecatedUserStatement model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/UserStatementsController.php
 
@@ -2417,12 +2417,12 @@ parameters:
 		-
 			message: "#^If condition is always true\\.$#"
 			count: 1
-			path: app/WarehouseHandleItem.php
+			path: app/DataScopePermission.php
 
 		-
-			message: "#^Property App\\\\WarehouseHandleItem\\:\\:\\$inventoryManager is never read, only written\\.$#"
+			message: "#^Property App\\\\DataScopePermission\\:\\:\\$inventoryManager is never read, only written\\.$#"
 			count: 1
-			path: app/WarehouseHandleItem.php
+			path: app/DataScopePermission.php
 
 		-
 			message: "#^Relation 'box' is not found in App\\\\WarehousesStorageCommodity model\\.$#"

@@ -8,16 +8,16 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
-use App\StorageHistory;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
+use App\WarehouseStorageHistory;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -43,7 +43,7 @@ class WarehouseManager
              * 查找到上架储位信息， 转运这里是要上一大批商品的， 所以这里商品id传递 0
              * 这里传递 count 并不是最终上架的 count，所以先传入一个站位
              */
-            list($container, $isNewStorage) = WarehousesStorage::tryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
+            list($container, $isNewStorage) = WarehouseStorage::tryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
             // 处理是否放满的逻辑
             if (is_bool($isFull)) {
                 $container->is_full = $isFull;
@@ -53,18 +53,18 @@ class WarehouseManager
             if ($isNewStorage) {
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
-                $transportTypes = [WarehousesStorage::TYPE_TRANSPORT_BOX, WarehousesStorage::TYPE_TRANSPORT_TRUCK];
+                $transportTypes = [WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 if (
-                    $source === WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY
-                    || (in_array($source, [WarehousesStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
+                    $source === WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || (in_array($source, [WarehouseStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
                 ) {
-                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(StorageHistory::FREE_DAYS);
+                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
                 } else {
                     $nextPaidAt = $now;
                 }
                 $container->histories()->create([
                     'user_id' => $storageBatch->user_id,
-                    'type' => $isTruck ? WarehousesStorage::TYPE_TRANSPORT_TRUCK : WarehousesStorage::TYPE_TRANSPORT_BOX,
+                    'type' => $isTruck ? WarehouseStorage::TYPE_TRANSPORT_TRUCK : WarehouseStorage::TYPE_TRANSPORT_BOX,
                     'source' => $source,
                     'held_at' => $now,
                     // 最后扣费时间 null
@@ -105,7 +105,7 @@ class WarehouseManager
                     $afterMaxCount = 0;
 
                     // 占据储位之前，创建批次记录
-                    WarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
+                    PutawayWarehouseCommodityBatch::tryGenerate($storageBatch, $commodityId);
                     // 创建对应的批次（箱子商品）数据
                     $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt);
 
@@ -178,11 +178,11 @@ class WarehouseManager
             // 替换下变量名，更容易理解。
             $source = $changeMethod;
             // 占据储位之前，创建批次记录
-            WarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
+            PutawayWarehouseCommodityBatch::tryGenerate($storageBatch, $commodityId);
 
             // 查找到上架储位信息
-            /** @var WarehousesStorage|null $container */
-            list($container, $isNewStorage) = WarehousesStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType, false, $storageBatch->user_id);
+            /** @var WarehouseStorage|null $container */
+            list($container, $isNewStorage) = WarehouseStorage::tryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType, false, $storageBatch->user_id);
 
             // 是否要填充下次扣费时间，现在只有退仓和转运需要填充这个下次扣费时间
             $isFillNextPaidAt = false;
@@ -191,19 +191,19 @@ class WarehouseManager
             if ($isNewStorage) {
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
-                $transportTypes = [WarehousesStorage::TYPE_TRANSPORT_BOX, WarehousesStorage::TYPE_TRANSPORT_TRUCK];
+                $transportTypes = [WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 if (
-                    $source === WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY
-                    || (in_array($source, [WarehousesStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
+                    $source === WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || (in_array($source, [WarehouseStorage::SOURCE_WAREHOUSE_ENTRY, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY]) && in_array($container->type, $transportTypes))
                 ) {
-                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(StorageHistory::FREE_DAYS);
+                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
                     $isFillNextPaidAt = true;
                 } else {
                     $nextPaidAt = $now;
                 }
                 $container->histories()->create([
                     'user_id' => $storageBatch->user_id,
-                    'type' => WarehousesStorage::TYPE_BOX,
+                    'type' => WarehouseStorage::TYPE_BOX,
                     'source' => $source,
                     'held_at' => $now,
                     // 最后扣费时间 null
@@ -302,17 +302,17 @@ class WarehouseManager
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
-        $backLogs = WarehousesStorageCommoditiesBacklog::where([
+        $backLogs = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
             'source' => $sourceType,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->get();
         Helper::writeLog('backlog', $backLogs);
         if ($backLogs->isEmpty()) {
             $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
-            if ($sourceType == WarehousesStorageCommoditiesBacklog::SOURCE_ORDER) {
+            if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
                 /** @var OutboundOrder $order */
                 $order = OutboundOrder::find($sourceId);
                 $message = "订单 {$sourceId}, {$order->orderId} 未有下架方案";
@@ -343,7 +343,7 @@ class WarehouseManager
 
             foreach ($backLogs as $backLog) {
                 // 修改下架方案状态
-                $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
                 $backLog->save();
                 Helper::writeLog('backlog', 'current backLog: ');
                 Helper::writeLog('backlog', $backLog);
@@ -360,7 +360,7 @@ class WarehouseManager
                 //因为流通区储位释放时如果是存在密集区储位则不会释放流通区的
                 //$batch->box->tryRelease();
                 if (!$batch->container){
-                    dd($batch->toArray(), $backLog->container->toArray(), WarehousesStorage::find($backLog->warehouses_storages_id)->toArray());
+                    dd($batch->toArray(), $backLog->container->toArray(), WarehouseStorage::find($backLog->warehouses_storages_id)->toArray());
                 }
                 $batch->container->tryRelease();
 
@@ -431,7 +431,7 @@ class WarehouseManager
                 Helper::writeLog('return-plan-delete', $item);
                 throw new LogicException("最老批次大于当前批次, 储位的最老批次为：{$container->take_batch_time}, 当前批次为：{$item->put_on_at}");
             } elseif ($container->take_batch_time == $item->put_on_at) {
-                $nextBatch = WarehousesStorageCommoditiesBacklog::getNextBatch($container, $item);
+                $nextBatch = WarehouseStorageCommodityBacklog::getNextBatch($container, $item);
                 $container->take_batch_time = $nextBatch ? $nextBatch->put_on_at : null;
                 $container->take_batch_id = $nextBatch ? $nextBatch->id : null;
                 $container->save();
@@ -466,7 +466,7 @@ class WarehouseManager
         $beforeCount = $warehouseMountedCount;
 
         // 转运订单只能从关联的「头程箱子」对应的「储位箱子」中取货
-        $items = WarehousesStorage::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
+        $items = WarehouseStorage::getOrderedContainers($commodityId, $warehouseId, $isTransport, $entryBoxIds);
         if ($items->isEmpty()) {
             $message = "订单 {$sourceId}, {$order->orderId} 没有查询到对应的头程箱子";
             Helper::writeLog('backlog', $message);
@@ -491,8 +491,8 @@ class WarehouseManager
 
                 $box = $item->box;
 
-                /** @var WarehousesStorage $container */
-                $container = WarehousesStorage::query()
+                /** @var WarehouseStorage $container */
+                $container = WarehouseStorage::query()
                     ->where('container_id', $item->container_id)
                     ->where('warehouse_id', $warehouseId)
                     ->where('is_transport', true)

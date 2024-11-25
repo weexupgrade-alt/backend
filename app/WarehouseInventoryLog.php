@@ -22,7 +22,7 @@ class WarehouseInventoryLog extends InventoryLog
     // 定义零星上架 + 和 零星上架- 字典
     public const SCATTERED_PUT_AWAY_ADD = 'scattered-put-away-add';
     public const SCATTERED_PUT_AWAY_SUB = 'scattered-put-away-sub';
-    protected $table = 'v2_warehouse_inventory_logs';
+    //protected $table = 'v2_warehouse_inventory_logs';
 
     protected $fillable = [
         'storage_area',
@@ -236,7 +236,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     /**
      * 找到该商品的上一条出入库记录
-     * @return WarehouseInventoryLog|BulkWarehouseInventoryLog|null
+     * @return WarehouseInventoryLog|null
      */
     public function getPreviousRecord()
     {
@@ -275,7 +275,7 @@ class WarehouseInventoryLog extends InventoryLog
 
             // 过滤后个数大于 0 时进行替换
             if (count($containerIdArray) > 0) {
-                $containerIds = WarehousesStorage::query()
+                $containerIds = WarehouseStorage::query()
                     ->whereIn('id', $containerIdArray)
                     ->orderBy('created_at')
                     ->get()

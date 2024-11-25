@@ -2,9 +2,8 @@
 
 namespace App\Console\Commands\Ones;
 
-use App\BulkWarehouseEntry;
 use App\Helper;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Console\Command;
 
 class DeleteWarehouseEntryBefore202306Command extends Command
@@ -17,12 +16,12 @@ class DeleteWarehouseEntryBefore202306Command extends Command
     {
         $this->info("开始处理小包订单");
         // 生产环境，100多订单，可以一次读出
-        $entries = WarehouseEntry::where('created_at', '<', '2023-06-30 23:59:59')
+        $entries = InboundOrder::where('created_at', '<', '2023-06-30 23:59:59')
             ->whereIn('state', [
-                WarehouseEntry::STATE_DRAFT,
-                WarehouseEntry::STATE_CONFIRMED,
-                WarehouseEntry::STATE_SHIPPING,
-                WarehouseEntry::STATE_RESERVED,
+                InboundOrder::STATE_DRAFT,
+                InboundOrder::STATE_CONFIRMED,
+                InboundOrder::STATE_SHIPPING,
+                InboundOrder::STATE_RESERVED,
             ])->get();
         foreach ($entries as $entry) {
             Helper::writeLog('delete-entry-before-202306', "开始删除小包订单 {$entry->id} {$entry->entryId}");
@@ -38,12 +37,12 @@ class DeleteWarehouseEntryBefore202306Command extends Command
         $this->info("开始处理大宗订单");
 
         // 生产环境，1900+ 订单，可以一次读出
-        $bulkEntries = BulkWarehouseEntry::where('created_at', '<', '2023-06-30 23:59:59')
+        $bulkEntries = InboundOrder::where('created_at', '<', '2023-06-30 23:59:59')
             ->whereIn('state', [
-                BulkWarehouseEntry::STATE_DRAFT,
-                BulkWarehouseEntry::STATE_CONFIRMED,
-                BulkWarehouseEntry::STATE_SHIPPING,
-                BulkWarehouseEntry::STATE_RESERVED,
+                InboundOrder::STATE_DRAFT,
+                InboundOrder::STATE_CONFIRMED,
+                InboundOrder::STATE_SHIPPING,
+                InboundOrder::STATE_RESERVED,
             ])->get();
         foreach ($bulkEntries as $entry) {
             Helper::writeLog('delete-entry-before-202306', "开始删除大宗订单 {$entry->id} {$entry->entryId}");

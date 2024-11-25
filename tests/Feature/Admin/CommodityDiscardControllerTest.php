@@ -9,17 +9,17 @@ use App\CommodityDiscardRecord;
 use App\CommodityWarehouse;
 use App\InventoryLog;
 use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -75,7 +75,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $container = null;
         if ($storageArea == Warehouse::AREA_RACK) {
             //流通区只有一个储位
-            $container = WarehousesStorage::query()->where([
+            $container = WarehouseStorage::query()->where([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $warehouseId,
@@ -83,7 +83,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         }
 
         if (!$container) {
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $warehouseId,
@@ -91,17 +91,17 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             ]);
         }
 
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $commodity->user_id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $container->id,
         ]);
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 10,
             'mounted_count' => 10,
             'user_id' => $userId,
@@ -213,12 +213,12 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->assertEquals($log->after_quantity, 0);
 
         // 断言下架方案状态
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $discard->commodity_id,
             'warehouse_id' => $discard->warehouse_id,
             'source_id' => $discard->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CONFIRM,
         ])->count());
 
         // 弃置记录
@@ -290,12 +290,12 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->assertEquals(CommodityDiscard::STATE_DELETED, $discard->state);
 
         // 断言下架方案状态
-        $this->assertEquals(1, WarehousesStorageCommoditiesBacklog::where([
+        $this->assertEquals(1, WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $discard->commodity_id,
             'warehouse_id' => $discard->warehouse_id,
             'source_id' => $discard->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CANCEL,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CANCEL,
         ])->count());
     }
 

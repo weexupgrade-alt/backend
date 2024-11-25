@@ -12,7 +12,7 @@ use App\Warehouse;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -158,7 +158,7 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
 
                 if (
                     !$shippingChannel ||
-                    !WarehouseBindChannel::checkWarehouseBindChannelValid(
+                    !WarehouseShippingChannel::checkWarehouseBindChannelValid(
                         $warehouseId,
                         $shippingChannel->getAttribute('key'),
                         true

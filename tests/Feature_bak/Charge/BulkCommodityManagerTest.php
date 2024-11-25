@@ -5,7 +5,7 @@ namespace Tests\Feature\Charge;
 use App\Warehouse;
 use Tests\TestCase;
 use App\Exceptions\ChargeException;
-use App\BulkCommodity;
+use App\Commodity;
 use App\Services\Charge\Manager\BulkCommodityManager;
 
 class BulkCommodityManagerTest extends TestCase
@@ -19,7 +19,7 @@ class BulkCommodityManagerTest extends TestCase
     public function testBulkCommodityManager()
     {
         //伪造一个错误的长宽高
-        $BulkCommodity = factory(BulkCommodity::class)->make(
+        $BulkCommodity = factory(Commodity::class)->make(
             [
                 'length' => 1,
                 'width' => 2,

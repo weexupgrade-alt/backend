@@ -7,14 +7,14 @@ use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Mockery\MockInterface;
@@ -65,9 +65,9 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
             'state' => CommodityDiscard::STATE_CONFIRM
         ]);
         // 构建下架方案，需要有下架方案才能完成出库
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $discard->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouse->id,
             'count' => 1,
@@ -107,30 +107,30 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
         $container = null;
         if ($storageArea == Warehouse::AREA_RACK) {
             //流通区只有一个储位
-            $container = WarehousesStorage::query()->where([
+            $container = WarehouseStorage::query()->where([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $warehouseId,
             ])->first();
         }
         if (!$container) {
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $warehouseId,
                 'container_id' => mt_rand(78000, 88000),
             ]);
-            factory(StorageBox::class)->create([
+            factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container->id,
             ]);
-            factory(StorageHistory::class)->create([
+            factory(WarehouseStorageHistory::class)->create([
                 'user_id' => $commodity->user_id,
-                'type' => WarehousesStorage::TYPE_BOX,
+                'type' => WarehouseStorage::TYPE_BOX,
                 'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
                 'container_id' => $container->id,
             ]);
         }
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $userId,

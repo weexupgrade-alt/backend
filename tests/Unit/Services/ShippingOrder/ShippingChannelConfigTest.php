@@ -3,7 +3,7 @@
 namespace Tests\Unit\Services\ShippingOrder;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
+use App\OutboundOrderDelivery;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\ReturnOrder;
@@ -18,7 +18,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
 use Tests\Traits\SignIn;
 use App\Commodity;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 
 class ShippingChannelConfigTest extends \Tests\TestCase
 {
@@ -619,7 +619,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                    'user_id' => 80000,
                    'type' => BulkOutboundOrder::TYPE_TRANSFER,
                 ]);
-                $bulkOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+                $bulkOrderDelivery = factory(OutboundOrderDelivery::class)->create([
                    'order_id' => $bulkOrder->id,
                     'shipping_channel_key' => $channelName,
                 ]);
@@ -812,11 +812,11 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
         // 绑定仓库渠道
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => $shippingChannel->getAttribute('key')
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
             'channel_key' => $shippingChannel->getAttribute('key')
         ]);

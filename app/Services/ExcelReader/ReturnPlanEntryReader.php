@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelReader;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\Helper;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\ReturnPlanEntryExcelReader;
@@ -81,7 +81,7 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements WithColumnLimi
 
     public function commodityQuery()
     {
-        return BulkCommodity::query();
+        return Commodity::query();
     }
 
     public function bindValue(Cell $cell, $value)

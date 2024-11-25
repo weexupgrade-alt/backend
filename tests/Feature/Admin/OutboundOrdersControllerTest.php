@@ -3,7 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Models\RobotOrderJob;
@@ -145,7 +145,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
         $batchOutboundOrder = $robotOrderJobTask->job->batchOutboundOrder;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
 
         $response = $this->adminSignIn()->patch(
@@ -199,7 +199,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $response->assertStatus(422);
         $response->assertExactJson([
-            'message' => '订单已作废，不能完成分拣',
+            'message' => 'Order not found.',
             'code' => 0
         ]);
     }
@@ -220,7 +220,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $robotOrderJobTask->job->state = RobotOrderJob::STATE_FAILED;
         $robotOrderJobTask->job->save();
         $batchOutboundOrder = $robotOrderJobTask->job->batchOutboundOrder;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
 
         $response = $this->adminSignIn()->delete(

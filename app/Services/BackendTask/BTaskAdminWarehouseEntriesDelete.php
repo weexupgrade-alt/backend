@@ -5,7 +5,7 @@ namespace App\Services\BackendTask;
 use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
@@ -14,7 +14,7 @@ class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = WarehouseEntry::class;
+    protected static $targetType = InboundOrder::class;
 
     protected static $detailsSelects = ['entryId as target_name'];
 
@@ -30,7 +30,7 @@ class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
         $wheres = $query->getQuery()->wheres;
         foreach ($wheres as $where) {
             if (isset($where["column"]) && $where["column"] == "state" && !empty($where["value"])) {
-                if (in_array($where["value"], WarehouseEntry::adminCanDeleteStates())) {
+                if (in_array($where["value"], InboundOrder::adminCanDeleteStates())) {
                     $validatedState = true;
                 }
             } elseif (isset($where["column"]) && $where["column"] == "warehouse_id" && !empty($where["value"])) {
@@ -53,13 +53,13 @@ class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
     {
         $entryId = $targetId;
 
-        $query = WarehouseEntry::query();
+        $query = InboundOrder::query();
         $entry = $query->find($entryId);
 
         if (!$entry) {
             //算任务结束。
             null;
-        } elseif (!in_array($entry->state, WarehouseEntry::adminCanDeleteStates())) {
+        } elseif (!in_array($entry->state, InboundOrder::adminCanDeleteStates())) {
             throw new LogicException('该入库单的当前状态已不允许删除。');
         } else {
             $entry->delete();

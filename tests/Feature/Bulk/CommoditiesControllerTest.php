@@ -3,12 +3,10 @@
 namespace Tests\Feature\Bulk;
 
 use App\BackendTask;
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\WarehouseStorageBox;
+use App\WarehouseStorage;
 use App\InventoryLog;
 use App\ReturnPlanEntryError;
 use App\User;
@@ -41,7 +39,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $user->save();
 
         $this->user = $user;
-        factory(BulkCommodity::class)->createMany([
+        factory(Commodity::class)->createMany([
             [
                 'user_id' => $user->id,
                 'barCode' => 'BARCODE001',
@@ -114,7 +112,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      */
     public function testGetBulkCommoditiesMultiSkuOrBarCodeFilterSuccess()
     {
-        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $bulkCommodities = Commodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
         $params = [
             'barCode' => $bulkCommodities->barCode,
             'isEnabled' => 'true',
@@ -232,9 +230,9 @@ class CommoditiesControllerTest extends FeatureTestCase
             'state' => 'waiting_for_process',
             'count' => 1,
             'tracking' => function () {
-                return factory(BulkStorageBox::class)->create([
+                return factory(WarehouseStorageBox::class)->create([
                     'container_id' => function () {
-                        return factory(BulkWarehouseStorage::class)->create([
+                        return factory(WarehouseStorage::class)->create([
                             'source' => 'return_plan_entry',
                             'warehouse_id' => 1,
                             'user_id' => $this->user->id,
@@ -244,7 +242,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             },
         ]);
 
-        $commodity = factory(BulkCommodity::class)->make([
+        $commodity = factory(Commodity::class)->make([
             'user_id' => $this->user->id,
             'barCode' => $barcode,
             'state' => 'enabled',

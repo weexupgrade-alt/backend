@@ -9,14 +9,12 @@
 
 namespace App\Http\Controllers\WeChat;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Http\Controllers\Controller;
 use App\OutboundOrder;
 use App\ReturnPlanEntry;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -79,7 +77,7 @@ class SearchController extends Controller
         $barCode = $request->input('barCode');
         $categoryId = $request->input('categoryId');
 
-        $commoditiesQuery = BulkCommodity::where('user_id', Auth::user()->id)->orderBy('id');
+        $commoditiesQuery = Commodity::where('user_id', Auth::user()->id)->orderBy('id');
 
 
         if ($barCode) {
@@ -101,7 +99,7 @@ class SearchController extends Controller
     {
         $state = $request->input('state', 'shipping');
         $entryId = $request->input('entryId', null);
-        $resourcesQuery = WarehouseEntry::where(['user_id' => Auth::user()->id]);
+        $resourcesQuery = InboundOrder::where(['user_id' => Auth::user()->id]);
         $resources = $this->getWarehouseEntry($resourcesQuery, $state, $entryId);
         $title = '头程入库订单';
         return view('wechat.warehouse-entries.index', compact('resources', 'state', 'entryId', 'title'));
@@ -111,7 +109,7 @@ class SearchController extends Controller
     {
         $state = $request->input('state', 'shipping');
         $entryId = $request->input('entryId', null);
-        $resourcesQuery = BulkWarehouseEntry::where(['user_id' => Auth::user()->id]);
+        $resourcesQuery = InboundOrder::where(['user_id' => Auth::user()->id]);
         $resources = $this->getWarehouseEntry($resourcesQuery, $state, $entryId);
         $title = '大宗入库订单';
 

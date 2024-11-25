@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -21,10 +20,10 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\WeChatService;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\InboundOrderStocktake;
+use App\InboundOrder;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use App\WxUser;
 use Carbon\Carbon;
 use Exception;
@@ -46,7 +45,7 @@ trait AdminWarehouseEntriesController
 
     protected function getResourceModelName()
     {
-        return WarehouseEntry::class;
+        return InboundOrder::class;
     }
 
     protected function routeNameSpace()
@@ -144,13 +143,13 @@ trait AdminWarehouseEntriesController
 
         if ($state) {
             switch ($state) {
-                case WarehouseEntry::SHOW_STATE_DELETED: // 已删除
+                case InboundOrder::SHOW_STATE_DELETED: // 已删除
                     $resourcesQuery = $resourcesQuery->withTrashed()->whereNotNull('deleted_at');
                     break;
-                case WarehouseEntry::SHOW_STATE_STOCKING: // 已清点
-                    $resourcesQuery = $resourcesQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
+                case InboundOrder::SHOW_STATE_STOCKING: // 已清点
+                    $resourcesQuery = $resourcesQuery->whereIn('state', InboundOrder::ofStockTakeState())
                         ->whereHas('stockTake', function ($query) {
-                            $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
                         });
                     break;
                 case 'user_shipping':
@@ -170,7 +169,7 @@ trait AdminWarehouseEntriesController
             $warehouse = Warehouse::query()->find($warehouseId);
             $exportName = WarehouseEntryExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
             $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
-            $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
             //创建任务
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
             try {
@@ -214,7 +213,7 @@ trait AdminWarehouseEntriesController
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         foreach ($resources as $info) {
-            $wrehouseEntry = new WarehouseEntry();
+            $wrehouseEntry = new InboundOrder();
             // 获取上架情况
             $info['put_on_at'] = '';
 
@@ -455,7 +454,7 @@ trait AdminWarehouseEntriesController
         $data = $request->input('data');
         // 大宗只有在清点之前，才可以修改 转运属性
         if (isset($data['is_transport'])) {
-            $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $id)->exists();
+            $existStockTake = InboundOrderStocktake::query()->where('source_id', $id)->exists();
             if ($existStockTake) {
                 throw new LogicException("当前头程已经开始清点，不可修改转运属性");
             }
@@ -563,7 +562,7 @@ trait AdminWarehouseEntriesController
                     ];
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::query()
+                    $info = WarehouseStorageBoxCommodity::query()
                         ->where("warehouse_id", $warehouseEntry->warehouse_id ?? 0)
                         ->where("user_id", $warehouseEntry->user_id ?? 0)
                         ->where("commodity_id", $item->commodity_id)
@@ -583,8 +582,8 @@ trait AdminWarehouseEntriesController
     // 小包入库单详情
     public function entryDetail($id, EntryDetailRequest $request)
     {
-        /** @var WarehouseEntry $res */
-        $res = WarehouseEntry::find($id);
+        /** @var InboundOrder $res */
+        $res = InboundOrder::find($id);
         $data = [];
 
         if (isset($res->items)) {
@@ -608,7 +607,7 @@ trait AdminWarehouseEntriesController
                     $row['put_on_at'] = '';
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user_id)
+                    $info = WarehouseStorageBoxCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user_id)
                         ->where("commodity_id", $item->commodity_id)->first();
 
                     if ($info) {
@@ -631,7 +630,7 @@ trait AdminWarehouseEntriesController
         $id = $request->input('id');
         $res = null;
 
-        /** @var WarehouseEntry $entry */
+        /** @var InboundOrder $entry */
         $entry = $this->findResourceById($id);
 
         // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
@@ -720,12 +719,12 @@ trait AdminWarehouseEntriesController
                 $isTransport
             ) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
+                WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_PUTAWAY,
                     $entry->id,
-                    WarehouseEntry::class,
+                    InboundOrder::class,
                     \auth()->id(),
                     $entry->warehouse_id,
                     $shelvesData,

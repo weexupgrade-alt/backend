@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -28,7 +28,7 @@ use App\Jobs\Temu\BulkOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -91,7 +91,7 @@ class OutboundOrdersController extends BaseController
         $order = $order->first();
 
         // 查不到小包订单，查大宗订单
-        $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
+        $deliveryBoxes = OutboundOrderDeliveryBox::query()
             ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
             ->where(function ($query) use ($query1, $query2) {
                 $query->orWhere('tracking_no', $query1)
@@ -410,10 +410,10 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
 
-            $toArray = BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            $toArray = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
-                    return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
+                    return OutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
                 })->toArray();
 
             $idIn = array_merge($toArray, $idIn);
@@ -850,7 +850,7 @@ class OutboundOrdersController extends BaseController
             $data = $request->all();
 
             DB::transaction(function () use ($data) {
-                /** @var BulkOutboundOrderDeliveryBox $box */
+                /** @var OutboundOrderDeliveryBox $box */
                 $box = $data['box'];
                 $box->dimension_info = [
                     'length' => $data['length'],
@@ -955,7 +955,7 @@ class OutboundOrdersController extends BaseController
             try {
                 if (
                     in_array($order->order_type, BulkOutboundOrder::typesForScan())
-                    && $order->state === BulkOutboundOrder::STATE_WAITING_SORTED
+                    && $order->state === BulkOutboundOrder::STATE_SORTED
                 ) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException("该订单必须通过扫描来发货。");
@@ -1105,9 +1105,9 @@ class OutboundOrdersController extends BaseController
 
         $orders = BulkOutboundOrder::setEagerLoads([])
             ->select(DB::raw("id, type, order_type, created_at, warehouse_id,
-            (select string_agg(commodity_id || ':' || count, ',') from bulk_outbound_order_delivery_items
-            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_items.delivery_id
-            where bulk_outbound_order_deliveries.order_id = outbound_orders.id
+            (select string_agg(commodity_id || ':' || count, ',') from outbound_order_delivery_items
+            left join outbound_order_deliveries on outbound_order_deliveries.id = outbound_order_delivery_items.delivery_id
+            where outbound_order_deliveries.order_id = outbound_orders.id
             and outbound_orders.is_mws = false
             and outbound_orders.deleted_at IS NULL) as commodity_id_with_counts"))
             ->whereIn('id', $ids)
@@ -1360,7 +1360,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException('订单不存在');
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
-        $boxes = BulkOutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderDeliveryBox::query()
             ->whereIn('delivery_id', $boxIds)
             ->with([
                 'items.commodity',
@@ -1390,7 +1390,7 @@ class OutboundOrdersController extends BaseController
             $pickLists = [];
             foreach ($order->items as $orderItem) {
                 // 读出下架方案，并按照储位合并
-                $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,
                     'commodity_id' => $orderItem->commodity_id,
                 ])

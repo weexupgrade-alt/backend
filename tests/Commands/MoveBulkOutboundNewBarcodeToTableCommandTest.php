@@ -2,7 +2,7 @@
 
 namespace Tests\Commands;
 
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -25,14 +25,14 @@ class MoveBulkOutboundNewBarcodeToTableCommandTest extends FeatureTestCase
 
     public function testHandle()
     {
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'count' => 1,
             'new_barcode' => '123456789',
         ]);
         $this->artisan('move:bulk-outbound-new-barcode-to-table')->assertExitCode(0);
 
         // 断言数据已经写入到了新的表里面
-        $this->assertDatabaseHas('bulk_outbound_order_delivery_item_new_barcodes', [
+        $this->assertDatabaseHas('outbound_order_delivery_item_new_barcodes', [
             'new_barcode' => '123456789',
             'count' => 1,
         ]);

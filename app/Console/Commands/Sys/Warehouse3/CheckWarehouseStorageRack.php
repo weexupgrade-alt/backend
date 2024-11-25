@@ -8,7 +8,7 @@ use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
 class CheckWarehouseStorageRack extends Command
@@ -48,7 +48,7 @@ class CheckWarehouseStorageRack extends Command
         $isRackError = false;
         $isStackError = false;
         //一个商品是否占用多个流通区储位
-        $data = WarehousesStorage::query()
+        $data = WarehouseStorage::query()
             ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
             ->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
             ->where('storage_area', Warehouse::AREA_RACK)
@@ -70,7 +70,7 @@ class CheckWarehouseStorageRack extends Command
         }
 
         //一个储位是否被多个商品占用
-        $data = WarehousesStorage::query()
+        $data = WarehouseStorage::query()
             ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
             ->selectRaw('count(*) as count,container_id,storage_area,warehouse_id')
             ->whereNotNull('commodity_id')
@@ -130,14 +130,15 @@ class CheckWarehouseStorageRack extends Command
             $otherArea = Warehouse::AREA_RACK;
             $errTitle = '发货区域为密集区，无密集区储位但有流通区储位占用';
         }
+        $warehouseStorageTable = (new WarehouseStorage())->getTable();
         $list = WarehouseCommoditiesArea::query()
             ->selectRaw(
                 'distinct "warehouses_commodities_areas".commodity_id, "warehouses_commodities_areas".warehouse_id,"warehouses_commodities_areas".storage_area'
-            )->leftJoin('v2_warehouses_storages as w', function ($join) {
+            )->leftJoin("{$warehouseStorageTable} as w", function ($join) {
                 $join->on('w.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
                     ->on('w.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
                     ->on('w.storage_area', '=', 'warehouses_commodities_areas.storage_area');
-            })->rightJoin('v2_warehouses_storages as ws', function ($join) use ($otherArea) {
+            })->rightJoin("{$warehouseStorageTable} as ws", function ($join) use ($otherArea) {
                 $join->on('ws.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
                     ->on('ws.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
                     ->where('ws.storage_area', '=', $otherArea);
@@ -149,7 +150,7 @@ class CheckWarehouseStorageRack extends Command
         if ($list->isNotEmpty()) {
             $areasMessage = "检测到商品发货区域和占据储位不一致情况（异常）：{$errTitle}" . PHP_EOL;
             foreach ($list as $item) {
-                $storageInfo = WarehousesStorage::query()
+                $storageInfo = WarehouseStorage::query()
                     ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
                     ->selectRaw('count(*) as count,commodity_id,storage_area,warehouse_id')
                     ->where("commodity_id", $item->commodity_id)

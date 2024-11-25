@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -16,8 +15,8 @@ use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
-use App\Models\OrderLogistics;
-use App\Models\WarehouseBindChannel;
+use App\Models\OutboundOrderLogistics;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -56,6 +55,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
+
+use function Ramsey\Uuid\v1;
 
 class OutboundOrdersController extends BaseController
 {
@@ -106,6 +107,7 @@ class OutboundOrdersController extends BaseController
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             // 小包需要的数据
             $order->load(['items.commodity', 'shipTo']);
+            $order->getSortDetail();
             return $this->response($order->appendShowAttribute());
         } else {
             // 换成 BulkOutboundOrder
@@ -299,10 +301,10 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
 
-            $idIn = array_merge(BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            $idIn = array_merge(OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
-                    return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
+                    return OutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
                 })->toArray(), $idIn);
 
             $useIdIn = true;
@@ -329,7 +331,7 @@ class OutboundOrdersController extends BaseController
                 $query->where('contact_name', $queryContactName);
             })->pluck('id')->toArray(), $idIn);
 
-            $idIn = array_merge(BulkOutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
+            $idIn = array_merge(OutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
                     $query->where('contact_name', $queryContactName);
             })->pluck('order_id')->toArray(), $idIn);
             $removeTime = true;
@@ -746,7 +748,7 @@ class OutboundOrdersController extends BaseController
                 $shippingChannelKey = $orderData['shipping_channel_key'];
                 $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
                 // 校验仓库是否可用该渠道
-                WarehouseBindChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
+                WarehouseShippingChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
 
                 $orderData = array_merge($orderData, [
                     'shipping_channel_meta' => $shippingChannelMeta,
@@ -777,7 +779,7 @@ class OutboundOrdersController extends BaseController
                 'refNo' => 'string|max:255',
             ]);
 
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
@@ -819,23 +821,51 @@ class OutboundOrdersController extends BaseController
 
     public function duplicate(Request $request, $id)
     {
-        /** @var OutboundOrder $originOrder */
-        $originOrder = $this->findById($id, true);
+        $originOrder = OutboundOrder::find($id);
 
         if (!$originOrder) {
             throw new LogicException('找不到订单' . $id);
         }
 
-        if (!$originOrder->isSmallOrder()) {
+        if (!$originOrder->canDuplicate()) {
             throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
         }
 
-        // 小包出库单包含TEMU订单不能重发(包含已删除的)
-        if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
-            throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+        if ($originOrder->isSmallOrder()) {
+            // 小包出库单包含TEMU订单不能重发(包含已删除的)
+            if ($originOrder->temuBatchOrder()->withTrashed()->exists()) {
+                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+            }
+        } else {
+            if ($originOrder->temuBulkBatchOrder()->withTrashed()->exists()) {
+                throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+            }
         }
-
         try {
+            switch ($originOrder->order_type) {
+                case OutboundOrder::TYPE_OUTBOUND_ORDER:
+                    $originOrder = OutboundOrder::find($originOrder->id);
+                    $this->duplicateOutboundOrder($originOrder);
+                    break;
+                case OutboundOrder::TYPE_BILL_TO_THIRD:
+                    $originOrder = BulkOutboundOrder::find($originOrder->id);
+                    $this->duplicateBillToThirdOrder($originOrder);
+                    break;
+                case OutboundOrder::TYPE_TRANSFER:
+                    $originOrder = BulkOutboundOrder::find($originOrder->id);
+                    $this->duplicateTransferOrder($originOrder);
+                    break;
+                default:
+                    throw new LogicException('该订单类型不支持一键重发' . $originOrder->order_type);
+            }
+            return $this->response();
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 400);
+        }
+    }
+
+    public function duplicateOutboundOrder(OutboundOrder $originOrder)
+    {
             DB::transaction(function () use ($originOrder) {
                 $orderData = [
                     'state' => OutboundOrder::STATE_DRAFT,
@@ -870,11 +900,142 @@ class OutboundOrdersController extends BaseController
                     $item->save();
                 }
             });
+    }
 
-            return $this->response();
-        } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 400);
-        }
+    public function duplicateBillToThirdOrder(BulkOutboundOrder $originOrder)
+    {
+        DB::transaction(function () use ($originOrder) {
+            $orderData = [
+                'state' => BulkOutboundOrder::STATE_DRAFT,
+                'user_id' => $originOrder->user_id,
+                'order_type' => $originOrder->order_type,
+                'warehouse_id ' => $originOrder->warehouse_id,
+                //same as create
+                'ref_no' => $originOrder->ref_no,
+                'is_transport' => $originOrder->is_transport
+            ];
+
+            $order = new BulkOutboundOrder($orderData);
+            $order->setBillThirdPartyInOrder([
+                'bill_third_party_account' => $originOrder->bill_third_party_account,
+                'bill_third_party_postal_code' => $originOrder->bill_third_party_postal_code,
+            ]);
+            $order->save();
+
+            $deliveriesData = [];
+            $delivery = $originOrder->deliveries()->first();
+            $boxData = [];
+            $boxData = [
+                'label_image_url' => null,
+                'tracking_no' => null,
+                'package_type' => $delivery->boxes()->first()->package_type,
+            ];
+            foreach ($delivery->boxes()->first()->items as $item) {
+                $boxData['items'][] = [
+                    'id' => $item->commodity_id,
+                    'count' => $item->count,
+                ];
+            }
+
+            $shipTo = $delivery->shipTo()->first();
+            $formData = [
+                'shipping_channel_key' => $delivery->shipping_channel_key,
+                'ship_from' => [
+                    "contact_name" =>  $delivery->ship_from ? $delivery->ship_from['contact_name'] : null,
+                    "phone" => $delivery->ship_from ? $delivery->ship_from['phone'] : null,
+                ],
+                'ship_to' => [
+                    'street1' => $shipTo->street1,
+                    'street2' => $shipTo->street2,
+                    'country' => $shipTo->country,
+                    'email' => $shipTo->email,
+                    'postal_code' => $shipTo->postal_code,
+                    'state' => $shipTo->state,
+                    'city' => $shipTo->city,
+                    'phone' => $shipTo->phone,
+                    'contact_name' => $shipTo->contact_name,
+                ],
+                'reference_1' =>  $delivery->reference_1,
+                'reference_2' =>  null,
+                'warehouseId' => $delivery->warehouse_id,
+            ];
+
+            // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
+            if (!Helper::isGeneratedReference2($delivery->reference_2, $originOrder->user_id, $originOrder->order_type)) {
+                $formData['reference_2'] = $delivery->reference_2;
+            }
+
+            $deliveriesData[] = [
+                'boxes' => [$boxData],
+                'formData' => $formData
+            ];
+
+            $order->createBillToThirdOrderFromData($deliveriesData);
+        });
+    }
+
+    public function duplicateTransferOrder(BulkOutboundOrder $originOrder)
+    {
+        DB::transaction(function () use ($originOrder) {
+
+            $order = new BulkOutboundOrder();
+            $order->is_transport = $originOrder->is_transport;
+            $order->order_type = $originOrder->order_type;
+            $order->warehouse_id = $originOrder->warehouse_id;
+            $order->user_id =  $originOrder->user_id;
+            $order->save();
+
+            $deliveriesData = [];
+            $delivery = $originOrder->deliveries()->first();
+            $commoditiyData = [];
+
+            foreach ($delivery->items as $item) {
+                $itemData = [
+                    'id' => $item->commodity_id,
+                    'count' => $item->count,
+                    'newBarcodes' => null
+                ];
+                foreach ($item->newBarcodes as $newBarcode) {
+                    $itemData['newBarcodes'][] = [
+                        'new_barcode' => $newBarcode->new_barcode,
+                        'count' => $newBarcode->count
+                    ];
+                }
+                $commoditiyData[] = $itemData;
+            }
+
+            $shipTo = $delivery->shipTo()->first();
+            $formData = [
+                'consigneeAddress' => [
+                    'street1' => $shipTo->street1,
+                    'street2' => $shipTo->street2,
+                    'country' => $shipTo->country,
+                    'postal_code' => $shipTo->postal_code,
+                    'state' => $shipTo->state,
+                    'city' => $shipTo->city,
+                    'company_name' => $shipTo->company_name,
+                ],
+                'reference_1' =>  $delivery->reference_1,
+                'reference_2' =>  null,
+                'warehouse_code' => $delivery->warehouse_code,
+                'sub_box_type' => $delivery->sub_box_type == 1,
+                'third_part_order_id' => $delivery->third_part_order_id,
+            ];
+
+            // 防御性编程，批量中转订单一般都是自动生成
+            // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
+            if (!Helper::isGeneratedReference2($delivery->reference_2, $originOrder->user_id, $originOrder->order_type)) {
+                $formData['reference_2'] = $delivery->reference_2;
+            }
+
+            $deliveriesData[] = [
+                'boxes' => [],
+                'commodities' => $commoditiyData,
+                'formData' => $formData
+            ];
+
+            $order->createOrderFromData($deliveriesData, $originOrder->is_transport);
+        });
     }
 
     public function store(OutboundOrderRequest $request)
@@ -919,7 +1080,7 @@ class OutboundOrdersController extends BaseController
                     }
 
                     // 校验仓库是否可用该渠道
-                    WarehouseBindChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
+                    WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'));
 
                     $shippingChannelMeta = null;
 
@@ -968,7 +1129,7 @@ class OutboundOrdersController extends BaseController
                 'refNo' => 'string|max:255',
             ]);
 
-            $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+            $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
             $isTransport = $request->input('isTransport', false);
             $billThirdParty = $request->json('billThirdParty', []);
             $refNo = $request->input('refNo');
@@ -1197,7 +1358,7 @@ class OutboundOrdersController extends BaseController
     public function lackLabelOrders(Request $request)
     {
         $onlyCount = 1 == $request->input('onlyCount') ? true : false;
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $user = Auth::user();
         $orderTypes = [BulkOutboundOrder::TYPE_CUSTOMER_LABEL];
 
@@ -1248,7 +1409,7 @@ class OutboundOrdersController extends BaseController
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
         /** @var mixed $boxes */
-        $boxes = BulkOutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderDeliveryBox::query()
             ->whereIn('delivery_id', $boxIds)
             ->with([
                 'items.commodity',
@@ -1268,32 +1429,48 @@ class OutboundOrdersController extends BaseController
     /**
      * @throws LogicException
      */
-    public function exportSubBoxes($id)
+    public function exportSubBoxes($id): JsonResponse
     {
-        $order = BulkOutboundOrder::find($id);
-
-        $data = [];
-        foreach ($order->boxes as $key => $box) {
-            foreach ($box->items as $k => $item) {
-                if ($k == 0) {
-                    $packingMaterial = $box->packingMaterial;
-                    $row['boxId'] = $key + 1;
-                    $row['weight'] = $box->weight;
-                    $row['tracking'] = $box->tracking_no;
-                    $row['length'] = !empty($packingMaterial) ? $packingMaterial->length : '';
-                    $row['width'] = !empty($packingMaterial) ? $packingMaterial->width : '';
-                    $row['height'] = !empty($packingMaterial) ? $packingMaterial->height : '';
-                } else {
-                    $row['boxId'] = '';
-                    $row['weight'] = '';
-                    $row['tracking'] = '';
-                }
-
+        $order = OutboundOrder::find($id);
+        if (isset($order) && $order['order_type'] == 'outbound_order') {
+            $data = [];
+            foreach ($order->items as $item) {
+                $row['boxId'] = 'N/A';
+                $row['weight'] = $item->commodity->weight;
+                $row['tracking'] = $order->tracking_no;
+                $row['length'] = $item->commodity->length;
+                $row['width'] = $item->commodity->width;
+                $row['height'] = $item->commodity->height;
                 $row['barCode'] = $item->commodity->barCode;
                 $row['SKU'] = $item->commodity->SKU;
                 $row['count'] = $item->count;
-
                 $data[] = $row;
+            }
+        } else {
+            $order = BulkOutboundOrder::find($id);
+            $data = [];
+            foreach ($order->boxes as $key => $box) {
+                foreach ($box->items as $k => $item) {
+                    if ($k == 0) {
+                        $packingMaterial = $box->packingMaterial;
+                        $row['boxId'] = $key + 1;
+                        $row['weight'] = $box->weight;
+                        $row['tracking'] = $box->tracking_no;
+                        $row['length'] = !empty($packingMaterial) ? $packingMaterial->length : '';
+                        $row['width'] = !empty($packingMaterial) ? $packingMaterial->width : '';
+                        $row['height'] = !empty($packingMaterial) ? $packingMaterial->height : '';
+                    } else {
+                        $row['boxId'] = '';
+                        $row['weight'] = '';
+                        $row['tracking'] = '';
+                    }
+
+                    $row['barCode'] = $item->commodity->barCode;
+                    $row['SKU'] = $item->commodity->SKU;
+                    $row['count'] = $item->count;
+
+                    $data[] = $row;
+                }
             }
         }
         $startTime = date('Y-m-d H:i:s', time());
@@ -1341,7 +1518,7 @@ class OutboundOrdersController extends BaseController
 
     public function getPackingSlip($id)
     {
-        $delivery = BulkOutboundOrderDelivery::find($id);
+        $delivery = OutboundOrderDelivery::find($id);
         $res_filepath = storage_path('/labels/');
 
         $res_filepath = $res_filepath . \auth()->id() . "_" . $delivery->third_part_order_id . ".zip";

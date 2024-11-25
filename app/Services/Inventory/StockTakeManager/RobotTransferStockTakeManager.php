@@ -6,12 +6,12 @@ use App\Warehouse;
 use Carbon\Carbon;
 use App\OutboundOrder;
 use App\Models\RobotTote;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Models\RobotToteBin;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktakeItem;
 use App\Models\WarehouseStorageRobotTask;
 
 class RobotTransferStockTakeManager extends StockTakeManager
@@ -58,7 +58,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
     public function stockTakeBefore()
     {
         foreach ($this->commodities as $item) {
-            $warehouseStorage = WarehousesStorage::where('commodity_id', $item['id'])
+            $warehouseStorage = WarehouseStorage::where('commodity_id', $item['id'])
                             ->where('warehouse_id', $this->warehouseId)
                             ->where('storage_area', Warehouse::AREA_RACK)
                             ->first();
@@ -106,7 +106,7 @@ class RobotTransferStockTakeManager extends StockTakeManager
         ]);
         foreach ($this->commodities as $item) {
             // 创建清点详情
-            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem = new InboundOrderStocktakeItem();
             $stocktakeItem->stocktake_id = $this->stockTake->id;
             $stocktakeItem->commodity_id = $item['id'];
             $stocktakeItem->warehouse_id = $this->warehouseId;

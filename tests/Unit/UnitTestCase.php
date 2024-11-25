@@ -18,6 +18,7 @@ class UnitTestCase extends TestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->artisan('migrate');
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -87,6 +88,5 @@ class UnitTestCase extends TestCase
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
         }
-        $this->artisan('migrate');
     }
 }

@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityChangeLog;
 use App\CommodityPlan;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
@@ -55,17 +55,19 @@ trait AdminCommoditiesController
         $name = $request->input('name');
         $q = $request->input('q');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
+        $commodityWarehouseTable = (new CommodityWarehouse())->getTable();
+        $commodityTable = (new Commodity())->getTable();
         $commoditiesQuery = Commodity::query()
             ->orderBy('created_at')
             ->orderBy('id');
 
         $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-        (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-        where v2_commodity_warehouses.commodity_id = unique_commodities.id
-        and v2_commodity_warehouses.deleted_at IS NULL
-        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+        (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+        where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id
+        and {$commodityWarehouseTable}.deleted_at IS NULL
+        and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
         // https://github.com/zipto/backend-app/issues/2758
         $specialWarehouse = Warehouse::byCode('ON1');
@@ -86,7 +88,7 @@ trait AdminCommoditiesController
                 ->distinct()
                 ->union($bulkOutboundUserIds);
 
-            $bulkWarehouseUserIds = \App\BulkWarehouseEntry::select('user_id')
+            $bulkWarehouseUserIds = \App\InboundOrder::select('user_id')
                 ->where('warehouse_id', $warehouseId)
                 ->distinct()
                 ->union($returnPlanUserIds)
@@ -138,10 +140,10 @@ trait AdminCommoditiesController
                 if (!empty($commodityIds)) {
                     $commodities = Commodity::query()
                         ->select(DB::raw("*,
-                            (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-                            where v2_commodity_warehouses.commodity_id = v2_commodities.id
-                            and v2_commodity_warehouses.deleted_at IS NULL
-                            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"))
+                            (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+                            where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id
+                            and {$commodityWarehouseTable}.deleted_at IS NULL
+                            and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"))
                         ->whereIn('id', $commodityIds)
                         ->paginate(request('perPage', 50));
 
@@ -261,7 +263,7 @@ trait AdminCommoditiesController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $commodity = Commodity::query()->find($id);
-//        if ($this->getResourceModelName() == BulkCommodity::class) {
+//        if ($this->getResourceModelName() == Commodity::class) {
         $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
 //        }
 
@@ -282,13 +284,14 @@ trait AdminCommoditiesController
 //        }
 
         // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('unique_commodities')
+        $commodityTable = (new Commodity())->getTable();
+        $rules['SKU'][] = Rule::unique($commodityTable)
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
             ->whereNull('deleted_at');
 
-        $rules['barCode'][] = Rule::unique('unique_commodities')
+        $rules['barCode'][] = Rule::unique($commodityTable)
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })

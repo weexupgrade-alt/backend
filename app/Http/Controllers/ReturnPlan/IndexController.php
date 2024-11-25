@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\ReturnPlan;
 
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use App\BulkStorageHistory;
+use App\WarehouseStorage;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
@@ -40,7 +38,7 @@ class IndexController extends Controller
             ->count();
 
         //占用的储位数量
-        $storagesCount = BulkWarehouseStorage::where('user_id', $user->id)->count();
+        $storagesCount = WarehouseStorage::where('user_id', $user->id)->count();
         $containers = '目前，您的退仓货物在仓库中占用了' . $storagesCount . '个储位'; //，分别为';
         $detail = '';
 
@@ -134,10 +132,10 @@ class IndexController extends Controller
 
         if ($storage->storageBoxes()->count() > 0) {
             $startDate = $storage->currentHistory()->held_at;
-            $freeDate = $storage->currentHistory()->held_at->addDays(BulkStorageHistory::FREE_DAYS);
+            $freeDate = $storage->currentHistory()->held_at->addDays(WarehouseStorageHistory::FREE_DAYS);
 
             $subDays = $today->diffInDays($startDate);
-            $chargeDays = $subDays - BulkStorageHistory::FREE_DAYS;
+            $chargeDays = $subDays - WarehouseStorageHistory::FREE_DAYS;
 
             if ($chargeDays > 0) {
                 while ($chargeDays > 0) {

@@ -2,10 +2,10 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
+use App\Commodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -46,32 +46,32 @@ class ExportSkuTest extends TestCase
     {
         $this->adminSignIn();
         $commodityList = [
-            'com1' => factory(BulkCommodity::class)->create([
+            'com1' => factory(Commodity::class)->create([
                 'user_id' => 80000,
             ]),
-            'com2' => factory(BulkCommodity::class)->create([
+            'com2' => factory(Commodity::class)->create([
                 'user_id' => 80000,
             ])
         ];
         // 组织一下测试数据
-        $order = factory(BulkWarehouseEntry::class)->create([
+        $order = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
-        $box = factory(BulkWarehouseEntryBox::class)->create([
+        $box = factory(InboundOrderBox::class)->create([
            'entry_id' => $order->id,
         ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodityList['com1']->id,
         ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodityList['com2']->id,
         ]);
         $order->load('items');
         $order = collect([$order]);
-        $entries = BulkWarehouseEntry::getFirstPutOnTimeBatch($order);
+        $entries = InboundOrder::getFirstPutOnTimeBatch($order);
 
         $export = (new WarehouseEntryWriter($entries, '大宗头程单导出'));
         $exportData = $export->toDataArray();

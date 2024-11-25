@@ -8,8 +8,8 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Database\Seeders\TestingSeeder;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\User;
@@ -69,12 +69,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
 
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $outboundOrder->id,
         ]);
 
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'http://www.baidu.com',
             'delivery_id' => $delivery->id,
@@ -125,12 +125,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderable_id' => $outboundOrder->id,
         ]);
 
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $outboundOrder->id,
         ]);
 
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'http://www.baidu.com',
             'delivery_id' => $delivery->id,
@@ -275,7 +275,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'boxCount' => 1,
         ];
 
-        \App\BulkOutboundOrderDeliveryBox::unsetEventDispatcher();
+        \App\OutboundOrderDeliveryBox::unsetEventDispatcher();
 
         $outboundOrder = factory(\App\BulkOutboundOrder::class)->create([
             'id' => 1,
@@ -284,12 +284,12 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'state' => 'confirming'
         ]);
 
-        $delivery = factory(\App\BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
             'id' => 1,
             'order_id' => $outboundOrder->id,
         ]);
 
-        $box = factory(\App\BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'http://www.baidu.com',
             'delivery_id' => $delivery->id,
@@ -308,10 +308,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $originParams = [];

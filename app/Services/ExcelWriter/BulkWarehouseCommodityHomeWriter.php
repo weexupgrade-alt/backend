@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
-use App\BulkStorageBoxItem;
+use App\WarehouseStorageBoxCommodity;
 
 class BulkWarehouseCommodityHomeWriter extends DefaultWriter
 {
@@ -32,7 +32,7 @@ class BulkWarehouseCommodityHomeWriter extends DefaultWriter
 
         foreach ($this->data['resources'] as $item) {
             // 查询批次，按批次返回数据
-            $batches = BulkStorageBoxItem::query()->where('commodity_id', $item->id)->where('mounted_count', '>', 0) /** @phpstan-ignore-line */
+            $batches = WarehouseStorageBoxCommodity::query()->where('commodity_id', $item->id)->where('mounted_count', '>', 0) /** @phpstan-ignore-line */
                 // 根据关联到的 bulk_storage_boxes 及 bulk_warehouse_storages 表的 warehouse_id 来筛选
                 ->whereHas('box', function ($query) use ($warehouseId) {
                     $query->whereHas('container', function ($query) use ($warehouseId) {
@@ -62,7 +62,7 @@ class BulkWarehouseCommodityHomeWriter extends DefaultWriter
                 ];
             }
 
-            /** @var BulkStorageBoxItem $batch */
+            /** @var WarehouseStorageBoxCommodity $batch */
             foreach ($batches as $batch) {
                 // 计算库龄
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */

@@ -6,17 +6,17 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Mockery;
 use Tests\FeatureTestCase;
@@ -50,19 +50,19 @@ class WarehousesStorageTest extends FeatureTestCase
      */
     public function testBaseDataTest()
     {
-        $model = new WarehousesStorage();
+        $model = new WarehouseStorage();
         $getAvailableStatusName = $model->getAvailableStatusName();
         $getAvailableStatusName = array_keys($getAvailableStatusName);
-        $this->assertTrue(in_array(WarehousesStorage::AVAILABLE_STATUS_OCCUPY, $getAvailableStatusName));
-        $this->assertTrue(in_array(WarehousesStorage::AVAILABLE_STATUS_NOT_OCCUPY, $getAvailableStatusName));
+        $this->assertTrue(in_array(WarehouseStorage::AVAILABLE_STATUS_OCCUPY, $getAvailableStatusName));
+        $this->assertTrue(in_array(WarehouseStorage::AVAILABLE_STATUS_NOT_OCCUPY, $getAvailableStatusName));
 
         // --------------
         $getCapacityStatusName = $model->getCapacityStatusName();
         $getCapacityStatusName = array_keys($getCapacityStatusName);
-        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_FULL, $getCapacityStatusName));
-        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_NOT_FULL, $getCapacityStatusName));
-        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_EMPTY, $getCapacityStatusName));
-        $this->assertTrue(in_array(WarehousesStorage::CAPACITY_STATUS_OVERSHOOT, $getCapacityStatusName));
+        $this->assertTrue(in_array(WarehouseStorage::CAPACITY_STATUS_FULL, $getCapacityStatusName));
+        $this->assertTrue(in_array(WarehouseStorage::CAPACITY_STATUS_NOT_FULL, $getCapacityStatusName));
+        $this->assertTrue(in_array(WarehouseStorage::CAPACITY_STATUS_EMPTY, $getCapacityStatusName));
+        $this->assertTrue(in_array(WarehouseStorage::CAPACITY_STATUS_OVERSHOOT, $getCapacityStatusName));
     }
 
     /**
@@ -74,7 +74,7 @@ class WarehousesStorageTest extends FeatureTestCase
     {
         $commodity1 = factory(Commodity::class)->create();
         // 查找一个储位
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity1->id,
             'warehouse_id' => 1,
             'release_at' => null,
@@ -83,14 +83,14 @@ class WarehousesStorageTest extends FeatureTestCase
         ]);
 
         $status = $containerRack->getCapacityStatus();
-        $this->assertEquals(WarehousesStorage::CAPACITY_STATUS_EMPTY, $status);
+        $this->assertEquals(WarehouseStorage::CAPACITY_STATUS_EMPTY, $status);
 
         // 修改数据，拿出来一个 未满的数据
         $containerRack->maxcount = 10;
         $containerRack->save();
 
         $status = $containerRack->getCapacityStatus();
-        $this->assertEquals(WarehousesStorage::CAPACITY_STATUS_NOT_FULL, $status);
+        $this->assertEquals(WarehouseStorage::CAPACITY_STATUS_NOT_FULL, $status);
     }
 
     /**
@@ -99,33 +99,33 @@ class WarehousesStorageTest extends FeatureTestCase
      */
     public function testTryReleseStackWithWithEmptyRackWhenTransfer()
     {
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        factory(StorageBox::class)->create([
+        factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => 80000,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerRack->id,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
         ]);
-        factory(StorageBox::class)->create([
+        factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => 80000,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
@@ -142,33 +142,33 @@ class WarehousesStorageTest extends FeatureTestCase
      */
     public function testTryReleseStackWithWithEmptyRack()
     {
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        factory(StorageBox::class)->create([
+        factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => 80000,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerRack->id,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
         ]);
-        factory(StorageBox::class)->create([
+        factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => 80000,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
@@ -184,7 +184,7 @@ class WarehousesStorageTest extends FeatureTestCase
      */
     public function testTryReleseStackWithAllEmptyButLocked()
     {
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => 1,
             'warehouse_id' => 1,
             'release_at' => null,

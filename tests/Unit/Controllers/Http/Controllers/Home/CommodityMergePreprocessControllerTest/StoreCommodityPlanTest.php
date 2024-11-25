@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Models\WarehouseStorageTask;
@@ -52,7 +51,7 @@ class StoreCommodityPlanTest extends FeatureTestCase
     //         'barCode' => $this->user->id . '01',
     //     ]);
 
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku1,
     //     ]);
@@ -134,12 +133,12 @@ class StoreCommodityPlanTest extends FeatureTestCase
     // {
     //     // 创建 SKU 重复产品
     //     $sku1 = 'SKU' . $this->user->id . '01';
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku1,
     //     ]);
 
-    //     $bulkCommodity1 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity1 = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku1,
     //     ]);
@@ -222,7 +221,7 @@ class StoreCommodityPlanTest extends FeatureTestCase
     //         'barCode' => $this->user->id . '01',
     //     ]);
 
-    //     factory(BulkCommodity::class)->create([
+    //     factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku1,
     //     ]);
@@ -550,11 +549,11 @@ class StoreCommodityPlanTest extends FeatureTestCase
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku3,
     //     ]);
-    //     $bulkCommodity3 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity3 = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku3,
     //     ]);
-    //     factory(BulkCommodity::class)->create([
+    //     factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku3,
     //     ]);
@@ -587,7 +586,7 @@ class StoreCommodityPlanTest extends FeatureTestCase
     //         'barCode' => $this->user->id . '01',
     //     ]);
 
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id'   => $this->user->id,
     //         'SKU'       => $sku1,
     //         'weight'    => $commodity->weight,

@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Sys\Robot;
 
 use App\AdminUser;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 class AutoCancelRobotJobs extends Command
 {
-    public const CANCEL_HOUR_THRESHOLD = 6;
+    public const CANCEL_HOUR_THRESHOLD = 9;
     /**
      * The name and signature of the console command.
      *
@@ -102,7 +102,7 @@ class AutoCancelRobotJobs extends Command
     public function cancelJob()
     {
         if ($this->orderJobs->isNotEmpty()) {
-            BatchOutboundOrder::cancelRobotSort($this->orderJobs);
+            OutboundOrderPickingBatch::cancelRobotSort($this->orderJobs);
         }
         if ($this->putawayJobs->isNotEmpty()) {
             DB::transaction(function () {

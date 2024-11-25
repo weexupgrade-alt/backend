@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Controllers\Traits;
 
-use App\BulkCommodity;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
 use App\Http\Controllers\Traits\MessagesController;
 use App\InventoryLog;
 use App\User;
@@ -25,18 +25,18 @@ class MessagesControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $warehouseId = 1;
 
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
             'barCode' => 'rem',
             'state' => 'enabled',
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => $warehouseId,
             'user_id' => $user->id,
             'source' => null,
         ]);
-        factory(BulkWarehouseInventoryLog::class)->create([
+        factory(WarehouseInventoryLog::class)->create([
             'event' => InventoryLog::EVENT_BULK_STORAGE_CHANGE,
             'warehouse_id' => $warehouseId,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,

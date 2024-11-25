@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\UniqueCommodity;
@@ -51,14 +50,14 @@ class PendingCommoditiesTest extends FeatureTestCase
     //         'barCode' => $this->user->id . '01',
     //     ]);
 
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku1,
     //     ]);
 
     //     // 创建 SKU 不重复的商品
     //     $sku2 = 'SKU' . $this->user->id . '02';
-    //     factory(BulkCommodity::class)->create([
+    //     factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku2,
     //     ]);
@@ -74,7 +73,7 @@ class PendingCommoditiesTest extends FeatureTestCase
     //         'barCode' => $this->user->id . '01',
     //     ]);
 
-    //     $bulkCommodity3 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity3 = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku3,
     //     ]);
@@ -91,7 +90,7 @@ class PendingCommoditiesTest extends FeatureTestCase
 
     //     // 创建 SKU 重复，没有处理计划，unique_commodity_id 为 null 的商品
     //     $sku4 = 'SKU' . $this->user->id . '04';
-    //     $bulkCommodity4 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity4 = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku4,
     //     ]);
@@ -105,7 +104,7 @@ class PendingCommoditiesTest extends FeatureTestCase
     //     $uniqueCommodity5 = factory(UniqueCommodity::class)->create([
     //         'user_id' => $this->user->id,
     //     ]);
-    //     $bulkCommodity5 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity5 = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku5,
     //         'unique_commodity_id' => $uniqueCommodity5->id,
@@ -118,7 +117,7 @@ class PendingCommoditiesTest extends FeatureTestCase
 
     //     // 创建不同用户 SKU 重复的商品
     //     $sku6 = 'SKU' . $this->user->id . '06';
-    //     $bulkCommodity6 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity6 = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'SKU' => $sku6,
     //     ]);
@@ -130,7 +129,7 @@ class PendingCommoditiesTest extends FeatureTestCase
 
     //     // 创建不同用户 barCode 重复的商品
     //     $barCode7 = 'barCode' . $this->user->id . '07';
-    //     $bulkCommodity7 = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity7 = factory(Commodity::class)->create([
     //         'user_id' => $this->user->id,
     //         'barCode' => $barCode7,
     //     ]);

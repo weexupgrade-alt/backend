@@ -2,19 +2,18 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\InboundOrderBox;
+use App\WarehouseStorage;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
-use App\Models\WarehouseEntriesStockTakeBox;
+use App\Models\InboundOrderStocktakeBox;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrder;
 
 /**
  * @deprecated 大宗小包合并。大宗头程上架Manager废弃，逻辑全部合并到小包Manager里
@@ -22,7 +21,7 @@ use App\WarehouseEntry;
 class BulkWarehouseEntryManager extends InventoryManager
 {
     // 库存变更业务: 大宗产品 头程入库
-    public function __construct(BulkCommodity $commodity)
+    public function __construct(Commodity $commodity)
     {
         $this->inventoryable = $commodity;
 //        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
@@ -54,13 +53,13 @@ class BulkWarehouseEntryManager extends InventoryManager
             // 是否放满参数传递
             $isFull = $this->externalData['is_full'];
             // 根据箱子号 去查询对应头程箱子数据
-            $warehouseBox = BulkWarehouseEntryBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
+            $warehouseBox = InboundOrderBox::query()->with(['items'])->whereIn('id', explode(',', $transportBoxIds))->get();
             // 设置 tracking
-            $trackingNo = BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY . '-' . $entry->entryId;
+            $trackingNo = WarehouseStorage::SOURCE_WAREHOUSE_ENTRY . '-' . $entry->entryId;
             $this->result = $this->warehouseManager->transportPutAway(
                 $warehouseBox,
                 $this->externalData['warehouse_id'],
-                BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
                 $this->getMeta(),
                 null,
                 $sourceId,
@@ -79,7 +78,7 @@ class BulkWarehouseEntryManager extends InventoryManager
                 $this->inventoryable->id,
                 $this->externalData['warehouse_id'],
                 $this->inventoryChangeCount,
-                BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+                WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
                 $this->getMeta(),
                 null,
                 $sourceId,
@@ -105,15 +104,15 @@ class BulkWarehouseEntryManager extends InventoryManager
     {
         // 修改清点单状态，
         $stockTakeId = $this->externalData['stocktake_id'];
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('没有查找到对应清点单');
         }
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         if ($stockTake->is_transport) {
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry|null $entry */
+            /** @var InboundOrder|null $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
@@ -132,8 +131,8 @@ class BulkWarehouseEntryManager extends InventoryManager
         } else {
             // 修改清点单详情的商品上架数量
             $stockTakeItemId = $this->externalData['stocktake_item_id'];
-            /** @var WarehouseEntriesStocktakeItem|null  $stockTakeItem */
-            $stockTakeItem = WarehouseEntriesStocktakeItem::query()->find($stockTakeItemId);
+            /** @var InboundOrderStocktakeItem|null  $stockTakeItem */
+            $stockTakeItem = InboundOrderStocktakeItem::query()->find($stockTakeItemId);
             if (empty($stockTakeItem)) {
                 throw new LogicException('清点详情不存在');
             }
@@ -144,7 +143,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             }
 
             // 提前将头程数据传递过来，在传递过来之前 load 预加载了 items 的数据
-            /** @var WarehouseEntry|null $entry */
+            /** @var InboundOrder|null $entry */
             $entry = $this->externalData['entry'] ?? null;
             if (empty($entry)) {
                 throw new LogicException('头程单数据异常，请稍后重试');
@@ -169,7 +168,7 @@ class BulkWarehouseEntryManager extends InventoryManager
             }
         }
 
-        if ($stockTake->status != WarehouseEntriesStocktake::STATUS_FINISHED) {
+        if ($stockTake->status != InboundOrderStocktake::STATUS_FINISHED) {
             $stockTake->runEvent('finished');
         }
     }

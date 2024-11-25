@@ -2,17 +2,16 @@
 
 namespace Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\WarehouseStorageBox;
+use App\WarehouseInventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\ReturnPlanEntryError;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -122,7 +121,7 @@ class ChangeBarcodeTest extends TestCase
         $userId = 80000;
         $warehouseId = 1;
         $trackingNumber = 'tracking-number-001';
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -146,7 +145,7 @@ class ChangeBarcodeTest extends TestCase
             'box_id' => $entryBox->id,
             'mounted_count' => 2,
         ]);
-        factory(BulkStorageBox::class)->create([
+        factory(WarehouseStorageBox::class)->create([
             'tracking_no' => $trackingNumber
         ]);
         //创建异常货物
@@ -179,7 +178,7 @@ class ChangeBarcodeTest extends TestCase
         $userId = 80000;
         $warehouseId = 1;
         $trackingNumber = 'tracking-number-001';
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -215,7 +214,7 @@ class ChangeBarcodeTest extends TestCase
         $returnPlanEntryError->state = ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE;
         $returnPlanEntryError->save();
 
-        $storage = WarehousesStorage::query()->where([
+        $storage = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
         ])->whereNull('commodity_id')->orderByDesc('id')->first();
@@ -242,7 +241,7 @@ class ChangeBarcodeTest extends TestCase
         $this->assertEquals(ReturnPlanEntryError::STATE_BARCODE_CHANGED, $returnPlanEntryError->state);
 
         //验证库存数据
-        $bulkCommodityContainer = BulkWarehouseStorage::query()->where([
+        $bulkCommodityContainer = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'container_id' => $storage['container_id'],
             'storage_area' => $storage['storage_area'],
@@ -253,7 +252,7 @@ class ChangeBarcodeTest extends TestCase
         $this->assertEquals($commodity->commodityWarehouse(1)->total_mounted_count, 2);
 
         //检查出入库日志
-        $bulkLog = BulkWarehouseInventoryLog::query()->where(['commodity_id' => $commodity->id])->orderByDesc('created_at')->get();
+        $bulkLog = WarehouseInventoryLog::query()->where(['commodity_id' => $commodity->id])->orderByDesc('created_at')->get();
         $this->assertGreaterThanOrEqual(1, $bulkLog->count());
         $this->assertEquals(2, $bulkLog[0]->after_quantity);
     }

@@ -2,11 +2,8 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -90,7 +87,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     // {
     //     $userId = 80000;
     //     $warehouseId = 1;
-    //     $bulkCommodity = factory(BulkCommodity::class)->create();
+    //     $bulkCommodity = factory(Commodity::class)->create();
     //     $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
     //         'warehouse_id' => $warehouseId,
     //         'type' => BulkWarehouseStorage::TYPE_BOX,
@@ -132,7 +129,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     //  */
     // public function testConfirm()
     // {
-    //     $bulkCommodity = factory(BulkCommodity::class)->create();
+    //     $bulkCommodity = factory(Commodity::class)->create();
     //     $bulkCommodityDiscard = factory(BulkCommodityDiscard::class)->create([
     //         'commodity_id' => $bulkCommodity->id,
     //         'user_id' => 80000,
@@ -166,7 +163,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     //     $container->take_batch_time = $bulkStorageBoxItem->put_on_at;
     //     $container->save();
 
-    //     // 因为这里是 mock 的 BulkStorageBoxItem 需要给 BulkCommodityWarehouse 也增加对应的数量
+    //     // 因为这里是 mock 的 BulkStorageBoxItem 需要给 CommodityWarehouse 也增加对应的数量
     //     $bulkCommodity->addWarehouseMountedCount(2, 1);
 
     //     $bodyList = array(
@@ -228,7 +225,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     //             ),
     //     );
     //     foreach ($bodyList as $body) {
-    //         $bulkCommodity = factory(BulkCommodity::class)->create();
+    //         $bulkCommodity = factory(Commodity::class)->create();
     //         $bulkCommodityDiscard = factory(BulkCommodityDiscard::class)->create([
     //             'commodity_id' => $bulkCommodity->id,
     //             'user_id' => 80000,

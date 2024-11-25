@@ -16,8 +16,8 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Sales\AliExpressService;
 use App\Warehouse;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -194,7 +194,7 @@ class OrderItemsController extends Controller
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $order->user_id;
             $storageBatch->warehouse_id = $order->warehouse_id;
             $storageBatch->source = InventoryLog::CHANGE_METHOD_RETURN_ORDER;
@@ -204,7 +204,7 @@ class OrderItemsController extends Controller
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
+                WarehouseStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
                 $mountCount = 0; // 上架数量
                 foreach ($shelvesData as $shelves) {
                     $count = $shelves['count'];

@@ -2,7 +2,7 @@
 
 namespace App;
 
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
@@ -16,7 +16,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  *  也是为真正合并阶段做准备
  * @property int $orderable_id
  * @property int $commodity_id
- * @property BulkOutboundOrderDelivery|null $delivery
+ * @property OutboundOrderDelivery|null $delivery
  */
 class CommonOrderItem extends Model
 {
@@ -35,10 +35,10 @@ class CommonOrderItem extends Model
     public function backlogs()
     {
         $sourceId = $this instanceof OrderItem ? $this->orderable_id : $this->delivery->order_id;
-        return WarehousesStorageCommoditiesBacklog::where([
+        return WarehouseStorageCommodityBacklog::where([
             'source_id' => $sourceId,
             'commodity_id' => $this->commodity_id,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->get();
     }
 }

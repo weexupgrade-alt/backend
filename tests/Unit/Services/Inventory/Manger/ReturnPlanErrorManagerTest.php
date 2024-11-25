@@ -2,17 +2,16 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorageBox;
+use App\WarehouseInventoryLog;
 use App\InventoryLog;
 use App\ReturnPlanEntryError;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Mockery\MockInterface;
@@ -33,7 +32,7 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
             'credit' => 1000,
             'balance' => 1000,
         ]);
-        $container = WarehousesStorage::query()->where([
+        $container = WarehouseStorage::query()->where([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'is_transport' => false,
@@ -41,18 +40,18 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
         ])->whereNull('commodity_id')->orderByDesc('id')->first();
         $warehouseId = 1;
 
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $bulkCommodity->transferCount = 1;
 
-        factory(BulkStorageBoxItem::class)->create([
-            'box_id' => factory(BulkStorageBox::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container->id,
             ])->id,
             'mounted_count' => 1,
         ]);
-        $bulkCommodityWarehouse = BulkCommodityWarehouse::where([
+        $bulkCommodityWarehouse = CommodityWarehouse::where([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $warehouseId,
         ])->first();
@@ -60,10 +59,10 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
             'total_mounted_count' => 1
         ]);
         $now = Carbon::now();
-        $storageBatch = factory(BulkWarehousesPutStorageBatch::class)->create([
+        $storageBatch = factory(PutawayWarehouseStorageBatch::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'source' => BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR,
+            'source' => WarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR,
         ]);
         $returnPlanEntryError = factory(ReturnPlanEntryError::class)->create([
             'user_id' => 80000,
@@ -92,7 +91,7 @@ class ReturnPlanErrorManagerTest extends FeatureTestCase
         $this->assertEquals(2, $bulkCommodityWarehouse->refresh()->total_mounted_count);
 
         // 断言出库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulkCommodity->id)
             ->latest()
             ->first();

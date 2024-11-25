@@ -5,7 +5,7 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Models\BulkOutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Observers\UserDisableObserver;
@@ -81,7 +81,7 @@ use Illuminate\Support\Str;
  * @property      string $currency
  * @property-read \Illuminate\Database\Eloquent\Collection|\OwenIt\Auditing\Models\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryBox[] $boxes
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBox[] $boxes
  * @property-read int|null $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
  * @property-read int|null $charge_details_count
@@ -89,8 +89,8 @@ use Illuminate\Support\Str;
  * @property-read mixed $actions
  * @property-read mixed $order_price_table
  * @property-read mixed $show_state
- * @property-read mixed $scan_type_but_ignore
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrderDeliveryItem[] $items
+ * @property mixed $scan_type_but_ignore
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryItem[] $items
  * @property-read int|null $items_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
@@ -421,7 +421,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     public static function deliveryOrderMap($deliveryId)
     {
         if (!isset(static::$deliveryOrderMap[$deliveryId])) {
-            $de = BulkOutboundOrderDelivery::find($deliveryId);
+            $de = OutboundOrderDelivery::find($deliveryId);
             if ($de) {
                 static::$deliveryOrderMap[$deliveryId] = $de->order_id;
             }
@@ -773,7 +773,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
             // 如果存在机器人作业
             if ($robotOrderJobs->count() > 0) {
-                BatchOutboundOrder::cancelRobotSort($robotOrderJobs);
+                OutboundOrderPickingBatch::cancelRobotSort($robotOrderJobs);
             }
         }
     }
@@ -893,7 +893,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
      */
     public function items()
     {
-        return $this->hasManyThrough(BulkOutboundOrderDeliveryItem::class, BulkOutboundOrderDelivery::class, 'order_id', 'delivery_id');
+        return $this->hasManyThrough(OutboundOrderDeliveryItem::class, OutboundOrderDelivery::class, 'order_id', 'delivery_id');
     }
 
     public function calculateTotalVolume()

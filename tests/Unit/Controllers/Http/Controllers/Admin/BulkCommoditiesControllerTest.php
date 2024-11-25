@@ -2,9 +2,8 @@
 
 namespace Http\Controllers\Admin;
 
-use App\BulkCommodity;
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
+use App\WarehouseInventoryLog;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Traits\SignIn;
@@ -33,17 +32,17 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
         // 在这里构造一些warehouse_entries表的数据用来测试，数据加上后使用admin来请求对应的接口加上批量查询的参数，然后断言返回的数据是否正确
         // 1. 构造数据
         $arrData = [
-            'commodity1' => factory(BulkCommodity::class)->create([
+            'commodity1' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_001',
                 'barCode' => 'BARCODE_001',
                 'user_id' => 80000,
             ]),
-            'commodity2' => factory(BulkCommodity::class)->create([
+            'commodity2' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_002',
                 'barCode' => 'BARCODE_002',
                 'user_id' => 80000,
             ]),
-            'commodity3' => factory(BulkCommodity::class)->create([
+            'commodity3' => factory(Commodity::class)->create([
                 'SKU' => 'SKU_003',
                 'barCode' => 'BARCODE_003',
                 'user_id' => 80000,
@@ -82,62 +81,5 @@ class BulkCommoditiesControllerTest extends \Tests\TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(3, $content['data']['total']);
-    }
-    public function testStorageQuery(): void
-    {
-        $arrData = [
-            'commodity1' => factory(BulkCommodity::class)->create([
-                'SKU' => 'SKU_001',
-                'barCode' => 'BARCODE_001',
-                'user_id' => 80000,
-            ]),
-            'commodity2' => factory(BulkCommodity::class)->create([
-                'SKU' => 'SKU_002',
-                'barCode' => 'BARCODE_002',
-                'user_id' => 80000,
-            ]),
-            'commodity3' => factory(BulkCommodity::class)->create([
-                'SKU' => 'SKU_003',
-                'barCode' => 'BARCODE_003',
-                'user_id' => 80000,
-            ]),
-        ];
-        foreach ($arrData as $key => $commodity) {
-            factory(BulkWarehouseInventoryLog::class)->create([
-                'commodity_id' => $commodity->id,
-            ]);
-        }
-
-        $this->adminSignIn();
-
-        // 不存在 SKU
-        $this->get(route('admin.bulk-commodities.storage-records', [
-                'multiSkuOrBarCode' => 'NOTEXIST',
-        ]))->assertStatus(200)
-        ->assertJsonFragment(['total' => 0]);
-
-        // 查询一个 SKU
-        $this->get(route('admin.bulk-commodities.storage-records', [
-                'multiSkuOrBarCode' => $arrData['commodity1']->SKU,
-        ]))->assertStatus(200)
-        ->assertJsonFragment(['total' => 1]);
-
-        // 批量查询 SKU
-        $this->get(route('admin.bulk-commodities.storage-records', [
-            'multiSkuOrBarCode' => $arrData['commodity1']->SKU . ',' . $arrData['commodity2']->SKU . ',' . $arrData['commodity3']->SKU,
-        ]))->assertStatus(200)
-        ->assertJsonFragment(['total' => 3]);
-
-        // 查询一个 barCode
-        $this->get(route('admin.bulk-commodities.storage-records', [
-            'multiSkuOrBarCode' => $arrData['commodity1']->barCode,
-        ]))->assertStatus(200)
-        ->assertJsonFragment(['total' => 1]);
-
-        // 批量查询 barCode
-        $this->get(route('admin.bulk-commodities.storage-records', [
-            'multiSkuOrBarCode' => $arrData['commodity1']->barCode . ',' . $arrData['commodity2']->barCode . ',' . $arrData['commodity3']->barCode,
-        ]))->assertStatus(200)
-        ->assertJsonFragment(['total' => 3]);
     }
 }

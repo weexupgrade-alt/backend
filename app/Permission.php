@@ -46,15 +46,13 @@ class Permission
                     ]
                 ]
             ],
-            static::resource_permission(BulkCommodity::class),
-            static::resource_permission(BulkWarehouseEntry::class),
             static::resource_permission(BulkOutboundOrder::class, ['index', 'create']),
             static::resource_permission(Commodity::class),
-            static::resource_permission(WarehouseEntry::class),
+            static::resource_permission(InboundOrder::class),
             static::resource_permission(ReturnOrder::class),
             static::resource_permission(InventoryLog::class, ['index']),
             static::resource_permission(OutboundOrder::class),
-            static::resource_permission(UserStatement::class, ['index']),
+            static::resource_permission(DeprecatedUserStatement::class, ['index']),
             [
                 'key' => 'account',
                 'name' => '账号管理',

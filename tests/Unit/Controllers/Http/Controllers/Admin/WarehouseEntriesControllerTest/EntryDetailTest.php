@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class EntryDetailTest extends UnitTestCase
@@ -18,7 +18,7 @@ class EntryDetailTest extends UnitTestCase
         $this->adminSignIn();
 
         $baseUrl = 'admin.warehouse-entries.detail';
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
         ]);
         $response = $this->get(route($baseUrl, ['id' => $warehouseEntry->id]));
