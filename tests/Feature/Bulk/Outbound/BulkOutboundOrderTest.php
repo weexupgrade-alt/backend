@@ -23,7 +23,7 @@ use App\OrderItem;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -96,7 +96,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $order->save();
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk->id,
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -149,7 +149,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -243,7 +243,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -382,7 +382,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -566,7 +566,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,

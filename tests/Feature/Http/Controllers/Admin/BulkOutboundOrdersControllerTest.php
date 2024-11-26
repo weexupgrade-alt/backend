@@ -17,7 +17,6 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
@@ -94,7 +93,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
         factory(PackingMaterial::class, 3)->create();
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -208,7 +207,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             $container->take_batch_time = $batch->put_on_at;
             $container->save();
 
-            factory(WarehouseCommoditiesArea::class)->create([
+            $this->commodityWarehouseCreateOrUpdate([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => 1,
                 'storage_area' => Warehouse::AREA_RACK,
@@ -494,7 +493,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
         ]);
@@ -704,7 +703,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $commodity = factory(Commodity::class)->create();
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
         ]);

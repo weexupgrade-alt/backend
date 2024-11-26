@@ -7,7 +7,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
@@ -131,7 +131,7 @@ class CheckWarehouseStorageRack extends Command
             $errTitle = '发货区域为密集区，无密集区储位但有流通区储位占用';
         }
         $warehouseStorageTable = (new WarehouseStorage())->getTable();
-        $list = WarehouseCommoditiesArea::query()
+        $list = CommodityWarehouse::query()
             ->selectRaw(
                 'distinct "warehouses_commodities_areas".commodity_id, "warehouses_commodities_areas".warehouse_id,"warehouses_commodities_areas".storage_area'
             )->leftJoin("{$warehouseStorageTable} as w", function ($join) {

@@ -7,7 +7,7 @@ use App\OrderItem;
 use App\Warehouse;
 use App\OutboundOrder;
 use Tests\FeatureTestCase;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use Database\Seeders\TestingSeeder;
 
 class ClassifyWaitingForSortOutboundOrdersTest extends FeatureTestCase
@@ -28,7 +28,7 @@ class ClassifyWaitingForSortOutboundOrdersTest extends FeatureTestCase
         $commodityRack = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodityRack->id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -36,7 +36,7 @@ class ClassifyWaitingForSortOutboundOrdersTest extends FeatureTestCase
         $commodityStack = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodityStack->id,
             'storage_area' => Warehouse::AREA_STACK,
@@ -75,7 +75,7 @@ class ClassifyWaitingForSortOutboundOrdersTest extends FeatureTestCase
         $commodityRack = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodityRack->id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -108,7 +108,7 @@ class ClassifyWaitingForSortOutboundOrdersTest extends FeatureTestCase
         $commodityStack = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodityStack->id,
             'storage_area' => Warehouse::AREA_STACK,
@@ -141,7 +141,7 @@ class ClassifyWaitingForSortOutboundOrdersTest extends FeatureTestCase
         $commodityStack = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodityStack->id,
             'storage_area' => Warehouse::AREA_STACK,

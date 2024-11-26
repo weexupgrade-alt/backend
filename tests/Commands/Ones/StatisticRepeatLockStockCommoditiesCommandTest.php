@@ -18,7 +18,6 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
@@ -46,7 +45,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $this->user = $user;
 
         // 构造小包数据
-        $this->commodityWarehouse = \factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouse = $this->commodityWarehouseCreateOrUpdate([
             'sorting_count' => 3,
             'commodity_id' => function () {
                 return factory(Commodity::class)->create([
@@ -163,7 +162,7 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'box_id' => $box->id,
         ]);
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'sorting_count' => 0

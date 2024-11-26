@@ -7,7 +7,6 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;

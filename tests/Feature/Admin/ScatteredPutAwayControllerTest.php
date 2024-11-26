@@ -31,7 +31,7 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
     public function testIndex()
     {
         $commodity = factory(Commodity::class)->create();
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
         ]);
         $storage1 = factory(WarehouseStorage::class)->create([

@@ -12,7 +12,6 @@ use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageHistory;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\AdminUserSeeder;
@@ -144,13 +143,13 @@ class BTaskAdminCommodityDiscardFinishTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'sorting_count' => 0
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => $storageArea,

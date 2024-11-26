@@ -6,7 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
@@ -164,7 +164,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $log->container_type);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $commodity1->id)
             ->where('warehouse_id', $warehouseId)
             ->first();
@@ -250,7 +250,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_TRAY, $log->container_type);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $commodity1->id)
             ->where('warehouse_id', $warehouseId)
             ->first();
@@ -303,7 +303,7 @@ class ShelvesTest extends TestCase
         $this->assertEquals($warehouseStorageCommodity->source_id, $commodity1->id);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $commodity1->id)
             ->where('warehouse_id', $warehouseId)
             ->first();

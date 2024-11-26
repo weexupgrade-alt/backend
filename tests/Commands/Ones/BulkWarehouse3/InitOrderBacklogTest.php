@@ -13,7 +13,6 @@ use App\CommodityWarehouse;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PayPal\Api\Order;
@@ -45,7 +44,7 @@ class InitOrderBacklogTest extends FeatureTestCase
         $commodityRack = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodityRack->id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -53,7 +52,7 @@ class InitOrderBacklogTest extends FeatureTestCase
         $commodityStack = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodityStack->id,
             'storage_area' => Warehouse::AREA_STACK,
@@ -150,7 +149,7 @@ class InitOrderBacklogTest extends FeatureTestCase
         $container->take_batch_time = $item->put_on_at;
         $container->save();
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk,
             'warehouse_id' => $order->warehouse->id,
             'sorting_count' => 0

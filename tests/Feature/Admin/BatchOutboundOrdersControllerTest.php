@@ -18,7 +18,7 @@ use App\OutboundOrder;
 use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -572,7 +572,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
             'delivery_id' => $delivery->id,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => $bulkOutbound->warehouse_id,
             'commodity_id' => $bulkCommodity->id,
             'storage_area' => Warehouse::AREA_STACK,
@@ -614,7 +614,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
             'delivery_id' => $delivery->id,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => $bulkOutbound->warehouse_id,
             'commodity_id' => $bulkCommodity->id,
             'storage_area' => Warehouse::AREA_STACK,

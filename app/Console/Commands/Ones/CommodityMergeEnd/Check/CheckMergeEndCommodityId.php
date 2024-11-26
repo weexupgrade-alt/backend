@@ -21,7 +21,6 @@ use App\WarehouseStocktakeRecommendStorageLog;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
 use App\WarehouseStorageBox;
-use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrderBoxItem;
 use App\DataScopePermission;
@@ -70,7 +69,7 @@ class CheckMergeEndCommodityId extends Command
 
         // warehouses_commodities_areas
         $this->info('开始检查表：warehouses_commodities_areas');
-        $query = WarehouseCommoditiesArea::query()
+        $query = CommodityWarehouse::query()
             ->select(['warehouses_commodities_areas.*'])
             ->leftJoin('unique_commodities', 'warehouses_commodities_areas.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');

@@ -21,7 +21,6 @@ use App\Models\RobotOrderJobTask;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -183,7 +182,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'count' => 2,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,

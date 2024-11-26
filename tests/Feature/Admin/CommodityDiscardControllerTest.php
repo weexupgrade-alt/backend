@@ -16,7 +16,6 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -123,7 +122,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
         ])->exists();
         if (!$CommodityWarehouse) {
-            factory(CommodityWarehouse::class)->create([
+            $this->commodityWarehouseCreateOrUpdate([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => $warehouseId,
                 'sorting_count' => 0,
@@ -131,13 +130,13 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             ]);
         }
 
-        $areaExists = WarehouseCommoditiesArea::query()->where([
+        $areaExists = CommodityWarehouse::query()->where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => $storageArea,
         ])->exists();
         if (!$areaExists) {
-            factory(WarehouseCommoditiesArea::class)->create([
+            $this->commodityWarehouseCreateOrUpdate([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => $warehouseId,
                 'storage_area' => $storageArea,

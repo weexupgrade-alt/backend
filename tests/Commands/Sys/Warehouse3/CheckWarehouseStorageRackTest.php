@@ -5,7 +5,7 @@ namespace Tests\Commands\Sys\Warehouse3;
 use App\Commodity;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
@@ -177,7 +177,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'is_transport' => false,
             'container_id' => 100
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodities->first(),
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -193,7 +193,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'is_transport' => false,
             'container_id' => 101
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodities->last(),
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -229,7 +229,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'release_at'=>null,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodities->first(),
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -248,7 +248,7 @@ class CheckWarehouseStorageRackTest extends FeatureTestCase
             'release_at'=>null,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodities->last(),
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,

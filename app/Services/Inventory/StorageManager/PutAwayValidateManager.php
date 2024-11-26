@@ -3,12 +3,12 @@
 namespace App\Services\Inventory\StorageManager;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseStorage;
 
 /**
@@ -64,7 +64,7 @@ class PutAwayValidateManager
             // 需要上架的储位实例
             public WarehouseStorage|null $container;
             // 商品的发货区域
-            public WarehouseCommoditiesArea|null $commodityStorageArea;
+            public CommodityWarehouse|null $commodityStorageArea;
             // 商品是否是首次上架
             public bool $isFirstPut;
 
@@ -382,7 +382,7 @@ class PutAwayValidateManager
             return;
         }
         // 批量查出来的商品发货区域，减少查询次数
-        $commodityWarehouseArea = WarehouseCommoditiesArea::query()
+        $commodityWarehouseArea = CommodityWarehouse::query()
             ->where('warehouse_id', $this->warehouseId)
             ->whereIn('commodity_id', collect($this->shelvesData)->pluck('commodity_id')->toArray())
             ->get()
@@ -503,12 +503,27 @@ class PutAwayValidateManager
                 if (WarehouseStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
                     $storageArea = Warehouse::AREA_STACK;
                 }
-                // 进行保存
-                $model = new WarehouseCommoditiesArea();
-                $model->warehouse_id = $this->warehouseId;
-                $model->storage_area = $storageArea;
-                $model->commodity_id = $commodityId;
-                $model->save();
+                /**
+                 * @var CommodityWarehouse $commodityWarehouse
+                 */
+                $commodityWarehouse = CommodityWarehouse::query()->where([
+                    'warehouse_id' => $this->warehouseId,
+                    'commodity_id' => $commodityId,
+                ])->first();
+                if($commodityWarehouse){
+                    // 存在则判断发货区域是否需要更新
+                    if ($commodityWarehouse->storage_area != $storageArea){
+                        $commodityWarehouse->storage_area = $storageArea;
+                        $commodityWarehouse->save();
+                    }
+                }else {
+                    // 不存在则进行保存
+                    $model = new CommodityWarehouse();
+                    $model->warehouse_id = $this->warehouseId;
+                    $model->storage_area = $storageArea;
+                    $model->commodity_id = $commodityId;
+                    $model->save();
+                }
             }
         }
     }

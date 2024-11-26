@@ -8,7 +8,7 @@ use App\CommodityChangeLog;
 use App\Exceptions\LogicException;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -40,7 +40,7 @@ class BulkCommodityTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,

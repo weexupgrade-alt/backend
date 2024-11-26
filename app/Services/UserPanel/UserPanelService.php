@@ -1039,11 +1039,13 @@ class UserPanelService
      */
     public static function identifierTypeOldToMapsRelation(array $queryData): array
     {
+        //2024-12-01不做兼容，直接返回
+        return $queryData;
         /**
          * @var array $mapsRelation
          * identifier_type映射关系 ['新模型命名空间'=>'旧模型命名空间']
          */
-        $mapsRelation = [
+        /*$mapsRelation = [
             'App\WarehouseStorageHistory' => 'App\StorageHistory',
             'App\PutawayWarehouseCommodityBatch' => 'App\WarehousesPutCommodityBatch',
             'App\InboundOrder' => 'App\WarehouseEntry',
@@ -1052,7 +1054,7 @@ class UserPanelService
         if (isset($queryData['identifier_type']) && isset($mapsRelation[$queryData['identifier_type']])) {
             $queryData['identifier_type'] = $mapsRelation[$queryData['identifier_type']];
         }
-        return $queryData;
+        return $queryData;*/
     }
 
     private function toInvoices($details, $mode)

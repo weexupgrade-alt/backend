@@ -12,7 +12,6 @@ use App\Services\BackendTask\BTaskBulkCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;

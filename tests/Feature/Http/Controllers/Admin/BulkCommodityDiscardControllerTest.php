@@ -6,7 +6,6 @@ use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\CommodityWarehouse;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;

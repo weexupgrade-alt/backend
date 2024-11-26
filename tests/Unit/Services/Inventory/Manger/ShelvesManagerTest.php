@@ -96,7 +96,7 @@ class ShelvesManagerTest extends FeatureTestCase
         $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => $warehouseEntry->warehouse_id,
             'commodity_id'=> $commodity->id,
         ]);
@@ -146,7 +146,7 @@ class ShelvesManagerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => $warehouseEntry->warehouse_id,
             'commodity_id'=> $commodity->id,
         ]);
