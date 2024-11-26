@@ -510,13 +510,13 @@ class PutAwayValidateManager
                     'warehouse_id' => $this->warehouseId,
                     'commodity_id' => $commodityId,
                 ])->first();
-                if($commodityWarehouse){
+                if ($commodityWarehouse) {
                     // 存在则判断发货区域是否需要更新
-                    if ($commodityWarehouse->storage_area != $storageArea){
+                    if ($commodityWarehouse->storage_area != $storageArea) {
                         $commodityWarehouse->storage_area = $storageArea;
                         $commodityWarehouse->save();
                     }
-                }else {
+                } else {
                     // 不存在则进行保存
                     $model = new CommodityWarehouse();
                     $model->warehouse_id = $this->warehouseId;

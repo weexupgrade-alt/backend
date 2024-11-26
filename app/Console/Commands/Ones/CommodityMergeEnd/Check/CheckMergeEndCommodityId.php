@@ -67,17 +67,17 @@ class CheckMergeEndCommodityId extends Command
             }
         }
 
-        // warehouses_commodities_areas
-        $this->info('开始检查表：warehouses_commodities_areas');
+        // commodity_warehouses
+        $this->info('开始检查表：commodity_warehouses');
         $query = CommodityWarehouse::query()
-            ->select(['warehouses_commodities_areas.*'])
-            ->leftJoin('unique_commodities', 'warehouses_commodities_areas.commodity_id', '=', 'unique_commodities.id')
+            ->select(['commodity_warehouses.*'])
+            ->leftJoin('unique_commodities', 'commodity_warehouses.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
         // 查看是否有不是当前产品id 的数据存在
         if ($result = $query->first()) {
             if ($this->existeCommodityisOld($result->commodity_id)) {
                 // 这里在查一下，如果旧的产品id 已经在合并之前被删除了，那么不进行报错
-                $msg = '表：warehouses_commodities_areas，id：' . $result->id . ';依然存在旧产品ID：' . $result->commodity_id;
+                $msg = '表：commodity_warehouses，id：' . $result->id . ';依然存在旧产品ID：' . $result->commodity_id;
                 $error[] = $msg;
                 $this->warn($msg);
             }

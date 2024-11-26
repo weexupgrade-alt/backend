@@ -394,14 +394,14 @@ class UniqueMerge extends Command
             'commodity_id' => $newCommodity->id,
         ]);
 
-        // warehouses_commodities_areas
+        // commodity_warehouses
         // 发货区域的替换，这里要看一下，首先查询出来要修改的数据
         // 如果要修改的仓库里面已经有目标数据存在，那么删除现在准备修改的数据
 
         if ($commodityId != $newCommodity->id) {
             $query = CommodityWarehouse::query()
                 ->where('commodity_id', $commodityId);
-            $sendStr = '开始处理表：warehouses_commodities_areas，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
+            $sendStr = '开始处理表：commodity_warehouses，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
             Helper::writeLog('commodity-merge-end-command', $sendStr);
             $query->get()->each(function ($item) use ($newCommodity) {
                 // 首先去查询当前仓库是否有目标数据已经存在
@@ -655,14 +655,14 @@ class UniqueMerge extends Command
             'commodity_id' => $newBulkCommodity->id,
         ]);
 
-        // warehouses_commodities_areas
+        // commodity_warehouses
         // 发货区域的替换，这里要看一下，首先查询出来要修改的数据
         // 如果要修改的仓库里面已经有目标数据存在，那么删除现在准备修改的数据
 
         if ($bulkCommodityId != $newBulkCommodity->id) {
             $query = CommodityWarehouse::query()
                 ->where('commodity_id', $bulkCommodityId);
-            $sendStr = '开始处理表：warehouses_commodities_areas，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
+            $sendStr = '开始处理表：commodity_warehouses，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
             Helper::writeLog('commodity-merge-end-command', $sendStr);
             $query->get()->each(function ($item) use ($newBulkCommodity) {
                 // 首先去查询当前仓库是否有目标数据已经存在

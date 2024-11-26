@@ -29,6 +29,7 @@ class CommodityWarehouse extends AppModel implements Auditable
         'sorting_count',
         'data_type',
         'total_mounted_count',
+        'storage_area',
     ];
 
     public static function getFilters()

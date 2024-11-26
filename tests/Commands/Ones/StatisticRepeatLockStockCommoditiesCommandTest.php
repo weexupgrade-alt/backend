@@ -45,13 +45,12 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         $this->user = $user;
 
         // 构造小包数据
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
         $this->commodityWarehouse = $this->commodityWarehouseCreateOrUpdate([
             'sorting_count' => 3,
-            'commodity_id' => function () {
-                return factory(Commodity::class)->create([
-                    'user_id' => 80000,
-                ])->id;
-            }
+            'commodity_id' => $commodity,
         ]);
 
         // 构造有货订单

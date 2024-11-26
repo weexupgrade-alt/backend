@@ -20,7 +20,6 @@ class ClassifyWaitingForSortOutboundOrdersTest extends FeatureTestCase
     }
     /**
      * 将出库单分类为混合区域
-     * @group Robots/Command
      */
     public function testClassifySortAreaMixSuccess()
     {
