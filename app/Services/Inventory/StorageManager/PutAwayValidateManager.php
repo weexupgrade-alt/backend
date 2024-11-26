@@ -497,7 +497,7 @@ class PutAwayValidateManager
 
             $exits = !empty($commodityWarehouseArea[$commodityId]);
             // 如果本商品在此仓库已经有过发货区域，那么不记录
-            if (!$exits) {
+            if (!$exits || $commodityWarehouseArea[$commodityId]->storage_area == "") {
                 // 如果配置了用户独占密集区，则发货区域也设置为密集区
                 $commodity = PutAwayValidateManager::getCommodityAndCheckExist($commodityId);
                 if (WarehouseStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)) {
