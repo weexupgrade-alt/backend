@@ -55,37 +55,6 @@ Route::namespace('Shopify')
         });
     });
 
-// 微信相关接口
-Route::namespace('WeChat')->group(function () {
-    //响应微信请求
-    Route::any('/weixin/serve', 'IndexController@serve')->name('weixin.serve');
-
-    Route::get('/weixin/index', 'IndexController@index');
-    Route::get('/weixin/get-access-token', 'IndexController@getAccessToken');
-    Route::get('/weixin/menu', 'IndexController@menu');
-    Route::get('/weixin/authorize', 'IndexController@wxAuthorize');
-    Route::get('/weixin/bind', 'IndexController@bind')->name('weixin.bind');
-    Route::get('/weixin/bindform', 'IndexController@bindform')->name('weixin.bindform');
-    Route::post('/weixin/check', 'IndexController@check');
-
-    Route::any('/weixin/auto-login', 'IndexController@autoLogin');
-    Route::any('/weixin/redirect', 'IndexController@redirect');
-
-    Route::get('/weixin/search-index', 'SearchController@index')->name('weixin.search.index');
-    Route::get('/weixin/warehouse-commodities', 'SearchController@warehouseCommodities')->name('weixin.warehouse.commodities');
-    Route::get('/weixin/warehouse-entries', 'SearchController@warehouseEntries')->name('weixin.warehouse-entries');
-    Route::get('/weixin/outbound-orders', 'SearchController@outboundOrders')->name('weixin.outbound-orders');
-
-    Route::get('/weixin/bulk-commodities', 'SearchController@bulkCommodities')->name('weixin.bulk.commodities');
-    Route::get('/weixin/bulk-warehouse-entries', 'SearchController@bulkWarehouseEntries')->name('weixin.bulk-warehouse-entries');
-    Route::get('/weixin/bulk-outbound-orders', 'SearchController@bulkOutboundOrders')->name('weixin.bulk-outbound-orders');
-    Route::get('/weixin/return-plan', 'SearchController@returnPlan')->name('weixin.return-plan');
-
-    Route::get('/weixin/send-tpl', 'IndexController@sendTpl')->name('weixin.send-tpl');
-    Route::get('/weixin/accounts', 'IndexController@accounts')->name('weixin.accounts');
-    Route::get('/weixin/bind-qr-code', 'IndexController@bindQrCode')->name('weixin.bind-qr-code');
-    Route::get('/weixin/account/delete/{id}', 'IndexController@deleteAccounts')->name('weixin.account.delete');
-});
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
