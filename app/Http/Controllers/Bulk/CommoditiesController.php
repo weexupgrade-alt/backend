@@ -39,41 +39,6 @@ class CommoditiesController extends \App\Http\Controllers\Home\CommoditiesContro
 {
     use \App\Http\Controllers\Traits\CommoditiesController;
 
-    /**
-     * @param Request $request
-     * @return mixed
-     * @throws LogicException
-     * @deprecated
-     */
-    public function addBarcodes(Request $request)
-    {
-        Helper::deprecatedLog('Bulk.CommoditiesController.addBarcodes');
-        $commodity = $this->findResourceById($request->input('id'));
-        $barcodes = $request->input('barcodes');
-
-        // 该功能会产生新的 SKU 重复的商品，查询 request_log 近半年没有使用，也不符合后期的 SKU 条码唯一的业务逻辑，暂时停用避免产生脏数据
-        throw new LogicException('该功能暂时停用');
-
-        /** @phpstan-ignore-next-line */
-        $barcodes = explode("\n", $barcodes);
-
-        $data = $commodity->toArray();
-
-        $attributes = Commodity::changeAbleColumns();
-
-        // 筛选能够作为转化参数的数据
-        $data = array_filter($data, function ($v, $key) use ($attributes) {
-            return in_array($key, $attributes);
-        }, ARRAY_FILTER_USE_BOTH);
-
-        foreach ($barcodes as $barcode) {
-            $data['barCode'] = trim($barcode);
-            $newCommodity = new Commodity($data);
-            $newCommodity->save();
-        }
-
-        return $this->response();
-    }
 
     /**
      * @deprecated 大宗小包合并，大宗出入库日志方法废弃。

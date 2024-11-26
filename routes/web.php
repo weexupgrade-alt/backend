@@ -89,7 +89,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::post('commodities/batch-create', 'CommoditiesController@batchStore')->name('home.commodities.batch-store');
 
         Route::patch('commodities/{id}/enable', 'CommoditiesController@enable')->name('home.commodities.enable');
-        Route::patch('commodities/{id}/change-type', 'CommoditiesController@changeType')->name('home.commodities.change-type');
         Route::get('commodities/print', 'CommoditiesController@print')->name('home.commodities.print');
         Route::resource('commodities', 'CommoditiesController', ['as' => 'home']);
 
@@ -311,8 +310,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
      */
     // 获取推荐储位
     Route::get('warehouse-entries/recommend', 'WarehouseEntriesController@shelvesStorageInfo')->name('admin.warehouse-entries.recommend');
-    // 大宗推荐储位
-    Route::get('bulk-warehouse-entries/recommend', 'BulkWarehouseEntriesController@shelvesStorageInfo')->name('admin.bulk-warehouse-entries.recommend');
     //    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     // 零星上架
     Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');
@@ -376,14 +373,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::post('task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.storage-task.commodity-transfer-finish');
     //    Route::post('task/change-order-area', 'WarehouseStorageTaskController@updateOutboundArea')->name('admin.storage-task.change-order-area');
 
-    // 大宗库内转移
-    Route::get('bulk-task/commodity-transfer-search', 'WarehouseStorageTaskController@transferSearch')->name('admin.bulk-storage-task.commodity-transfer-search');
-    Route::post('bulk-task/commodity-transfer-create', 'WarehouseStorageTaskController@createCommodityTransfer')->name('admin.bulk-storage-task.commodity-transfer-create');
-    Route::post('bulk-task/commodity-transfer-finish', 'WarehouseStorageTaskController@finishTransfer')->name('admin.bulk-storage-task.commodity-transfer-finish');
-    // 大宗补货
-    Route::get('bulk-task/can-transfer-list', 'WarehouseStorageTaskController@canTransferList')->name('admin.bulk-storage-task.can-transfer-list');
-    Route::post('bulk-task/create-transfer', 'WarehouseStorageTaskController@createTransfer')->name('admin.bulk-storage-task.create-transfer');
-    Route::post('bulk-task/create-order-transfer', 'WarehouseStorageTaskController@createOutboundTransfer')->name('admin.bulk-storage-task.create-outbound-transfer');
 
     // 上架
     // Route::patch('warehouse-entry-box-items/{id}', 'WarehouseEntryBoxItemsController@putAway')->name('admin.warehouse-entry-box-items.put-away');
@@ -443,27 +432,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('manifests', 'ManifestsController', ['as' => 'admin']);
     Route::resource('daily-orders', 'DailyOrdersController', ['as' => 'admin', 'only' => 'index']);
 
-    // 大宗入库单
-    Route::delete('bulk-warehouse-entries/spread-batch-delete', 'BulkWarehouseEntriesController@spreadBatchDelete')->name('admin.bulk-warehouse-entries.spread-batch-delete');
-    Route::get('bulk-warehouse-entries/search', 'BulkWarehouseEntriesController@search')->name('admin.bulk-warehouse-entries.search');
-    Route::get('bulk-warehouse-entries/{id}/print', 'BulkWarehouseEntriesController@print')->name('admin.bulk-warehouse-entries.print');
-    Route::get('bulk-warehouse-entries/{id}/count-tail', 'BulkWarehouseEntriesController@countDetail')->name('admin.bulk-warehouse-entries.count-tail');
-    Route::patch('bulk-warehouse-entries/{id}/change-state', 'BulkWarehouseEntriesController@changeState')->name('admin.bulk-warehouse-entries.change-state');
-    Route::resource('bulk-warehouse-entries', 'BulkWarehouseEntriesController', ['as' => 'admin']);
-    Route::post('bulk-warehouse-entries/put-away', 'BulkWarehouseEntriesController@doPutAway')->name('admin.bulk-warehouse-entries.do-put-away');
-    Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
-    Route::any('bulk-warehouse-entries/{id}/items-check', 'BulkWarehouseEntriesController@itemsCheck')->name('admin.bulk-warehouse-entries.items-check');
-
-    // 上架
-    Route::resource('bulk-warehouse-entry-box-items', 'BulkWarehouseEntryBoxItemsController', ['as' => 'admin', 'only' => 'show']);
-
-    // 大宗库存
-    Route::get('bulk-commodities-stock', 'BulkWarehouseEntriesController@warehouseCommodities')->name('admin.bulk-warehouse-commodities');
-    Route::get('bulk-commodities/{id}/batch', 'BulkWarehouseEntriesController@batch')->name('admin.bulk-warehouse-commodities.batch');
-
     // 大宗商品
     Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
-    Route::get('bulk-commodities/storage/records', 'BulkCommoditiesController@storageRecords')->name('admin.bulk-commodities.storage-records');
 
     // 一件代发弃置
     Route::get('commodity-discard', 'CommodityDiscardController@index')->name('admin.commodity-discard.index');
@@ -514,12 +484,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('get-filters', 'FiltersController@index')->name('admin.get-filters.index');
 
     // 产品合并预处理
-    Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('admin.commodities-merge-preprocess.pending-commodities');
     Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('admin.commodities-merge-preprocess.commodity-plans');
-    Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.store');
-    Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.confirm');
-    // 批量确认
-    Route::patch('commodity-plans/batch-confirm', 'CommodityMergePreprocessController@batchConfirmCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.batch-confirm');
-    Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('admin.commodities-merge-preprocess.commodity-plans.cancel');
 });
 

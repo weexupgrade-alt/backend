@@ -120,8 +120,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('outbound-orders/{id}/store-addtion-price', 'OutboundOrdersController@storeAddtionPrice')->name('admin.outbound-orders.store-addtion-price');
     Route::patch('outbound-orders/{id}/destroy-addtion-price', 'OutboundOrdersController@destroyAddtionPrice')->name('admin.outbound-orders.destroy-addtion-price');
 
-    Route::resource('bulk-outbound-orders', 'BulkOutboundOrdersController', ['as' => 'admin']);
-
     Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('admin.outbound-order-deliveries.address-save');
 
     Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('admin.outbound-order-deliveries.batch-upload-tracking');
