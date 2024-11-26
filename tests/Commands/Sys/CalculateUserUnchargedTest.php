@@ -2,21 +2,30 @@
 
 namespace Sys;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Models\WarehouseShippingChannel;
+use App\OrderAddress;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Redis;
+use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 class CalculateUserUnchargedTest extends \Tests\TestCase
 {
     // 回滚测试数据
     use DatabaseTransactions;
+    use MockData;
 
     // 方便生成fake数据
     use WithFaker;
@@ -38,60 +47,12 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             $mock->shouldReceive('charge')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => '测试渠道费用',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_SIGCON',
-                    'chinese_name' => '测试SIGCON费用',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_HANDLE',
-                    'chinese_name' => '测试处理费用',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_PACKING',
-                    'chinese_name' => '测试包材费用',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_SERVICE',
-                    'chinese_name' => '测试服务费用',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_FUEL',
-                    'chinese_name' => '测试燃油费用',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_ADDRESS_REMOTE',
-                    'chinese_name' => '测试便宜地区附加费用',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_OVER_LONG',
-                    'chinese_name' => '超长附加费',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_OVER_WEIGHT',
-                    'chinese_name' => '超重附加费',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_OVER_LARGE',
-                    'chinese_name' => '超大件附加费',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_BUSY_SEASON',
-                    'chinese_name' => '旺季附加费',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_CALSUR',
-                    'chinese_name' => '加州地区附加费',
-                ]
-            ]);
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
         });
     }
 
     /**
+     * 测试计算普通一件代发订单获取未扣费价格表
      * @group test-calculate-user-uncharged
      * @return void
      */
@@ -248,5 +209,58 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         $this->assertGreaterThan(0, $outboundUncharged);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user->id);
         $this->assertGreaterThan(0, $outboundCADUncharged);
+    }
+    /**
+     * 测试计算转运订单获取未扣费价格表
+     * @group test-calculate-user-uncharged
+     * @return void
+     */
+    public function testCalculateTransferOrderUserUncharged()
+    {
+        $user = User::first();
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $user->id,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'currency' => Warehouse::CURRENCY_USD,
+        ]);
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => OutboundOrderDelivery::class,
+        ]);
+
+        $order->state = OutboundOrder::STATE_UNCHARGED;
+        $order->save();
+        $order = BulkOutboundOrder::find($order->id);
+        // 订单价格大于0
+        $this->assertGreaterThan(0, $order->price_table['sum']);
+
+        // 清除原本的缓存
+        Redis::del(join('|', [CalculateUserUncharged::CACHE_KEY,CalculateUserUncharged::TYPE_OUTBOUND,$user->id]));
+        $this->artisan('sys:calculate-user_uncharged');
+
+        // 从缓存中验证结果,比原本的值大
+        $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user->id);
+        $this->assertGreaterThan(0, $outboundUncharged);
     }
 }
