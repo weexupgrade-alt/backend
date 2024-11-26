@@ -264,8 +264,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                                 'long_weight' => 9.15, //超长超重旺季附加费
                             ],
                         ],
-                        'large' => 100,
-                        'long_weight' => 9.15
+                        'large' => 117,
+                        'long_weight' => 11.74
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -475,8 +475,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                                 'long_weight' => 9.15, //超长超重旺季附加费
                             ],
                         ],
-                        'large' => 99.71,
-                        'long_weight' => 9.15
+                        'large' => 118,
+                        'long_weight' => 11.8
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -513,8 +513,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                                 'long_weight' => 4.6, //超长超重旺季附加费
                             ],
                         ],
-                        'large' => 50,
-                        'long_weight' => 4.6
+                        'large' => 59,
+                        'long_weight' => 5.9
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
