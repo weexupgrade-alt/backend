@@ -101,7 +101,7 @@ class JoinPayBankService
 
         $request = new Request();
         $request->setMethod($method);
-        $request->setVersion("1.0");
+        $request->setVersion("1.1");
         $request->setMchNo(config('payments.joinpay.MERCHANT_NO'));
         $request->setSignType("2");
         $request->setRandStr(Str::random(32)); # 32位随机字符串

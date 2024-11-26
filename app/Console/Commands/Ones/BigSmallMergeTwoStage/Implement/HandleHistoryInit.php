@@ -3,8 +3,8 @@
 namespace App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement;
 
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -23,7 +23,7 @@ class HandleHistoryInit extends Command
     {
         DB::transaction(function () {
             // 所有现在正在占用的储位都要生成储位历史信息
-            $query = WarehousesStorage::query()
+            $query = WarehouseStorage::query()
                 ->whereNotNull('commodity_id');
             $count = $query->count();
 
@@ -31,7 +31,7 @@ class HandleHistoryInit extends Command
 
             $data = [];
             $query->chunkById($this->chunkNum, function ($rows) use ($bar, &$data) {
-                $storageCommodityList = WarehousesStorageCommodity::query()
+                $storageCommodityList = WarehouseStorageBoxCommodity::query()
                     ->whereIn('id', $rows->pluck('take_batch_id')->toArray())
                     ->get()
                     ->keyBy('id');
@@ -45,7 +45,7 @@ class HandleHistoryInit extends Command
                     // 这里要拿到当前储位最早的批次
                     if (empty($row->take_batch_id)) {
                         // 说明最老批次都被锁定完了， 那么就人工手动去查询拿取
-                        $storageCommodity = WarehousesStorageCommodity::query()
+                        $storageCommodity = WarehouseStorageBoxCommodity::query()
                             ->where([
                                 'container_id' => $row->container_id,
                                 'storage_area' => $row->storage_area,
@@ -59,7 +59,7 @@ class HandleHistoryInit extends Command
                             throw new \Exception($row->id . '；找不到 可以用的最老批次');
                         } elseif (empty($storageCommodity) && $row->storage_area == Warehouse::AREA_RACK) {
                             // 流通区 批次都释放了， 但是储位还没释放，那么可能这个商品占据的还有密集区
-                            $storageCommodity = WarehousesStorageCommodity::query()
+                            $storageCommodity = WarehouseStorageBoxCommodity::query()
                                 ->where([
                                     'storage_area' => Warehouse::AREA_STACK,
                                     'warehouse_id' => $row->warehouse_id,
@@ -79,7 +79,7 @@ class HandleHistoryInit extends Command
                         'id' => $id,
                         'container_id' => $row->id,
                         'user_id' => $storageCommodity->user_id,
-                        'type' => WarehousesStorage::TYPE_BOX,
+                        'type' => WarehouseStorage::TYPE_BOX,
                         'held_at' => $storageCommodity->put_on_at,
                         'released_at' => null,
                         'created_at' => $storageCommodity->put_on_at,

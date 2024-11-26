@@ -8,7 +8,7 @@ use App\Helper;
 use App\ChargeSchedules;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 
 abstract class ScheduleServer

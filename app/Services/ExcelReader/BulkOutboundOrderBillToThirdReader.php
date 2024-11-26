@@ -13,10 +13,10 @@ use App\Warehouse;
 use App\ShippingChannel;
 use App\OrderAddress;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Exceptions\LogicException;
 use Exception;
 use Illuminate\Support\Collection;
@@ -132,7 +132,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
             if (empty($row['shipping_channel_key'])) {
                 throw new LogicException(__("exceptions.shipping-channel-required"));
             } else {
-                if (!in_array($row['shipping_channel_key'], BulkOutboundOrderDelivery::supportShippingChannels())) {
+                if (!in_array($row['shipping_channel_key'], OutboundOrderDelivery::supportShippingChannels())) {
                     throw new LogicException('Unknown shipping channel key.');
                 }
             }
@@ -200,7 +200,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
     // 创建箱子
     private function createBoxes($delivery, $row, $rowIndex)
     {
-        $newBox = new BulkOutboundOrderDeliveryBox();
+        $newBox = new OutboundOrderDeliveryBox();
         $newBox->type = 'box';
         $newBox->package_type = $this->setPackageType($row, $rowIndex);
 
@@ -220,7 +220,7 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
             'reference_1' => $row['reference_1'],
             'reference_2' => $row['reference_2'],
         ];
-        $delivery = new BulkOutboundOrderDelivery($deliveryData);
+        $delivery = new OutboundOrderDelivery($deliveryData);
         $this->order->deliveries()->save($delivery);
 
         $addressData = [
@@ -259,14 +259,14 @@ class BulkOutboundOrderBillToThirdReader extends DefaultValueBinder implements W
             throw new LogicException("Line: $rowIndex barCode为「" . $row['barCode'] . "」的数量无效, 请检查后重新上传");
         }
 
-        $deliveryItem = new BulkOutboundOrderDeliveryItem([
+        $deliveryItem = new OutboundOrderDeliveryItem([
             'commodity_id' => $commodity->id,
             'count' => $row['count']
         ]);
         $delivery->items()->save($deliveryItem);
 
 
-        $boxItem = new BulkOutboundOrderDeliveryBoxItem();
+        $boxItem = new OutboundOrderDeliveryBoxItem();
         $boxItem->commodity_id = $commodity->id;
         $boxItem->count = $row['count'];
         /** @psalm-suppress InvalidArgument */

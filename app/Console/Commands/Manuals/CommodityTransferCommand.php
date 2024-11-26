@@ -9,7 +9,7 @@ use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -111,7 +111,7 @@ class CommodityTransferCommand extends Command
                 continue;
             }
             //检查对应储位库存是否足够
-            $fromContainer = WarehousesStorage::query()->where([
+            $fromContainer = WarehouseStorage::query()->where([
                 'storage_area' => $fromArea,
                 'warehouse_id' => $warehouseId,
                 'container_id' => $fromContainerId,
@@ -136,14 +136,14 @@ class CommodityTransferCommand extends Command
             //同区转移
             //在10001-16000之间就是有储位的 转移的话就给并到一起
             //在10001-16000之间没有储位，则在10001-16000之间取最小空闲储位来放
-            $existStorageLists = WarehousesStorage::query()->where([
+            $existStorageLists = WarehouseStorage::query()->where([
                 'storage_area' => $fromArea,
                 'warehouse_id' => $warehouseId,
                 'commodity_id' => $commodity->id,
             ])->whereRaw('container_id::int <= 16000 and container_id::int > 10000')
                 ->orderByRaw('container_id::int asc')->get();
             if ($existStorageLists->isEmpty()) {
-                $freeQuery = WarehousesStorage::query()->where([
+                $freeQuery = WarehouseStorage::query()->where([
                     'storage_area' => $fromArea,
                     'warehouse_id' => $warehouseId,
                 ])->whereNull('commodity_id')
@@ -172,7 +172,7 @@ class CommodityTransferCommand extends Command
                     }
                 }
                 if (!$isFind) {
-                    $freeQuery = WarehousesStorage::query()->where([
+                    $freeQuery = WarehouseStorage::query()->where([
                         'storage_area' => $fromArea,
                         'warehouse_id' => $warehouseId,
                     ])->whereNull('commodity_id')
@@ -239,7 +239,7 @@ class CommodityTransferCommand extends Command
                 continue;
             }
             //检查对应储位库存是否足够
-            $fromContainer = WarehousesStorage::query()->where([
+            $fromContainer = WarehouseStorage::query()->where([
                 'storage_area' => $fromArea,
                 'warehouse_id' => $warehouseId,
                 'container_id' => $fromContainerId,
@@ -265,14 +265,14 @@ class CommodityTransferCommand extends Command
             //转到密集区10000-16000之间
             //在10001-16000之间就是有储位的 转移的话就给并到一起
             //在10001-16000之间没有储位，则在10001-16000之间取最小空闲储位来放
-            $existStorageLists = WarehousesStorage::query()->where([
+            $existStorageLists = WarehouseStorage::query()->where([
                 'storage_area' => $orderArea,
                 'warehouse_id' => $warehouseId,
                 'commodity_id' => $commodity->id,
             ])->whereRaw('container_id::int <= 16000 and container_id::int > 10000')
                 ->orderByRaw('container_id::int asc')->get();
             if ($existStorageLists->isEmpty()) {
-                $freeQuery = WarehousesStorage::query()->where([
+                $freeQuery = WarehouseStorage::query()->where([
                     'storage_area' => $orderArea,
                     'warehouse_id' => $warehouseId,
                 ])->whereNull('commodity_id')
@@ -301,7 +301,7 @@ class CommodityTransferCommand extends Command
                     }
                 }
                 if (!$isFind) {
-                    $freeQuery = WarehousesStorage::query()->where([
+                    $freeQuery = WarehouseStorage::query()->where([
                         'storage_area' => $orderArea,
                         'warehouse_id' => $warehouseId,
                     ])->whereNull('commodity_id')
@@ -357,7 +357,7 @@ class CommodityTransferCommand extends Command
                 continue;
             }
             //检查对应储位库存是否足够
-            $fromContainer = WarehousesStorage::query()->where([
+            $fromContainer = WarehouseStorage::query()->where([
                 'storage_area' => $fromArea,
                 'warehouse_id' => $warehouseId,
                 'container_id' => $fromContainerId,
@@ -376,7 +376,7 @@ class CommodityTransferCommand extends Command
             }
 
             //检查目标储位是否为空
-            $toContainer = WarehousesStorage::query()->where([
+            $toContainer = WarehouseStorage::query()->where([
                 'storage_area' => $toArea,
                 'warehouse_id' => $warehouseId,
                 'container_id' => $toContainerId,
@@ -435,8 +435,8 @@ class CommodityTransferCommand extends Command
      */
     private function finishTransfer(WarehouseStorageTask $task, $storageArea, $containerId, $orderArea)
     {
-        $storageClass = WarehousesStorage::class;
-        /** @var WarehousesStorage|null $targetContainer */
+        $storageClass = WarehouseStorage::class;
+        /** @var WarehouseStorage|null $targetContainer */
         $targetContainer = $storageClass::query()
             ->where([
                 'container_id' => $containerId,
@@ -448,7 +448,7 @@ class CommodityTransferCommand extends Command
             throw new LogicException("{$storageArea}的储位{$containerId}不存在");
         }
         // 大宗的原有历史储位，不允许转入
-        if ($targetContainer->allow_type == WarehousesStorage::ALLOW_TYPE_OUTBOUND) {
+        if ($targetContainer->allow_type == WarehouseStorage::ALLOW_TYPE_OUTBOUND) {
             throw new LogicException("{$storageArea}的储位{$containerId}为历史储位，不允许转入");
         }
         $task = WarehouseStorageTask::find($task->id);
@@ -468,8 +468,8 @@ class CommodityTransferCommand extends Command
      */
     private function createCommodityTransfer(Commodity $commodity, $warehouseId, $storageArea, $containerId, $sourceType, $count)
     {
-        /** @var WarehousesStorage $storageClass */
-        $storageClass = WarehousesStorage::class;
+        /** @var WarehouseStorage $storageClass */
+        $storageClass = WarehouseStorage::class;
         $crossSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER];
         $transferSourceType = [WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER];
         if (in_array($sourceType, $crossSourceType) && !$count) {

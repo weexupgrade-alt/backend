@@ -2,7 +2,7 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
@@ -37,7 +37,7 @@ class BulkCommodityManager extends InventoryManager
     {
         // 取出大宗上架的时间
         // todo: 在这里取不够优雅，需要优化
-        $items = BulkWarehouseStorage::getOrderedContainers(
+        $items = WarehouseStorage::getOrderedContainers(
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
         );

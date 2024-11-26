@@ -4,11 +4,9 @@ namespace Tests\Feature\Bulk;
 
 use App\BackendTask;
 use App\Commodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\CommodityWarehouse;
+use App\WarehouseStorageBox;
+use App\WarehouseStorage;
 use App\InventoryLog;
 use App\ReturnPlanEntryError;
 use App\User;
@@ -232,9 +230,9 @@ class CommoditiesControllerTest extends FeatureTestCase
             'state' => 'waiting_for_process',
             'count' => 1,
             'tracking' => function () {
-                return factory(BulkStorageBox::class)->create([
+                return factory(WarehouseStorageBox::class)->create([
                     'container_id' => function () {
-                        return factory(BulkWarehouseStorage::class)->create([
+                        return factory(WarehouseStorage::class)->create([
                             'source' => 'return_plan_entry',
                             'warehouse_id' => 1,
                             'user_id' => $this->user->id,

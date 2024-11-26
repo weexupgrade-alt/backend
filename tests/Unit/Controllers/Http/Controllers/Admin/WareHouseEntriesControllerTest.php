@@ -3,9 +3,9 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -42,11 +42,11 @@ class WareHouseEntriesControllerTest extends TestCase
         // 在这里构造一些warehouse_entries表的数据用来测试，数据加上后使用admin来请求对应的接口加上批量查询的参数，然后断言返回的数据是否正确
         // 1. 构造数据
         $arrData = [
-            'ware1' => factory(WarehouseEntry::class)->create([
+            'ware1' => factory(InboundOrder::class)->create([
                 'trackingNumber' => 'test_kuaidi_0001',
                 'warehouse_id' => 1,
             ]),
-            'ware2' => factory(WarehouseEntry::class)->create([
+            'ware2' => factory(InboundOrder::class)->create([
                 'trackingNumber' => 'test_kuaidi_0002',
                 'warehouse_id' => 1,
             ])
@@ -92,24 +92,24 @@ class WareHouseEntriesControllerTest extends TestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
         ]);
-        $box1 = factory(WarehouseEntryBox::class)->create([
+        $box1 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $box2 = factory(WarehouseEntryBox::class)->create([
+        $box2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $item1 = factory(WarehouseEntryBoxItem::class)->create([
+        $item1 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $box1->id,
             'real_count' => 100,
             'unqualified_count' => 200,
         ]);
-        $item2 = factory(WarehouseEntryBoxItem::class)->create([
+        $item2 = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $box2->id,
             'real_count' => 100,
@@ -127,22 +127,22 @@ class WareHouseEntriesControllerTest extends TestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $box = factory(WarehouseEntryBox::class)->create([
+        $box = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $box->id,
             'real_count' => 100,
             'unqualified_count' => 200,
         ]);
-        $entry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $entry->changeState(InboundOrder::STATE_SHIPPING);
 
         $this->adminSignIn()->get(route('admin.warehouse-entries.search', ['id' => $entry->entryId]))
         ->assertStatus(200)

@@ -3,10 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\BulkStorageBoxItem;
-use App\WarehouseEntry;
-use App\WarehouseEntryBoxItem;
-use App\BulkWarehouseStorage;
+use App\InboundOrder;
+use App\InboundOrderBoxItem;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
@@ -20,8 +18,8 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,7 +38,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
             \DB::transaction(function () use ($arrive, $entry) {
                 foreach ($arrive as $key => $item) {
-                    $boxItem = WarehouseEntryBoxItem::find($key);
+                    $boxItem = InboundOrderBoxItem::find($key);
                     $boxItem->real_count = $item;
                     $boxItem->save();
                 }
@@ -102,7 +100,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         // 查询储位时，因为需要返回库存总数，不能直接JOIN查询，所以需要先查询出commodity_id，再做库存总数查询
         $queryCommodityIds = [];
         if ($containerId && $storageArea) {
-            $tmpIds = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+            $tmpIds = WarehouseStorageBoxCommodity::query() /** @phpstan-ignore-line */
                 ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
                     $query->where('warehouse_id', $warehouseId)
                         ->where(function (Builder $query) use ($containerId) {
@@ -117,7 +115,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 ->toArray();
             $queryCommodityIds = $tmpIds;
         } elseif ($containerId) {
-            $tmpIds = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+            $tmpIds = WarehouseStorageBoxCommodity::query() /** @phpstan-ignore-line */
                 ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
                     $query->where('warehouse_id', $warehouseId)
                         ->where(function (Builder $query) use ($containerId) {
@@ -130,7 +128,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
                 ->toArray();
             $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
         } elseif ($storageArea) {
-            $tmpIds = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+            $tmpIds = WarehouseStorageBoxCommodity::query() /** @phpstan-ignore-line */
                 ->whereHas('box.container', function (Builder $query) use ($warehouseId) {
                     $query->where('warehouse_id', $warehouseId);
                 })
@@ -205,16 +203,16 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
         }
 
         $commodityIds = $resources->pluck('id')->toArray();
-        $countGroupByType = BulkWarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
+        $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
 
         // 获取产品的流通区、密集区储位信息
-        $rackContainers = BulkWarehouseStorage::where('warehouse_id', $warehouseId)
+        $rackContainers = WarehouseStorage::where('warehouse_id', $warehouseId)
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereIn('commodity_id', $commodityIds)
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item];
             })->toArray();
-        $stackContainers = BulkWarehouseStorage::where('warehouse_id', $warehouseId)
+        $stackContainers = WarehouseStorage::where('warehouse_id', $warehouseId)
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereIn('commodity_id', $commodityIds)
             ->get()->mapWithKeys(function ($item) {
@@ -312,7 +310,7 @@ class BulkWarehouseEntriesController extends WarehouseEntriesController
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        $resources = BulkStorageBoxItem::query() /** @phpstan-ignore-line */
+        $resources = WarehouseStorageBoxCommodity::query() /** @phpstan-ignore-line */
             ->with([
                 'box',
                 'box.container',

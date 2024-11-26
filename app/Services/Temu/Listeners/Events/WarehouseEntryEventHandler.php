@@ -5,7 +5,7 @@ namespace App\Services\Temu\Listeners\Events;
 use App\Events\StateMachineAfterEvent;
 use App\Jobs\Temu\WarehouseStockApplyChangeStatus;
 use App\Models\Temu\TemuQueryEntries;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class WarehouseEntryEventHandler
 {
@@ -24,7 +24,7 @@ class WarehouseEntryEventHandler
             $fromState = json_encode($fromState);
         }
         /** @var TemuQueryEntries $temuEntry */
-        /** @var WarehouseEntry $model */
+        /** @var InboundOrder $model */
         $temuEntry = $model->temuEntry;
         // 若不是关联的Temu订单，不触发事件
         if (!$temuEntry) {
@@ -32,14 +32,14 @@ class WarehouseEntryEventHandler
         }
 
         switch ($toState) {
-            case WarehouseEntry::STATE_CONFIRMED:
+            case InboundOrder::STATE_CONFIRMED:
                 WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
                 break;
-            case WarehouseEntry::STATE_SHIPPING:
+            case InboundOrder::STATE_SHIPPING:
                 $temuEntry->runEvent('confirm_shipping');
                 WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
                 break;
-            case WarehouseEntry::STATE_ON_SHELVES:
+            case InboundOrder::STATE_ON_SHELVES:
                 $temuEntry->runEvent('finish');
                 WarehouseStockApplyChangeStatus::dispatch($temuEntry->toArray(), $fromState, $toState)->onQueue('temu:warehouseStockApplyChangeStatus');
                 break;

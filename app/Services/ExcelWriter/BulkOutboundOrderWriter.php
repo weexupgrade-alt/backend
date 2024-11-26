@@ -3,7 +3,7 @@
 namespace App\Services\ExcelWriter;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
+use App\OutboundOrderDelivery;
 use App\Warehouse;
 use App\Services\Notify\Feishu;
 
@@ -77,7 +77,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
     private function getHandleData($orderIds, &$handleData)
     {
         // 批量去查询 delivery
-        $deliveryBatch = BulkOutboundOrderDelivery::query()
+        $deliveryBatch = OutboundOrderDelivery::query()
             ->whereIn('order_id', $orderIds)
             ->with([
                 'shipTo',

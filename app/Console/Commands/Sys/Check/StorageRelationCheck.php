@@ -5,12 +5,12 @@ namespace App\Console\Commands\Sys\Check;
 use App\Commodity;
 use App\Helper;
 use App\Services\Notify\Feishu;
-use App\StorageBox;
-use App\StorageHistory;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -314,12 +314,12 @@ class StorageRelationCheck extends Command
     {
         if (empty($this->tabels)) {
             $commodityTable = (new Commodity())->getTable();
-            $warehousesStoragesTable = (new WarehousesStorage())->getTable();
-            $storageHistoriesTable = (new StorageHistory())->getTable();
-            $storageBoxCommoditiesTable = (new WarehousesStorageCommodity())->getTable();
-            $storageBoxTable = (new StorageBox())->getTable();
-            $storageBatchesTable = (new WarehousesPutStorageBatch())->getTable();
-            $storageCommoditiesBatchesTable = (new  WarehousesPutCommodityBatch())->getTable();
+            $warehousesStoragesTable = (new WarehouseStorage())->getTable();
+            $storageHistoriesTable = (new WarehouseStorageHistory())->getTable();
+            $storageBoxCommoditiesTable = (new WarehouseStorageBoxCommodity())->getTable();
+            $storageBoxTable = (new WarehouseStorageBox())->getTable();
+            $storageBatchesTable = (new PutawayWarehouseStorageBatch())->getTable();
+            $storageCommoditiesBatchesTable = (new  PutawayWarehouseCommodityBatch())->getTable();
             $this->tabels = [
                 self::TABLE_WAREHOUSE_STORAGES_NAME => $warehousesStoragesTable,
                 self::TABLE_STORAGE_HISTORIES_NAME => $storageHistoriesTable,

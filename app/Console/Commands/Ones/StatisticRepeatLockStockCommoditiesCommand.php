@@ -2,9 +2,7 @@
 
 namespace App\Console\Commands\Ones;
 
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\Jobs\Inventory\OrderBacklogLockJob;
@@ -16,7 +14,7 @@ use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\LockableOrder;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -320,7 +318,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         Helper::writeLog($this->logFile, $message);
                         $messages[] = $message;
                     }
-                    $container = WarehousesStorage::where([
+                    $container = WarehouseStorage::where([
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
@@ -336,7 +334,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         $messages[] = $message;
                     }
                 } elseif ($item->lock_status == OrderItem::SKU_WAIT_SUPPLY) {
-                    $container = WarehousesStorage::where([
+                    $container = WarehouseStorage::where([
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,

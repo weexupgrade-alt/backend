@@ -3,16 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Console\Commands\Sys\CalculateUserUncharged;
-use App\Helper;
 use App\Http\Controllers\Home\BaseController;
 use Illuminate\Http\Request;
 use App\Models\SystemNotificationRecord;
 use App\Models\TemuSkuMap;
 use App\User;
-use App\UserBill;
 use App\Warehouse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
+use App\Services\Logic\Common\UserIndexLogic;
 
 class HomeController extends BaseController
 {
@@ -57,8 +55,23 @@ class HomeController extends BaseController
         $unreadSystemNotificationRecord = array_values(
             collect($notifications)->pluck('uuid')->diff(collect($systemNotificationRecord))->toArray()
         );
+        $compact = compact(
+            'unreadMessageCount',
+            'balance',
+            'credit',
+            'notifications',
+            'outboundUncharged',
+            'bulkOutboundUncharged',
+            'outboundCADUncharged',
+            'bulkOutboundCADUncharged',
+            'systemNotificationRecord',
+            'unreadSystemNotificationRecord'
+        );
+        // waitingForSortCount 等待分拣数 waitingForShipCount 等待发货数 insufficientStockCount 缺货订单数
+        $orderStat = UserIndexLogic::getOrderInfo(Auth::user()->id);
+        $returnPlanStat = UserIndexLogic::getReturnPlanInfo((Auth::user()));
 
-        return $this->response(compact('unreadMessageCount', 'balance', 'credit', 'notifications', 'outboundUncharged', 'bulkOutboundUncharged', 'outboundCADUncharged', 'bulkOutboundCADUncharged', 'systemNotificationRecord', 'unreadSystemNotificationRecord'));
+        return $this->response(array_merge($compact, $orderStat, $returnPlanStat));
     }
 
     public function saveSystemNotificationRecord(Request $request)

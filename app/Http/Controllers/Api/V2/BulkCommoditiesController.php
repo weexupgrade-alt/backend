@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\Commodity;
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\User;

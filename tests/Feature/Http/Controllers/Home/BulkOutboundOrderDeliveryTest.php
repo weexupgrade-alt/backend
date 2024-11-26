@@ -4,8 +4,8 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\BackendTask;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\Temu\TemuQueryBatchOrderList;
@@ -47,12 +47,12 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOrder->id
         ]);
         $addr = factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class
+            'orderable_type' => OutboundOrderDelivery::class
         ]);
 
         $data = [
@@ -92,17 +92,17 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'user_id' => 80000,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
-            'shipping_channel_key' => BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_UPS,
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'shipping_channel_key' => OutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_UPS,
             'order_id' => $bulkOrder->id
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'type' => 'box',
         ]);
         $addr = factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class
+            'orderable_type' => OutboundOrderDelivery::class
         ]);
 
         $data = [

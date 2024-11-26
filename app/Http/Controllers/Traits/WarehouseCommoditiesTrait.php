@@ -15,13 +15,13 @@ use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -65,7 +65,7 @@ trait WarehouseCommoditiesTrait
         // 查询储位时，因为需要返回库存总数，不能直接JOIN查询，所以需要先查询出commodity_id，再做库存总数查询
         $queryCommodityIds = [];
         if ($containerId && $storageArea) {
-            $tmpIds = WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+            $tmpIds = WarehouseStorageBoxCommodity::where('warehouse_id', $warehouseId)
                 ->where('storage_area', $storageArea)
                 ->where('container_id', $containerId)
                 ->whereNull('released_at')
@@ -74,14 +74,14 @@ trait WarehouseCommoditiesTrait
                 ->toArray();
             $queryCommodityIds = $tmpIds;
         } elseif ($containerId) {
-            $tmpIds = WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+            $tmpIds = WarehouseStorageBoxCommodity::where('warehouse_id', $warehouseId)
                 ->where('container_id', $containerId)
                 ->whereNull('released_at')
                 ->pluck('commodity_id')
                 ->toArray();
             $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
         } elseif ($storageArea) {
-            $tmpIds = WarehousesStorageCommodity::where('warehouse_id', $warehouseId)
+            $tmpIds = WarehouseStorageBoxCommodity::where('warehouse_id', $warehouseId)
                 ->where('storage_area', $storageArea)
                 ->whereNull('released_at')
                 ->pluck('commodity_id')
@@ -129,7 +129,7 @@ trait WarehouseCommoditiesTrait
         }
 
         // 在库查询
-        $storageQuery = WarehousesStorageCommodity::query()
+        $storageQuery = WarehouseStorageBoxCommodity::query()
             ->where('warehouse_id', $warehouseId)
             ->select('warehouse_id', 'commodity_id', DB::raw('sum(mounted_count) as count'))
             ->groupBy('warehouse_id', 'commodity_id');
@@ -161,7 +161,7 @@ trait WarehouseCommoditiesTrait
             ->join('v2_warehouse_entry_box_items', 'v2_warehouse_entry_boxes.id', '=', 'v2_warehouse_entry_box_items.box_id')
             ->whereNull('v2_warehouse_entries.deleted_at') // 联表查询需要排除已删除的数据
             ->where('v2_warehouse_entries.warehouse_id', $warehouseId)
-            ->whereIn('v2_warehouse_entries.state', WarehouseEntry::userShippingState())
+            ->whereIn('v2_warehouse_entries.state', InboundOrder::userShippingState())
             ->where("v2_warehouse_entries.data_type", 'commodity')
             ->whereIn('v2_warehouse_entry_box_items.commodity_id', $commodityIds)
             ->select('v2_warehouse_entry_box_items.commodity_id', DB::raw('sum(v2_warehouse_entry_box_items.count) as shipping_count'))
@@ -189,13 +189,13 @@ trait WarehouseCommoditiesTrait
                 return [$item->commodity_id => $item->sorting_count];
             })->toArray();
         // 获取产品的流通区、密集区储位信息
-        $rackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+        $rackContainers = WarehouseStorage::where('warehouse_id', $warehouseId)
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereIn('commodity_id', $commodityIds)
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item];
             })->toArray();
-        $stackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+        $stackContainers = WarehouseStorage::where('warehouse_id', $warehouseId)
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereIn('commodity_id', $commodityIds)
             ->get()->mapWithKeys(function ($item) {
@@ -339,9 +339,9 @@ trait WarehouseCommoditiesTrait
 
         $commodityTable = (new Commodity())->getTable();
         $commodityWarehousesTable = (new CommodityWarehouse())->getTable();
-        $storageTable = (new WarehousesStorage())->getTable();
-        $storageBoxesTable = (new StorageBox())->getTable();
-        $storageBoxCommodityTable = (new WarehousesStorageCommodity())->getTable();
+        $storageTable = (new WarehouseStorage())->getTable();
+        $storageBoxesTable = (new WarehouseStorageBox())->getTable();
+        $storageBoxCommodityTable = (new WarehouseStorageBoxCommodity())->getTable();
         $commodityQuery = Commodity::query()
             ->leftJoin($commodityWarehousesTable, function ($join) use ($warehouseId, $commodityWarehousesTable, $commodityTable) {
                 $join->on($commodityWarehousesTable . '.commodity_id', '=', $commodityTable . '.id')
@@ -361,7 +361,7 @@ trait WarehouseCommoditiesTrait
         // 查询储位时，因为需要返回库存总数，不能直接JOIN查询，所以需要先查询出commodity_id，再做库存总数查询
         $queryCommodityIds = [];
         if ($containerId && $storageArea) {
-            $tmpIds = WarehousesStorageCommodity::query()/** @phpstan-ignore-line */
+            $tmpIds = WarehouseStorageBoxCommodity::query()/** @phpstan-ignore-line */
             ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
                 $query->where('warehouse_id', $warehouseId)
                     ->where(function (Builder $query) use ($containerId) {
@@ -376,7 +376,7 @@ trait WarehouseCommoditiesTrait
                 ->toArray();
             $queryCommodityIds = $tmpIds;
         } elseif ($containerId) {
-            $tmpIds = WarehousesStorageCommodity::query()/** @phpstan-ignore-line */
+            $tmpIds = WarehouseStorageBoxCommodity::query()/** @phpstan-ignore-line */
             ->whereHas('box.container', function (Builder $query) use ($containerId, $warehouseId) {
                 $query->where('warehouse_id', $warehouseId)
                     ->where(function (Builder $query) use ($containerId) {
@@ -389,7 +389,7 @@ trait WarehouseCommoditiesTrait
                 ->toArray();
             $queryCommodityIds = array_unique(array_merge($queryCommodityIds, $tmpIds));
         } elseif ($storageArea) {
-            $tmpIds = WarehousesStorageCommodity::query()/** @phpstan-ignore-line */
+            $tmpIds = WarehouseStorageBoxCommodity::query()/** @phpstan-ignore-line */
             ->whereHas('box.container', function (Builder $query) use ($warehouseId) {
                 $query->where('warehouse_id', $warehouseId);
             })
@@ -479,18 +479,18 @@ trait WarehouseCommoditiesTrait
         }
 
         $commodityIds = $resources->pluck('id')->toArray();
-        $countGroupByType = WarehousesStorage::getCountGroupByType($commodityIds, $warehouseId);
+        $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);
 
         // 计算在途的产品数量
-        $entryTable = (new WarehouseEntry())->getTable();
-        $entryBoxesTable = (new WarehouseEntryBox())->getTable();
-        $entryBoxItemsTable = (new WarehouseEntryBoxItem())->getTable();
+        $entryTable = (new InboundOrder())->getTable();
+        $entryBoxesTable = (new InboundOrderBox())->getTable();
+        $entryBoxItemsTable = (new InboundOrderBoxItem())->getTable();
         $shippingCounts = DB::table($entryTable)
             ->join($entryBoxesTable, "{$entryTable}.id", '=', "{$entryBoxesTable}.entry_id")
             ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")
             ->whereNull("{$entryTable}.deleted_at") // 联表查询需要排除已删除的数据
             ->where("{$entryTable}.warehouse_id", $warehouseId)
-            ->whereIn("{$entryTable}.state", WarehouseEntry::userShippingState())
+            ->whereIn("{$entryTable}.state", InboundOrder::userShippingState())
             ->whereIn("{$entryBoxItemsTable}.commodity_id", $commodityIds)
             ->select("{$entryBoxItemsTable}.commodity_id", DB::raw("sum({$entryBoxItemsTable}.count) as shipping_count"))
             ->groupBy("{$entryBoxItemsTable}.commodity_id")
@@ -504,8 +504,8 @@ trait WarehouseCommoditiesTrait
                 $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
                     ->where('order_items.orderable_type', OutboundOrder::class);
             })
-            ->leftJoin('bulk_outbound_order_deliveries', 'outbound_orders.id', '=', 'bulk_outbound_order_deliveries.order_id')
-            ->leftJoin('bulk_outbound_order_delivery_items', 'bulk_outbound_order_deliveries.id', '=', 'bulk_outbound_order_delivery_items.delivery_id')
+            ->leftJoin('outbound_order_deliveries', 'outbound_orders.id', '=', 'outbound_order_deliveries.order_id')
+            ->leftJoin('outbound_order_delivery_items', 'outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
             ->whereNull('outbound_orders.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->whereIn('outbound_orders.state', [
@@ -521,12 +521,12 @@ trait WarehouseCommoditiesTrait
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             ])
             ->where('is_transport', false)
-            ->whereIn(DB::raw('COALESCE(order_items.commodity_id, bulk_outbound_order_delivery_items.commodity_id)'), $commodityIds)
+            ->whereIn(DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)'), $commodityIds)
             ->select(
-                DB::raw('COALESCE(order_items.commodity_id, bulk_outbound_order_delivery_items.commodity_id) as commodity_id'),
-                DB::raw('SUM(COALESCE(order_items.count, 0) + COALESCE(bulk_outbound_order_delivery_items.count, 0)) as need_count')
+                DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id) as commodity_id'),
+                DB::raw('SUM(COALESCE(order_items.count, 0) + COALESCE(outbound_order_delivery_items.count, 0)) as need_count')
             )
-            ->groupBy(DB::raw('COALESCE(order_items.commodity_id, bulk_outbound_order_delivery_items.commodity_id)'))
+            ->groupBy(DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)'))
             ->get()
             ->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->need_count];
@@ -534,13 +534,13 @@ trait WarehouseCommoditiesTrait
             ->toArray();
 
         // 获取产品的流通区、密集区储位信息
-        $rackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+        $rackContainers = WarehouseStorage::where('warehouse_id', $warehouseId)
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereIn('commodity_id', $commodityIds)
             ->get()->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item];
             })->toArray();
-        $stackContainers = WarehousesStorage::where('warehouse_id', $warehouseId)
+        $stackContainers = WarehouseStorage::where('warehouse_id', $warehouseId)
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereIn('commodity_id', $commodityIds)
             ->get()->mapWithKeys(function ($item) {

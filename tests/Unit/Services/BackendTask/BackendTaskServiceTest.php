@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Cache;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Services\AliLog;
 
@@ -111,10 +111,10 @@ class BackendTaskServiceTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $originParams = [];
@@ -134,10 +134,10 @@ class BackendTaskServiceTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $originParams = [];
@@ -157,10 +157,10 @@ class BackendTaskServiceTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $originParams = [];

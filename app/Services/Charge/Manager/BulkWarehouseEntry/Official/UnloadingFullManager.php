@@ -2,13 +2,13 @@
 
 namespace App\Services\Charge\Manager\BulkWarehouseEntry\Official;
 
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager as WarehouseUnloadingFullManager;
 
 class UnloadingFullManager extends WarehouseUnloadingFullManager
 {
-    public function __construct(WarehouseEntry $bulkEntry)
+    public function __construct(InboundOrder $bulkEntry)
     {
         parent::__construct($bulkEntry);
         $this->chargeable = $bulkEntry;

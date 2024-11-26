@@ -3,13 +3,13 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\User;
 use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -48,13 +48,13 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testContainerStandard()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => $this->faker->boolean,
-            'entry_type' => WarehouseEntry::TYPE_FULL
+            'entry_type' => InboundOrder::TYPE_FULL
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'weight' => 1,
@@ -89,7 +89,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals($warehouseEntry->refresh()->container_standard, "40GP");
 
         // 假设头程已有上架，但清点时修改货柜规格，应当报错
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $stockBody['container_standard'] = "20GP";
         $response = $this->adminSignIn()->post(route('admin.warehouse-storage.stock-take'), $stockBody);
@@ -110,16 +110,16 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'height' => 4,
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         $stockBody = [
             'commodities' => [[
@@ -160,16 +160,16 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'need_measure' => false,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        factory(WarehouseEntryBox::class)->create([
+        factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         $oldWeight = $bulkCommodity->weight;
         $oldLength = $bulkCommodity->length;
@@ -221,18 +221,18 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'height' => 4,
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => false,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class, 2)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class, 2)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->first()->id,
             'mounted_count' => 0,
@@ -284,20 +284,20 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
             'height' => 4,
             'user_id' => $this->user->id,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
             'is_transport' => false,
             'is_truck' => false,
             'is_official_shipper' => false,
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
-        $item = factory(WarehouseEntryBoxItem::class)->create([
+        $item = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 0,
@@ -347,7 +347,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         //$this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
 
         // 对清点进行上架
-        $bulkWarehouseStorage = WarehousesStorage::query()
+        $bulkWarehouseStorage = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->where('storage_area', Warehouse::AREA_STACK)
             ->first();
@@ -373,7 +373,7 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         // 看各种数量是否正确：
         $this->assertEquals($item->refresh()->real_count, 100);
         $this->assertEquals($warehouseEntry->refresh()->item_real_count, 100);
-        $this->assertEquals($warehouseEntry->state, WarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($warehouseEntry->state, InboundOrder::STATE_ON_SHELVES);
         $this->assertEquals($bulkWarehouseStorage->refresh()->commodity_id, $bulkCommodity->id);
         $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
     }

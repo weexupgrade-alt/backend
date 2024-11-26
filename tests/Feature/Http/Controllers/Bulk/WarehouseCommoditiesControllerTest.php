@@ -4,10 +4,7 @@ namespace Tests\Feature\Http\Controllers\Bulk;
 
 use App\BackendTask;
 use App\Commodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\CommodityWarehouse;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;

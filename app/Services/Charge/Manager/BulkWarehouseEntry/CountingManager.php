@@ -5,13 +5,13 @@ namespace App\Services\Charge\Manager\BulkWarehouseEntry;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\MessageHelper;
 use App\Warehouse;
 
 class CountingManager extends ChargeManager
 {
-    public function __construct(WarehouseEntry $bulkEntry)
+    public function __construct(InboundOrder $bulkEntry)
     {
         $this->chargeable = $bulkEntry;
     }

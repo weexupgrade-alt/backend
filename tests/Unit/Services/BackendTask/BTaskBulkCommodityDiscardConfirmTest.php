@@ -4,7 +4,7 @@ namespace Tests\Services\BackendTask;
 
 use App\Commodity;
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
@@ -83,7 +83,7 @@ use Tests\FeatureTestCase;
 //         ]);
 
 //         // 锁住库存
-//         $storage = BulkCommodityWarehouse::where([
+//         $storage = CommodityWarehouse::where([
 //             'commodity_id' => $bulkCommodity->id,
 //             'warehouse_id' => 1,
 //         ])->first();

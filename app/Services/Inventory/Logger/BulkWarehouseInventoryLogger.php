@@ -3,9 +3,9 @@
 namespace App\Services\Inventory\Logger;
 
 use App\Commodity;
-use App\BulkWarehouseInventoryLog;
-use App\Helper;
 use App\Services\SnowflakeService;
+use App\Helper;
+use App\WarehouseInventoryLog;
 
 /**
  * @deprecated 大宗小包合并进行废弃大宗所有出入库文件。统一使用小包库日志记录类
@@ -37,12 +37,12 @@ class BulkWarehouseInventoryLogger
     protected ?string $remark;
 
 
-    protected string $table = BulkWarehouseInventoryLog::class;
+    protected string $table = WarehouseInventoryLog::class;
 
 
     public function getTableName()
     {
-        return BulkWarehouseInventoryLog::class;
+        return WarehouseInventoryLog::class;
     }
 
     /**

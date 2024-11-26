@@ -143,4 +143,17 @@ class HomeControllerTest extends UnitTestCase
 
         $this->assertCount(2, $model);
     }
+
+    public function testGetOrderInfoAndReturnPlanInfo()
+    {
+        $url = 'user.dashboard';
+        $user = User::query()->find(80000);
+
+        $response = $this->signIn($user)->get(route($url));
+        $content = json_decode($response->content(), true);
+        $this->assertArrayHasKey('waitingForSortCount', $content['data']);
+        $this->assertArrayHasKey('waitingForShipCount', $content['data']);
+        $this->assertArrayHasKey('insufficientStockCount', $content['data']);
+        $this->assertArrayHasKey('messages', $content['data']);
+    }
 }

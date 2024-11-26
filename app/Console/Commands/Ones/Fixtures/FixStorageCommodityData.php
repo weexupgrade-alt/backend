@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Ones\Fixtures;
 
-use App\BulkStorageBoxItem;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +16,7 @@ class FixStorageCommodityData extends Command
     {
         DB::transaction(function () {
             // 首先查出来要修复的数据
-            $items = BulkStorageBoxItem::query()
+            $items = WarehouseStorageBoxCommodity::query()
                 ->with([
                     'box' => function ($query) {
                         $query->withTrashed(); // 包括已删除的数据

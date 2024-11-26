@@ -2,11 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkWarehouseBox;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\InventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -129,7 +125,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
-
 
     /**
      * @return void

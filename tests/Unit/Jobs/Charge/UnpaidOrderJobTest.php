@@ -5,8 +5,8 @@ namespace Tests\Unit\Jobs\Charge;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
 use App\OrderAddress;
 use App\Jobs\Charge\UnpaidOrderJob;
@@ -200,12 +200,12 @@ class UnpaidOrderJobTest extends TestCase
         ]);
         $order->state = BulkOutboundOrder::STATE_UNCHARGED;
         $order->refresh();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => 'http://baidu.com'
         ]);

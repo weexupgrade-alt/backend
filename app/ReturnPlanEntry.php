@@ -17,7 +17,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property Warehouse $warehouse
  */
-class ReturnPlanEntry extends WarehouseEntry implements Auditable
+class ReturnPlanEntry extends InboundOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -361,7 +361,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $scanedAt = null;
 
         if ($realCount) {
-            // $box typeof BulkStorageBox
+            // $box typeof WarehouseStorageBox
             $trackingNo = $box->tracking_no;
             $containerId = $box->container->join_container_id;
 
@@ -371,7 +371,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         } else {
             // $box typeof ReturnPlanEntryBox
             $trackingNo = $box->trackingNumber;
-            $container = StorageBox::where('tracking_no', $trackingNo)->first();
+            $container = WarehouseStorageBox::where('tracking_no', $trackingNo)->first();
             $containerId = $container ? $container->container->join_container_id : '';
 
             if ($box->entry->scan_order_at) {

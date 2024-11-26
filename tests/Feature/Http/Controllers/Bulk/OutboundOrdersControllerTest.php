@@ -5,8 +5,8 @@ namespace Tests\Feature\Http\Controllers\Bulk;
 use App\BackendTask;
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -467,7 +467,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $requestIds[] = $bulkOutboundOrder->id;
@@ -495,7 +495,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_TRANSFER]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $requestIds[] = $bulkOutboundOrder->id;
@@ -544,7 +544,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create(['user_id' => 80000, 'warehouse_id' => 1, 'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD]);
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $requestIds[] = $bulkOutboundOrder->id;

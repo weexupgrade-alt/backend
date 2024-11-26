@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
@@ -37,7 +38,7 @@ use Throwable;
  * @property \App\Models\Robot $robot
  * @property \App\Models\RobotTote $tote
  * @property \App\Models\RobotToteBin $bin
- * @property \App\BatchOutboundOrder $batchOutboundOrder
+ * @property \App\OutboundOrderPickingBatch $batchOutboundOrder
  * @package App\Models
  */
 class RobotOrderJob extends Model implements Auditable
@@ -190,6 +191,8 @@ class RobotOrderJob extends Model implements Auditable
      */
     public static function checkStorageAvailable(BulkOutboundOrder|OutboundOrder $order, int $commodityId, string $storageArea)
     {
+        Helper::writeLog('outbound-orders-check-robot-pickable', $order->orderId . "\n{$commodityId}\n产品发货区域：" . $storageArea);
+
         // 读出下架方案
         $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
             ->where([
@@ -200,15 +203,19 @@ class RobotOrderJob extends Model implements Auditable
             ->get();
 
         foreach ($backLogs as $backLog) {
+            Helper::writeLog(
+                'outbound-orders-check-robot-pickable',
+                $order->orderId . "\n{$commodityId}\n储位编号：" . $backLog->container_id . "\n下架方案发货区域：" . $backLog->storage_area
+            );
             // 流通区：储位id > RobotOrderJob::MAX_RACK_CONTAINER_ID 的不能创建机器人拣货批次
-            if (Warehouse::AREA_RACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
+            if (Warehouse::AREA_RACK == $backLog->storage_area && $backLog->container_id > RobotOrderJob::MAX_RACK_CONTAINER_ID) {
                 throw new LogicException(
                     '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
                     . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_RACK_CONTAINER_ID . ' 不能创建批次'
                 );
             }
             // 密集区：储位id > RobotOrderJob::MAX_STACK_CONTAINER_ID 的不能创建机器人拣货批次
-            if (Warehouse::AREA_STACK == $storageArea && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
+            if (Warehouse::AREA_STACK == $backLog->storage_area && $backLog->container_id > RobotOrderJob::MAX_STACK_CONTAINER_ID) {
                 throw new LogicException(
                     '订单：' . $order->orderId . '，SKU：' . $backLog->commodity->SKU
                     . ' 储位编号：' . $backLog->container_id . ' > ' . RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次'
@@ -283,7 +290,7 @@ class RobotOrderJob extends Model implements Auditable
      */
     public function batchOutboundOrder()
     {
-        return $this->belongsTo(BatchOutboundOrder::class, 'batch_id');
+        return $this->belongsTo(OutboundOrderPickingBatch::class, 'batch_id');
     }
 
     /**
@@ -599,8 +606,8 @@ class RobotOrderJob extends Model implements Auditable
                 });
 
                 // 检查作业所属批次的拣货作业是否全部完成
-                /** @var BatchOutboundOrder $batchOutboundOrder */
-                $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+                $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($orderJob->batch_id);
                 $batchOutboundOrder->checkIsRobotCompleted();
                 break;
             case 'CANCELREJECT':
@@ -746,8 +753,20 @@ class RobotOrderJob extends Model implements Auditable
                             'execption_reason'  => $task['ExceptionReason'] ?? null,
                         ]);
 
+                        // 如果未拣够，累加已拣数量
+                        if ($robotOrderJobTask->exec_qty < $robotOrderJobTask->task_qty) {
+                            $robotOrderJobTask->exec_qty += $task['ExecQty'];
+                        } else {
+                            Feishu::sendNotifyText(
+                                '机器人 orderJobResult 回调异常：'
+                                . \PHP_EOL . 'PICK 回调重复，请检查'
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                Feishu::LEVEL_WARN,
+                                [Feishu::TAG_ROBOT]
+                            );
+                        }
+
                         // 更新 jobTask
-                        $robotOrderJobTask->exec_qty += $task['ExecQty'];
                         $robotOrderJobTask->exec_user = $task['ExecUser'];
                         $robotOrderJobTask->exec_date = $task['ExecDate'];
                         $robotOrderJobTask->exec_robot = $task['ExecRobot'];
@@ -849,17 +868,25 @@ class RobotOrderJob extends Model implements Auditable
                     $outboundOrder = $orderJob->tasks[0]->orderable;
 
                     // 全部完成
-                    if (0 == $exceptionCount) {
-                        // 作业下属子任务是否全部完成
-                        if (
-                            0 == $orderJob->tasks()
-                                ->where('state', '<>', RobotOrderJobTask::STATE_SORTED)
-                                ->count()
-                        ) {
-                            $orderJob->state = RobotOrderJob::STATE_SORTED;
+                    // 作业下属子任务是否全部完成
+                    if (
+                        0 == $orderJob->tasks()
+                            ->where('state', '<>', RobotOrderJobTask::STATE_SORTED)
+                            ->count()
+                    ) {
+                        $orderJob->state = RobotOrderJob::STATE_SORTED;
+                        // 订单完成拣货
+                        self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
 
-                            // 订单完成拣货
-                            self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
+                        // 子任务已全部完成，还有异常，说明回调顺序错乱
+                        if ($exceptionCount > 0) {
+                            Feishu::sendNotifyText(
+                                '机器人 orderJobResult 回调异常：'
+                                . \PHP_EOL . 'PICKCOMPLETE 回调顺序错乱，请检查'
+                                . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
+                                Feishu::LEVEL_WARN,
+                                [Feishu::TAG_ROBOT]
+                            );
                         }
                     // 有未完成 task
                     } else {
@@ -894,8 +921,8 @@ class RobotOrderJob extends Model implements Auditable
                 });
 
                 // 检查作业所属批次的拣货作业是否全部完成
-                /** @var BatchOutboundOrder $batchOutboundOrder */
-                $batchOutboundOrder = BatchOutboundOrder::query()->find($orderJob->batch_id);
+                /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+                $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($orderJob->batch_id);
                 $batchOutboundOrder->checkIsRobotCompleted();
 
                 break;

@@ -3,10 +3,10 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
-use App\BulkWarehousesPutStorageBatch;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
+use App\PutawayWarehouseStorageBatch;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\BulkWarehouseManager;
 use App\Warehouse;
@@ -77,7 +77,7 @@ class BulkScatteredPutAwayManager extends InventoryManager
             }
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $commodity->user_id;
             $storageBatch->warehouse_id = $warehouseId;
             $storageBatch->source = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;

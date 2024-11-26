@@ -5,7 +5,6 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\BackendTask;
 use App\Commodity;
 use App\BulkCommodityDiscardRecord;
-use App\BulkWarehouseStorage;
 use App\CommodityPlan;
 use App\UniqueCommodity;
 use App\User;

@@ -14,7 +14,7 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Auth;
@@ -158,7 +158,7 @@ class InventoryLogsController extends BaseController
         });
 
         // 批量查询储位
-        $containers = WarehousesStorage::query()
+        $containers = WarehouseStorage::query()
             ->whereIn('id', $containerIds)
             ->get();
 

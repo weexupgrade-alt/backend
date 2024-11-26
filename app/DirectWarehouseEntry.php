@@ -13,7 +13,7 @@ class DirectWarehouseEntry extends WarehouseEntry implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-    protected $table = 'warehouse_entries';
+    protected $table = 'inbound_orders';
 
     protected static function orderIdPrefix()
     {

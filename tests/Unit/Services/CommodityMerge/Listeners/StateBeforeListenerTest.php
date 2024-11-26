@@ -2,7 +2,7 @@
 
 namespace CommodityMerge\Listeners;
 
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\Unit\UnitTestCase;
 
 class StateBeforeListenerTest extends UnitTestCase
@@ -15,12 +15,12 @@ class StateBeforeListenerTest extends UnitTestCase
         $userId = 80000;
         $warehouseId = 1;
         // 先创建一个头程订单
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
-            'state' => WarehouseEntry::STATE_DRAFT,
+            'state' => InboundOrder::STATE_DRAFT,
         ]);
-        $this->assertEquals(WarehouseEntry::STATE_DRAFT, $entry->state);
+        $this->assertEquals(InboundOrder::STATE_DRAFT, $entry->state);
         // 开始进行状态的变更
         $entry->runEvent('confirm');
     }

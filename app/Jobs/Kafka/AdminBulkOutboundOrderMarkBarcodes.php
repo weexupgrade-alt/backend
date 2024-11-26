@@ -101,8 +101,8 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 $watermarkedCount = Redis::get('bulk_outbound_order_watermark_counter_' . $orderId);
                 $boxId = $this->data->ids;
 
-                /** @var \App\BulkOutboundOrderDeliveryBox $box  */
-                $box = \App\BulkOutboundOrderDeliveryBox::find($boxId);
+                /** @var \App\OutboundOrderDeliveryBox $box  */
+                $box = \App\OutboundOrderDeliveryBox::find($boxId);
 
                 if ($box == null) {
                     $log .= 'box not found , box id  ' . $boxId;

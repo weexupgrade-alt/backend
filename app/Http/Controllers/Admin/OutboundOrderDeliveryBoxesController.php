@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
@@ -17,7 +17,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
 {
     public function getLabel($id)
     {
-        $box = BulkOutboundOrderDeliveryBox::find($id);
+        $box = OutboundOrderDeliveryBox::find($id);
         $box->getLabel();
 
         return $this->response();
@@ -31,17 +31,17 @@ class OutboundOrderDeliveryBoxesController extends Controller
             GeneralParameterValidationParams::$validateTrackingNo['rule'],
             GeneralParameterValidationParams::$validateTrackingNo['message'],
         );
-        $box = BulkOutboundOrderDeliveryBox::find($id);
+        $box = OutboundOrderDeliveryBox::find($id);
 
         $tracking_no = Helper::removeBlank($request->input('tracking_no'));
         $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 
-        $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
+        $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
+            ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
+            ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
             ->where('bulk_outbound_orders.state', 'finished')
-            ->select("bulk_outbound_order_delivery_boxes.*")
+            ->select("outbound_order_delivery_boxes.*")
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {
@@ -62,7 +62,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
     {
         $deliveryId = $request->input('delivery_id');
 
-        $delivery = BulkOutboundOrderDelivery::find($deliveryId);
+        $delivery = OutboundOrderDelivery::find($deliveryId);
         $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
         if (!$delivery || !$order) {
             return $this->response([], '不存在的大宗订单', 422);
@@ -79,7 +79,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $this->validateSubBoxType($delivery->sub_box_type, $boxData);
 
         $box = \DB::transaction(function () use ($delivery, $boxData) {
-            $box = new BulkOutboundOrderDeliveryBox([
+            $box = new OutboundOrderDeliveryBox([
                 'weight' => $boxData['weight'] ?? null,
                 'type' => 'box',
                 'packing_material_id' => $boxData['packing_material_id'],
@@ -88,7 +88,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
             $delivery->boxes()->save($box);
 
             foreach ($boxData['items'] as $itemData) {
-                $item = new BulkOutboundOrderDeliveryBoxItem([
+                $item = new OutboundOrderDeliveryBoxItem([
                     'count' => $itemData['count'],
                     'commodity_id' => $itemData['commodity_id']
                 ]);
@@ -105,13 +105,13 @@ class OutboundOrderDeliveryBoxesController extends Controller
     public function update($id, Request $request)
     {
         $delivery_id = $request->input('delivery_id');
-        $delivery = BulkOutboundOrderDelivery::find($delivery_id);
+        $delivery = OutboundOrderDelivery::find($delivery_id);
 
         $boxData = $request->json('box');
         $this->validateBoxData($boxData);
         $this->validateSubBoxType($delivery->sub_box_type, $boxData);
 
-        $box = BulkOutboundOrderDeliveryBox::find($boxData['id']);
+        $box = OutboundOrderDeliveryBox::find($boxData['id']);
 
         if ($box->delivery_id != $delivery->id) {
             throw new LogicException('Delivery参数错误');
@@ -126,7 +126,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $box->items()->delete();
 
         foreach ($boxData['items'] as $itemData) {
-            $item = new BulkOutboundOrderDeliveryBoxItem([
+            $item = new OutboundOrderDeliveryBoxItem([
                 'count' => $itemData['count'],
                 'commodity_id' => $itemData['commodity_id']
             ]);
@@ -139,7 +139,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
     public function deleteAllBox(Request $request, $id)
     {
-        $delivery = BulkOutboundOrderDelivery::find($id);
+        $delivery = OutboundOrderDelivery::find($id);
 
         if (!$delivery) {
             throw new LogicException('Delivery参数错误');
@@ -156,7 +156,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
     public function destroy($id)
     {
-        $box = BulkOutboundOrderDeliveryBox::find($id);
+        $box = OutboundOrderDeliveryBox::find($id);
         if ($box) {
             if ($box->items()) { /** @phpstan-ignore-line */
                 $box->items()->delete();

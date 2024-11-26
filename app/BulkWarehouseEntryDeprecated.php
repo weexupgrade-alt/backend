@@ -25,10 +25,10 @@ use Illuminate\Support\Facades\DB;
  * @property Collection $boxes
  * @property bool $is_truck
  */
-class BulkWarehouseEntryDeprecated extends WarehouseEntry implements Auditable
+class BulkWarehouseEntryDeprecated extends InboundOrder implements Auditable
 {
 
-    protected $table = 'warehouse_entries';
+    protected $table = 'inbound_orders';
 
     public function chargeDetails()
     {

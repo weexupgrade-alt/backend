@@ -19,7 +19,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
  * @property string $entry_no
  * @property string $request_id
  */
-class OldBulkWarehouseInventoryLogDeprecated extends BulkWarehouseInventoryLog
+class OldBulkWarehouseInventoryLogDeprecated extends WarehouseInventoryLog
 {
     protected $table = 'v1_bulk_warehouse_inventory_logs';
 

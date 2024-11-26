@@ -3,7 +3,7 @@
 namespace App\Console\Commands\Ones\Temp;
 
 use App\BulkWarehouseEntry;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -24,12 +24,12 @@ class TempHandleWarehouseEntryCountData extends Command
     {
         $this->line('开始处理小包入库单');
         // 首先处理小包入库单
-        $minDataCount = WarehouseEntry::withTrashed()->count();
+        $minDataCount = InboundOrder::withTrashed()->count();
         $this->info('小包入库单总数：' . $minDataCount);
         $bar = $this->output->createProgressBar($minDataCount);
 
         // 处理小包入库单
-        WarehouseEntry::withTrashed()->chunkById($this->chunkNum, function ($warehouseEntryList) use ($bar) {
+        InboundOrder::withTrashed()->chunkById($this->chunkNum, function ($warehouseEntryList) use ($bar) {
             foreach ($warehouseEntryList as $warehouseEntry) {
                 $box_name = $warehouseEntry->getBoxInstances()->getTable();
                 $item_name = $warehouseEntry->getBoxItemInstances()->getTable();

@@ -4,7 +4,7 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\Helper;
 use App\Services\Notify\Feishu;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
 class CommodityTotalMountedCountCheck extends Command
@@ -17,7 +17,7 @@ class CommodityTotalMountedCountCheck extends Command
         $dbLog = Helper::switchReadDatabase(true);
         Helper::writeLog('check_total_mounted_count', "switchReadDatabase finished . db_info:" . json_encode($dbLog));
 
-        $warehousesStorages = WarehousesStorage::select(['commodity_id', 'warehouse_id'])
+        $warehousesStorages = WarehouseStorage::select(['commodity_id', 'warehouse_id'])
             ->whereNotNull('commodity_id')
             ->groupBy('commodity_id', 'warehouse_id')
             ->cursor();

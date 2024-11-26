@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Admin\BatchOutboundOrdersControllerTest;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -96,16 +96,16 @@ class IndexTest extends TestCase
      */
     public function testIndexQueryStateReturnOk()
     {
-        $order1 = factory(BatchOutboundOrder::class)->create([
+        $order1 = factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => 1,
-            'state' => BatchOutboundOrder::STATE_SORTED,
+            'state' => OutboundOrderPickingBatch::STATE_SORTED,
         ]);
-        $order1->state = BatchOutboundOrder::STATE_SORTED;
+        $order1->state = OutboundOrderPickingBatch::STATE_SORTED;
         $order1->save();
 
-        $order2 = factory(BatchOutboundOrder::class)->create([
+        $order2 = factory(OutboundOrderPickingBatch::class)->create([
            'warehouse_id' => 1,
-            'state' => BatchOutboundOrder::STATE_SORTING,
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
         ]);
 
         // 进行一次普通查询
@@ -118,11 +118,11 @@ class IndexTest extends TestCase
         // 此控制器是有默认查询条件的， 默认查询的就是分拣中的单，所以这里应该查出来了1个，
         $this->assertEquals(1, $content['data']['total']);
         $order = $content['data']['data'][0];
-        $this->assertEquals(BatchOutboundOrder::STATE_SORTING, $order['show_state']);
+        $this->assertEquals(OutboundOrderPickingBatch::STATE_SORTING, $order['show_state']);
 
         // 加上筛选条件
         $requestData = [
-            'state' => BatchOutboundOrder::STATE_SORTED,
+            'state' => OutboundOrderPickingBatch::STATE_SORTED,
         ];
         $response = $this->adminSignIn()->get($url . '?' . http_build_query($requestData));
         $content = json_decode($response->content(), true);
@@ -130,6 +130,6 @@ class IndexTest extends TestCase
 
         $this->assertEquals(1, $content['data']['total']);
         $order = $content['data']['data'][0];
-        $this->assertEquals(BatchOutboundOrder::STATE_SORTED, $order['show_state']);
+        $this->assertEquals(OutboundOrderPickingBatch::STATE_SORTED, $order['show_state']);
     }
 }

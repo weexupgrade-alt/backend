@@ -8,8 +8,8 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 
 class CheckWarehouseStorageOccupyRelease extends Command
@@ -54,14 +54,14 @@ class CheckWarehouseStorageOccupyRelease extends Command
      */
     public function checkWarehouseStorageCommodity()
     {
-        WarehousesStorageCommodity::query()
+        WarehouseStorageBoxCommodity::query()
             ->withoutGlobalScope(DataTypeScope::class)
             ->where('mounted_count', '>', 0)
             ->groupBy(['commodity_id', 'warehouse_id', 'id'])
             ->chunkById($this->chunkNum, function ($rows) {
                 // 去查询对应的储位是否绑定的有此商品
                 foreach ($rows as $row) {
-                    $storage = WarehousesStorage::query()
+                    $storage = WarehouseStorage::query()
                         ->withoutGlobalScope(DataTypeScope::class)
                         ->where('warehouse_id', $row->warehouse_id)
                         ->where('container_id', $row->container_id)
@@ -86,13 +86,13 @@ class CheckWarehouseStorageOccupyRelease extends Command
     // 检查储位表中如果有数据，去查看批次表是否正常， 这种检测主要为了检测，商品已经下架空了， 但是储位还被占据的情况
     public function checkWarehouseStorage()
     {
-        WarehousesStorage::query()
+        WarehouseStorage::query()
             ->withoutGlobalScope(DataTypeScope::class) // 这样不管大宗还是小包储位，都能查到
             ->whereNotNull('commodity_id')
             ->chunkById($this->chunkNum, function ($rows) {
                 foreach ($rows as $row) {
                     // 去反查批次
-                    $exist = WarehousesStorageCommodity::query()
+                    $exist = WarehouseStorageBoxCommodity::query()
                         ->withoutGlobalScope(DataTypeScope::class) // 这样不管大宗还是小包批次，都能查到
                         ->where('mounted_count', '>', 0)
                         ->where('warehouse_id', $row->warehouse_id)
@@ -102,7 +102,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
                     if (!$exist) {
                         //检查是否还有密集区，有就跳过这种情况。因为：流通区发货商品，如果还有密集区库存，即使流通区空了，也不能释放流通区储位。
                         if ($row->storage_area == Warehouse::AREA_RACK) {
-                            $stackExists = WarehousesStorage::query()
+                            $stackExists = WarehouseStorage::query()
                                 ->withoutGlobalScope(DataTypeScope::class)
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('storage_area', Warehouse::AREA_STACK)
@@ -121,7 +121,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
                             $helpMsg = "原始错误：商品ID：" . $row->commodity_id . '；在储位：' . $row->id . '；中占据了储位，但是没有查询的还有库存的批次数据！请检查 | ';
                             $helpMsg .= "密集区是否存在：" . ($stackExists ? '是' : '否') . ' | ';
                             $helpMsg .= "流通区发货是否存在：" . ($areaCheck ? '是' : '否') . ' | ';
-                            $data = WarehousesStorage::query()
+                            $data = WarehouseStorage::query()
                                 ->withoutGlobalScope(DataTypeScope::class)
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('storage_area', Warehouse::AREA_STACK)

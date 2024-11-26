@@ -5,14 +5,14 @@ namespace Tests\Unit\Services\Inventory\Manger;
 use App\AdminUser;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\FeatureTestCase;
-use App\WarehousesStorage;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -43,15 +43,15 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'item_count' => 1,
         ]);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -75,32 +75,32 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'item_count' => 1,
         ]);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseEntry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
         factory(CommodityWarehouse::class)->create([
             'warehouse_id' => $warehouseEntry->warehouse_id,
             'commodity_id'=> $commodity->id,
         ]);
-        $wsCommodity = factory(WarehousesStorageCommodity::class)->create([
+        $wsCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => $this->faker->numberBetween(1, 100),
             'mounted_count' => $this->faker->numberBetween(1, 100),
             'user_id' => $userId,
@@ -134,15 +134,15 @@ class ShelvesManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'item_count' => 1,
         ]);
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -153,16 +153,16 @@ class ShelvesManagerTest extends FeatureTestCase
         $availableCount = 0;
         for ($i = 0; $i < 3; $i++) {
             $area = $i == 0 ? Warehouse::AREA_RACK : Warehouse::AREA_STACK;
-            $storage = factory(WarehousesStorage::class)->create([
+            $storage = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => $warehouseEntry->warehouse_id,
                 'storage_area' => $area,
                 'maxcount' => 100,
             ]);
-            $box = factory(StorageBox::class)->create([
+            $box = factory(WarehouseStorageBox::class)->create([
                 'container_id' => $storage->id,
             ]);
-            $wsCommodity = factory(WarehousesStorageCommodity::class)->create([
+            $wsCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
                 'count' => $i == 0 ? 1 : $this->faker->numberBetween(10, 100),
                 'mounted_count' => $i == 0 ? 1 : $this->faker->numberBetween(10, 100),
                 'user_id' => $userId,

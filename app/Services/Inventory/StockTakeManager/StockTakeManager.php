@@ -10,7 +10,7 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -127,8 +127,8 @@ class StockTakeManager
     public function handleFirstEntryData(): void
     {
         if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
-            /** @var WarehouseEntry $entry */
-            $entry = WarehouseEntry::findOrFail($this->sourceId);
+            /** @var InboundOrder $entry */
+            $entry = InboundOrder::findOrFail($this->sourceId);
             foreach ($this->commodities as $commodityData) {
                 $commodity = Commodity::find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {
@@ -145,8 +145,8 @@ class StockTakeManager
 
         /** 大宗头程的首次上架修正长宽高重量 */
         if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
-            /** @var WarehouseEntry $entry */
-            $entry = WarehouseEntry::findOrFail($this->sourceId);
+            /** @var InboundOrder $entry */
+            $entry = InboundOrder::findOrFail($this->sourceId);
             foreach ($this->commodities as $commodityData) {
                 $commodity = Commodity::find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {

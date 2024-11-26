@@ -3,16 +3,13 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -86,7 +83,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'batch_id' => $batchOutboundOrder->id
         ]);
@@ -111,7 +108,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $this->mockUserPanel([]);
 
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
 
         $outboundOrder = factory(OutboundOrder::class)->create([
@@ -162,7 +159,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $concurrency = BTaskAdminBatchOutboundOrderPrintLabels::$concurrency;
         for ($i = 0; $i <= $concurrency; $i++) {
-            $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+            $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'batch_id' => $batchOutboundOrder->id,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs'
@@ -183,7 +180,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testPacSsUnique()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
         $userId = 80000;
 
@@ -242,7 +239,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testPacSsMultiple()
     {
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
         $userId = 80000;
 
@@ -302,7 +299,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     public function testZiptoHdLtlUnique()
     {
 
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
         $userId = 80000;
 
@@ -362,7 +359,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     {
 
 
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
         $userId = 80000;
 
@@ -422,7 +419,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     {
 
 
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create([]);
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
 
         $userId = 80000;
 

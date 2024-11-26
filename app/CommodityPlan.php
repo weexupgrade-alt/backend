@@ -572,14 +572,14 @@ class CommodityPlan extends AppModel implements Auditable
 //            });
 //
 //            // v2_commodity_warehouses
-//            $query = BulkCommodityWarehouse::query()
+//            $query = CommodityWarehouse::query()
 //                ->where('commodity_id', $bulkCommodityId)
 //                ->withTrashed();
 //            $sendStr = '合并方案ID：' . $thisPlanId . '。开始处理表：v2_commodity_warehouses，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
 //            Helper::writeLog('commodity-run-merge', $sendStr);
 //            $query->get()->each(function ($item) use ($newBulkCommodity) {
 //                // 首先去查询当前仓库是否有目标数据已经存在
-//                $query = BulkCommodityWarehouse::query()
+//                $query = CommodityWarehouse::query()
 //                    ->where('commodity_id', $newBulkCommodity->id)
 //                    ->where('warehouse_id', $item->warehouse_id);
 //                if ($query->exists()) {

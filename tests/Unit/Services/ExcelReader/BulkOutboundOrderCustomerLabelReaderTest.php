@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\ExcelReader;
 
 use App\BackendTask;
 use App\Commodity;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
