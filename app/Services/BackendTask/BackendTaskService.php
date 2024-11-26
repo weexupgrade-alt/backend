@@ -261,12 +261,28 @@ abstract class BackendTaskService
         if (!is_null($specificQueue)) {
             $queue = $specificQueue;
         } else {
-            //交替使用两个队列，防止堵死
-            $queue = 'backend_task';
-            $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
-            $queueSeq = Cache::get($queueCacheKey, 0);
-            if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
-                $queue = 'backend_task_second';
+            // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+            $queue = $this->queueSelectionByRules(
+                static::$type,
+                $this->model->user_id,
+                count($this->model->targets)
+            );
+            Helper::writeLog(
+                static::$logFile,
+                'Queue Selection'
+                    . ', type => ' . static::$type
+                    . ', userId => ' . $this->model->user_id
+                    . ', targetsCount => ' . count($this->model->targets)
+                    . ', queue => ' . $queue
+            );
+            if (!$queue) {
+                //交替使用两个队列，防止堵死
+                $queue = 'backend_task';
+                $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
+                $queueSeq = Cache::get($queueCacheKey, 0);
+                if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
+                    $queue = 'backend_task_second';
+                }
             }
         }
 
@@ -286,6 +302,32 @@ abstract class BackendTaskService
             Cache::put($jobMarkKey, $jobMarkData, static::$maxRunTime + 900);
         }
         isset($queueCacheKey) && Cache::increment($queueCacheKey);
+    }
+
+    /**
+     * 根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+     * @param string $type 任务类型
+     * @param int $userId 用户ID
+     * @param int $targetsCount 标的数量
+     * @return string|false
+     */
+    public function queueSelectionByRules($type, $userId, $targetsCount)
+    {
+        $queueSelectionConfig = config('backend_task.queueSelection');
+        if (in_array($type, $queueSelectionConfig['taskTypes'])) {
+            $rules = $queueSelectionConfig['rules'];
+            $rulesByUserId = $rules['byUserId'];
+            if (isset($rulesByUserId[$userId])) {
+                return $rulesByUserId[$userId]['queueName'];
+            }
+            $rulesByTargetsCount = $rules['byTargetsCount'];
+            foreach ($rulesByTargetsCount as $count => $queue) {
+                if ($targetsCount >= $count) {
+                    return $queue['queueName'];
+                }
+            }
+        }
+        return false;
     }
 
     /**

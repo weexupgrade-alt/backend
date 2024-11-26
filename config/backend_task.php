@@ -433,4 +433,28 @@ return [
         [BTaskOutboundOrdersConfirm::TYPE, BTaskOutboundOrdersDelete::TYPE],
         [BTaskBulkOutboundOrdersConfirm::TYPE, BTaskBulkOutboundOrdersDelete::TYPE],
     ],
+    // 特殊队列分配 https://github.com/zipto/backend-app/issues/3412
+    'queueSelection' => [
+        'taskTypes' =>  [
+            BTaskOutboundOrdersConfirm::TYPE // 批量确认出库单
+        ],
+        'rules' => [
+            'byUserId' => [
+                83177 => [
+                    'queueName' => 'backend_task_user_83177'
+                ],
+                82911 => [
+                    'queueName' => 'backend_task_user_82911'
+                ],
+                82299 => [
+                    'queueName' => 'backend_task_user_82299'
+                ]
+            ],
+            'byTargetsCount' => [
+                100 => [
+                    'queueName' => 'backend_task_massive_confirm'
+                ]
+            ]
+        ],
+    ],
 ];
