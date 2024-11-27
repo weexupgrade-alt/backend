@@ -38,7 +38,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\TwoUnifyAllInventoryLogsData;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageHistory\OneMergeStorageHistoryTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\OneWarehouseEntriesIdConflict;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\ThreeMergeWarehouseEntriesTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\TwoWarehouseEntriesRelatedTable;
@@ -459,9 +458,6 @@ class Kernel extends ConsoleKernel
         OneWarehouseEntryBoxItemsIdConflict::class,
         TwoWarehouseEntryBoxItemsRelatedTable::class,
         ThreeMergeWarehouseEntryBoxItemsTable::class,
-
-        //合并storage_history表数据脚本
-        OneMergeStorageHistoryTable::class,
 
         //出入库日志合并
         TwoUnifyAllInventoryLogsData::class,
