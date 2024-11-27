@@ -5,11 +5,6 @@
       <code>$this-&gt;tracking_no</code>
     </UndefinedThisPropertyAssignment>
   </file>
-  <file src="app/Console/Commands/Manuals/AddPermissionToRole.php">
-    <TypeDoesNotContainType occurrences="1">
-      <code>count($rule_ids) &gt; 0</code>
-    </TypeDoesNotContainType>
-  </file>
   <file src="app/Console/Commands/Manuals/BulkOrderToNotTransport.php">
     <MissingDocblockType occurrences="1">
       <code>public function handle()</code>

@@ -222,11 +222,6 @@ parameters:
 			path: app/Commodity.php
 
 		-
-			message: "#^Comparison operation \"\\>\" between 0 and 0 is always false\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/AddPermissionToRole.php
-
-		-
 			message: "#^Empty array passed to foreach\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/BulkOrderToNotTransport.php
