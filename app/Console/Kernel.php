@@ -43,7 +43,6 @@ use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\TwoWare
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\OneWarehouseEntryBoxesIdConflict;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\ThreeMergeWarehouseEntryBoxesTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\TwoWarehouseEntryBoxesRelatedTable;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\OneWarehouseEntryBoxItemsIdConflict;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\ThreeMergeWarehouseEntryBoxItemsTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\TwoWarehouseEntryBoxItemsRelatedTable;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
@@ -453,7 +452,6 @@ class Kernel extends ConsoleKernel
         ThreeMergeWarehouseEntryBoxesTable::class,
 
         //合并头程warehouse_entry_box_items表数据脚本
-        OneWarehouseEntryBoxItemsIdConflict::class,
         TwoWarehouseEntryBoxItemsRelatedTable::class,
         ThreeMergeWarehouseEntryBoxItemsTable::class,
 
