@@ -14,7 +14,6 @@ use App\Console\Commands\Manuals\Charge\ForeseeAllChargeables;
 use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
-use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
@@ -306,7 +305,6 @@ class Kernel extends ConsoleKernel
         // 检测扫描
 
         // 尺寸校正
-        BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别
         MoveUserCommodityToStackCommand::class,
         // 更新角色权限
         UpdateRolePermissions::class,
