@@ -40,9 +40,7 @@ use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTab
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\TwoUnifyAllInventoryLogsData;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\ThreeMergeWarehouseEntriesTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\TwoWarehouseEntriesRelatedTable;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\ThreeMergeWarehouseEntryBoxesTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\TwoWarehouseEntryBoxesRelatedTable;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\ThreeMergeWarehouseEntryBoxItemsTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\TwoWarehouseEntryBoxItemsRelatedTable;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
@@ -447,11 +445,9 @@ class Kernel extends ConsoleKernel
 
         //合并头程warehouse_entry_boxes表数据脚本
         TwoWarehouseEntryBoxesRelatedTable::class,
-        ThreeMergeWarehouseEntryBoxesTable::class,
 
         //合并头程warehouse_entry_box_items表数据脚本
         TwoWarehouseEntryBoxItemsRelatedTable::class,
-        ThreeMergeWarehouseEntryBoxItemsTable::class,
 
         //出入库日志合并
         TwoUnifyAllInventoryLogsData::class,
