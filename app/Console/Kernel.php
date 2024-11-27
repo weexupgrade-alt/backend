@@ -38,7 +38,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
-use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleSmallStorageBoxHistory;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp\TempSeeChargeCount;
@@ -429,7 +428,6 @@ class Kernel extends ConsoleKernel
         // 大宗小包合并二阶段脚本
         HandleSmallStorageBoxHistory::class, // 处理小包储位箱子历史数据
         HandlePutInit::class,
-        HandleHistoryInit::class,
         AddTrayStorage::class, // 新增卡板区储位
         TempSeeChargeCount::class,
 
