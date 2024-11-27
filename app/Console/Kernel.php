@@ -102,7 +102,6 @@ use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\TempFixStageData;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
-use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToOutboundOrders;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -274,7 +273,6 @@ class Kernel extends ConsoleKernel
         ConvertHostPermissionsToNewType::class,
         ConvertHostPermissionsToNewTypeCheck::class,
         ExportOutboundOrderHandleData::class,
-        ClassifyWaitingForSortOutboundOrders::class,
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
         AddPermissionsToRoleNew20240324::class,
