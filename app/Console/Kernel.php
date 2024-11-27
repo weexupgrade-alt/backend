@@ -137,7 +137,6 @@ use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\TempFixStageData;
-use App\Console\Commands\Ones\MoveBulkOutboundOrderToOutboundOrderCommand;
 use App\Console\Commands\Ones\RepairOutboundOrderIsPackage;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
@@ -517,7 +516,6 @@ class Kernel extends ConsoleKernel
         WarehouseEntriesBoxItemRealCount::class,
 
         UniqueMerge::class,  // 产品最终合并脚本
-        MoveBulkOutboundOrderToOutboundOrderCommand::class,
         StorageAreaFixCommand::class, // 处理发货区域的问题
         MergeBulkOutboundOrdersToOutboundTable::class,//一次性检查 bulk_outbound_orders表数据合并到outbound_orders表数据和关联数据
         TempFixInventryData::class, // 临时修复灰度出入库日志脏数据，此脚本正式发布之前或者之后就可以删除
