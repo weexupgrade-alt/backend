@@ -37,7 +37,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
-use App\Console\Commands\Ones\BigSmallMergeTwoStage\Temp\TempSeeChargeCount;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse30;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse301;
@@ -424,7 +423,6 @@ class Kernel extends ConsoleKernel
 
         // 大宗小包合并二阶段脚本
         AddTrayStorage::class, // 新增卡板区储位
-        TempSeeChargeCount::class,
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
         WarehouseEntriesBoxItemRealCount::class,
