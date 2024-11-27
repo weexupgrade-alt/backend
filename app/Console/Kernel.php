@@ -17,7 +17,6 @@ use App\Console\Commands\Manuals\Charge\DeleteUnlockNotifiedKey;
 use App\Console\Commands\Manuals\Charge\ForeseeAllChargeables;
 use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
-use App\Console\Commands\Manuals\CommodityScatterImportCommand;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
@@ -440,7 +439,6 @@ class Kernel extends ConsoleKernel
         DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
-        CommodityScatterImportCommand::class,
         CommodityTransferCommand::class, //产品库内转移批量处理
         // 机器人脚本
         CheckTimeoutJobs::class,
