@@ -53,7 +53,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData202410180
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
-use App\Console\Commands\Ones\BulkSmallMerge\PermissionsMerge\MergePermissionInHandleItemsCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
@@ -349,9 +348,6 @@ class Kernel extends ConsoleKernel
         // 产品弃置合并
         CommodityDiscardRecordsAddContainerIdCommand::class,
         MergeBulkToCommodityDiscardTable::class,
-
-        // 权限合并
-        MergePermissionInHandleItemsCommand::class,
 
         // 为出库单详情追加 get-box-page-data 路由权限
         AddPermissionsToRoleNewGetBoxPageData20241018::class,
