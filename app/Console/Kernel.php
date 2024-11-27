@@ -37,7 +37,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\OneMergeInventoryLogsTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\TwoUnifyAllInventoryLogsData;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageBatch\OneMergeStorageBatchTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageHistory\OneMergeStorageHistoryTable;
@@ -469,7 +468,6 @@ class Kernel extends ConsoleKernel
         OneMergeStorageBatchTable::class,
 
         //出入库日志合并
-        OneMergeInventoryLogsTable::class,
         TwoUnifyAllInventoryLogsData::class,
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
