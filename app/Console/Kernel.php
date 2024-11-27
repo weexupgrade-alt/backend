@@ -52,7 +52,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
-use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitNonTransportBulkWarehouseStorageAllowTypeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
@@ -301,7 +300,6 @@ class Kernel extends ConsoleKernel
         CreateSqlToUpdateUserPanelInvoices::class,
 
         // 大宗储位3.0历史数据处理
-        ExpandNonTransportBulkWarehouseStorageCommand::class,
         UpdateRelationTableAfterExpandBulkWarehouseStorageCommand::class,
         SetBulkCommoditiesWarehouseAreaAsStackCommand::class,
         InitTransportBulkWarehouseStorageCommand::class,
