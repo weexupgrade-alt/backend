@@ -140,7 +140,6 @@ use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorage;
 use App\Console\Commands\Ones\CommodityStorageMerge\UpdateOldTableName;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
-use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
@@ -471,7 +470,6 @@ class Kernel extends ConsoleKernel
         HandleHistoryInit::class,
         AddTrayStorage::class, // 新增卡板区储位
         TempSeeChargeCount::class,
-        CreateCommodityForChangeTypeCommand::class,
 
         //大宗小包合并储位3.0脚本
         //合并头程warehouse-entries表数据脚本
