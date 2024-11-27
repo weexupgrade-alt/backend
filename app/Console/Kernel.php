@@ -53,7 +53,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData202410180
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
-use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitNonTransportBulkWarehouseStorageAllowTypeCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
@@ -306,7 +305,6 @@ class Kernel extends ConsoleKernel
         ExpandNonTransportBulkWarehouseStorageCommand::class,
         UpdateRelationTableAfterExpandBulkWarehouseStorageCommand::class,
         SetBulkCommoditiesWarehouseAreaAsStackCommand::class,
-        CompleteWarehouse3FieldsToBulkStorageCommand::class,
         InitTransportBulkWarehouseStorageCommand::class,
         SetTakeBatchIdTimeToNonTransportBulkStorageCommand::class,
         InitNonTransportBulkWarehouseStorageAllowTypeCommand::class,
