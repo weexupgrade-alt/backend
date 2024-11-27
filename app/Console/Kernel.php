@@ -157,7 +157,6 @@ use App\Console\Commands\Ones\Temp\UpdateChargeOrdersSubPaymentName;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
-use App\Console\Commands\Ones\Fixtures\ExcelImportHump;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
 use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToCustomerOutboundOrders;
 use App\Console\Commands\Sys\CalculateUserUncharged;
@@ -505,7 +504,6 @@ class Kernel extends ConsoleKernel
         FixUniqueCommodityStateIsNull::class, // 修复唯一产品表 state 为null 的情况
         FixCommodityAttributeDiffError::class, // 修复产品表，有唯一产品的字段，但是两者，或者三者属性不同
         FixCommodityAttributeDiffError2::class, // 修复产品表，由于合并导致的字段属性不同
-        ExcelImportHump::class, // 修复backend_task表type 驼峰改蛇型
 
         // 新增小包储位
         AddStackStorage1::class,
