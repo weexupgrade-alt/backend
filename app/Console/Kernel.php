@@ -96,7 +96,6 @@ use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommod
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveCommoditiesWhichUniqueCommodityIdIsNull;
 use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveDeletedCommoditiesWhichUniqueCommodityIdIsNull;
-use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\Check\MergeStorageCheck;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesConflict;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageIdConflict;
@@ -302,9 +301,6 @@ class Kernel extends ConsoleKernel
         MergeToV2CommoditiesTable::class,
         UpdateDataCachesCommodityIdAfterMerge::class,
         CreateSqlToUpdateUserPanelInvoices::class,
-
-        // 大宗储位增加数字编号
-        BulkWarehouseStorageMapingNumberContainerIdCommand::class,
 
         // 大宗储位3.0历史数据处理
         ExpandNonTransportBulkWarehouseStorageCommand::class,
