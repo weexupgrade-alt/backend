@@ -72,7 +72,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
-use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
 use App\Console\Commands\Ones\BulkSmallMerge\PermissionsMerge\MergePermissionInHandleItemsCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
@@ -427,7 +426,6 @@ class Kernel extends ConsoleKernel
 
         PgStatStatementsCheck::class,
 
-        BulkOutboundChargingToRunChargeCommand::class,
         CommodityTotalMountedCountCheck::class,
 
         CommodityTotalMountedCountCheck::class,
