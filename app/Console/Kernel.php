@@ -3,7 +3,6 @@
 namespace App\Console;
 
 use App\Console\Commands\BulkScatterImportCommand;
-use App\Console\Commands\Manuals\BulkOrderToNotTransport;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
 use App\Console\Commands\Manuals\CommodityMerge\DeleteDeadLockCommand;
 use App\Console\Commands\Manuals\CommodityMerge\RunCommodityPlanCommand;
@@ -307,9 +306,6 @@ class Kernel extends ConsoleKernel
         // 手动发送请求
 
         // 检测扫描
-
-        // 其他
-        BulkOrderToNotTransport::class,
 
         // 尺寸校正
         BulkOutboundOrderDeliveryBoxWeightIdentify::class, // 大宗出库单箱子重量单位识别

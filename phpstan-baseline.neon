@@ -222,16 +222,6 @@ parameters:
 			path: app/Commodity.php
 
 		-
-			message: "#^Empty array passed to foreach\\.$#"
-			count: 1
-			path: app/Console/Commands/Manuals/BulkOrderToNotTransport.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 74$#"
-			count: 1
-			path: app/Console/Commands/Manuals/BulkOrderToNotTransport.php
-
-		-
 			message: "#^Comparison operation \"\\<\" between array\\|bool\\|string\\|null and 0 results in an error\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Caches/RefreshBatchOrderCaches.php

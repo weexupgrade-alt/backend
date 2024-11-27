@@ -5,11 +5,6 @@
       <code>$this-&gt;tracking_no</code>
     </UndefinedThisPropertyAssignment>
   </file>
-  <file src="app/Console/Commands/Manuals/BulkOrderToNotTransport.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
-  </file>
   <file src="app/Console/Commands/Manuals/Caches/RefreshBatchOrderCaches.php">
     <InvalidArgument occurrences="2">
       <code>$limit</code>
