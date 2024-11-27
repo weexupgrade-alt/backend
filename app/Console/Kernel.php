@@ -132,7 +132,6 @@ use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorage;
 use App\Console\Commands\Ones\CommodityStorageMerge\UpdateOldTableName;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
-use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
@@ -417,7 +416,6 @@ class Kernel extends ConsoleKernel
         CheckWarehouseStorageOccupyRelease::class,
         CheckWarehouseStorageRack::class,
         CheckWarehouseStorageCommodity::class,
-        DeleteWarehouseEntryBefore202306Command::class,
 
         BulkScatterImportCommand::class,
         CommodityTransferCommand::class, //产品库内转移批量处理
