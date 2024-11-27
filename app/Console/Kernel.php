@@ -56,7 +56,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
-use App\Console\Commands\Ones\CommodityDiscardMerge\CommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
 use App\Console\Commands\Ones\CommodityMerge\BatchHandleCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
@@ -315,9 +314,6 @@ class Kernel extends ConsoleKernel
         ExecAllWaitingForEndPlansSkipBusinessCheck::class,
         PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
         PreserveDeletedCommoditiesWhichUniqueCommodityIdIsNull::class,
-
-        // 产品弃置合并
-        CommodityDiscardRecordsAddContainerIdCommand::class,
 
         // 为出库单详情追加 get-box-page-data 路由权限
         AddPermissionsToRoleNewGetBoxPageData20241018::class,
