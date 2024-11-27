@@ -52,7 +52,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
-use App\Console\Commands\Ones\BulkSmallMerge\WarehouseEntries\WarehouseEntriesBoxItemRealCount;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteMaxcountToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\CompleteWarehouse3FieldsToBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\ExpandNonTransportBulkWarehouseStorageCommand;
@@ -418,7 +417,6 @@ class Kernel extends ConsoleKernel
         AddTrayStorage::class, // 新增卡板区储位
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
-        WarehouseEntriesBoxItemRealCount::class,
         InitOrderBacklog::class,
         InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
@@ -445,9 +443,6 @@ class Kernel extends ConsoleKernel
         ManualRepairMerge::class,
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
-
-        //大宗小包功能模块合并
-        WarehouseEntriesBoxItemRealCount::class,
 
         UniqueMerge::class,  // 产品最终合并脚本
         StorageAreaFixCommand::class, // 处理发货区域的问题
