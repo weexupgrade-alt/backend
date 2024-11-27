@@ -153,7 +153,7 @@ class PutAwayValidateManager
                 // 如果未有发货区域，但是用户配置独占密集区，那么也不能上架流通区
                 $commodity = PutAwayValidateManager::getCommodityAndCheckExist($this->commodityId);
                 if (
-                    empty($this->commodityStorageArea)
+                    empty($this->commodityStorageArea?->storage_area)
                     && WarehouseStorage::canOnlyPutAwayToStackContainer($commodity->user_id, $this->warehouseId)
                 ) {
                     $allUserConfig = config('stack_storage');
