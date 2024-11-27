@@ -54,7 +54,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWareh
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
-use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
@@ -299,7 +298,6 @@ class Kernel extends ConsoleKernel
 
         // 大宗储位3.0历史数据处理
         UpdateRelationTableAfterExpandBulkWarehouseStorageCommand::class,
-        SetBulkCommoditiesWarehouseAreaAsStackCommand::class,
         SetTakeBatchIdTimeToNonTransportBulkStorageCommand::class,
 
         // 大宗储位 3.0 添加权限
