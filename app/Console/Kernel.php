@@ -33,7 +33,6 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
-use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
@@ -431,7 +430,6 @@ class Kernel extends ConsoleKernel
         AutoCancelRobotJobs::class,
 
         PgStatStatementsCheck::class,
-        MoveBulkOutboundNewBarcodeToTableCommand::class,
 
         BulkOutboundChargingToRunChargeCommand::class,
         CommodityTotalMountedCountCheck::class,
