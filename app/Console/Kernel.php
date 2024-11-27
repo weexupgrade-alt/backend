@@ -4,7 +4,6 @@ namespace App\Console;
 
 use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\CommodityMerge\CheckBuCommodityStateCommand;
-use App\Console\Commands\Manuals\CommodityMerge\DeleteDeadLockCommand;
 use App\Console\Commands\Manuals\CommodityMerge\RunCommodityPlanCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
@@ -503,7 +502,6 @@ class Kernel extends ConsoleKernel
         // 产品合并脚本
         CheckBuCommodityStateCommand::class, // 辅助查询产品合并当中是否碰到了业务阻碍
         RunCommodityPlanCommand::class,  // 脚本指定某个合并计划开始进行合并
-        DeleteDeadLockCommand::class, // 删除可能的原因造成的死锁
         CheckContainerSupplyCommand::class,
         CheckOnlineChargeOrder::class,
         UpdateChargeOrdersSubPaymentName::class,
