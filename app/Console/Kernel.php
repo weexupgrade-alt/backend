@@ -137,7 +137,6 @@ use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\TempFixStageData;
-use App\Console\Commands\Ones\RepairOutboundOrderIsPackage;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\ClassifyWaitingForSortOutboundOrders;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -510,7 +509,6 @@ class Kernel extends ConsoleKernel
         ManualRepairMerge::class,
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
-        RepairOutboundOrderIsPackage::class,
 
         //大宗小包功能模块合并
         WarehouseEntriesBoxItemRealCount::class,
