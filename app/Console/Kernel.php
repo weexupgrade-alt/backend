@@ -37,7 +37,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\TwoWarehouseEntryBoxesRelatedTable;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandleHistoryInit;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\Implement\HandlePutInit;
@@ -433,9 +432,6 @@ class Kernel extends ConsoleKernel
         HandleHistoryInit::class,
         AddTrayStorage::class, // 新增卡板区储位
         TempSeeChargeCount::class,
-
-        //合并头程warehouse_entry_boxes表数据脚本
-        TwoWarehouseEntryBoxesRelatedTable::class,
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
         WarehouseEntriesBoxItemRealCount::class,
