@@ -42,7 +42,6 @@ use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\TwoUnifyAl
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageBatch\OneMergeCommodityBatchTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageBatch\OneMergeStorageBatchTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\StorageHistory\OneMergeStorageHistoryTable;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\FourSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\OneWarehouseEntriesIdConflict;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\ThreeMergeWarehouseEntriesTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\TwoWarehouseEntriesRelatedTable;
@@ -453,7 +452,6 @@ class Kernel extends ConsoleKernel
         OneWarehouseEntriesIdConflict::class,
         TwoWarehouseEntriesRelatedTable::class,
         ThreeMergeWarehouseEntriesTable::class,
-        FourSqlToUpdateUserPanelInvoices::class,
 
         //合并头程warehouse_entry_boxes表数据脚本
         OneWarehouseEntryBoxesIdConflict::class,
