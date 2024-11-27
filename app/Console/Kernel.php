@@ -54,7 +54,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWareh
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
-use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\CommodityDiscardMerge\CommodityDiscardRecordsAddContainerIdCommand;
@@ -294,9 +293,6 @@ class Kernel extends ConsoleKernel
         MergeToV2CommoditiesTable::class,
         UpdateDataCachesCommodityIdAfterMerge::class,
         CreateSqlToUpdateUserPanelInvoices::class,
-
-        // 大宗储位3.0历史数据处理
-        UpdateRelationTableAfterExpandBulkWarehouseStorageCommand::class,
 
         // 大宗储位 3.0 添加权限
         AddPermissionsToRoleNewBulkWarehouse30::class,
