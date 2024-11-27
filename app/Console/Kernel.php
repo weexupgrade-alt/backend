@@ -38,7 +38,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\InventoryLogs\TwoUnifyAllInventoryLogsData;
-use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\ThreeMergeWarehouseEntriesTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntries\TwoWarehouseEntriesRelatedTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxes\TwoWarehouseEntryBoxesRelatedTable;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\WarehouseEntryBoxItems\TwoWarehouseEntryBoxItemsRelatedTable;
@@ -441,7 +440,6 @@ class Kernel extends ConsoleKernel
         //大宗小包合并储位3.0脚本
         //合并头程warehouse-entries表数据脚本
         TwoWarehouseEntriesRelatedTable::class,
-        ThreeMergeWarehouseEntriesTable::class,
 
         //合并头程warehouse_entry_boxes表数据脚本
         TwoWarehouseEntryBoxesRelatedTable::class,
