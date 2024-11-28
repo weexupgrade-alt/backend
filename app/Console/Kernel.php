@@ -56,7 +56,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
-use App\Console\Commands\Ones\CommodityMerge\FixUniqueCommodityStateIsNull;
 use App\Console\Commands\Ones\CommodityMerge\LockAllPlan;
 use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
@@ -378,8 +377,6 @@ class Kernel extends ConsoleKernel
         CheckContainerSupplyCommand::class,
         CheckOnlineChargeOrder::class,
         UpdateChargeOrdersSubPaymentName::class,
-
-        FixUniqueCommodityStateIsNull::class, // 修复唯一产品表 state 为null 的情况
 
         // 新增小包储位
         AddStackStorage1::class,
