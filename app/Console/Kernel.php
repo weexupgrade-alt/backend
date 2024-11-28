@@ -49,7 +49,6 @@ use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
-use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToCustomerOutboundOrders;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -204,9 +203,6 @@ class Kernel extends ConsoleKernel
         // 单次执行数据修复
         StatisticRepeatLockStockCommoditiesCommand::class,
         ResetTimestampWithoutTimeZone::class,
-
-        // 更新平台自提出库单是否可机器人拣选字段
-        UpdateIsRobotPickableToCustomerOutboundOrders::class,
 
         // 修改产品表need_measure字段，判断是否为全仓库首次上架
         AlterCommodityNeedMeasure::class,
