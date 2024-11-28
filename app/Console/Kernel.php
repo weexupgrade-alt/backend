@@ -56,7 +56,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
-use App\Console\Commands\Ones\CommodityMerge\BatchHandleWhiteCommodityPlan;
 use App\Console\Commands\Ones\CommodityMerge\CreateConflictIdTempData;
 use App\Console\Commands\Ones\CommodityMerge\CreateSqlToUpdateUserPanelInvoices;
 use App\Console\Commands\Ones\CommodityMerge\FindOldWarehouseEntryItems;
@@ -395,7 +394,6 @@ class Kernel extends ConsoleKernel
         AddStackStorage1::class,
 
         FindOldWarehouseEntryItems::class,
-        BatchHandleWhiteCommodityPlan::class,
 
         LockAllPlan::class,
         ManualRepairMerge::class,
