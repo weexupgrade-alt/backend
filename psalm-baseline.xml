@@ -480,11 +480,6 @@
       <code>$rEntryBox-&gt;order_id</code>
     </UndefinedPropertyAssignment>
   </file>
-  <file src="app/Console/Commands/Ones/Fixtures/ProcessAliOrdersCharge.php">
-    <InvalidReturnType occurrences="1">
-      <code>mixed</code>
-    </InvalidReturnType>
-  </file>
   <file src="app/Console/Commands/Ones/Fixtures/ProcessImageUrl.php">
     <InvalidReturnType occurrences="1">
       <code>mixed</code>
