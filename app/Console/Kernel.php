@@ -56,8 +56,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
-use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
-use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
@@ -231,8 +229,6 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
-        ConvertHostPermissionsToNewType::class,
-        ConvertHostPermissionsToNewTypeCheck::class,
         ExportOutboundOrderHandleData::class,
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
