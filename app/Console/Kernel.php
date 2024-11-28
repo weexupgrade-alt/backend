@@ -35,7 +35,6 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
@@ -219,7 +218,6 @@ class Kernel extends ConsoleKernel
         AddAdminPermissions0229::class,
         UpdateHostPermissionsIndex::class,
         UpdateHostAdminUsertPermissionsIndex::class,
-        AddPermissionsToRoleNewManifests20240711::class,
 
         // 单次执行数据修复
         ProcessAliOrdersCharge::class,
