@@ -93,7 +93,6 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-use App\Console\Commands\Ones\UpdateHostPermissionsIndex;
 use App\Console\Commands\Ones\OutboundOrders\UpdateStateForSortedOutboundOders;
 
 class Kernel extends ConsoleKernel
@@ -202,8 +201,6 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
-        UpdateHostPermissionsIndex::class,
-
         // 单次执行数据修复
         StatisticRepeatLockStockCommoditiesCommand::class,
         ResetTimestampWithoutTimeZone::class,
