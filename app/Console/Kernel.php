@@ -70,7 +70,6 @@ use App\Console\Commands\Ones\CommodityMerge\ManualRepairMerge;
 use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
-use App\Console\Commands\Ones\CommodityMergeEnd\TempFixInventryData;
 use App\Console\Commands\Ones\CommodityMergeEnd\UniqueMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\ConfirmDraftDeletePlans;
@@ -409,7 +408,6 @@ class Kernel extends ConsoleKernel
         AutoOutboundForUsers::class,
 
         UniqueMerge::class,  // 产品最终合并脚本
-        TempFixInventryData::class, // 临时修复灰度出入库日志脏数据，此脚本正式发布之前或者之后就可以删除
         TempFixStageData::class, // 修复储位商品数据
         UpdateIsRobotPickableToOutboundOrders::class, // 更新出库单是否可机器人拣选字段
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
