@@ -34,7 +34,6 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse30;
@@ -247,7 +246,6 @@ class Kernel extends ConsoleKernel
         AddPermissionsToRoleNewBulkWarehouse304::class,
         AddPermissionsToRoleNewBulkWarehouse305::class,
         AddPermissionsToRoleNewBulkWarehouse306::class,
-        AddPermissionsToRoleNewBulkWarehouse20240719::class,
         AddPermissionsToRoleNewCommodityPreprocess01::class,
         AddPermissionsToRoleNewCommodityPreprocess02::class,
         AddPermissionsToRoleNewCommodityPreprocess03::class,
