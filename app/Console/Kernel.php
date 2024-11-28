@@ -36,8 +36,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
@@ -227,12 +225,6 @@ class Kernel extends ConsoleKernel
         ProcessAliOrdersCharge::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
         ResetTimestampWithoutTimeZone::class,
-
-        // 为出库单详情追加 get-box-page-data 路由权限
-        AddPermissionsToRoleNewGetBoxPageData20241018::class,
-
-        // 为未扣费订单追加 get-box-page-data 路由权限
-        AddPermissionsToRoleNewGetBoxPageData2024101801::class,
 
         // 更新平台自提出库单是否可机器人拣选字段
         UpdateIsRobotPickableToCustomerOutboundOrders::class,
