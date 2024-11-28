@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\InboundOrder;
 use App\InboundOrderBoxItem;
 
+/**
+ * @deprecated
+ * 没有路由引用到这个控制器了
+ */
 class BulkWarehouseEntryBoxItemsController extends BaseController
 {
     use \App\Http\Controllers\Traits\WarehouseEntryBoxItemsController;

@@ -7,6 +7,10 @@ use App\Services\Notify\Feishu;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Admin\BaseController;
 
+
+/**
+ * @deprecated
+ */
 class ImportController extends BaseController
 {
     public const USER_ID = 82793;
@@ -224,6 +228,7 @@ class ImportController extends BaseController
      */
     public function importBulkWarehouseEntries(Request $request)
     {
+        Helper::deprecatedLog('importBulkWarehouseEntries');
         set_time_limit(0);
         \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries started...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
@@ -315,6 +320,7 @@ class ImportController extends BaseController
      */
     public function importBulkOutboundOrders(Request $request)
     {
+        Helper::deprecatedLog('importBulkOutboundOrders');
         set_time_limit(0);
         \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders started...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
