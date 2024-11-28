@@ -56,7 +56,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
-use App\Console\Commands\Ones\CommodityMerge\MergeToV2CommoditiesTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateBulkCommodityRelatedTable;
 use App\Console\Commands\Ones\CommodityMerge\UpdateDataCachesCommodityIdAfterMerge;
 use App\Console\Commands\Ones\CommodityMergePreprocess\CompleteUniqueCommodityIdToV2Commodities;
@@ -268,7 +267,6 @@ class Kernel extends ConsoleKernel
 
         // 产品合并
         UpdateBulkCommodityRelatedTable::class,
-        MergeToV2CommoditiesTable::class,
         UpdateDataCachesCommodityIdAfterMerge::class,
 
         // 大宗储位 3.0 添加权限
