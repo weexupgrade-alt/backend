@@ -37,8 +37,6 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWar
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
-use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
-use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
@@ -248,8 +246,6 @@ class Kernel extends ConsoleKernel
         AddTrayStorage::class, // 新增卡板区储位
 
         //大宗储位3.0修改弃用表名，加上 v1 前缀
-        InitOrderBacklog::class,
-        InitOrderBacklogCheck::class,
         StorageRelationCheck::class,
 
         // 产品合并脚本
