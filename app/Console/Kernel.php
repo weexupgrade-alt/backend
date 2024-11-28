@@ -59,7 +59,6 @@ use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
-use App\Console\Commands\Ones\Fixtures\TempFixStageData;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToOutboundOrders;
@@ -329,8 +328,6 @@ class Kernel extends ConsoleKernel
 
         SyncSequenceToRedisCommand::class,
         AutoOutboundForUsers::class,
-
-        TempFixStageData::class, // 修复储位商品数据
         UpdateIsRobotPickableToOutboundOrders::class, // 更新出库单是否可机器人拣选字段
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
         // temu检查
