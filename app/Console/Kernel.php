@@ -68,7 +68,6 @@ use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveCommoditiesWhichU
 use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveDeletedCommoditiesWhichUniqueCommodityIdIsNull;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\CommodityWarehousesConflict;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageIdConflict;
-use App\Console\Commands\Ones\CommodityStorageMerge\Check\StorageIdConflictCheck;
 use App\Console\Commands\Ones\CommodityStorageMerge\IdConflict\StorageTypeUpdateIds;
 use App\Console\Commands\Ones\CommodityStorageMerge\Merge\MergeStorage;
 use App\Console\Commands\Ones\CommodityStorageMerge\UpdateOldTableName;
@@ -349,8 +348,6 @@ class Kernel extends ConsoleKernel
         // 合并数据到新表脚本
         MergeStorage::class, // 合并大小储位表
         UpdateOldTableName::class, // 修改弃用表名，加上 v1 前缀
-        // 大宗小包检查脚本
-        StorageIdConflictCheck::class,
 
         // 大宗小包合并二阶段脚本
         AddTrayStorage::class, // 新增卡板区储位
