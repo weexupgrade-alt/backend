@@ -46,7 +46,6 @@ use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToOutboundOrders;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
-use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
@@ -209,7 +208,6 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
-        ExportOutboundOrderHandleData::class,
         UpdateHostPermissionsIndex::class,
         UpdateHostAdminUsertPermissionsIndex::class,
 
