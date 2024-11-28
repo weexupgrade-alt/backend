@@ -222,6 +222,9 @@ class WarehouseInventoryLog extends InventoryLog
             case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
                 $changeMethod = $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
                 break;
+            case InventoryLog::CHANGE_EMPTY_COMMODITY_STORAGE:
+                $changeMethod = $isChinese ? '手动清库存' : 'Manual inventory clearance';
+                break;
             default:
                 $changeMethod = $this->change_method;
         }

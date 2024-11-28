@@ -55,6 +55,9 @@ class InventoryLog extends AppModel
     public const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     public const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
 
+    //清空用户所有产品库存
+    public const CHANGE_EMPTY_COMMODITY_STORAGE = 'empty-commodity-storage';
+
     public const AREA_STACK = 'stack';
     public const AREA_RACK = 'rack';
     public const AREA_BULK = 'bulk';
