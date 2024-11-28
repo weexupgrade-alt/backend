@@ -56,7 +56,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
-use App\Console\Commands\Ones\CommodityMergePreprocess\DeleteCommoditiesWhichUserIsDisabled;
 use App\Console\Commands\Ones\CommodityMergePreprocess\ExecAllWaitingForEndPlansSkipBusinessCheck;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameBarCodeCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommodities;
@@ -270,7 +269,6 @@ class Kernel extends ConsoleKernel
         InsertUniqueCommodities::class,
         InitDiffUserSameSKUCommodities::class,
         InitDiffUserSameBarCodeCommodities::class,
-        DeleteCommoditiesWhichUserIsDisabled::class,
         ExecAllWaitingForEndPlansSkipBusinessCheck::class,
         PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
         PreserveDeletedCommoditiesWhichUniqueCommodityIdIsNull::class,
