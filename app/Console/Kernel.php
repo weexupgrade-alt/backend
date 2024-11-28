@@ -36,13 +36,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse30;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse301;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse302;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse303;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse304;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse305;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse306;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
@@ -239,13 +232,6 @@ class Kernel extends ConsoleKernel
         ResetTimestampWithoutTimeZone::class,
 
         // 大宗储位 3.0 添加权限
-        AddPermissionsToRoleNewBulkWarehouse30::class,
-        AddPermissionsToRoleNewBulkWarehouse301::class,
-        AddPermissionsToRoleNewBulkWarehouse302::class,
-        AddPermissionsToRoleNewBulkWarehouse303::class,
-        AddPermissionsToRoleNewBulkWarehouse304::class,
-        AddPermissionsToRoleNewBulkWarehouse305::class,
-        AddPermissionsToRoleNewBulkWarehouse306::class,
         AddPermissionsToRoleNewCommodityPreprocess01::class,
         AddPermissionsToRoleNewCommodityPreprocess02::class,
         AddPermissionsToRoleNewCommodityPreprocess03::class,
