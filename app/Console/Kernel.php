@@ -56,7 +56,6 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklog;
 use App\Console\Commands\Ones\BulkWarehouse3\InitOrderBacklogCheck;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
-use App\Console\Commands\Ones\CommodityMerge\FindOldWarehouseEntryItems;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError;
 use App\Console\Commands\Ones\CommodityMerge\FixCommodityAttributeDiffError2;
 use App\Console\Commands\Ones\CommodityMerge\FixUniqueCommodityStateIsNull;
@@ -388,8 +387,6 @@ class Kernel extends ConsoleKernel
 
         // 新增小包储位
         AddStackStorage1::class,
-
-        FindOldWarehouseEntryItems::class,
 
         LockAllPlan::class,
         ManualRepairMerge::class,
