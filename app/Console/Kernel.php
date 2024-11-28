@@ -66,7 +66,6 @@ use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommod
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveCommoditiesWhichUniqueCommodityIdIsNull;
 use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveDeletedCommoditiesWhichUniqueCommodityIdIsNull;
-use App\Console\Commands\Ones\CommodityStorageMerge\UpdateOldTableName;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
@@ -336,9 +335,6 @@ class Kernel extends ConsoleKernel
         CommodityTotalMountedCountCheck::class,
 
         CommodityTotalMountedCountCheck::class,
-        // 大宗小包合并脚本 开始
-        // 合并数据到新表脚本
-        UpdateOldTableName::class, // 修改弃用表名，加上 v1 前缀
 
         // 大宗小包合并二阶段脚本
         AddTrayStorage::class, // 新增卡板区储位
