@@ -36,9 +36,6 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess01;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
@@ -230,11 +227,6 @@ class Kernel extends ConsoleKernel
         ProcessAliOrdersCharge::class,
         StatisticRepeatLockStockCommoditiesCommand::class,
         ResetTimestampWithoutTimeZone::class,
-
-        // 大宗储位 3.0 添加权限
-        AddPermissionsToRoleNewCommodityPreprocess01::class,
-        AddPermissionsToRoleNewCommodityPreprocess02::class,
-        AddPermissionsToRoleNewCommodityPreprocess03::class,
 
         // 为出库单详情追加 get-box-page-data 路由权限
         AddPermissionsToRoleNewGetBoxPageData20241018::class,
