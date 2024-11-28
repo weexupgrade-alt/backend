@@ -46,7 +46,6 @@ use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToOutboundOrders;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
-use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersSubPaymentName;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
@@ -225,7 +224,6 @@ class Kernel extends ConsoleKernel
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
-        TempHandleWarehouseEntryCountData::class, // 临时处理仓库入库单新增字段数据
         UpdateChargeOrdersUnpaid::class,
 
 
