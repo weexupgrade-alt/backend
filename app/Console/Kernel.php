@@ -34,7 +34,6 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewManifests20240711;
@@ -231,7 +230,6 @@ class Kernel extends ConsoleKernel
         ExportOutboundOrderHandleData::class,
         ExportBulkOutboundOrderHandleData::class,
         AddAdminPermissions0229::class,
-        AddPermissionsToRoleNew20240324::class,
         UpdateHostPermissionsIndex::class,
         UpdateHostAdminUsertPermissionsIndex::class,
         AddPermissionsToRoleNewManifests20240711::class,
