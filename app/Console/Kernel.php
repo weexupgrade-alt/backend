@@ -91,7 +91,6 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
-use App\Console\Commands\Ones\OutboundOrders\UpdateStateForSortedOutboundOders;
 
 class Kernel extends ConsoleKernel
 {
@@ -270,7 +269,6 @@ class Kernel extends ConsoleKernel
         OrderPushCheck::class, // 检查temu订单推送情况
 
         // 更新等待发货的平台自提订单为已分拣
-        UpdateStateForSortedOutboundOders::class,
         OrderPushCheck::class, // 检查temu订单推送情况x
         // temu统计
         RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
