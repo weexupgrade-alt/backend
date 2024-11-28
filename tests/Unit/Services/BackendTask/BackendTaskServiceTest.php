@@ -7,6 +7,7 @@ use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use App\BackendTask;
 use App\Helper;
+use App\Warehouse;
 use App\User;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskCreateManifests;
@@ -16,10 +17,14 @@ use Illuminate\Support\Facades\Cache;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Services\AliLog;
+use Illuminate\Support\Facades\Queue;
+use App\Jobs\BackendTaskProcessJob;
+use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 
 class BackendTaskServiceTest extends FeatureTestCase
 {
@@ -35,6 +40,9 @@ class BackendTaskServiceTest extends FeatureTestCase
         $this->user = factory(User::class)->make();
         $this->targets = ['target'];
         $this->originParams = [];
+        factory(Warehouse::class)->create([
+            'id' => 1
+        ]);
     }
 
     /**
@@ -187,5 +195,74 @@ class BackendTaskServiceTest extends FeatureTestCase
         $service->processJob($bulkOutboundOrder->id);
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);// 进度没有变化
+    }
+
+    /**
+     * 测试指定用户批量确认作业分配特定队列
+     */
+    public function testQueueSelectionByUserId()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1
+        ]);
+        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->save();
+        $originParams = [];
+        $targets = [$outboundOrder->id];
+        $user = factory(User::class)->make([
+            'id' => 83177
+        ]);
+        $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task_user_83177', BackendTaskProcessJob::class);
+    }
+
+    /**
+     * 测试指定用户其它任务类型（非批量确认）走默认队列
+     */
+    public function testQueueSelectionByUserIdWrongType()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1
+        ]);
+        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->save();
+        $originParams = [];
+        $targets = [$outboundOrder->id];
+        $user = factory(User::class)->make([
+            'id' => 83177
+        ]);
+        $job = BTaskOutboundOrdersDelete::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
+    }
+
+    /**
+     * 测试非指定用户批量确认超过100个订单走特定队列
+     */
+    public function testQueueSelectionByTargetsCount()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $targets = [];
+        for ($i = 0; $i < 100; $i++) {
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'warehouse_id' => 1
+            ]);
+            $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+            $outboundOrder->save();
+            $targets[] = $outboundOrder->id;
+        }
+        $originParams = [];
+        $user = factory(User::class)->make([
+            'id' => 80001
+        ]);
+        $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task_massive_confirm', BackendTaskProcessJob::class);
     }
 }

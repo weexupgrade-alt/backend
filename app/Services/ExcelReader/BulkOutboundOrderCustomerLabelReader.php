@@ -287,6 +287,7 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
                 $this->box = new OutboundOrderDeliveryBox();
                 $this->box->type = 'box';
                 $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
+                $this->box->package_type = $row['package_type'];
 
                 $this->delivery->boxes()->save($this->box);
 

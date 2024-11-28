@@ -139,6 +139,9 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
             if (!isset($row['warehouse_id'])) {
                 throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
             }
+            if (!Warehouse::byCode($row['warehouse_id'])) {
+                throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+            }
             if (!isset($row['country'])) {
                 throw new LogicException("Line: $rowIndex 收货国家代码必填，如US");
             }
