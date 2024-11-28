@@ -48,7 +48,6 @@ use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToOutboundOrders;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\Export\ExportBulkOutboundOrderHandleData;
 use App\Console\Commands\Ones\Temp\Export\ExportOutboundOrderHandleData;
-use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions0229;
 use App\Console\Commands\Ones\Temp\Permissions\AddAdminPermissions1222;
 use App\Console\Commands\Ones\Temp\TempHandleBulkWarehouseEntryCountData;
 use App\Console\Commands\Ones\Temp\TempHandleWarehouseEntryCountData;
@@ -213,7 +212,6 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 开始 ---
         ExportOutboundOrderHandleData::class,
         ExportBulkOutboundOrderHandleData::class,
-        AddAdminPermissions0229::class,
         UpdateHostPermissionsIndex::class,
         UpdateHostAdminUsertPermissionsIndex::class,
 
