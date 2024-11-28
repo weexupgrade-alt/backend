@@ -46,7 +46,6 @@ use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToOutboundOrders;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
-use App\Console\Commands\Ones\Temp\UpdateChargeOrdersSubPaymentName;
 use App\Console\Commands\Ones\Temp\UpdateChargeOrdersUnpaid;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
@@ -270,7 +269,6 @@ class Kernel extends ConsoleKernel
         CheckBuCommodityStateCommand::class, // 辅助查询产品合并当中是否碰到了业务阻碍
         CheckContainerSupplyCommand::class,
         CheckOnlineChargeOrder::class,
-        UpdateChargeOrdersSubPaymentName::class,
 
         // 新增小包储位
         AddStackStorage1::class,
