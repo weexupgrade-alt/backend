@@ -58,7 +58,7 @@ class AuthorizationController extends Controller
             $cwAccessToken = $this->generateCwAccessToken($userId);
             $push = $this->pushUserToken($cwAccessToken, $userId, $ticket);
             if (!$push['success']) {
-                throw new \Exception($push['message']);
+                throw new \Exception(TemuController::SECOND_SEND_TOKEN_TO_TEMU_ERROR['msg'] . $push['message']);
             }
 
             DB::beginTransaction();
