@@ -136,7 +136,8 @@ class EmptyCommodityStorage extends Command
                                 foreach ($storage->storageBoxes as $box) {
                                     /** @var WarehouseStorageBoxCommodity $item */
                                     foreach ($box->items as $item) {
-                                        $beforeQuantity = $storage->storageCommodity()->sum('mounted_count');
+                                        $commodity = Commodity::query()->where('id', $item->commodity_id)->firstOrFail();
+                                        $beforeQuantity = $commodity->warehouseMountedCountRealTime($warehouseId);
                                         $count = $item->mounted_count;
                                         $beforeMaxCount = $storage->maxcount;
                                         $afterMaxCount = $storage->maxcount;
@@ -148,7 +149,8 @@ class EmptyCommodityStorage extends Command
 
                                         //写入出入库日志
                                         $this->warehouseInventoryLogger($storageArea, $item, $beforeQuantity,
-                                            $count, $beforeMaxCount, $afterMaxCount, $container, $containerType);
+                                            $count, "manuals:empty:commodity-storage", $beforeMaxCount,
+                                            $afterMaxCount, $container, $containerType);
 
                                         $box->tryRelease();
                                     }
@@ -183,7 +185,8 @@ class EmptyCommodityStorage extends Command
                                     foreach ($storage->storageBoxes as $box) {
                                         /** @var WarehouseStorageBoxCommodity $item */
                                         foreach ($box->items as $item) {
-                                            $beforeQuantity = $storage->storageCommodity()->sum('mounted_count');
+                                            $commodity = Commodity::query()->where('id', $item->commodity_id)->firstOrFail();
+                                            $beforeQuantity = $commodity->warehouseMountedCountRealTime($warehouseId);
                                             $count = $item->mounted_count;
                                             $beforeMaxCount = $storage->maxcount;
                                             $afterMaxCount = $storage->maxcount;
@@ -195,7 +198,8 @@ class EmptyCommodityStorage extends Command
 
                                             //写入出入库日志
                                             $this->warehouseInventoryLogger($storageArea, $item, $beforeQuantity,
-                                                $count, $beforeMaxCount, $afterMaxCount, $container, $containerType);
+                                                $count, "manuals:empty:commodity-storage", $beforeMaxCount,
+                                                $afterMaxCount, $container, $containerType);
 
                                             $box->tryRelease();
                                         }
@@ -241,15 +245,15 @@ class EmptyCommodityStorage extends Command
      * @param int $beforeQuantity
      * @param int $count
      * @param string $remark
-     * @param int $beforeMaxCount
-     * @param int $afterMaxCount
+     * @param int|null $beforeMaxCount
+     * @param int|null $afterMaxCount
      * @param WarehouseStorage $container
      * @param string $containerType
      * @return bool
      */
     private function warehouseInventoryLogger($storageArea, WarehouseStorageBoxCommodity $storageCommodity,
-                                              int $beforeQuantity, int $count, string $remark, int $beforeMaxCount,
-                                              int $afterMaxCount, WarehouseStorage $container,
+                                              int $beforeQuantity, int $count, string $remark, int|null $beforeMaxCount,
+                                              int|null $afterMaxCount, WarehouseStorage $container,
                                               string $containerType): bool
     {
         // 记录出入库日志
@@ -258,10 +262,10 @@ class EmptyCommodityStorage extends Command
         $log->setWarehousesStorageCommodity($storageCommodity);
         $log->setChangeMethod(InventoryLog::CHANGE_EMPTY_COMMODITY_STORAGE);
         $log->setBeforeQuantity($beforeQuantity);
-        $log->setAddQuantity($count);
+        $log->setDeduceQuantity($count);
         $log->setRemark($remark);
         $log->setBeforeMaxCount($beforeMaxCount ?? 0);
-        $log->setAfterMaxCount($afterMaxCount);
+        $log->setAfterMaxCount($afterMaxCount ?? 0);
         $log->setContainerType($containerType);
         $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
         $log->setContainerId($container->id);
