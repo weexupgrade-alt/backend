@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\TemuSkuMap;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\TemuNotify;
 use App\Services\SnowflakeService;
 use App\Services\Temu\Tools\TemuTools;
@@ -44,7 +45,7 @@ class AuthorizationController extends Controller
                 // 如果已经建联过，直接推送货主token
                 $secondPush = $this->pushUserToken($temuSkuMap->cw_access_token, $userId, $ticket);
                 if (!$secondPush['success']) {
-                    throw new \Exception('once more push error:' . $secondPush['message']);
+                    throw new \Exception(TemuController::SECOND_SEND_TOKEN_TO_TEMU_ERROR['msg'] . $secondPush['message']);
                 }
                 $response = [
                     'success' => true,
@@ -74,7 +75,7 @@ class AuthorizationController extends Controller
             DB::rollBack();
             $message = $e->getMessage();
             // 飞书通知
-            TemuNotify::responseError(TemuController::SEND_TOKEN_TO_TEMU_ERROR['msg'] . ':' . $message, $e);
+            TemuNotify::responseError(TemuController::SEND_TOKEN_TO_TEMU_ERROR['msg'] . $message, $e, Feishu::LEVEL_WARN);
             $response = [
                 'success' => false,
                 'message' => $message
