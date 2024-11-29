@@ -30,8 +30,8 @@ class TemuController extends Controller
     public const UN_SUPPORT_COMMODITY = ['code' => '100019', 'msg' => 'UN SUPPORT COMMODITY'];
     public const USER_DISABLED_OR_OVERDUE = ['code' => '100023', 'msg' => 'The user is either overdue or disabled. Please contact Zipto customer service promptly.'];
     public const UN_SUPPORT_LABEL_IMAGE_TYPE = ['code' => '100024', 'msg' => 'UN SUPPORT LABEL IMAGE TYPE ONLY SUPPORT PDF AND PNG'];
-    public const SEND_TOKEN_TO_TEMU_ERROR = ['code' => '100025', 'msg' => '【TMU1000】'];
-    public const SECOND_SEND_TOKEN_TO_TEMU_ERROR = ['code' => '100026', 'msg' => '【TMU1001】'];
+    public const SEND_TOKEN_TO_TEMU_ERROR = ['code' => '100025', 'msg' => 'SEND TOKEN TO TEMU ERROR'];
+    public const SECOND_SEND_TOKEN_TO_TEMU_ERROR = ['code' => '100026', 'msg' => 'SECOND SEND TOKEN TO TEMU ERROR'];
 
 
     /**
