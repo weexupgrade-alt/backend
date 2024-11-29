@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Models\Robot;
@@ -11,15 +11,15 @@ use App\Models\RobotOrderJobTask;
 use App\Models\RobotTote;
 use App\Models\RobotToteBin;
 use App\Models\RobotUser;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -129,7 +129,7 @@ class RobotTestCase extends FeatureTestCase
             $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
             $orderItem->save();
 
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $order->warehouse->id,
@@ -161,18 +161,18 @@ class RobotTestCase extends FeatureTestCase
     {
         // 构造仓储货物
         if (null === $container) {
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodity->id,
                 'storage_area' => $storageArea,
                 'warehouse_id' => $order->warehouse->id,
             ]);
         }
 
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $order->user->id,
@@ -199,9 +199,9 @@ class RobotTestCase extends FeatureTestCase
             'storage_area' => $storageArea,
         ]);
 
-        $backlog = new WarehousesStorageCommoditiesBacklog([
+        $backlog = new WarehouseStorageCommodityBacklog([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse_id,
             'count' => 1,
@@ -220,7 +220,7 @@ class RobotTestCase extends FeatureTestCase
      * @param bool $isHold
      * @param string $sortArea
      * @param bool $hasDeletedOrder
-     * @return BatchOutboundOrder
+     * @return OutboundOrderPickingBatch
      * @throws BindingResolutionException
      * @throws Exception
      * @throws LogicException
@@ -233,19 +233,19 @@ class RobotTestCase extends FeatureTestCase
     public function sortWithRobot(bool $isHold = false, string $sortArea = 'rack', bool $hasDeletedOrder = false)
     {
         $warehouseId = 1;
-        /** @var BatchOutboundOrder $batchOutboundOrder */
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create([
+        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
             'warehouse_id' => $warehouseId,
-            'state' => BatchOutboundOrder::STATE_SORTING,
+            'state' => OutboundOrderPickingBatch::STATE_SORTING,
             'robot_completed' => false,
             'robot_job_created' => false,
             'batchable_type' => OutboundOrder::class,
         ]);
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
 
         switch ($sortArea) {
-            case BatchOutboundOrder::SORT_AREA_MIX:
-                $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_MIX;
+            case OutboundOrderPickingBatch::SORT_AREA_MIX:
+                $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_MIX;
                 for ($i = 0; $i < 10; $i++) {
                     // 流通区
                     if ($i % 2 == 0) {
@@ -256,8 +256,8 @@ class RobotTestCase extends FeatureTestCase
                     }
                 }
                 break;
-            case BatchOutboundOrder::SORT_AREA_RACK:
-                $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_RACK;
+            case OutboundOrderPickingBatch::SORT_AREA_RACK:
+                $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_RACK;
                 for ($i = 0; $i < 10; $i++) {
                     $outboundOrder = $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
                     // mock 一个已删除的订单
@@ -266,8 +266,8 @@ class RobotTestCase extends FeatureTestCase
                     }
                 }
                 break;
-            case BatchOutboundOrder::SORT_AREA_STACK:
-                $batchOutboundOrder->sort_area = BatchOutboundOrder::SORT_AREA_STACK;
+            case OutboundOrderPickingBatch::SORT_AREA_STACK:
+                $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_STACK;
                 for ($i = 0; $i < 10; $i++) {
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
                 }
@@ -287,7 +287,7 @@ class RobotTestCase extends FeatureTestCase
         );
         $response->assertOk();
         $batchOutboundOrder->refresh();
-        $this->assertEquals(BatchOutboundOrder::SORT_WITH_ROBOT, $batchOutboundOrder->sort_with);
+        $this->assertEquals(OutboundOrderPickingBatch::SORT_WITH_ROBOT, $batchOutboundOrder->sort_with);
         $this->assertEquals(\true, $batchOutboundOrder->robot_job_created);
 
         foreach ($batchOutboundOrder->robotOrderJobs as $orderJob) {
@@ -313,7 +313,7 @@ class RobotTestCase extends FeatureTestCase
 
     /**
      * 新建机器人作业回调
-     * @param BatchOutboundOrder $batchOutboundOrder
+     * @param OutboundOrderPickingBatch $batchOutboundOrder
      * @param bool $isHold 是暂停状态
      * @param bool $allAccept 是否全部 Accept，默认否
      * @return void
@@ -328,7 +328,7 @@ class RobotTestCase extends FeatureTestCase
      * @throws InvalidArgumentException
      * @throws ModelNotFoundException
      */
-    public function newRobotCallback(BatchOutboundOrder $batchOutboundOrder, bool $isHold = false, bool $allAccept = false)
+    public function newRobotCallback(OutboundOrderPickingBatch $batchOutboundOrder, bool $isHold = false, bool $allAccept = false)
     {
         // 模拟回调
         /** @var RobotOrderJob $orderJob */
@@ -384,7 +384,7 @@ class RobotTestCase extends FeatureTestCase
 
     /**
      * ToteInDuct 回调 mock
-     * @param BatchOutboundOrder $batchOutboundOrder
+     * @param OutboundOrderPickingBatch $batchOutboundOrder
      * @return void
      * @throws InvalidArgumentException
      * @throws ModelNotFoundException
@@ -397,7 +397,7 @@ class RobotTestCase extends FeatureTestCase
      * @throws ExpectationFailedException
      * @throws XmlException
      */
-    public function toteInDuctSuccess(BatchOutboundOrder $batchOutboundOrder)
+    public function toteInDuctSuccess(OutboundOrderPickingBatch $batchOutboundOrder)
     {
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */

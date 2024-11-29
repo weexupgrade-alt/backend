@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -118,7 +118,7 @@ class OrderLogisticsTest extends FeatureTestCase
         krsort($events);
         // 插入 events
         foreach ($events as $event) {
-            OrderLogistics::firstOrCreate([
+            OutboundOrderLogistics::firstOrCreate([
                 'orderable_id'          => $outboundOrder->id,
                 'orderable_type'        => OutboundOrder::class,
                 'channel'               => 'fedex',
@@ -138,7 +138,7 @@ class OrderLogisticsTest extends FeatureTestCase
 
         // 测试是否会重复插入
         foreach ($events as $event) {
-            OrderLogistics::firstOrCreate([
+            OutboundOrderLogistics::firstOrCreate([
                 'orderable_id'          => $outboundOrder->id,
                 'orderable_type'        => OutboundOrder::class,
                 'channel'               => 'fedex',
@@ -156,13 +156,13 @@ class OrderLogisticsTest extends FeatureTestCase
             ]);
         }
 
-        $resultEvents = OrderLogistics::getFullOrderLogisticsByOrderId($outboundOrder->id);
+        $resultEvents = OutboundOrderLogistics::getFullOrderLogisticsByOrderId($outboundOrder->id);
 
         // 断言第一个 event 是不是送达
-        $this->assertEquals(OrderLogistics::CODE_DELIVERED['cn'], $resultEvents[0]->event_cn_description);
+        $this->assertEquals(OutboundOrderLogistics::CODE_DELIVERED['cn'], $resultEvents[0]->event_cn_description);
 
         // 断言最后一个 event 是不是已接受
-        $this->assertEquals(OrderLogistics::CODE_ACCEPTED['cn'], $resultEvents[5]->event_cn_description);
+        $this->assertEquals(OutboundOrderLogistics::CODE_ACCEPTED['cn'], $resultEvents[5]->event_cn_description);
     }
 
     /**
@@ -180,7 +180,7 @@ class OrderLogisticsTest extends FeatureTestCase
             $outboundOrder = factory(OutboundOrder::class)->create();
             // 插入 events
             foreach ($events as $event) {
-                OrderLogistics::firstOrCreate([
+                OutboundOrderLogistics::firstOrCreate([
                     'orderable_id'          => $outboundOrder->id,
                     'orderable_type'        => OutboundOrder::class,
                     'channel'               => 'fedex',
@@ -199,16 +199,16 @@ class OrderLogisticsTest extends FeatureTestCase
             }
             $orderIds[] = $outboundOrder->id;
         }
-        $resultEventsGroupByOrderId = OrderLogistics::getLatestStatusByOrderIds($orderIds);
+        $resultEventsGroupByOrderId = OutboundOrderLogistics::getLatestStatusByOrderIds($orderIds);
 
         // 断言每个订单物流轨迹数量是否为 6
         foreach ($resultEventsGroupByOrderId as $orderIdEvents) {
             $this->assertEquals(6, count($orderIdEvents));
             // 断言第一个 event 是不是送达
-            $this->assertEquals(OrderLogistics::CODE_DELIVERED['cn'], $orderIdEvents[0]->event_cn_description);
+            $this->assertEquals(OutboundOrderLogistics::CODE_DELIVERED['cn'], $orderIdEvents[0]->event_cn_description);
 
             // 断言最后一个 event 是不是已接受
-            $this->assertEquals(OrderLogistics::CODE_ACCEPTED['cn'], $orderIdEvents[5]->event_cn_description);
+            $this->assertEquals(OutboundOrderLogistics::CODE_ACCEPTED['cn'], $orderIdEvents[5]->event_cn_description);
         }
     }
 
@@ -226,7 +226,7 @@ class OrderLogisticsTest extends FeatureTestCase
         krsort($events);
         // 插入 events
         foreach ($events as $key => $event) {
-            OrderLogistics::firstOrCreate([
+            OutboundOrderLogistics::firstOrCreate([
                 'orderable_id'          => $outboundOrder->id,
                 'orderable_type'        => OutboundOrder::class,
                 'channel'               => 'fedex',
@@ -244,14 +244,14 @@ class OrderLogisticsTest extends FeatureTestCase
             ]);
         }
 
-        $resultEvents = OrderLogistics::getFullOrderLogisticsForTemuByOrderId($outboundOrder->id);
+        $resultEvents = OutboundOrderLogistics::getFullOrderLogisticsForTemuByOrderId($outboundOrder->id);
 
         // 断言第一个 event 是不是送达
-        $this->assertEquals(OrderLogistics::CODE_DELIVERED['en'], $resultEvents[0]['eventDescription']);
+        $this->assertEquals(OutboundOrderLogistics::CODE_DELIVERED['en'], $resultEvents[0]['eventDescription']);
         $this->assertEquals('Y', $resultEvents[0]['lastEvent']);
 
         // 断言最后一个 event 是不是已接受
-        $this->assertEquals(OrderLogistics::CODE_ACCEPTED['en'], $resultEvents[5]['eventDescription']);
+        $this->assertEquals(OutboundOrderLogistics::CODE_ACCEPTED['en'], $resultEvents[5]['eventDescription']);
         $this->assertEquals('N', $resultEvents[5]['lastEvent']);
     }
 
@@ -262,9 +262,9 @@ class OrderLogisticsTest extends FeatureTestCase
      */
     public function testOrderLogisticsFactorySuccess()
     {
-        factory(OrderLogistics::class)->create();
+        factory(OutboundOrderLogistics::class)->create();
 
-        $event = OrderLogistics::query()->first();
+        $event = OutboundOrderLogistics::query()->first();
 
         $this->assertTrue(self::isUtcTimeString($event->event_time));
     }
@@ -277,11 +277,11 @@ class OrderLogisticsTest extends FeatureTestCase
      */
     public function testOrderLogisticsFactoryFail()
     {
-        $factoryEVent = factory(OrderLogistics::class)->create();
+        $factoryEVent = factory(OutboundOrderLogistics::class)->create();
         $factoryEVent->event_time = now('America/New_York')->toISOString(true);
         $factoryEVent->save();
 
-        $event = OrderLogistics::query()->first();
+        $event = OutboundOrderLogistics::query()->first();
         $this->assertFalse(self::isUtcTimeString($event->event_time));
     }
 

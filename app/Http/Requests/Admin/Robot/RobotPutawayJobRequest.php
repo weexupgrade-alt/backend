@@ -30,9 +30,9 @@ class RobotPutawayJobRequest extends FormRequest
             'robot_id' => 'numeric|gt:0|nullable',
             'tote_id' => 'numeric|gt:0|nullable',
             'stocktake_id' => 'numeric|gt:0|nullable',
-            'robot_sn' => 'alpha_num|nullable',
-            'tote_sn' => 'alpha_num|nullable',
-            'sku_or_barcode' => 'alpha_num|nullable',
+            'robot_sn' => 'alpha_dash|nullable',
+            'tote_sn' => 'alpha_dash|nullable',
+            'sku_or_barcode' => 'alpha_dash|nullable',
             'job_date' => 'nullable|regex:/\d{4}-\d{2}-\d{2} \- \d{4}-\d{2}-\d{2}/',
         ];
     }

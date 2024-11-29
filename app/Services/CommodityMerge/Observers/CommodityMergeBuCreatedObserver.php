@@ -2,11 +2,8 @@
 
 namespace App\Services\CommodityMerge\Observers;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -21,9 +18,9 @@ use App\ReturnPlanEntryError;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntry;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrder;
+use App\InboundOrderBoxItem;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -37,7 +34,7 @@ class CommodityMergeBuCreatedObserver
         // 根据创建的产品拿取对应的产品合并锁，查看当前产品是否正在合并
         $lock = Cache::get($cacheKey);
         if ($lock) {
-            /** @var Commodity|BulkCommodity|null $commodity */
+            /** @var Commodity|null $commodity */
             $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->withTrashed()->find($commodityId);
             throw new LogicException("产品SKU：{$commodity->SKU}，正在进行合并，在此期间暂时不能进行业务操作");
         }
@@ -47,9 +44,8 @@ class CommodityMergeBuCreatedObserver
     {
         $className = get_class($model);
         switch ($className) {
-            case BulkWarehouseEntryBoxItem::class:
-            case WarehouseEntryBoxItem::class:
-            case BulkOutboundOrderDeliveryItem::class:
+            case InboundOrderBoxItem::class:
+            case OutboundOrderDeliveryItem::class:
             case WarehouseStorageTask::class:
             case ReturnPlanEntryBoxItem::class:
             case OrderItem::class:
@@ -66,14 +62,13 @@ class CommodityMergeBuCreatedObserver
         $className = get_class($model);
         switch ($className) {
             // 被删除，去查询业务正在使用的产品
-            case WarehouseEntry::class: // 小包头程
-            case BulkWarehouseEntry::class: // 大宗头程
+            case InboundOrder::class: // 小包头程
             case OutboundOrder::class: // 小包出库单
             case BulkOutboundOrder::class: // 大宗出库单
             case WarehouseStorageTask::class: // 任务
             case ReturnPlanEntry::class: // 大宗退仓订单
             case ReturnOrder::class: // 小包退件订单
-            case WarehouseEntriesStocktake::class: // 清点单
+            case InboundOrderStocktake::class: // 清点单
             case ReturnPlanEntryError::class: // 异常货物等待处理状态
                 $commodityIds = BaseData::getBuCommodityIds($className, $model->id);
                 // 查看产品合并表，找到有需要合并的产品来进行最终合并

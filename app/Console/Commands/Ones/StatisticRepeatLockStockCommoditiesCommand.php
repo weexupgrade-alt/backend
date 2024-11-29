@@ -2,9 +2,7 @@
 
 namespace App\Console\Commands\Ones;
 
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\Jobs\Inventory\OrderBacklogLockJob;
@@ -16,7 +14,7 @@ use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\LockableOrder;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -46,8 +44,8 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
 
         // 检查小包商品 sorting_count  --- 开始
-        $this->info('开始扫描 v2_commodity_warehouses 表');
-        Helper::WriteLog($logFile, '开始扫描 v2_commodity_warehouses 表');
+        $this->info('开始扫描 commodity_warehouses 表');
+        Helper::WriteLog($logFile, '开始扫描 commodity_warehouses 表');
         foreach ($warehouses as $warehouse) {
             $commodityWarehouses = CommodityWarehouse::query()
                 ->withoutGlobalScope(DataTypeScope::class)
@@ -59,7 +57,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 $this->isNeedRelease($commodityWarehouse, $warehouse->id);
             }
         }
-        $this->info('扫描 v2_commodity_warehouses 表完成');
+        $this->info('扫描 commodity_warehouses 表完成');
         Helper::writeLog($logFile, 'sorting_count 统计数据：');
         Helper::writeLog($logFile, $this->needReleaseStock);
         // 检查小包商品 sorting_count  --- 结束
@@ -249,6 +247,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX
         ])->whereNull('deleted_at')
             ->where('is_transport', false)
             ->where('stock_sufficiency', true)
@@ -282,6 +281,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX
             ])
         ) {
             return false;
@@ -318,7 +318,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         Helper::writeLog($this->logFile, $message);
                         $messages[] = $message;
                     }
-                    $container = WarehousesStorage::where([
+                    $container = WarehouseStorage::where([
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
@@ -334,7 +334,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         $messages[] = $message;
                     }
                 } elseif ($item->lock_status == OrderItem::SKU_WAIT_SUPPLY) {
-                    $container = WarehousesStorage::where([
+                    $container = WarehouseStorage::where([
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,

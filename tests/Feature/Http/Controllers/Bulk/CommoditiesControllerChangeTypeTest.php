@@ -2,19 +2,16 @@
 
 namespace Tests\Feature\Http\Controllers\Bulk;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\WarehouseStorageBox;
 use App\CommodityPlan;
 use App\Models\WarehouseStorageTask;
 use App\UniqueCommodity;
 use App\User;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\Assert;
@@ -79,24 +76,24 @@ class CommoditiesControllerChangeTypeTest extends FeatureTestCase
     {
         $userId = $this->userId;
         $warehouseId = $this->warehouseId;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $warehouseId,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $userId,
             'is_transport' => false,
         ]);
-        $bulkStorageBox = factory(BulkStorageBox::class)->create([
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
         ]);
-        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'box_id' => $bulkStorageBox->id,
             'commodity_id' => $bulkCommodity->id,
             'mounted_count' => $mountedCount,
         ]);
-        factory(BulkStorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'container_id' => $bulkWarehouseStorage->id,
             'released_at' => null,
             'user_id' => $userId

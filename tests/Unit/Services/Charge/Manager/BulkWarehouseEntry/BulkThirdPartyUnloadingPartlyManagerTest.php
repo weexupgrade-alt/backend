@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use Mockery;
 use App\Helper;
-use App\BulkWarehouseEntry;
+use App\InboundOrder;
 use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty\UnloadingPartlyManager;
 
@@ -43,7 +43,7 @@ class BulkThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING') as $item) {
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
@@ -60,7 +60,7 @@ class BulkThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingBoxesCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_BOXES') as $item) {
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
@@ -77,7 +77,7 @@ class BulkThirdPartyUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingSkusCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
-            $entry = Mockery::mock(BulkWarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);

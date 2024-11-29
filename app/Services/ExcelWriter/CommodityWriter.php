@@ -3,7 +3,6 @@
 namespace App\Services\ExcelWriter;
 
 use App\Commodity;
-use App\BulkCommodity;
 use Illuminate\Http\Response;
 use League\Csv\Writer;
 

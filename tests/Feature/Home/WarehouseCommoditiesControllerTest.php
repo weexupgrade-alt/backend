@@ -2,18 +2,13 @@
 
 namespace Tests\Feature\Home;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -93,16 +88,16 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $user->id
                 ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $storageBox1 = factory(StorageBox::class)->create([
+        $storageBox1 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
         for ($i = 0; $i < 10; $i++) {
-            factory(WarehousesStorageCommodity::class)->create([
+            factory(WarehouseStorageBoxCommodity::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => $container->warehouse_id,
                 'commodity_id' => $commodity->id,
@@ -174,12 +169,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         ]);
 
         // 初始化非转运库存 100
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'box_id' => factory(StorageBox::class)->create([
-                'container_id' => factory(WarehousesStorage::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
+                'container_id' => factory(WarehouseStorage::class)->create([
                     'warehouse_id' => 1,
-                    'type' => WarehousesStorage::TYPE_BOX,
+                    'type' => WarehouseStorage::TYPE_BOX,
                     'user_id' => $this->user->id,
                     'storage_area' => Warehouse::AREA_RACK,
                     'commodity_id' => $bulkCommodity->id,
@@ -192,16 +187,16 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'container_id'=>118,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
-            'source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY,
+            'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
 
         // 初始化转运库存 200
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'box_id' => factory(StorageBox::class)->create([
-                'container_id' => factory(WarehousesStorage::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
+                'container_id' => factory(WarehouseStorage::class)->create([
                     'warehouse_id' => 1,
-                    'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+                    'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
                     'user_id' => $this->user->id,
                     'storage_area' => Warehouse::AREA_RACK,
                     'commodity_id' => $bulkCommodity->id,
@@ -213,7 +208,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'container_id'=>218,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
         ]);
 
         // 初始化分拣锁定库存 10

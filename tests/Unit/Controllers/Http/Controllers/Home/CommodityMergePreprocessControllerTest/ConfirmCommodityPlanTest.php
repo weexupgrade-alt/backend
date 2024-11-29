@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Home\CommodityMergePreprocess;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\CommodityPlan;
 use App\Models\WarehouseStorageTask;
 use App\UniqueCommodity;
@@ -48,7 +48,7 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
     //     ]);
 
     //     // 构造相同 SKU
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $commodityPlan->user_id,
     //         'SKU' => $commodityPlan->from_SKU,
     //     ]);
@@ -90,7 +90,7 @@ class ConfirmCommodityPlanTest extends FeatureTestCase
     //     ]);
 
     //     // 构造相同 SKU
-    //     $bulkCommodity = factory(BulkCommodity::class)->create([
+    //     $bulkCommodity = factory(Commodity::class)->create([
     //         'user_id' => $commodityPlan->user_id,
     //         'SKU' => $commodityPlan->from_SKU,
     //     ]);

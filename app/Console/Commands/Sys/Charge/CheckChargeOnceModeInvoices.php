@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Sys\Charge;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -13,7 +12,7 @@ use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
 use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 
@@ -61,7 +60,7 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
         OutboundOrder::class,
 
         //头程单
-        WarehouseEntry::class,
+        InboundOrder::class,
         BulkWarehouseEntry::class,
 
         //退件
@@ -103,8 +102,7 @@ class CheckChargeOnceModeInvoices extends \Illuminate\Console\Command
         $this->checkOutboundOrder(new BulkOutboundOrder());
 
         //头程
-        $this->checkChargeDetail(WarehouseEntry::class);
-        $this->checkChargeDetail(BulkWarehouseEntry::class);
+        $this->checkChargeDetail(InboundOrder::class);
 
         //退件
         $this->checkChargeDetail(ReturnOrder::class);

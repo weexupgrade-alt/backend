@@ -10,12 +10,12 @@ use App\Services\Temu\Listeners\Events\BulkOutboundOrderEventHandler;
 use App\Services\Temu\Listeners\Events\OutboundOrderEventHandler;
 use App\Services\Temu\Listeners\Events\ReturnOrderEventHandler;
 use App\Services\Temu\Listeners\Events\WarehouseEntryEventHandler;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class StateAfterListener
 {
     public const HANDLER_MAP = [
-//        WarehouseEntry::class => WarehouseEntryEventHandler::class,
+//        InboundOrder::class => WarehouseEntryEventHandler::class,
 //        ReturnOrder::class => ReturnOrderEventHandler::class,
         OutboundOrder::class => OutboundOrderEventHandler::class,
         BulkOutboundOrder::class => BulkOutboundOrderEventHandler::class,

@@ -1191,19 +1191,23 @@ class UserPanelController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = HostUserStatementsExcelWriter::getExcelName($query['user_id'] ?: $user->id);
+                $dataRedis['exportName'] = HostUserStatementsExcelWriter::getExcelName($user->id);
                 $res = (new AsyncTaskService())
                     ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException $e) {
+                $message = $e->getMessage();
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException($e->getMessage());
+            } catch (Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
                     HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    Feishu::LEVEL_ERROR
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException($e->getMessage());

@@ -2,19 +2,18 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutStorageBatch;
 use App\Commodity;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseInventoryLog;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehousesStorage;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\WarehouseStorage;
 use Mockery\MockInterface;
 use Tests\Unit\UnitTestCase;
 
@@ -73,23 +72,23 @@ class BatchShelvesTest extends UnitTestCase
         ]);
 
         // 两个清点单
-        $stockTake1 = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake1 = factory(InboundOrderStocktake::class)->create([
             'status' => 'printed',
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'source_id' => $returnPlan1->id,
             'user_id' => $userId,
             'is_robot_job' => false,
         ]);
-        $stockTake2 = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake2 = factory(InboundOrderStocktake::class)->create([
             'status' => 'printed',
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'source_id' => $returnPlan2->id,
             'user_id' => $userId,
             'is_robot_job' => false,
         ]);
 
         // 两个清点详情
-        $stockTakeItem1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem1 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake1->id,
             'commodity_id' => $returnPlanBoxItem1->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -97,7 +96,7 @@ class BatchShelvesTest extends UnitTestCase
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem1->box_id,
         ]);
-        $stockTakeItem2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake2->id,
             'commodity_id' => $returnPlanBoxItem2->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -107,7 +106,7 @@ class BatchShelvesTest extends UnitTestCase
         ]);
 
         // 整理出来两个储位 来进行上架
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where([
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_STACK,
@@ -164,13 +163,13 @@ class BatchShelvesTest extends UnitTestCase
         $warehouseId = 1;
         $url = 'admin.bulk-warehouse-entries.recommend';
         // 三个商品
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
-        $commodity3 = factory(BulkCommodity::class)->create([
+        $commodity3 = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
 
@@ -240,30 +239,30 @@ class BatchShelvesTest extends UnitTestCase
         ]);
 
         // 开始制作清点数据，每个箱子对应一个清点单，每个清点单有两个产品
-        $stockTake1 = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake1 = factory(InboundOrderStocktake::class)->create([
             'status' => 'printed',
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'source_id' => $returnPlan1->id,
             'user_id' => $userId,
             'is_robot_job' => false,
         ]);
-        $stockTake2 = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake2 = factory(InboundOrderStocktake::class)->create([
             'status' => 'printed',
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'source_id' => $returnPlan2->id,
             'user_id' => $userId,
             'is_robot_job' => false,
         ]);
-        $stockTake3 = factory(WarehouseEntriesStocktake::class)->create([
+        $stockTake3 = factory(InboundOrderStocktake::class)->create([
             'status' => 'printed',
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'source_id' => $returnPlan3->id,
             'user_id' => $userId,
             'is_robot_job' => false,
         ]);
 
         // 制作清点单详情数据
-        $stockTakeItem1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem1 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake1->id,
             'commodity_id' => $returnPlanBoxItem1->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -271,7 +270,7 @@ class BatchShelvesTest extends UnitTestCase
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem1->box_id,
         ]);
-        $stockTakeItem2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake1->id,
             'commodity_id' => $returnPlanBoxItem2->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -280,7 +279,7 @@ class BatchShelvesTest extends UnitTestCase
             'box_id' => $returnPlanBoxItem2->box_id,
         ]);
 
-        $stockTakeItem3 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem3 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake2->id,
             'commodity_id' => $returnPlanBoxItem3->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -288,7 +287,7 @@ class BatchShelvesTest extends UnitTestCase
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem3->box_id,
         ]);
-        $stockTakeItem4 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem4 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake2->id,
             'commodity_id' => $returnPlanBoxItem4->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -297,7 +296,7 @@ class BatchShelvesTest extends UnitTestCase
             'box_id' => $returnPlanBoxItem4->box_id,
         ]);
 
-        $stockTakeItem5 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem5 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake3->id,
             'commodity_id' => $returnPlanBoxItem5->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -305,7 +304,7 @@ class BatchShelvesTest extends UnitTestCase
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem5->box_id,
         ]);
-        $stockTakeItem6 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $stockTakeItem6 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake3->id,
             'commodity_id' => $returnPlanBoxItem6->commodity_id,
             'warehouse_id' => $warehouseId,
@@ -321,7 +320,7 @@ class BatchShelvesTest extends UnitTestCase
         // 走批量查询清点数据接口，看下能否批量拿到清点数据
         $stockTakeUrl = 'admin.warehouse-storage.get-stock-take';
         $requestData = [
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'tracking' => "{$returnPlanBox1->trackingNumber},{$returnPlanBox2->trackingNumber}",
         ];
         $response = $this->adminSignIn()->get(route($stockTakeUrl, $requestData));
@@ -329,7 +328,7 @@ class BatchShelvesTest extends UnitTestCase
 
         // 整理下数据，开始走批量储位推荐
         $requestData = [
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN,
             'is_batch_stocktake' => true,
             'stocktake_id' => "{$stockTake1->id},{$stockTake2->id},{$stockTake3->id}",
         ];
@@ -353,8 +352,8 @@ class BatchShelvesTest extends UnitTestCase
         $batchUrl = 'admin.return-plan-entries.put-away-batch-shelves';
         // 根据推荐回来的储位，开始整理上架数据
         $shelvesData = $content['data']['data'];
-        foreach ($shelvesData as $k=>&$datum) {
-            if ($datum['storage_area'] != Warehouse::AREA_STACK){
+        foreach ($shelvesData as $k => &$datum) {
+            if ($datum['storage_area'] != Warehouse::AREA_STACK) {
                 unset($shelvesData[$k]);
             }
             $datum['count'] = $datum['stock_count'];
@@ -368,20 +367,20 @@ class BatchShelvesTest extends UnitTestCase
         $response->assertOk();
 
         // 上架成功， 看下出入库日志
-        $log = BulkWarehouseInventoryLog::query()->orderByDesc('id')->get()->toArray();
+        $log = WarehouseInventoryLog::query()->orderByDesc('id')->get()->toArray();
         $this->assertCount(6, $log);
         // 看下批次
-        $batch = BulkWarehousesPutStorageBatch::query()->orderByDesc('id')->get()->toArray();
+        $batch = PutawayWarehouseStorageBatch::query()->orderByDesc('id')->get()->toArray();
         // 应该是6个批次
         $this->assertCount(6, $batch);
 
         // 看下储位箱子
-        $box = BulkStorageBox::query()->orderByDesc('id')->get()->toArray();
+        $box = WarehouseStorageBox::query()->orderByDesc('id')->get()->toArray();
         // 占据了3个储位，应该三个箱子
         $this->assertCount(3, $box);
 
         // 看下上架批次
-        $boxItem = BulkStorageBoxItem::query()->orderByDesc('id')->get()->toArray();
+        $boxItem = WarehouseStorageBoxCommodity::query()->orderByDesc('id')->get()->toArray();
         // 应该有6个上架批次
         $this->assertCount(6, $boxItem);
     }

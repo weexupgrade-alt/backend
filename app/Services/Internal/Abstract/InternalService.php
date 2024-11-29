@@ -9,13 +9,13 @@ use App\Services\Internal\Business\BulkOutboundOrderService;
 use App\Services\Internal\Business\OutboundOrderService;
 use App\Services\Internal\Business\ReturnOrderService;
 use App\Services\Internal\Business\WarehouseEntryService;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 abstract class InternalService
 {
     public const SERVICE_MAP = [
         ReturnOrder::class => ReturnOrderService::class,
-        WarehouseEntry::class => WarehouseEntryService::class,
+        InboundOrder::class => WarehouseEntryService::class,
         OutboundOrder::class => OutboundOrderService::class,
         BulkOutboundOrder::class => BulkOutboundOrderService::class
     ];

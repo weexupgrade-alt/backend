@@ -2,7 +2,7 @@
 
 namespace Payment;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Http\Controllers\Home\OnlineChargeController;
 use App\Services\ExchangeRate;
 use App\User;
@@ -110,7 +110,7 @@ class PaymentTest extends \Tests\TestCase
     {
 
         $user = User::query()->where(['id' => 80000])->first();
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'charge_order_id' => "230701823970001",
             "pay_state" => 'unpaid',
             'user_id' => $user->id,
@@ -143,7 +143,7 @@ class PaymentTest extends \Tests\TestCase
             $response->assertSee('success');
 
             // 查看回调之后 保存的订单，具体字段是否保存正常
-            $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
+            $order = ChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
             $this->assertEquals(100.00, $order['amount']);
             $this->assertEquals(727.31, $order['meta']['r3_Amount']);
             $this->assertEquals('paid', $order['pay_state']);
@@ -166,7 +166,7 @@ class PaymentTest extends \Tests\TestCase
     {
 
         $user = User::query()->where(['id' => 80000])->first();
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'charge_order_id' => "240727828920001",
             "pay_state" => 'unpaid',
             'user_id' => $user->id,
@@ -195,7 +195,7 @@ class PaymentTest extends \Tests\TestCase
             $response->assertSee('success');
 
             // 查看回调之后 保存的订单，具体字段是否保存正常
-            $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
+            $order = ChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
             $this->assertEquals(200.00, $order['amount']);
             $this->assertEquals(1454.24, $order['meta']['r3_Amount']);
             $this->assertEquals('paid_failed', $order['pay_state']);
@@ -217,7 +217,7 @@ class PaymentTest extends \Tests\TestCase
     public function testBankCallBack()
     {
         $user = User::query()->where(['id' => 80000])->first();
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'charge_order_id' => "230626826250001",
             "pay_state" => 'unpaid',
             'user_id' => $user->id,
@@ -264,7 +264,7 @@ class PaymentTest extends \Tests\TestCase
         $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);
         $response->assertStatus(200);
         $response->assertSee('success');
-        $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
+        $order = ChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
         $this->assertEquals('paid', $order['pay_state']);
 
         $user = User::query()->where(['id' => 80000])->first();
@@ -282,7 +282,7 @@ class PaymentTest extends \Tests\TestCase
     public function testBankCallBackFailed()
     {
         $user = User::query()->where(['id' => 80000])->first();
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'charge_order_id' => "240727832250006",
             "pay_state" => 'unpaid',
             'user_id' => $user->id,
@@ -317,7 +317,7 @@ class PaymentTest extends \Tests\TestCase
         $response = $this->post(route('home.online-charge.joinpay-callback-bank'), $params);
         $response->assertStatus(200);
         $response->assertSee('success');
-        $order = AccountChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
+        $order = ChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $accountChargeOrder->charge_order_id])->first()->toArray();
         $this->assertEquals('paid_failed', $order['pay_state']);
 
         $user = User::query()->where(['id' => 80000])->first();

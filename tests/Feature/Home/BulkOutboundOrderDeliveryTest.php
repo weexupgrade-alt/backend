@@ -3,7 +3,7 @@
 namespace Tests\Feature\Home;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
+use App\OutboundOrderDelivery;
 use Tests\FeatureTestCase;
 
 class BulkOutboundOrderDeliveryTest extends FeatureTestCase
@@ -108,11 +108,11 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
-        $d1 = factory(BulkOutboundOrderDelivery::class)->create([
+        $d1 = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
-        $d2 = factory(BulkOutboundOrderDelivery::class)->create([
+        $d2 = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order,
             'shipping_channel_key' => 'FedEx_GRD',
         ]);

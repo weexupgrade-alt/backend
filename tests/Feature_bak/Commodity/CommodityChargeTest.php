@@ -2,12 +2,11 @@
 
 namespace Tests\Feature\Commodity;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Models\UserPanel\User;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\InboundOrder;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Faker\Factory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\ZiptoTestCase;

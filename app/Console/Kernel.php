@@ -18,6 +18,7 @@ use App\Console\Commands\Manuals\Charge\ForeseeAllChargeables;
 use App\Console\Commands\Manuals\Charge\MakeSchedule;
 use App\Console\Commands\Manuals\Charge\ScheduleDoCharge;
 use App\Console\Commands\Manuals\CommodityScatterImportCommand;
+use App\Console\Commands\Manuals\CommodityTransferCommand;
 use App\Console\Commands\Manuals\Data\BulkOutboundOrderDeliveryBoxWeightIdentify;
 use App\Console\Commands\Manuals\Data\MoveUserCommodityToStackCommand;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
@@ -39,6 +40,7 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\MoveBulkOutboundNewBarcodeToTableCommand;
+use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNew20240324;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewBulkWarehouse20240719;
 use App\Console\Commands\Ones\BigSmallMergeBulkStorage3\BulkStorage3UpdateOldTableName;
@@ -77,6 +79,8 @@ use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess02;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewCommodityPreprocess03;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData20241018;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewGetBoxPageData2024101801;
+use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
+use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BulkOutboundChargingToRunChargeCommand;
 use App\Console\Commands\Ones\BulkSmallMerge\OutboundOrder\MergeBulkOutboundOrdersToOutboundTable;
 use App\Console\Commands\Ones\BulkSmallMerge\PermissionsMerge\MergePermissionInHandleItemsCommand;
@@ -91,6 +95,8 @@ use App\Console\Commands\Ones\BulkWarehouse3\InitTransportBulkWarehouseStorageCo
 use App\Console\Commands\Ones\BulkWarehouse3\SetBulkCommoditiesWarehouseAreaAsStackCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\SetTakeBatchIdTimeToNonTransportBulkStorageCommand;
 use App\Console\Commands\Ones\BulkWarehouse3\UpdateRelationTableAfterExpandBulkWarehouseStorageCommand;
+use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
+use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\CommodityDiscardMerge\CommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityDiscardMerge\MergeBulkToCommodityDiscardTable;
 use App\Console\Commands\Ones\CommodityMerge\AutoCreateMergePlan;
@@ -122,6 +128,7 @@ use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameBarCodeCo
 use App\Console\Commands\Ones\CommodityMergePreprocess\InitDiffUserSameSKUCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\InsertUniqueCommodities;
 use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveCommoditiesWhichUniqueCommodityIdIsNull;
+use App\Console\Commands\Ones\CommodityMergePreprocess\PreserveDeletedCommoditiesWhichUniqueCommodityIdIsNull;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkCommodityDiscardRecordsAddContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageAddNumberContainerIdCommand;
 use App\Console\Commands\Ones\CommodityStorageMerge\BulkWarehouseStorageMapingNumberContainerIdCommand;
@@ -136,6 +143,7 @@ use App\Console\Commands\Ones\ConvertHostPermissionsToNewType;
 use App\Console\Commands\Ones\ConvertHostPermissionsToNewTypeCheck;
 use App\Console\Commands\Ones\CreateCommodityForChangeTypeCommand;
 use App\Console\Commands\Ones\DeleteWarehouseEntryBefore202306Command;
+use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Fixtures\FixStorageCommodityData;
 use App\Console\Commands\Ones\Fixtures\ProcessAliOrdersCharge;
 use App\Console\Commands\Ones\Fixtures\TempFixStageData;
@@ -158,6 +166,7 @@ use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Fixtures\ExcelImportHump;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
+use App\Console\Commands\Ones\Robot\UpdateIsRobotPickableToCustomerOutboundOrders;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
 use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
@@ -192,6 +201,7 @@ use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\Temu\Check\OrderPushCheck;
 use App\Console\Commands\Sys\Temu\Check\OrderStatusCheck;
+use App\Console\Commands\Sys\Temu\Statistics\RoughStatistics;
 use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
@@ -202,6 +212,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\Ones\UpdateHostAdminUsertPermissionsIndex;
 use App\Console\Commands\Ones\UpdateHostPermissionsIndex;
+use App\Console\Commands\Ones\OutboundOrders\UpdateStateForSortedOutboundOders;
 
 class Kernel extends ConsoleKernel
 {
@@ -377,6 +388,7 @@ class Kernel extends ConsoleKernel
         DeleteBusinessWhichUserIsDisabledAndExecPlans::class,
         ExecAllWaitingForEndPlansSkipBusinessCheck::class,
         PreserveCommoditiesWhichUniqueCommodityIdIsNull::class,
+        PreserveDeletedCommoditiesWhichUniqueCommodityIdIsNull::class,
 
         // 产品弃置合并
         CommodityDiscardRecordsAddContainerIdCommand::class,
@@ -390,6 +402,16 @@ class Kernel extends ConsoleKernel
 
         // 为未扣费订单追加 get-box-page-data 路由权限
         AddPermissionsToRoleNewGetBoxPageData2024101801::class,
+
+        // 更新平台自提出库单是否可机器人拣选字段
+        UpdateIsRobotPickableToCustomerOutboundOrders::class,
+
+        // 修改产品表need_measure字段，判断是否为全仓库首次上架
+        AlterCommodityNeedMeasure::class,
+
+        // 把「预约入库」权限从「系统工具」移动到「头程单」下面
+        AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031::class,
+        AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -419,6 +441,7 @@ class Kernel extends ConsoleKernel
 
         BulkScatterImportCommand::class,
         CommodityScatterImportCommand::class,
+        CommodityTransferCommand::class, //产品库内转移批量处理
         // 机器人脚本
         CheckTimeoutJobs::class,
         RetryFailedRobotPutawayJobs::class,
@@ -531,7 +554,16 @@ class Kernel extends ConsoleKernel
         // temu检查
         OrderStatusCheck::class, // 检查订单状态
         RePushErrorRequest::class, // 手动重试temu失败推送
+        OrderPushCheck::class, // 检查temu订单推送情况
+
+        // 更新等待发货的平台自提订单为已分拣
+        UpdateStateForSortedOutboundOders::class,
         OrderPushCheck::class, // 检查temu订单推送情况x
+        // temu统计
+        RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
+        FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
+        ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
+        UpdateWarehouseStorageData::class
     ];
 
     /**
@@ -643,6 +675,8 @@ class Kernel extends ConsoleKernel
         // temu 定时检查
         $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
+        // temu 统计
+        $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
     }
 
     /**

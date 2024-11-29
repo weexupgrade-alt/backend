@@ -2,16 +2,15 @@
 
 namespace Tests\Feature\Home;
 
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;
@@ -116,7 +115,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 //
 //        $response = $this->signIn($this->user)->postJson("bulk-service/commodities", $bulk_params);
 //        $response->assertStatus(200);
-//        $warehouseFirst = BulkCommodity::latest()->first();
+//        $warehouseFirst = Commodity::latest()->first();
 //        $this->assertEquals('测试', $warehouseFirst->declareChineseName);
 //        $this->assertEquals('ceshi', $warehouseFirst->declareEnglishName);
 //
@@ -126,7 +125,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 //        $response = $this->signIn($this->user)
 //            ->putJson("bulk-service/commodities/" . $warehouseFirst['id'], $bulk_params);
 //        $response->assertStatus(200);
-//        $warehouseFirst = BulkCommodity::latest()->first();
+//        $warehouseFirst = Commodity::latest()->first();
 //        $this->assertEquals('测试2', $warehouseFirst->declareChineseName);
 //        $this->assertEquals('ceshi2', $warehouseFirst->declareEnglishName);
 //    }

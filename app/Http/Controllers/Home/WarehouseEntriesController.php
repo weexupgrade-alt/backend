@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Home;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -23,8 +23,8 @@ class WarehouseEntriesController extends BaseController
         //只有某些状态的订单可以作废。
         //目前用户访问列表的时候，默认是草稿
         $currentState = $request->input('state');
-        //$currentState = $request->input('state', WarehouseEntry::STATE_DRAFT);
-        if (!$currentState || !in_array($currentState, [WarehouseEntry::STATE_DRAFT])) {
+        //$currentState = $request->input('state', InboundOrder::STATE_DRAFT);
+        if (!$currentState || !in_array($currentState, [InboundOrder::STATE_DRAFT])) {
             throw new LogicException('请先选择合适的状态。');
         } else {
             return $this->spreadBatchCommonDeal($request, $currentState, BTaskWarehouseEntriesDelete::class);

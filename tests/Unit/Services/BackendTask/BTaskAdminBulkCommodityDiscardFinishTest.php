@@ -5,7 +5,7 @@ namespace Tests\Services\BackendTask;
 use App\BackendTask;
 use Tests\TestCase;
 use App\AdminUser;
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\Exceptions\InventoryException;
 use App\Services\BackendTask\BTaskAdminBulkCommodityDiscardFinish;
@@ -38,7 +38,7 @@ use Tests\FeatureTestCase;
 //         $this->mockUserPanel([]);
 //         $this->seed(AdminUserSeeder::class);
 //         $user = AdminUser::find(1);
-//         $bulkCommodity = factory(BulkCommodity::class)->create();
+//         $bulkCommodity = factory(Commodity::class)->create();
 //         $discard = factory(BulkCommodityDiscard::class)->create([
 //             'commodity_id' => $bulkCommodity->id,
 //             'user_id' => 1,

@@ -2,7 +2,7 @@
 
 namespace Tests\Commands\Sys\Charge;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Console\Commands\Sys\Charge\CheckOnlineChargeOrder;
 use App\Services\Payment\PaymentService;
 use App\User;
@@ -40,7 +40,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      */
     public function testJoinPayWechatUnPaid()
     {
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_UNPAID,  //数据库标识支付未支付
             'user_id' => $this->user->id,
@@ -102,7 +102,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      */
     public function testJoinPayWechatUnPaidToFailed()
     {
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_UNPAID,  //数据库标识支付未支付
             'user_id' => $this->user->id,
@@ -150,7 +150,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      */
     public function testJoinPayWechatPaid()
     {
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_PAID,  //数据库标识支付成功
             'user_id' => $this->user->id,
@@ -215,7 +215,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      */
     public function testJoinPayWechatPaidFailed()
     {
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_PAID_FAILED,  //数据库标识支付失败
             'user_id' => $this->user->id,
@@ -260,10 +260,11 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      * @group CheckOnlineChargeOrderTest-testJoinPayBankUnpaid
      * @return void
      * @throws \Throwable
+     * @group caca
      */
     public function testJoinPayBankUnpaid()
     {
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_UNPAID,  //数据库标识支付未支付
             'user_id' => $this->user->id,
@@ -286,12 +287,12 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
                     "callback_param" => "83225|20|USD",
                     "mch_order_no" => "240727832250006",
                     "jp_order_no" => "100320240727700736631627358208",
+                    "order_amount" => '1',
                     "order_status" => "P1000",              //支付成功
                     "pay_success_time" => "2024-07-27 15:59:49",
                 ],
             ]
         ];
-
         $paymentService = new PaymentService($accountChargeOrder->payment, $accountChargeOrder->sub_payment_name);
         $res = $paymentService->orderQueryStrategy($accountChargeOrder, $apiRes);
         $artisan = new CheckOnlineChargeOrder();
@@ -319,7 +320,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      */
     public function testJoinPayBankPaid()
     {
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_PAID,  //数据库标识支付成功
             'user_id' => $this->user->id,
@@ -340,6 +341,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
                 "data" => [
                     "callback_param" => "83225|20|USD",
                     "mch_order_no" => "240727832250006",
+                    "order_amount" => '1',
                     "jp_order_no" => "100320240727700736631627358208",
                     "order_status" => "P2000",              //支付失败
                     "pay_success_time" => "2024-07-27 15:59:49",
@@ -374,7 +376,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
      */
     public function testJoinPayBankPaidFailed()
     {
-        $accountChargeOrder = factory(AccountChargeOrder::class)->create([
+        $accountChargeOrder = factory(ChargeOrder::class)->create([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_PAID_FAILED,  //数据库标识支付失败
             'user_id' => $this->user->id,
@@ -395,6 +397,7 @@ class CheckOnlineChargeOrderTest extends FeatureTestCase
                 "data" => [
                     "callback_param" => "83225|20|USD",
                     "mch_order_no" => "240727832250006",
+                    "order_amount" => '1',
                     "jp_order_no" => "100320240727700736631627358208",
                     "order_status" => "P1000",              //支付成功
                     "pay_success_time" => "2024-07-27 15:59:49",

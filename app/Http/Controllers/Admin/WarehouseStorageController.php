@@ -15,7 +15,7 @@ use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Payment\JoinPaySDK\entity\Request;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Illuminate\Http\JsonResponse;
 use PhpParser\Builder\Class_;
 
@@ -59,7 +59,7 @@ class WarehouseStorageController extends BaseController
 
         try {
             /** @var StockTakeManager $managerClass */
-            $managerClass = WarehouseEntriesStocktake::getStockTakeManager($sourceType);
+            $managerClass = InboundOrderStocktake::getStockTakeManager($sourceType);
             /** @var WarehouseEntriesStockTakeManager $manager */
             $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params);
             $res = $manager->stockTake();
@@ -99,14 +99,14 @@ class WarehouseStorageController extends BaseController
         }
 
         //source = entries 的，是需要包含 entries ， bulk_entries_transport 和bulk_entries_non_transport 这三种都能查出来
-        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
-            $whereInSource = WarehouseEntriesStocktake::getEntrySourceList();
+        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+            $whereInSource = InboundOrderStocktake::getEntrySourceList();
         } else {
             $whereInSource = [
                 $sourceType
             ];
         }
-        $query = WarehouseEntriesStocktake::query()
+        $query = InboundOrderStocktake::query()
             ->whereIn('source', $whereInSource)
             ->when($sourceId, function ($query) use ($sourceId) {
                 $sourceIds = explode(',', $sourceId);
@@ -123,7 +123,7 @@ class WarehouseStorageController extends BaseController
 
         $orderId = $request->input('order_id', null);
         // 如果现在是头程清点，并且orderId 不为空，那么进行一个查询
-        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES && !empty($orderId)) {
+        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES && !empty($orderId)) {
             // 分割一下orderId
             $exps = explode('.', $orderId);
             if (count($exps) == 2) {
@@ -141,14 +141,14 @@ class WarehouseStorageController extends BaseController
             'items.bulkCommodity',
         ];
 
-        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN) {
             $with[] = 'items.returnBox';
         }
 
         $results = $query->orderBy('status', 'desc')
             ->with($with)->get();
 
-        if ($sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN) {
             $results = $results->map(function ($result) {
                 // 假设 items 是一个集合，并且你只需要第一个 item 的 returnBox 的 trackingNumber
                 if ($result->items->isNotEmpty()) {
@@ -173,8 +173,8 @@ class WarehouseStorageController extends BaseController
     {
         $stockTakeId = $request->input('stocktake_id');
 
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('未查找到清点数据');
         }
@@ -188,9 +188,9 @@ class WarehouseStorageController extends BaseController
      */
     public function deleteStockTake($id, DeleteStockTakeRequest $request)
     {
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::query()->findOrFail($id);
-        if (!in_array($stockTake->status, WarehouseEntriesStocktake::canDeleteState())) {
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = InboundOrderStocktake::query()->findOrFail($id);
+        if (!in_array($stockTake->status, InboundOrderStocktake::canDeleteState())) {
             throw new LogicException('当前清点单的状态不允许删除');
         }
         $stockTake->delete();

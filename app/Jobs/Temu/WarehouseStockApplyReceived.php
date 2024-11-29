@@ -8,7 +8,7 @@ use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryEntries;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -26,7 +26,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
     use TemuHttp;
     use LogService;
 
-    private array $data;   // v2_warehouse_entries
+    private array $data;   // inbound_orders
 
     /**
      * @desc 备货入库委托单收货数量回传
@@ -51,7 +51,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
         // 如果不存在 备货单号 或者 备货来源不是 temu 不推送
         $temuEntry = TemuQueryEntries::where([
             'entryable_id' => $this->data['id'],
-            'entryable_type' => WarehouseEntry::class
+            'entryable_type' => InboundOrder::class
         ])->first();
         if (!$temuEntry) {
             return;
@@ -61,7 +61,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
         // 根据头程获取商品信息
         $commodityId = collect($this->data['items'])->pluck('commodity_id')->toArray();
         // 查询回写的 real_count
-        $commodity = WarehouseEntry::where(['id' => $this->data['id']])
+        $commodity = InboundOrder::where(['id' => $this->data['id']])
             ->with([
                 /** @phpstan-ignore-line */
                 'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityId)->select(['real_count', 'box_id', 'commodity_id'])
@@ -107,7 +107,7 @@ class WarehouseStockApplyReceived implements ShouldQueue
 
         $this->sendRequest($request, [
             'user_id' => $temuEntry->user_id,
-            'v2_warehouse_entries' => $this->data,
+            'warehouse_entries' => $this->data,
             'temu_query_entries' => $temuEntry,
         ], $uri);
     }

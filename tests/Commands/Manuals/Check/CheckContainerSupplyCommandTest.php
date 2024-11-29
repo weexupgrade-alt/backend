@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Console\Commands\Sys\Check\CheckContainerSupplyCommand;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Redis;
@@ -34,7 +34,7 @@ class CheckContainerSupplyCommandTest extends FeatureTestCase
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity1->id,
             'warehouse_id' => 1,
             'release_at' => null,

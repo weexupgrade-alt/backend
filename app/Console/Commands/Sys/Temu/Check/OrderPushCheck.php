@@ -42,14 +42,20 @@ class OrderPushCheck extends Command
 SQL;
                     // 拿取此订单所有推送消息
                     $result = collect(DB::select($jsonSql, [$temuOrder->id]));
+
                     $statusPushLog = $result->where('push_type', 'bg.certified.warehouse.order.status.change');
+                    $deleteLog = $result->filter(function ($log) {
+                        return $log->push_type == 'outbound.order.rollback.status.change.push'
+                            || $log->push_type == 'confirm.fail.outbound.order.status.change.push'
+                            || $log->push_type == 'outbound.order.admin.delete.change.push';
+                    });
 
                     // 如果订单被删除了， 那么应该有一个被删除的推送，删除状态的推送优先于其他状态的判断
                     // temu取消的订单， 没有推送记录，此处不需要检查
                     if (!is_null($order->deleted_at) && $temuOrder->delete_reason != TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
                         // 循环一下找一下删除状态的推送
                         $isDeletedError = true;
-                        $statusPushLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
+                        $deleteLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
                             $request = json_decode($log->request, true);
 
                             // 看下推送状态码是否正常
@@ -176,11 +182,17 @@ SQL;
                     $result = collect(DB::select($jsonSql, [$temuOrder->id]));
 
                     $statusPushLog = $result->where('push_type', 'bulk.bg.certified.warehouse.order.status.change');
+                    $deleteLog = $result->filter(function ($log) {
+                        return $log->push_type == 'bulk.outbound.order.rollback.status.change.push'
+                            || $log->push_type == 'bulk.confirm.fail.outbound.order.status.change.push'
+                            || $log->push_type == 'bulk.outbound.order.admin.delete.change.push';
+                    });
+
                     // 如果订单被删除了， 那么应该有一个被删除的推送，删除状态的推送优先于其他状态的判断
                     if (!is_null($order->deleted_at) && $temuOrder->delete_reason != TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
                         // 循环一下找一下删除状态的推送
                         $isDeletedError = true;
-                        $statusPushLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
+                        $deleteLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
                             $request = json_decode($log->request, true);
 
                             // 看下推送状态码是否正常
@@ -259,17 +271,17 @@ SQL;
                             $append = json_decode($log->append, true);
                             $request = json_decode($log->request, true);
                             // 跳过其他状态的推送
-                            if ($append['toState'] != 'waiting_for_ship') {
+                            if ($append['toState'] != 'sorted') {
                                 return;
                             }
                             // 找到推送了，看下推送状态是否正常
                             if ($request['orderStatus'] != 30) {
-                                $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，pushId：{$log->push_id}，temu订单状态变更推送记录(waiting_for_ship)，request内的orderStatus 不是30";
+                                $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，pushId：{$log->push_id}，temu订单状态变更推送记录(sorted)，request内的orderStatus 不是30";
                             }
                             $isSortedError = false;
                         });
                         if ($isSortedError) {
-                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的 waiting_for_ship 状态变更推送记录";
+                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的 sorted 状态变更推送记录";
                         }
                     }
                 }

@@ -6,15 +6,13 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -34,11 +32,11 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public static function getAllChargeables()
     {
-        $query = BulkStorageBoxItem::query()
+        $query = WarehouseStorageBoxCommodity::query()
             // ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0)
             ->whereHas('box.container.histories', function ($query) {
-                $types = [BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK];
+                $types = [WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY, WarehouseStorage::TYPE_BOX, WarehouseStorage::TYPE_TRUCK];
                 return $query->whereRaw('released_at is null and source != ? and (type = ? or type = ?)', $types);
             });
 
@@ -49,7 +47,7 @@ class BulkStorageBoxItemManager extends ChargeManager
         return $query->get();
     }
 
-    public function __construct(BulkStorageBoxItem $currentStorage)
+    public function __construct(WarehouseStorageBoxCommodity $currentStorage)
     {
         // 大宗储位，非转运，按货型及库龄收费
         $this->chargeable = $currentStorage;

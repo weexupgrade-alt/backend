@@ -4,14 +4,14 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use App\Commodity;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehousesStorage;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
-use App\WarehouseEntry;
+use App\InboundOrder;
 
 class DoPutAwayStorageNotFullTest extends TestCase
 {
@@ -42,21 +42,21 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $url = route('admin.warehouse-entries.do-put-away');
         $commodity1 = factory(Commodity::class)->create();
         // 整理第一次上架数据
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 20,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 查找一个流通区储位
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -85,21 +85,21 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $this->assertEquals(20, $storageRack->total_mounted_count);
 
         // --------------------- 开始第二次上架
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 100,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 查找一个 密集区储位
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -150,22 +150,22 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $url = route('admin.warehouse-entries.do-put-away');
         // 先测试第一种情况
         $commodity1 = factory(Commodity::class)->create();
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 5,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 查找一个流通区储位
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -192,7 +192,7 @@ class DoPutAwayStorageNotFullTest extends TestCase
 
         // ok 上架成功，现在流通区不满，同一个商品直接上架密集区，查看是否会报错
         // 查找一个密集区储位
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -218,13 +218,13 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $content = json_decode($response->content(), true);
         $this->assertEquals('商品：' . $commodity1->SKU . ' 发货区域为流通区首次上架流通区储位时必须放满', $content['message']);
         // 再试一下， 极端情况，上架的有流通和密集，加起来流通区方面，看下这种情况能否上架
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
@@ -269,29 +269,29 @@ class DoPutAwayStorageNotFullTest extends TestCase
         $url = route('admin.warehouse-entries.do-put-away');
         // 先测试第一种情况
         $commodity1 = factory(Commodity::class)->create();
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1->id,
             'count' => 10,
             'stocktake_id' => $stockTake->id,
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
         ]);
         // 清点10个, 上 5个流通，5个密集，流通区设置最大数量10
         // 查找一个流通区储位
-        $storageRack = WarehousesStorage::query()
+        $storageRack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
             ->first();
         // 查找一个密集区储位
-        $storageStack = WarehousesStorage::query()
+        $storageStack = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)

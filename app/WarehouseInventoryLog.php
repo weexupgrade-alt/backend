@@ -19,7 +19,10 @@ use Illuminate\Support\Facades\App;
  */
 class WarehouseInventoryLog extends InventoryLog
 {
-    protected $table = 'v2_warehouse_inventory_logs';
+    // 定义零星上架 + 和 零星上架- 字典
+    public const SCATTERED_PUT_AWAY_ADD = 'scattered-put-away-add';
+    public const SCATTERED_PUT_AWAY_SUB = 'scattered-put-away-sub';
+    //protected $table = 'v2_warehouse_inventory_logs';
 
     protected $fillable = [
         'storage_area',
@@ -158,7 +161,7 @@ class WarehouseInventoryLog extends InventoryLog
         switch ($this->change_method) {
             //原小包
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
-                $changeMethod = '零星上下架';
+                $changeMethod = $this->add_quantity > 0 ? '零星上架' : '零星下架';
                 break;
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
                 $changeMethod = '入库单入库';
@@ -233,7 +236,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     /**
      * 找到该商品的上一条出入库记录
-     * @return WarehouseInventoryLog|BulkWarehouseInventoryLog|null
+     * @return WarehouseInventoryLog|null
      */
     public function getPreviousRecord()
     {
@@ -272,7 +275,7 @@ class WarehouseInventoryLog extends InventoryLog
 
             // 过滤后个数大于 0 时进行替换
             if (count($containerIdArray) > 0) {
-                $containerIds = WarehousesStorage::query()
+                $containerIds = WarehouseStorage::query()
                     ->whereIn('id', $containerIdArray)
                     ->orderBy('created_at')
                     ->get()

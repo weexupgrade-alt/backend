@@ -70,11 +70,10 @@ class SystemReconcile extends Command
             // \App\ReturnPlanEntryError::class,
             ReturnOrder::class,
             // \App\ReturnPlanEntryBox::class,
-            // \App\BulkWarehouseEntry::class,
+            // \App\InboundOrder::class,
             // \App\ReturnPlanEntry::class,
-            // \App\BulkStorageHistory::class,
             // \App\Commodity::class,
-            // \App\BulkCommodity::class,
+            // \App\Commodity::class,
         ];
 
         /** @var AppModel $class */
@@ -99,7 +98,7 @@ class SystemReconcile extends Command
                 //                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
                 //                    break;
                 //                case ReturnPlanEntryError::class:
-                //                case BulkWarehouseEntry::class:
+                //                case InboundOrder::class:
                 //                case BulkStorageHistory::class:
                 //                    break;
             }

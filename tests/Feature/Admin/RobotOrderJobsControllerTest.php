@@ -9,7 +9,7 @@ use App\OutboundOrder;
 use Tests\FeatureTestCase;
 use App\Models\RobotToteBin;
 use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobPick;
+use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -189,17 +189,17 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
     public function testRobotSearchOutboundOrderReturnMultiLabelSnSuccess()
     {
         $task = factory(RobotOrderJobTask::class)->create();
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'label_sn' => 'P10001'
         ]);
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'label_sn' => 'P10001'
         ]);
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'label_sn' => 'P10002'
@@ -227,7 +227,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
         $bin = factory(RobotToteBin::class)->create([
             'label_sn' => 'T001',
         ]);
-        factory(RobotOrderJobPick::class)->create([
+        factory(RobotOrderJobPicking::class)->create([
             'job_id' => $task->job_id,
             'task_id' => $task->id,
             'bin_id' => $bin->id,

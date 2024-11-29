@@ -4,11 +4,11 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use App\Commodity;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrder;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -64,52 +64,52 @@ class PutAwayStorageStockTakeTest extends TestCase
             'user_id' => 80000,
         ]);
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
         // 查找一个流通区储位
-        $containerRack1 = factory(WarehousesStorage::class)->create([
+        $containerRack1 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => 1000,
         ]);
-        $containerRack2 = factory(WarehousesStorage::class)->create([
+        $containerRack2 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => 1001,
         ]);
-        $containerRack3 = factory(WarehousesStorage::class)->create([
+        $containerRack3 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => 1002,
         ]);
         // 整理一下清点数据
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
             'source_id' => $entry->id,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         // 三个商品，这里清理出来三个清点子类
-        $item1 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity3,
             'count' => 3,
             'stocktake_id' => $stockTake->id,
             'put_item_count' => 0,
         ]);
-        $item2 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity2,
             'count' => 2,
             'stocktake_id' => $stockTake->id,
             'put_item_count' => 0,
         ]);
-        $item3 = factory(WarehouseEntriesStocktakeItem::class)->create([
+        $item3 = factory(InboundOrderStocktakeItem::class)->create([
             'commodity_id' => $commodity1,
             'count' => 1,
             'stocktake_id' => $stockTake->id,

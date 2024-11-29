@@ -2,24 +2,20 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Services\Inventory\Manager\CommodityManager;
 use App\Services\Inventory\WarehouseManager;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
@@ -55,14 +51,14 @@ class WarehouseManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $storageBatch = new WarehousesPutStorageBatch();
+        $storageBatch = new PutawayWarehouseStorageBatch();
         $storageBatch->user_id = $this->user->id;
         $storageBatch->warehouse_id = $container->warehouse_id;
         $storageBatch->source = InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY;
@@ -99,14 +95,14 @@ class WarehouseManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'container_id' => mt_rand(83000, 93000),
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $commodity->user_id,
@@ -114,7 +110,7 @@ class WarehouseManagerTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
             'released_at' => null,
-            'box_id' => factory(StorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container->id,
             ])->id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -124,9 +120,9 @@ class WarehouseManagerTest extends FeatureTestCase
         $container->save();
         $commodity->addWarehouseMountedCount(100, 1);
         // 构造 下架方案
-        WarehousesStorageCommoditiesBacklog::create([
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+        WarehouseStorageCommodityBacklog::create([
+            'status' => WarehouseStorageCommodityBacklog::STATUS_CONFIRM,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'source_id' => $orderId,
             'container_id' => $container->container_id,
             'commodity_id' => $commodity->id,
@@ -146,7 +142,7 @@ class WarehouseManagerTest extends FeatureTestCase
             1,
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             $orderId,
-            WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             [],
         );
 

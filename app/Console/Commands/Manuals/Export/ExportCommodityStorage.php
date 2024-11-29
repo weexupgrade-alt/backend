@@ -66,14 +66,14 @@ class ExportCommodityStorage extends Command
 
         $commodityIds = \App\Commodity::whereIn('user_id', $userIds)->get()->pluck('id')->all();
 
-        $commodityBatch = \App\WarehousesStorageCommodity::whereIn('commodity_id', $commodityIds)->where('mounted_count', '>', 0)->get();
+        $commodityBatch = \App\WarehouseStorageBoxCommodity::whereIn('commodity_id', $commodityIds)->where('mounted_count', '>', 0)->get();
         foreach ($commodityBatch as $key => $item) {
             if ($key == 0) {
                 $this->line($this->getHeader());
             }
 
-            $box = \App\StorageBox::where('id', $item->box_id)->first();
-            $container = \App\WarehousesStorage::find($box->container_id);
+            $box = \App\WarehouseStorageBox::where('id', $item->box_id)->first();
+            $container = \App\WarehouseStorage::find($box->container_id);
 
             $area = '未知区域';
             if ($item->storage_area == 'rack') {

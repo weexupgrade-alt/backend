@@ -2,25 +2,24 @@
 
 namespace App\Services\Inventory;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
 use App\BulkOutboundOrder;
-use App\BulkStorageHistory;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehouseStorage;
+use App\WarehouseStorage;
 use App\Commodity;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
+use App\WarehouseStorageHistory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -49,8 +48,8 @@ class BulkWarehouseManager
              * 查找到上架储位信息， 转运这里是要上一大批商品的， 所以这里商品id传递 0
              * 这里传递 count 并不是最终上架的 count，所以先传入一个站位
              */
-            /** @var BulkWarehouseStorage|null $container */
-            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
+            /** @var WarehouseStorage|null $container */
+            list($container, $isNewStorage) = WarehouseStorage::newTryHold(0, $warehouseId, 1, $containerId, $storageArea, $containerType, true, $storageBatch->user_id);
             // 处理是否放满的逻辑
             if (boolval($isFull) === true) {
                 $container->is_full = $isFull;
@@ -60,19 +59,19 @@ class BulkWarehouseManager
             if ($isNewStorage) {
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
-                $transportTypes = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+                $transportTypes = [WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 // 小包没有退仓入库，所以这里只判断转运的情况 ，但是小包暂时没有转运，所以以下逻辑只是为了未来方便统一放这里
                 if (
-                    $source === BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
-                    || ($source === BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY && in_array($container->type, $transportTypes))
+                    $source === WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || ($source === WarehouseStorage::SOURCE_WAREHOUSE_ENTRY && in_array($container->type, $transportTypes))
                 ) {
-                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
                 } else {
                     $nextPaidAt = $now;
                 }
                 $container->histories()->create([
                     'user_id' => $storageBatch->user_id,
-                    'type' => $isTruck ? BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK : BulkWarehouseStorage::TYPE_TRANSPORT_BOX,
+                    'type' => $isTruck ? WarehouseStorage::TYPE_TRANSPORT_TRUCK : WarehouseStorage::TYPE_TRANSPORT_BOX,
                     'source' => $source,
                     'held_at' => $now,
                     // 最后扣费时间 null
@@ -104,16 +103,16 @@ class BulkWarehouseManager
 
                     $maxCount += $count;
                     // 这个 锁定下放到这里
-                    $lock = BulkCommodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
+                    $lock = Commodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
                     // 拿取一些商品信息
-                    $commodity = BulkCommodity::query()->where('id', $boxItem->commodity_id)->firstOrFail();
+                    $commodity = Commodity::query()->where('id', $boxItem->commodity_id)->firstOrFail();
                     $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
                     $beforeQuantity = $commodityWarehouse->total_mounted_count;
                     $beforeMaxCount = $container->maxcount !== null ? $container->maxcount : 0;
                     $afterMaxCount = 0;
 
                     // 占据储位之前，创建批次记录
-                    BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
+                    PutawayWarehouseCommodityBatch::tryGenerate($storageBatch, $commodityId);
                     // 创建对应的批次（箱子商品）数据
                     $storageCommodity = $container->createWarehouseStorageCommodity($count, $changeMethod, $storageArea, $storageBox, $storageBatch, $now, $commodity->id, $putOnAt);
 
@@ -161,7 +160,7 @@ class BulkWarehouseManager
                     $commodity->addWarehouseMountedCount($count, $warehouseId);
 
                     // 在这一步接触锁定
-                    BulkCommodity::releaseLock($lock, $commodityId, 'putAway');
+                    Commodity::releaseLock($lock, $commodityId, 'putAway');
                 }
             }
             return $container;
@@ -178,17 +177,17 @@ class BulkWarehouseManager
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_BULK_MAKING);
 
-        $lock = BulkCommodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
+        $lock = Commodity::banByConcurrency($commodityId, $warehouseId, 'putAway');
 
         $container = DB::transaction(function () use ($commodityId, $warehouseId, $putOnAt, $count, $changeMethod, $remark, $sourceId, $containerId, $storageArea, $maxcount, $storageBatch, $now, $containerType) {
             // 替换下变量名，更容易理解。
             $source = $changeMethod;
             // 占据储位之前，创建批次记录
-            BulkWarehousesPutCommodityBatch::tryGenerate($storageBatch, $commodityId);
+            PutawayWarehouseCommodityBatch::tryGenerate($storageBatch, $commodityId);
 
             // 查找到上架储位信息
-            /** @var BulkWarehouseStorage|null $container */
-            list($container, $isNewStorage) = BulkWarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType, false, $storageBatch->user_id);
+            /** @var WarehouseStorage|null $container */
+            list($container, $isNewStorage) = WarehouseStorage::newTryHold($commodityId, $warehouseId, $count, $containerId, $storageArea, $containerType, false, $storageBatch->user_id);
 
             // 是否要填充下次扣费时间，现在只有退仓和转运需要填充这个下次扣费时间
             $isFillNextPaidAt = false;
@@ -197,20 +196,20 @@ class BulkWarehouseManager
             if ($isNewStorage) {
                 // 储位占据历史 需要根据来源来进行一些判断处理
                 // 退仓、和转运的储位费，在这里就先登记免租期。其它的靠其它逻辑控制。
-                $transportTypes = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+                $transportTypes = [WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 // 小包没有退仓入库，所以这里只判断转运的情况 ，但是小包暂时没有转运，所以以下逻辑只是为了未来方便统一放这里
                 if (
-                    $source === BulkWarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
-                    || ($source === BulkWarehouseStorage::SOURCE_WAREHOUSE_ENTRY && in_array($container->type, $transportTypes))
+                    $source === WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY
+                    || ($source === WarehouseStorage::SOURCE_WAREHOUSE_ENTRY && in_array($container->type, $transportTypes))
                 ) {
-                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(BulkStorageHistory::FREE_DAYS);
+                    $nextPaidAt = Carbon::now()->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
                     $isFillNextPaidAt = true;
                 } else {
                     $nextPaidAt = $now;
                 }
                 $container->histories()->create([
                     'user_id' => $storageBatch->user_id,
-                    'type' => BulkWarehouseStorage::TYPE_BOX,
+                    'type' => WarehouseStorage::TYPE_BOX,
                     'source' => $source,
                     'held_at' => $now,
                     // 最后扣费时间 null
@@ -223,7 +222,7 @@ class BulkWarehouseManager
                 $nextPaidAt = null;
             }
 
-            $commodity = BulkCommodity::where('id', $commodityId)->firstOrFail();
+            $commodity = Commodity::where('id', $commodityId)->firstOrFail();
             $commodityWarehouse = $commodity->commodityWarehouse($warehouseId, true);
             $beforeQuantity = $commodityWarehouse->total_mounted_count;
             $beforeMaxCount = $container->maxcount;
@@ -284,7 +283,7 @@ class BulkWarehouseManager
             return $container;
         });
 
-        BulkCommodity::releaseLock($lock, $commodityId, 'putAway');
+        Commodity::releaseLock($lock, $commodityId, 'putAway');
 
         return [
             'container_id' => $container->container_id,
@@ -302,8 +301,8 @@ class BulkWarehouseManager
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
 
-        /** @var BulkCommodity|null $commodity */
-        $commodity = BulkCommodity::find($commodityId);
+        /** @var Commodity|null $commodity */
+        $commodity = Commodity::find($commodityId);
 
         if (!$commodity) {
             throw new InventoryException('找不到产品' . $commodityId);
@@ -317,18 +316,18 @@ class BulkWarehouseManager
         Helper::writeLog('backlog', 'outbound: ' . $commodityId . ' '
             . $warehouseId . ' ' . $needCount . ' ' . $changeMethod . ' ' . $sourceId);
         // 找出下架方案
-        $backLogs = WarehousesStorageCommoditiesBacklog::where([
+        $backLogs = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
             'source_id' => $sourceId,
             'source' => $sourceType,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->get();
 
         Helper::writeLog('backlog', $backLogs);
         if ($backLogs->isEmpty()) {
             $message = "出库任务 {$sourceId}, {$sourceType} 未有下架方案";
-            if ($sourceType == WarehousesStorageCommoditiesBacklog::SOURCE_ORDER) {
+            if ($sourceType == WarehouseStorageCommodityBacklog::SOURCE_ORDER) {
                 /** @var OutboundOrder $order */
                 $order = OutboundOrder::find($sourceId);
                 $message = "订单 {$sourceId}, {$order->orderId} 未有下架方案";
@@ -359,7 +358,7 @@ class BulkWarehouseManager
 //            $remainNeedCount = $needCount;
             foreach ($backLogs as $backLog) {
                 // 修改下架方案状态
-                $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
                 $backLog->save();
                 Helper::writeLog('backlog', $backLog);
 
@@ -385,7 +384,7 @@ class BulkWarehouseManager
                 $log->setAfterMaxCount($maxCount);
                 $log->setCommodity($commodity);
                 $log->setMeta($meta);
-                if ($backLog->source == WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
+                if ($backLog->source == WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER) {
                     $bulkOrder = BulkOutboundOrder::find($backLog->source_id);
                     $log->setOrderId($backLog->source_id);
                     $log->setOrderNo($bulkOrder->orderId);
@@ -483,8 +482,8 @@ class BulkWarehouseManager
 //        /** @var BulkOutboundOrder $order */
 //        $order = BulkOutboundOrder::find($sourceId);
 //
-//        /** @var BulkCommodity $commodity */
-//        $commodity = BulkCommodity::find($commodityId);
+//        /** @var Commodity $commodity */
+//        $commodity = Commodity::find($commodityId);
 //
 //        // 储位数变更
 //        $warehouseMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);

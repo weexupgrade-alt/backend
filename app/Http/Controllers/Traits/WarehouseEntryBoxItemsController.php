@@ -6,9 +6,9 @@ use App\Http\Controllers\Traits\ControllerHelpers;
 use App\Services\Inventory\WarehouseManager;
 use App\InventoryLog;
 use App\MessageHelper;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Http\Request;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 use DB;
 
 trait WarehouseEntryBoxItemsController
@@ -26,7 +26,7 @@ trait WarehouseEntryBoxItemsController
 
     protected function getResourceModelName()
     {
-        return WarehouseEntryBoxItem::class;
+        return InboundOrderBoxItem::class;
     }
 
     protected function routeNameSpace()

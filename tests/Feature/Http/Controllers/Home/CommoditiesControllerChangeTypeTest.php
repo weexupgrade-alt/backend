@@ -3,11 +3,6 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
@@ -15,8 +10,8 @@ use App\Models\WarehouseStorageTask;
 use App\UniqueCommodity;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

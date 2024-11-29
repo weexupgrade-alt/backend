@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Helper;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
@@ -27,7 +27,7 @@ class CheckContainerSupplyCommand extends Command
         $data = [];
         foreach ($hgetall as $key => $timestamp) {
             list($commodityId, $warehouseId) = explode("-", $key);
-            $existRack = WarehousesStorage::query()
+            $existRack = WarehouseStorage::query()
                 ->where('commodity_id', $commodityId)
                 ->where('warehouse_id', $warehouseId)
                 ->where('storage_area', Warehouse::AREA_RACK)

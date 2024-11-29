@@ -9,7 +9,7 @@ use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\Exceptions\LogicException;
 use Exception;
 use Illuminate\Support\Facades\Auth;
@@ -75,7 +75,7 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
 
     public function newEntry()
     {
-        return WarehouseEntry::class;
+        return InboundOrder::class;
     }
 
     public function commodityQuery()
@@ -93,11 +93,11 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
         $type = trim($type);
 
         if ($type == '整柜') {
-            return WarehouseEntry::TYPE_FULL;
+            return InboundOrder::TYPE_FULL;
         } elseif ($type == '散卡') {
-            return WarehouseEntry::TYPE_PARTLY;
+            return InboundOrder::TYPE_PARTLY;
         } elseif ($type == '快递') {
-            return WarehouseEntry::TYPE_EXPRESS;
+            return InboundOrder::TYPE_EXPRESS;
         } else {
             return null;
         }
@@ -133,14 +133,16 @@ class WarehouseEntryReader extends DefaultValueBinder implements WithColumnLimit
             $isOfficial = $this->getIsOfficial($row['is_official_shipper']);
             $entryType = $this->getEntryType($row['entry_type']);
 
-            if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
+            if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
                 throw new LogicException('不支持扣费的头程类型2');
             }
             $row['user_id'] = \Auth::user()->id;
             $row['is_official_shipper'] = $isOfficial;
             $row['entry_type'] = $entryType;
+            if (!Warehouse::byCode($row['warehouse_id'])) {
+                throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+            }
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
-
             $modelName = $this->newEntry();
             $this->warehouseEntry = new $modelName($row);
 
