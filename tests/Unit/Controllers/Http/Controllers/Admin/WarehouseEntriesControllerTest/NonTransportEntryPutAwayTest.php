@@ -243,12 +243,9 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ->where('storage_area', Warehouse::AREA_RACK)
             ->first();
 
-        // 创建此商品的发货区域是密集区
-        $commodityArea = new CommodityWarehouse();
-        $commodityArea->storage_area = Warehouse::AREA_STACK;
-        $commodityArea->commodity_id = $this->commodity1->id;
-        $commodityArea->warehouse_id = 1;
-        $commodityArea->save();
+        $commodityArea = CommodityWarehouse::query()
+            ->where(["commodity_id" => $this->commodity1->id, 'warehouse_id' => 1])
+            ->first();
 
         /*// 上架一个不存在的储位
         $requestData = [

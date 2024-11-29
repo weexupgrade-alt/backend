@@ -263,9 +263,9 @@ class DoPutAwayStorageTest extends TestCase
         // 继续尝试一种新的情况，继续往已上架的流通区上， 正常来说是能上上去的，
         // 只要容量不超就没事，
         // 但是现在 突然某种超自然因素介入，商品的发货区域变成了密集区，那么此时防止脏数据扩大，应该不能上架
-        $commodityArea = new CommodityWarehouse();
-        $commodityArea->commodity_id = $this->commodity1->id;
-        $commodityArea->warehouse_id = 1;
+        $commodityArea = CommodityWarehouse::query()
+            ->where(["commodity_id" => $this->commodity1->id, 'warehouse_id' => 1])
+            ->first();
         $commodityArea->storage_area = Warehouse::AREA_STACK;
         $commodityArea->save();
 
@@ -372,11 +372,10 @@ class DoPutAwayStorageTest extends TestCase
             ->where('storage_area', Warehouse::AREA_RACK)
             ->first();
 
-        // 创建此商品的发货区域是密集区
-        $commodityArea = new CommodityWarehouse();
+        $commodityArea = CommodityWarehouse::query()
+            ->where(["commodity_id" => $this->commodity1->id, 'warehouse_id' => 1])
+            ->first();
         $commodityArea->storage_area = Warehouse::AREA_STACK;
-        $commodityArea->commodity_id = $this->commodity1->id;
-        $commodityArea->warehouse_id = 1;
         $commodityArea->save();
 
         // 上架一个不存在的储位
