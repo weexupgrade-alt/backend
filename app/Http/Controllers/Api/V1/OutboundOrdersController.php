@@ -303,8 +303,17 @@ class OutboundOrdersController extends ApiController
         return response()->json($res, 200);
     }
 
+
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws LogicException
+     * @throws \Throwable
+     * @deprecated 虚拟仓已废弃
+     */
     public function dierctOrder(Request $request)
     {
+        Helper::deprecatedLog('api_v1_outbound_orders_direct_order');
         if (!Auth::user()->can_use_direct_order) {
             throw new LogicException(__("exceptions.unactivated-direct-order-service"));
         }

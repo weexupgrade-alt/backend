@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;

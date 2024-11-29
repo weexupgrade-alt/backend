@@ -188,33 +188,4 @@ class CalculateUserUncharged extends Command
         return $total;
     }
 
-    /**
-     * 获取大宗美元未扣费订单缓存
-     * @param $userId
-     * @return float
-     * @deprecated 需要先和前端确认，是否已经不再引用了
-     */
-    public static function getUserBulkOutBoundUncharged($userId)
-    {
-        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId])));
-        if (empty($total)) {
-            $total = 0;
-        }
-        return $total;
-    }
-
-    /**
-     * 获取大宗加元未扣费订单缓存
-     * @param $userId
-     * @return float
-     * @deprecated 与前端确认
-     */
-    public static function getUserBulkOutBoundCADUncharged($userId)
-    {
-        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND_CAD,$userId])));
-        if (empty($total)) {
-            $total = 0;
-        }
-        return $total;
-    }
 }

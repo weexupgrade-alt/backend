@@ -641,20 +641,6 @@ class ReturnPlanEntriesController extends BaseController
         return $this->response($res);
     }
 
-//    protected function createStorageBatch(BulkWarehouseBox $warehouseBox, $entry = null)
-//    {
-//        //创建上架批次记录
-//        $storageBatch = new WarehousesPutStorageBatch();
-//        $storageBatch->user_id = $warehouseBox->userId();
-//        $storageBatch->warehouse_id = $warehouseBox->warehouseId();
-//        //$storageBatch->type = $warehouseBox->storageType();
-//        $storageBatch->source = $warehouseBox->sourceFrom();
-//        $storageBatch->source_id = $entry ? $entry->id : null;
-//        $storageBatch->put_at = Carbon::now();
-//        $storageBatch->save();
-//        return $storageBatch;
-//    }
-
     public function showBox($boxId)
     {
         $box = ReturnPlanEntryBox::query()

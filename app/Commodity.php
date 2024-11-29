@@ -95,7 +95,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static $rules = [
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
-         * app/Services/ExcelReader/BulkCommodityReader.php
          * 中对 barCode 的校验添加了唯一性检查
          */
         'barCode' => ['nullable','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意

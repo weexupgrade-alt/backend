@@ -430,7 +430,7 @@ class WarehouseStorageTaskController extends BaseController
 
     /**
      * @param $id
-     * 取消一个分拣方案
+     * 取消一个库内任务
      */
     public function cancel($id)
     {
@@ -438,14 +438,6 @@ class WarehouseStorageTaskController extends BaseController
         $task->runEvent('cancel');
         return $this->response([], "取消成功");
     }
-
-//    public function reject($id)
-//    {
-//        $task = WarehouseStorageTask::find($id);
-//        $task->runEvent('reject');
-//        return $this->response([], "操作成功");
-//    }
-
 
     /**
      * @param $id
@@ -732,57 +724,4 @@ class WarehouseStorageTaskController extends BaseController
         $task->finishCommodityTransfer($targetContainer, $orderArea);
         return $this->response([], '操作成功');
     }
-
-    /**
-     * @param $commodityId
-     * @param $warehouseId
-     * @param $area
-     * @return \Illuminate\Http\JsonResponse
-     * @throws LogicException
-     * 修改发货区域
-     * 先注释掉，后面再调试、测试
-     * 当前提供流通区 改 密集区
-     * 需要：
-     * - 进行严格的校验，看是否能修改为 密集区发货
-     * - 确保修改发货区域时，没有进行中的转移、下架任务
-     * - **修改过后，需要考虑未锁库存订单，是否能锁定库存了**
-     * - 修改过后，流通区储位要释放
-     * - 要考虑上线时为这个新增接口增加权限
-     */
-//    public function updateOutboundArea()
-//    {
-//        $this->validate(request(), [
-//            'commodity_id' => 'required',
-//            'storage_area' => 'required',
-//            'order_area' => 'required',
-//        ]);
-//        $commodityId = request('commodity_id');
-//        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-//        $area = request('order_area');
-//
-//        $lock = Commodity::banByCommodityId($commodityId);
-//        $currentArea = Commodity::getOutboundAreaStatic($commodityId, $warehouseId);
-//        if ($currentArea == $area) {
-//            return $this->response([], '当前发货区域已经是' . $area);
-//        }
-//        $containers = WarehousesStorage::with('commodity')
-//                ->where('commodity_id', $commodityId)
-//                ->where('warehouse_id', $warehouseId)
-//                ->get()->groupBy('storage_area');
-//        // 改为密集区
-//        if ($area == Warehouse::AREA_STACK) {
-//            if (!isset($containers[Warehouse::AREA_STACK])) {
-//                return $this->response([], '该商品并没有占据密集区储位，不能改为密集区发货', 422);
-//            }
-//            if (!isset($containers[Warehouse::AREA_RACK])) {
-//                return $this->response([], '该商品并没有占据流通区储位，不能改为密集区发货', 422);
-//            }
-//            if ($containers[Warehouse::AREA_RACK]->first()->getTotalMountedCountAttribute() > 0) {
-//                return $this->response([], '该商品在流通区储位有库存，不能改为密集区发货', 422);
-//            }
-//            Commodity::updateOutboundAreaStatic($commodityId, $warehouseId, $area);
-//        }
-//        $lock->forceRelease();
-//        return $this->response([], '操作成功');
-//    }
 }

@@ -7,7 +7,6 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use Illuminate\Http\Request;
 
 class BulkWarehouseEntriesController extends ApiController

@@ -101,8 +101,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::get('warehouse-entries/{id}/detail', 'WarehouseEntriesController@entryDetail')->name('home.warehouse-entries.detail');
         Route::patch('warehouse-entries/{id}/update-before-shipping', 'WarehouseEntriesController@updateBeforeShipping')->name('home.warehouse-entries.update-before-shipping');
 
-        Route::resource('direct-warehouse-entries', 'DirectWarehouseEntriesController', ['as' => 'home']);
-
         // 退件单
         Route::post('return-orders/batch-create', 'ReturnOrdersController@batchStore')->name('home.return-orders.batch-store');
         Route::patch('return-orders/{id}/confirm', 'ReturnOrdersController@confirm')->name('home.return-orders.confirm');
@@ -184,15 +182,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
         Route::put('commodity-discard-batch-confirm', 'CommodityDiscardController@batchConfirm')->name('home.commodity-discard.batch-confirm');
         Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
-
-        // 产品合并预处理
-        // Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('home.commodities-merge-preprocess.pending-commodities');
-        // Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('home.commodities-merge-preprocess.commodity-plans');
-        // Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.store');
-        // Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.confirm');
-        // 批量确认
-        // Route::patch('commodity-plans/batch-confirm', "CommodityMergePreprocessController@batchConfirmCommodityPlan")->name('home.commodities-merge-preprocess.commodity-plans.batch-confirm');
-        // Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.cancel');
     });
 });
 
@@ -408,11 +397,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('shipping-channels/batch-query-warehouse-channels', 'ShippingChannelsController@batchQueryWarehouseChannels')->name('admin.shipping-channels.batch-query-warehouse-channels');
     Route::resource('shipping-channels', 'ShippingChannelsController', ['as' => 'admin']);
     Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
-
-    // 出口易授权
-    Route::get('chukouyi-oauth2', 'ChukouyiOAuth2Controller@index')->name('admin.chukouyi.oauth2');
-    Route::get('fedex-oauth2/start', 'ChukouyiOAuth2Controller@fedexStart')->name('admin.fedex.oauth2.start');
-    Route::get('fedex-oauth2/token', 'ChukouyiOAuth2Controller@fedexToken')->name('admin.fedex.oauth2.token');
 
     // 包材管理
     Route::resource('packing-materials', 'PackingMaterialsController', ['as' => 'admin']);

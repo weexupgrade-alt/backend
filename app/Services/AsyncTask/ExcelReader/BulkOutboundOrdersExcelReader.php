@@ -3,10 +3,14 @@
 namespace App\Services\AsyncTask\ExcelReader;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated 未有引用到，观察一段时间后删除
+ */
 class BulkOutboundOrdersExcelReader extends BackendTaskService
 {
     public const TYPE = 'bulk_outbound_orders_excel_reader';
@@ -35,6 +39,7 @@ class BulkOutboundOrdersExcelReader extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
+        Helper::deprecatedLog('BulkOutboundOrdersExcelReader');
         return 1;
     }
 }

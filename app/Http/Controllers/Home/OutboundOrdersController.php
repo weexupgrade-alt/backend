@@ -36,7 +36,6 @@ use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
 use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
-use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;

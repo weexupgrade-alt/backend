@@ -186,13 +186,4 @@ class SmsController
         return $result;
     }
 
-    /*public function checkCode($mobileCountryCode, $phone, $code)
-    {
-        //验证码短信验证码
-        $checkResult = SmsCode::checkCode($mobileCountryCode, $phone, $code);
-        if (true === $checkResult) {
-            return $this->response(['status' => 1]);
-        }
-        return $this->response(['status' => 0], $checkResult['errMsg']);
-    }*/
 }

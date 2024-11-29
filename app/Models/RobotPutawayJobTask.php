@@ -30,14 +30,10 @@ class RobotPutawayJobTask extends Model implements Auditable
     public const STATE_CANCELED = 'CANCELED';
     public const STATE_REJECT = 'REJECT';
 
-    public const TASK_STATUS_COMPLETED = 'COMPLETED';
-    public const TASK_STATUS_CANCELLED = 'CANCELLED';
 
     public const TASK_TYPE_PUT = 'PUT';
     public const TASK_TYPE_PUTDROP = 'PUTDROP';
 
-    public const EXCEPTION_CODE_SHORT = 'SHORT';
-    public const EXCEPTION_CODE_PROBLEM = 'PROBLEM';
 
     protected $fillable = [
         'job_id',

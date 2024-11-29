@@ -3,10 +3,14 @@
 namespace App\Services\ExcelWriter;
 
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\OutboundOrderDelivery;
 use App\Warehouse;
 use App\Services\Notify\Feishu;
 
+/**
+ * @deprecated 观察一段时间后，可以删除
+ */
 class BulkOutboundOrderWriter extends DefaultWriter
 {
     private const HANDLE_EXPORT_DATA = 500;
@@ -33,6 +37,7 @@ class BulkOutboundOrderWriter extends DefaultWriter
 
     protected function header(): array
     {
+        Helper::deprecatedLog('BulkOutboundOrderWriter');
         return array_merge([
             '订单号',
             '订单类型',

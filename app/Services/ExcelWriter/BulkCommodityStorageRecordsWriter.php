@@ -2,10 +2,16 @@
 
 namespace App\Services\ExcelWriter;
 
+use App\Helper;
+
+/**
+ * @deprecated 观察一段时间后，如果没有问题，可以删除
+ */
 class BulkCommodityStorageRecordsWriter extends DefaultWriter
 {
     public function __construct($data, $filename)
     {
+        Helper::deprecatedLog('BulkCommodityStorageRecordsWriter');
         $this->data = $data;
         $this->filename = $filename;
     }

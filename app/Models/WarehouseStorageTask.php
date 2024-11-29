@@ -52,8 +52,6 @@ class WarehouseStorageTask extends Model implements Auditable
     public const STATUS_DRAFT = 'draft'; //小转大，默认先不生成下架方案，所以置为草稿，由管理员点击后生成方案
     public const STATUS_STARTING = 'starting';
 
-    public const STATUS_STARTING_SECOND_STAGE = 'starting_second_stage';
-
     public const STATUS_FINISHED = 'finished';
     public const STATUS_CANCELED = 'canceled';
     public const STATUS_REJECTED = 'rejected';
@@ -145,7 +143,6 @@ class WarehouseStorageTask extends Model implements Auditable
         return [
             static::STATUS_DRAFT,
             static::STATUS_STARTING,
-            static::STATUS_STARTING_SECOND_STAGE, // 小转大、大转小 第二阶段
             static::STATUS_PICKING,  // 机器人补货一阶段，密集区拿货
             static::STATUS_STOCKING, // 机器人补货二阶段，清点
             static::STATUS_ON_SHELF, // 机器人补货三阶段，上架
@@ -202,29 +199,10 @@ class WarehouseStorageTask extends Model implements Auditable
                 },
                 'after' => function () {
                 },
-            ], [
-                'name' => 'start_second_stage',
-                'from' => [
-                    static::STATUS_STARTING
-                ],
-                'to' => static::STATUS_STARTING_SECOND_STAGE,
-                'before' => function () {
-                    if (
-                        !in_array($this->source_type, [
-                            self::SOURCE_COMMODITIES_CHANGE_TYPE,
-                            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-                            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                        ])
-                    ) {
-                        throw new LogicException('只有小转大、大转小才能执行第二阶段');
-                    };
-                },
-                'after' => function () {
-                },
             ],
             [
                 'name' => 'finish',
-                'from' => [static::STATUS_DRAFT, static::STATUS_STARTING, static::STATUS_STARTING_SECOND_STAGE],
+                'from' => [static::STATUS_DRAFT, static::STATUS_STARTING],
                 'to' => static::STATUS_FINISHED,
                 'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
@@ -267,23 +245,6 @@ class WarehouseStorageTask extends Model implements Auditable
     public function getShelvesData()
     {
         return $this->shelvesData;
-    }
-
-    /**
-     * 判断来源是大宗还是小包
-     */
-    public function isBulkSource()
-    {
-        $bulkSource = [
-            static::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
-            static::SOURCE_BULK_COMMODITY_TRANSFER,
-            static::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_SCATTERED_PUT_AWAY
-        ];
-        return in_array($this->source_type, $bulkSource);
     }
 
     /**

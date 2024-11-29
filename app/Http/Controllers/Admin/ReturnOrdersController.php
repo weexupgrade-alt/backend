@@ -210,10 +210,11 @@ class ReturnOrdersController extends BaseController
     }
 
     /**
-     * @description 暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
+     * @deprecated  暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
      */
     public function claim(Request $request)
     {
+        Helper::deprecatedLog('return_orders_claim');
         Validator::make(
             $request->all(),
             StorageManager::validateShelvesArray(),

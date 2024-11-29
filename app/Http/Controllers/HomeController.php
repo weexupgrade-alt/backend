@@ -26,10 +26,6 @@ class HomeController extends BaseController
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
 
-        /** 已经用不到了， 后续删掉 */
-        $bulkOutboundUncharged = CalculateUserUncharged::getUserBulkOutBoundUncharged($user['id']);
-        $bulkOutboundCADUncharged = CalculateUserUncharged::getUserBulkOutBoundCADUncharged($user['id']);
-
         $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 999, true);
         $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
 
@@ -61,9 +57,7 @@ class HomeController extends BaseController
             'credit',
             'notifications',
             'outboundUncharged',
-            'bulkOutboundUncharged',
             'outboundCADUncharged',
-            'bulkOutboundCADUncharged',
             'systemNotificationRecord',
             'unreadSystemNotificationRecord'
         );

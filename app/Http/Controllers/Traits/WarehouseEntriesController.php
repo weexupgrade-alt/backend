@@ -11,7 +11,6 @@ use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
 use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryShowExcelWriter;
-use App\Services\ExcelReader\BulkWarehouseEntryReader;
 use App\Services\ExcelReader\WarehouseEntryReader;
 use App\Services\ExcelWriter\WarehouseEntryShowWriter;
 use App\Services\ExcelWriter\WarehouseEntryWriter;
@@ -659,47 +658,6 @@ trait WarehouseEntriesController
         }
         return $this->response($warehouseEntry);
     }
-
-//    public function destroy($id, Request $request)
-//    {
-//        $warehouseEntry = $this->findResourceById($id);
-//
-//        if ($warehouseEntry) {
-//            $warehouseEntry->delete();
-//
-//            $warehouseEntryModelName = $this->getResourceModelName();
-//            if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
-//                $boxes = ReturnPlanEntryBox::where('entry_id', $id)->get();
-//                foreach ($boxes as $box) {
-//                    ReturnPlanEntryBoxItem::where('box_id', $box->id)->delete();
-//                    $box->delete();
-//                }
-//            }
-//        }
-//
-//        return $this->response();
-//    }
-
-//    public function requestCount(Request $request, $id)
-//    {
-//        $warehouseEntry = $this->findResourceById($id);
-//
-//        if (!$warehouseEntry) {
-//            return $this->response([], '未找到对应的入库单，请核对', 400);
-//        } else {
-//            DB::transaction(function () use ($warehouseEntry) {
-//                try {
-//                    $chargeManager = $warehouseEntry->getChargeManager();
-//                    $chargeManager->setMeta(['warehouse_id' => $warehouseEntry->warehouse_id]);
-//                    $chargeManager->doCharge();
-//                } catch (UserStatementException $exception) {
-//                    return $this->response([], $exception->getMessage(), 400);
-//                }
-//            });
-//        }
-//
-//        return $this->response();
-//    }
 
     public function countDetail(Request $request, $id)
     {

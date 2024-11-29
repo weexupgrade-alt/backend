@@ -5,6 +5,9 @@ namespace App\Services\ExcelWriter;
 use Illuminate\Http\Response;
 use League\Csv\Writer;
 
+/**
+ * @deprecated 只在 Statistic 逻辑中用到。 如果 Statistic 逻辑被废弃，这个类也应该被删除
+ */
 class ProfitStatementWriter extends DefaultWriter
 {
     protected function header(): array

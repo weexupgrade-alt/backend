@@ -7,6 +7,9 @@ use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
 
+/**
+ * @deprecated vc订单已经废弃，无法再创建
+ */
 class BulkOutboundOrderVcExcelReader extends BackendTaskService
 {
     public const TYPE = 'bulk_outbound_order_vc_excel_reader';

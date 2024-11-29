@@ -11,7 +11,9 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     Route::post('outbound-orders/batch-create', 'OutboundOrdersController@batchStore')->name('home.outbound-orders.batch-store');
     Route::patch('outbound-orders/batch-revert', 'OutboundOrdersController@batchRevert')->name('home.outbound-orders.batch-revert');
     Route::get('outbound-orders/stock-out-index', 'OutboundOrdersController@index')->name('home.outbound-orders.stock-out-index');
-    Route::get('outbound-orders/print', 'OutboundOrdersController@print')->name('home.outbound-orders.print');
+    //  只有虚拟仓会调用到这个 print 接口，虚拟仓已经作废了，
+    //    Route::get('outbound-orders/print', 'OutboundOrdersController@print')->name('home.outbound-orders.print');
+
 
     // 批量确认
     Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
