@@ -154,7 +154,9 @@ class ReturnOrderReader extends DefaultValueBinder implements WithColumnLimit, O
         if (!isset($row['city'])) {
             throw new LogicException("Line: $rowIndex 发货城市必填");
         }
-
+        if (!Warehouse::byCode($row['warehouse_id'])) {
+            throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+        }
 //        $this->order->items()->create([
 //            'commodity_id' => $commodity->id,
 //            'count' => $itemCount
@@ -189,6 +191,7 @@ class ReturnOrderReader extends DefaultValueBinder implements WithColumnLimit, O
             $modelName = $this->newOrder();
             $this->order = new $modelName();
             $this->order->user_id = $userId;
+            $this->order->warehouse_id = Warehouse::byCode($row['warehouse_id'])->id;
             $this->order->shipping_channel_key = $row['shippingChannelKey'];
             $this->order->save();
 
