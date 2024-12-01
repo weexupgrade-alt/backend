@@ -1449,6 +1449,9 @@ class OutboundOrdersController extends BaseController
         } else {
             $order = BulkOutboundOrder::find($id);
             $data = [];
+            if (!$order) {
+                throw new LogicException('找不到订单' . $id);
+            }
             foreach ($order->boxes as $key => $box) {
                 foreach ($box->items as $k => $item) {
                     if ($k == 0) {
