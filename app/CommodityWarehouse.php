@@ -10,6 +10,9 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int $total_mounted_count
+ * @property string $storage_area
+ * @property int $warehouse_id
+ * @property int $commodity_id
  */
 class CommodityWarehouse extends AppModel implements Auditable
 {
@@ -26,6 +29,7 @@ class CommodityWarehouse extends AppModel implements Auditable
         'sorting_count',
         'data_type',
         'total_mounted_count',
+        'storage_area',
     ];
 
     public static function getFilters()

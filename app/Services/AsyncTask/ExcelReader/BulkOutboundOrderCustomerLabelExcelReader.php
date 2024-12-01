@@ -22,7 +22,7 @@ class BulkOutboundOrderCustomerLabelExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = 'CutomLabel大宗订单导入';
+    public static string $name = '平台自提（上传）订单导入';
 
     public static function validTargetsQuery(Builder $query)
     {

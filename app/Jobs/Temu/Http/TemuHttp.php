@@ -60,7 +60,11 @@ trait TemuHttp
                 TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
                 $this->saveLogicError($message);
                 if ($pushType === config('temu.common_uri.token-info-push')) {
-                    return ['success' => false, 'message' => 'logic error'];
+                    // 特殊处理一下建联接口
+                    if ($res['errorCode'] == 7000000 && $res['errorMsg'] == 'BUSINESS_SERVICE_ERROR') {
+                        return ['success' => false, 'message' => '建联ticket已过期, 请返回Temu重新操作'];
+                    }
+                    return ['success' => false, 'message' => $res['errorMsg'] ?? 'logic error'];
                 }
             }
         } catch (\Illuminate\Http\Client\ConnectionException $e) {

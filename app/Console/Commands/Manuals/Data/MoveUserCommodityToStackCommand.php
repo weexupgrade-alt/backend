@@ -11,7 +11,7 @@ use App\Models\WarehouseStorageTransferLogs;
 use App\OutboundOrder;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -147,7 +147,7 @@ class MoveUserCommodityToStackCommand extends Command
                 }
 
                 // 最后发货区域改密集区
-                $area = WarehouseCommoditiesArea::where([
+                $area = CommodityWarehouse::where([
                     'commodity_id' => $commodity->id,
                     'warehouse_id' => $warehouseId,
                 ])->first();

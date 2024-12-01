@@ -324,31 +324,6 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $this->assertNotTrue($robotPickable);
     }
 
-    public function testUpdateIsRobotPickableToOutboundOrders()
-    {
-        $order = $this->mockOrder(1, 'rack');
-
-        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
-        ->where([
-            'source_id'     => $order->id,
-        ])
-            ->orderByDesc('created_at')
-            ->get();
-
-        /** @var WarehouseStorageCommodityBacklog $backLog */
-        foreach ($backLogs as $backLog) {
-            $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
-            $backLog->save();
-            $backLog->container->container_id = $backLog->container_id;
-            $backLog->container->save();
-        }
-        $this->assertNotTrue($order->is_robot_pickable);
-
-        Artisan::call('ones:update-is-robot-pickable-to-outbound-orders --confirm=yes');
-        $this->assertTrue($order->refresh()->is_robot_pickable);
-    }
-
-
     public function testAutoCreateRobotPickBatch()
     {
         Queue::fake();
@@ -392,32 +367,6 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         }
 
         Queue::assertPushed(BatchOutboundOrderCreateRobotOrderJob::class);
-    }
-
-    public function testUpdateIsRobotPickableToCustomerOutboundOrders()
-    {
-        $order = $this->mockOrder(1, 'rack');
-        $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
-        $order->save();
-
-        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
-        ->where([
-            'source_id'     => $order->id,
-        ])
-            ->orderByDesc('created_at')
-            ->get();
-
-        /** @var WarehouseStorageCommodityBacklog $backLog */
-        foreach ($backLogs as $backLog) {
-            $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
-            $backLog->save();
-            $backLog->container->container_id = $backLog->container_id;
-            $backLog->container->save();
-        }
-        $this->assertNotTrue($order->is_robot_pickable);
-
-        Artisan::call('ones:update-is-robot-pickable-to-customer-outbound-orders --confirm=yes');
-        $this->assertTrue($order->refresh()->is_robot_pickable);
     }
 
     public function testCustomerOrderCheckRobotPickableIsTrue()

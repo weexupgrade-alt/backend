@@ -8,12 +8,15 @@ use App\Services\TaskHandlers\BaseHandler;
 use App\Services\TaskHandlers\CheckParamsInterface;
 use App\Services\TaskHandlers\HandlerDecorator;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ImportTask extends Model
 {
+    use SoftDeletes;
+
     public $incrementing = false;
 
     protected $casts = [

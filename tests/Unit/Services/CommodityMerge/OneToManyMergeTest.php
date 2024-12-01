@@ -8,7 +8,6 @@ use App\CommodityPlan;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\UniqueCommodity;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Unit\UnitTestCase;

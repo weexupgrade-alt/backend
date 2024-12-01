@@ -36,7 +36,6 @@ use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
-use App\WarehouseCommoditiesArea;
 
 class RobotPutawayJobsControllerTest extends FeatureTestCase
 {
@@ -179,7 +178,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'box_id' => $entryBox2->id,
         ]);
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
             'sorting_count' => 0
@@ -284,7 +283,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'box_id' => $entryBox2->id,
         ]);
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
             'sorting_count' => 0
@@ -519,7 +518,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
         $tote = factory(RobotTote::class)->create();
 
         // 构建储位信息
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -820,7 +819,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'tote_id' => $tote->id
         ]);
         // 构建储位信息
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -1616,7 +1615,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
             'box_id' => $entryBox2->id,
         ]);
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $entry->warehouse_id,
             'sorting_count' => 0

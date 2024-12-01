@@ -20,9 +20,10 @@ use Illuminate\Support\Facades\DB;
 
 class PutCommodityBatchManager extends ChargeManager
 {
-    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
+    // TODO 2024-11-30 延期旺季附加费时间 2025-12-30
+    //@todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
     // ReturnBulkStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
-    protected $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
+    protected $busyTime = ['2025-12-30 00:00:00', '2026-03-31 23:59:59'];
     protected $today;
 
     // 执行扣费的周期(天)

@@ -9,7 +9,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
@@ -40,7 +40,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
             'barCode' => 'BARCODE001',
             'SKU' => 'SKU001',
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
@@ -223,7 +223,7 @@ class CommodityTransferCommandTest extends FeatureTestCase
         $this->assertEquals($toContainer->storageCommodity()->sum('mounted_count'), 11);
         $this->assertEquals($rackContainer->storageCommodity()->sum('mounted_count'), 0);
         //为密集区发货
-        $area = WarehouseCommoditiesArea::where([
+        $area = CommodityWarehouse::where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
         ])->first();

@@ -79,7 +79,7 @@ class AutoOutboundForUsersTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'sorting_count' => 0
