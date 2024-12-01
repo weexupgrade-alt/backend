@@ -26,7 +26,6 @@ use App\ReturnPlanEntryBoxItem;
 use App\Services\SnowflakeService;
 use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrderBoxItem;
 use App\DataScopePermission;

@@ -17,7 +17,7 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -138,7 +138,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testConfirmBulkOutboundOrdersSuccess()
     {
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => $this->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,

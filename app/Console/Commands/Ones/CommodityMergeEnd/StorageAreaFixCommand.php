@@ -9,7 +9,7 @@ use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -27,7 +27,7 @@ class StorageAreaFixCommand extends Command
         DB::transaction(function () {
 
             // 首先查询所有的 流通区发货区域，假定所有流通区发货区域都有问题
-            $query = WarehouseCommoditiesArea::query()
+            $query = CommodityWarehouse::query()
                 ->where('storage_area', Warehouse::AREA_RACK)
                 ->get();
 

@@ -16,7 +16,6 @@ use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

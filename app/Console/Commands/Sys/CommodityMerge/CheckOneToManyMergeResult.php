@@ -20,7 +20,6 @@ use App\WarehouseStocktakeRecommendStorageLog;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
-use App\WarehouseCommoditiesArea;
 use App\InboundOrderStocktakeItem;
 use App\DataScopePermission;
 use App\WarehouseStorage;
@@ -89,12 +88,12 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehousesStorageCommoditiesBacklog，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = WarehouseCommoditiesArea::query()
+                $query = CommodityWarehouse::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
                     // 如果存在，则进行报错推送
-                    $log[] = "模型：WarehouseCommoditiesArea，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
+                    $log[] = "模型：CommodityWarehouse，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
                 $query = WarehouseStoragePutawayHoldLog::query()

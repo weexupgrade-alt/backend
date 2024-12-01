@@ -12,7 +12,6 @@ use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
@@ -68,7 +67,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
             'warehouse_id' => $warehouseId,
         ]);
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'sorting_count' => 0
@@ -93,7 +92,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => $storageArea,

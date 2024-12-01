@@ -1011,7 +1011,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public static function getOutboundAreaStatic($commodityId, $warehouseId)
     {
-        $area = WarehouseCommoditiesArea::where([
+        $area = CommodityWarehouse::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();
@@ -1023,7 +1023,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if (!in_array($newValue, [Warehouse::AREA_RACK, Warehouse::AREA_STACK])) {
             return;
         }
-        $area = WarehouseCommoditiesArea::where([
+        $area = CommodityWarehouse::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();

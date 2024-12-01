@@ -6,7 +6,7 @@ use App\Commodity;
 use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
@@ -133,7 +133,7 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -174,7 +174,7 @@ class CheckWarehouseStorageOccupyReleaseTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
