@@ -3,15 +3,18 @@
 namespace App\Console\Commands\Manuals\Empty;
 
 use App\Commodity;
+use App\InventoryLog;
 use App\OutboundOrder;
 use App\Providers\AppServiceProvider;
 use App\ReturnPlanEntryError;
+use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\UserPanel\UserPanelService;
 use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class EmptyCommodityStorage extends Command
 {
@@ -126,19 +129,35 @@ class EmptyCommodityStorage extends Command
                     if ($this->option('save') != 0) {
                         /** @var WarehouseStorage $storage */
                         foreach ($storages as $storage) {
-                            /** @var WarehouseStorageBox $box */
-                            foreach ($storage->storageBoxes as $box) {
-                                /** @var WarehouseStorageBoxCommodity $item */
-                                foreach ($box->items as $item) {
-                                    $this->line(json_encode($storage->getAttributes()));
-                                    $item->mounted_count = 0;
-                                    $item->save();
+                            //开启事务
+                            DB::transaction(function () use ($storage, $warehouseId) {
+                                $storageArea = $storage->storage_area;
+                                /** @var WarehouseStorageBox $box */
+                                foreach ($storage->storageBoxes as $box) {
+                                    /** @var WarehouseStorageBoxCommodity $item */
+                                    foreach ($box->items as $item) {
+                                        $commodity = Commodity::query()->where('id', $item->commodity_id)->firstOrFail();
+                                        $beforeQuantity = $commodity->warehouseMountedCountRealTime($warehouseId);
+                                        $count = $item->mounted_count;
+                                        $beforeMaxCount = $storage->maxcount;
+                                        $afterMaxCount = $storage->maxcount;
+                                        $container = $storage->refresh();
+                                        $containerType = $storage->container_type;
+                                        $this->line(json_encode($storage->getAttributes()));
+                                        $item->mounted_count = 0;
+                                        $item->save();
 
-                                    $box->tryRelease();
+                                        //写入出入库日志
+                                        $this->warehouseInventoryLogger($storageArea, $item, $beforeQuantity,
+                                            $count, "manuals:empty:commodity-storage", $beforeMaxCount,
+                                            $afterMaxCount, $container, $containerType);
+
+                                        $box->tryRelease();
+                                    }
+                                    $storage->tryRelease();
                                 }
-                                $storage->tryRelease();
-                            }
-                            $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                                $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                            });
                         }
                     }
 
@@ -159,19 +178,35 @@ class EmptyCommodityStorage extends Command
                         if ($this->option('save') != 0) {
                             /** @var WarehouseStorage $storage */
                             foreach ($storages as $storage) {
-                                /** @var WarehouseStorageBox $box */
-                                foreach ($storage->storageBoxes as $box) {
-                                    /** @var WarehouseStorageBoxCommodity $item */
-                                    foreach ($box->items as $item) {
-                                        $this->line(json_encode($storage->getAttributes()));
-                                        $item->mounted_count = 0;
-                                        $item->save();
+                                //开启事务
+                                DB::transaction(function () use ($storage, $warehouseId) {
+                                    $storageArea = $storage->storage_area;
+                                    /** @var WarehouseStorageBox $box */
+                                    foreach ($storage->storageBoxes as $box) {
+                                        /** @var WarehouseStorageBoxCommodity $item */
+                                        foreach ($box->items as $item) {
+                                            $commodity = Commodity::query()->where('id', $item->commodity_id)->firstOrFail();
+                                            $beforeQuantity = $commodity->warehouseMountedCountRealTime($warehouseId);
+                                            $count = $item->mounted_count;
+                                            $beforeMaxCount = $storage->maxcount;
+                                            $afterMaxCount = $storage->maxcount;
+                                            $container = $storage->refresh();
+                                            $containerType = $storage->container_type;
+                                            $this->line(json_encode($storage->getAttributes()));
+                                            $item->mounted_count = 0;
+                                            $item->save();
 
-                                        $box->tryRelease();
+                                            //写入出入库日志
+                                            $this->warehouseInventoryLogger($storageArea, $item, $beforeQuantity,
+                                                $count, "manuals:empty:commodity-storage", $beforeMaxCount,
+                                                $afterMaxCount, $container, $containerType);
+
+                                            $box->tryRelease();
+                                        }
+                                        $storage->tryRelease();
                                     }
-                                    $storage->tryRelease();
-                                }
-                                $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                                    $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                                });
                             }
                         }
                     }
@@ -201,5 +236,41 @@ class EmptyCommodityStorage extends Command
         } finally {
             AppServiceProvider::appBusinessEnd();
         }
+    }
+
+    /**
+     * 出库日志记录
+     * @param $storageArea
+     * @param WarehouseStorageBoxCommodity $storageCommodity
+     * @param int $beforeQuantity
+     * @param int $count
+     * @param string $remark
+     * @param int|null $beforeMaxCount
+     * @param int|null $afterMaxCount
+     * @param WarehouseStorage $container
+     * @param string $containerType
+     * @return bool
+     */
+    private function warehouseInventoryLogger($storageArea, WarehouseStorageBoxCommodity $storageCommodity,
+                                              int $beforeQuantity, int $count, string $remark, int|null $beforeMaxCount,
+                                              int|null $afterMaxCount, WarehouseStorage $container,
+                                              string $containerType): bool
+    {
+        // 记录出入库日志
+        $log = WarehousePutAwayLogBuilder::getInstance();
+        $log->setStorageArea($storageArea);
+        $log->setWarehousesStorageCommodity($storageCommodity);
+        $log->setChangeMethod(InventoryLog::CHANGE_EMPTY_COMMODITY_STORAGE);
+        $log->setBeforeQuantity($beforeQuantity);
+        $log->setDeduceQuantity($count);
+        $log->setRemark($remark);
+        $log->setBeforeMaxCount($beforeMaxCount ?? 0);
+        $log->setAfterMaxCount($afterMaxCount ?? 0);
+        $log->setContainerType($containerType);
+        $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
+        $log->setContainerId($container->id);
+        $log->setMeta([]);
+        $log->saveLog();
+        return true;
     }
 }
