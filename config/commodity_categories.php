@@ -93,6 +93,9 @@ return [
         'english_name' => 'Auto Parts'
     ],
     [
+        // OSM 渠道 [ZIPTO_EXP,ZIPTO_EXP_PLUS] 获取 Label 时标记危险品
+        // 相关 Issue : https://github.com/zipto/backend-app/issues/3453
+        // 勿随意调整
         'id' => 19,
         'chinese_name' => '纯电池',
         'english_name' => 'Battery'
@@ -143,5 +146,3 @@ return [
         'english_name' => 'Others'
     ],
 ];
-
-

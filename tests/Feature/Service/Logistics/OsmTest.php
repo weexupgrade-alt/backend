@@ -88,4 +88,103 @@ class OsmTest extends FeatureTestCase
         $lengthIn = (new DimensionConverter($commodity->length, 'cm'))->getDimensionInUnit('in');
         $this->assertEquals($lengthIn, $packageDimensions['length']);
     }
+
+    /**
+     * 测试 osm 渠道 ZIPTO_EXP 和 ZIPTO_EXP_PLUS 产品分类为 纯电池时 标记危险品
+     */
+    public function testGetMetaHazarous()
+    {
+        // 创建商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'category_id' => 19, // 纯电池
+        ]);
+
+        // 创建商品
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => collect(['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'])->random(),
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $api = $order->getChannelApi();
+        $meta = $api->getMeta();
+
+        $this->assertEquals(1, $meta['default']['hazardous']);
+        $this->assertEquals(816, $meta['default']['hazardousExtraServiceCode']);
+    }
+
+    /**
+     * 测试OSM 非指定 分类 不标记危险品
+     */
+    public function testGetMetaNotHazarousWhenCategory()
+    {
+        // 创建商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'category_id' => 18,
+        ]);
+
+        // 创建商品
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => collect(['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'])->random(), // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $api = $order->getChannelApi();
+        $meta = $api->getMeta();
+
+        $this->assertEquals(0, $meta['default']['hazardous']);
+        $this->assertNotContains('hazardousExtraServiceCode', $meta['default']);
+    }
+
+    /**
+     * 测试OSM非指定渠道不标记危险品
+     */
+    public function testGetMetaNotHazarousWhenShippingChannelKey()
+    {
+        // 创建商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'category_id' => 19,
+        ]);
+
+        // 创建商品
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'ZIPTO_EXP_PLUS_SP', // 该渠道是走的 osm
+            'warehouse_id' => 1,
+            'label_image_url' => ''
+        ]);
+        // 创建记录商品数据的表的信息
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $api = $order->getChannelApi();
+        $meta = $api->getMeta();
+
+        $this->assertEquals(0, $meta['default']['hazardous']);
+        $this->assertNotContains('hazardousExtraServiceCode', $meta['default']);
+    }
 }
