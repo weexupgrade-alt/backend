@@ -13,7 +13,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
@@ -167,7 +167,7 @@ class MoveUserCommodityToStackCommandTest extends FeatureTestCase
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,

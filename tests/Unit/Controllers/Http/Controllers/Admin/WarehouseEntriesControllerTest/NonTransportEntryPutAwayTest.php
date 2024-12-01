@@ -7,7 +7,7 @@ use App\InventoryLog;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
@@ -243,12 +243,9 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
             ->where('storage_area', Warehouse::AREA_RACK)
             ->first();
 
-        // 创建此商品的发货区域是密集区
-        $commodityArea = new WarehouseCommoditiesArea();
-        $commodityArea->storage_area = Warehouse::AREA_STACK;
-        $commodityArea->commodity_id = $this->commodity1->id;
-        $commodityArea->warehouse_id = 1;
-        $commodityArea->save();
+        $commodityArea = CommodityWarehouse::query()
+            ->where(["commodity_id" => $this->commodity1->id, 'warehouse_id' => 1])
+            ->first();
 
         /*// 上架一个不存在的储位
         $requestData = [
@@ -507,7 +504,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $content = json_decode($response->content(), true);
         $response->assertOk();
         // 查看下商品的发货区域
-        $warehouseArea = WarehouseCommoditiesArea::query()
+        $warehouseArea = CommodityWarehouse::query()
             ->where([
                 'commodity_id' => $this->commodity1->id,
                 'warehouse_id' => 1,
@@ -707,7 +704,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals('USD', $history->currency);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $this->commodity1->id)
             ->where('warehouse_id', 1)
             ->first();
@@ -776,7 +773,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $this->commodity1->id)
             ->where('warehouse_id', 1)
             ->first();
@@ -837,7 +834,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $this->commodity1->id)
             ->where('warehouse_id', 1)
             ->first();

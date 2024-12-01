@@ -10,7 +10,7 @@ use App\Models\WarehouseStorageTask;
 use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -100,7 +100,7 @@ class BacklogTest extends FeatureTestCase
         $this->assertEquals($container->storageCommodity->count(), 2);
 
         // 假设生成一个订单的下架方案
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,

@@ -87,6 +87,9 @@ class CalculateUserUncharged extends Command
         $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)
             ->get();
         foreach ($outBoundOrders as $order) {
+            if ($order->isBulkOrder()) { // 大宗订单重新获取模型
+                $order = BulkOutboundOrder::find($order->id);
+            }
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;

@@ -3,8 +3,8 @@
 namespace App;
 
 use App\Services\SingletonPool\PoolDataCaches;
-use App\Services\SingletonPool\SingletonPoolService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class DataCaches extends Model
 {
@@ -185,8 +185,25 @@ class DataCaches extends Model
         $versions = $this->version;
         $versions[$field] = $markValue;
         $this->version = $versions;
-        $this->save();
-        Helper::writeLog('cache_debug', 'DataCaches updated cache:' . $this->id . '|' . $field . '|' . json_encode($cacheValue));
+        if (!$this->exists) {
+            //是新增数据
+            $lockKey = 'dataCaches_updateCache_' . $this->id;
+            //锁住，避免并发更新
+            $lock = Cache::lock($lockKey, 2);
+            if ($lock->get()) {
+                //查询是否存在，不存在才进行保存
+                if (!$this->find($this->id)) {
+                    $this->save();
+                }
+                $lock->release();
+                Helper::writeLog('cache_debug', 'DataCaches updated cache:' . $this->id . '|' . $field . '|' . json_encode($cacheValue));
+            } else {
+                Helper::writeLog('cache_debug', 'DataCaches no update cache have been locked:' . $this->id . '|' . $field . '|' . json_encode($cacheValue));
+            }
+        } else {
+            //更新
+            $this->save();
+        }
     }
 
     public function getCache($field)

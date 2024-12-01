@@ -38,6 +38,7 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorag
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
+use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageArea;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
@@ -270,7 +271,8 @@ class Kernel extends ConsoleKernel
         RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
-        UpdateWarehouseStorageData::class
+        UpdateWarehouseStorageData::class,
+        UpdateCommodityWarehousesStorageArea::class,
     ];
 
     /**
