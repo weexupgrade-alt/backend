@@ -21,8 +21,8 @@ class OutboundOrderDeliveryItemNewBarcodesController extends BaseController
     {
         // 验证数据
         $this->validate($request, [
-            'new_barcode_image_url' => 'required|string',
-            'new_barcode' => 'nullable|letters|min:5|max:35'
+            'new_barcode_image_url' => 'nullable|string',
+            'new_barcode' => 'required|letters|min:5|max:35'
         ]);
         // 验证id必须存在
         $newBarCode = OutboundOrderDeliveryItemNewBarcode::find($id);
