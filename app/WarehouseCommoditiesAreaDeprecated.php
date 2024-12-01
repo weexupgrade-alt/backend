@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $warehouse_id
  * @property int $commodity_id
  * @property string $storage_area
+ * @deprecated 需要作废
  */
-class WarehouseCommoditiesArea extends Model
+class WarehouseCommoditiesAreaDeprecated extends Model
 {
     protected $table = 'warehouses_commodities_areas';
 }

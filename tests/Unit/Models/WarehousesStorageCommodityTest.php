@@ -9,7 +9,6 @@ use App\Models\WarehouseStorageTask;
 use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;

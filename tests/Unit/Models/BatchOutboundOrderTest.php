@@ -14,7 +14,7 @@ use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -151,7 +151,7 @@ class BatchOutboundOrderTest extends TestCase
         $storage->take_batch_id = $stackItem->id;
         $storage->take_batch_time = $stackItem->put_on_at;
         $storage->save();
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $bulkOutbound->warehouse_id,
             'storage_area' => $storage->storage_area,

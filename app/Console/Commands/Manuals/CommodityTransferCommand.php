@@ -8,7 +8,7 @@ use App\Exceptions\LogicException;
 use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
@@ -393,7 +393,7 @@ class CommodityTransferCommand extends Command
             if ($fromArea != $toArea) {
                 $sourceType = WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER;
                 if (!$orderArea) {
-                    $area = WarehouseCommoditiesArea::query()->where([
+                    $area = CommodityWarehouse::query()->where([
                         'commodity_id' => $commodity->id,
                         'warehouse_id' => $warehouseId,
                     ])->first();

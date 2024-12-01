@@ -7,7 +7,7 @@ use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
@@ -131,18 +131,18 @@ class CheckWarehouseStorageRack extends Command
             $errTitle = '发货区域为密集区，无密集区储位但有流通区储位占用';
         }
         $warehouseStorageTable = (new WarehouseStorage())->getTable();
-        $list = WarehouseCommoditiesArea::query()
+        $list = CommodityWarehouse::query()
             ->selectRaw(
-                'distinct "warehouses_commodities_areas".commodity_id, "warehouses_commodities_areas".warehouse_id,"warehouses_commodities_areas".storage_area'
+                'distinct "commodity_warehouses".commodity_id, "commodity_warehouses".warehouse_id,"commodity_warehouses".storage_area'
             )->leftJoin("{$warehouseStorageTable} as w", function ($join) {
-                $join->on('w.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
-                    ->on('w.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
-                    ->on('w.storage_area', '=', 'warehouses_commodities_areas.storage_area');
+                $join->on('w.commodity_id', '=', 'commodity_warehouses.commodity_id')
+                    ->on('w.warehouse_id', '=', 'commodity_warehouses.warehouse_id')
+                    ->on('w.storage_area', '=', 'commodity_warehouses.storage_area');
             })->rightJoin("{$warehouseStorageTable} as ws", function ($join) use ($otherArea) {
-                $join->on('ws.commodity_id', '=', 'warehouses_commodities_areas.commodity_id')
-                    ->on('ws.warehouse_id', '=', 'warehouses_commodities_areas.warehouse_id')
+                $join->on('ws.commodity_id', '=', 'commodity_warehouses.commodity_id')
+                    ->on('ws.warehouse_id', '=', 'commodity_warehouses.warehouse_id')
                     ->where('ws.storage_area', '=', $otherArea);
-            })->where('warehouses_commodities_areas.storage_area', $area)
+            })->where('commodity_warehouses.storage_area', $area)
             ->whereNull("w.id")->get();
 
         Helper::writeLog('check-warehouse-storage-rack', "检查商品发货区域和占据储位不一致情况({$errTitle})：" . json_encode($list->toArray()));

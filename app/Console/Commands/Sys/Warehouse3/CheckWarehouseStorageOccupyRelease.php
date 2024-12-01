@@ -7,7 +7,7 @@ use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
@@ -108,7 +108,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
                                 ->where('storage_area', Warehouse::AREA_STACK)
                                 ->where('commodity_id', $row->commodity_id)
                                 ->exists();
-                            $areaCheck = WarehouseCommoditiesArea::query()
+                            $areaCheck = CommodityWarehouse::query()
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('commodity_id', $row->commodity_id)
                                 ->where('storage_area', Warehouse::AREA_RACK)
@@ -128,7 +128,7 @@ class CheckWarehouseStorageOccupyRelease extends Command
                                 ->where('commodity_id', $row->commodity_id)
                                 ->first();
                             $helpMsg .= "密集区数据：" . ($data ? json_encode($data) : '无') . ' | ';
-                            $data = WarehouseCommoditiesArea::query()
+                            $data = CommodityWarehouse::query()
                                 ->where('warehouse_id', $row->warehouse_id)
                                 ->where('commodity_id', $row->commodity_id)
                                 ->where('storage_area', Warehouse::AREA_RACK)

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use Carbon\Carbon;
@@ -10,6 +11,7 @@ use Carbon\Carbon;
 class ExternalShortLink extends Model implements Auditable
 {
     use AuditableTrait;
+    use SoftDeletes;
 
     protected $casts = [
         'valid_before' => 'datetime',

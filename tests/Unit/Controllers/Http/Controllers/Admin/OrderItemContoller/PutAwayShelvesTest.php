@@ -10,7 +10,7 @@ use App\OrderItem;
 use App\ReturnOrder;
 use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\InboundOrderStocktake;
 use App\WarehouseInventoryLog;
 use App\PutawayWarehouseStorageBatch;
@@ -484,7 +484,7 @@ class PutAwayShelvesTest extends TestCase
             'container_id' => 70,
         ]]);
         // 需要创建历史商品区域
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodity1->id,
             'storage_area' => Warehouse::AREA_STACK

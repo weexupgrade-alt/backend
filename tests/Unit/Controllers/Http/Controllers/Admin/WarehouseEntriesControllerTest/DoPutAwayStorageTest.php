@@ -6,7 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
@@ -263,9 +263,9 @@ class DoPutAwayStorageTest extends TestCase
         // 继续尝试一种新的情况，继续往已上架的流通区上， 正常来说是能上上去的，
         // 只要容量不超就没事，
         // 但是现在 突然某种超自然因素介入，商品的发货区域变成了密集区，那么此时防止脏数据扩大，应该不能上架
-        $commodityArea = new WarehouseCommoditiesArea();
-        $commodityArea->commodity_id = $this->commodity1->id;
-        $commodityArea->warehouse_id = 1;
+        $commodityArea = CommodityWarehouse::query()
+            ->where(["commodity_id" => $this->commodity1->id, 'warehouse_id' => 1])
+            ->first();
         $commodityArea->storage_area = Warehouse::AREA_STACK;
         $commodityArea->save();
 
@@ -372,11 +372,10 @@ class DoPutAwayStorageTest extends TestCase
             ->where('storage_area', Warehouse::AREA_RACK)
             ->first();
 
-        // 创建此商品的发货区域是密集区
-        $commodityArea = new WarehouseCommoditiesArea();
+        $commodityArea = CommodityWarehouse::query()
+            ->where(["commodity_id" => $this->commodity1->id, 'warehouse_id' => 1])
+            ->first();
         $commodityArea->storage_area = Warehouse::AREA_STACK;
-        $commodityArea->commodity_id = $this->commodity1->id;
-        $commodityArea->warehouse_id = 1;
         $commodityArea->save();
 
         // 上架一个不存在的储位
@@ -676,7 +675,7 @@ class DoPutAwayStorageTest extends TestCase
         $content = json_decode($response->content(), true);
         $response->assertOk();
         // 查看下商品的发货区域
-        $warehouseArea = WarehouseCommoditiesArea::query()
+        $warehouseArea = CommodityWarehouse::query()
             ->where([
                 'commodity_id' => $this->commodity1->id,
                 'warehouse_id' => 1,
@@ -875,7 +874,7 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals('USD', $history->currency);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $this->commodity1->id)
             ->where('warehouse_id', 1)
             ->first();
@@ -942,7 +941,7 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $this->commodity1->id)
             ->where('warehouse_id', 1)
             ->first();
@@ -1001,7 +1000,7 @@ class DoPutAwayStorageTest extends TestCase
         $this->assertEquals($warehouseStorageCommodity->source_id, $entry->id);
 
         // 查看发货区域表是否正常创建
-        $warehouseCommodityArea = WarehouseCommoditiesArea::query()
+        $warehouseCommodityArea = CommodityWarehouse::query()
             ->where('commodity_id', $this->commodity1->id)
             ->where('warehouse_id', 1)
             ->first();

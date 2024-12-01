@@ -10,7 +10,7 @@ use App\OutboundOrder;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageHistory;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\CommodityWarehouse;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -72,7 +72,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'height' => '20',
                 'length' => '30',
             ]);
-            factory(WarehouseCommoditiesArea::class)->create([
+            $this->commodityWarehouseCreateOrUpdate([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,

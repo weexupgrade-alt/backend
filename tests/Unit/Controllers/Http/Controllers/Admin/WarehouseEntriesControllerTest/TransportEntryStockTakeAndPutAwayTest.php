@@ -301,7 +301,7 @@ class TransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $CADWarehouse = factory(Warehouse::class)->create([
             'currency' => "CAD"
         ]);
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => $CADWarehouse->id,
         ]);
