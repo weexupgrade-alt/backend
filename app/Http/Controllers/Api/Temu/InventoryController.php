@@ -9,7 +9,7 @@ use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Logic\InventoryLogic;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -30,7 +30,7 @@ class InventoryController extends TemuController
             $cwSkuCodeList = $request->json('cwSkuCodeList');
 
             // 在库 包含大宗和小包,
-            // 以 unique_commodities 为主表v2_commodity_warehouses为附表。避免使用exists查询
+            // 以 commodities 为主表commodity_warehouses为附表。避免使用exists查询
             $inStock = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
                 ->with([
@@ -43,8 +43,8 @@ class InventoryController extends TemuController
             $commodityIds = $inStock->pluck('id')->toArray();
 
             // 在途商品 全部按照小包处理&&一个在途单只能对应一个仓库&&shipping 状态
-            $onOrder = WarehouseEntry::where(['user_id' => $userId])
-                ->whereIn('state', WarehouseEntry::userShippingState())
+            $onOrder = InboundOrder::where(['user_id' => $userId])
+                ->whereIn('state', InboundOrder::userShippingState())
                 ->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())
                 ->with([
                     'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */

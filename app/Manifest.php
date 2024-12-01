@@ -35,7 +35,7 @@ class Manifest extends Model implements Auditable
 
         $orders->each(function ($order) use ($res) {
             $packageId = $order->dhl_packing_id . $order->dhl_packing_request_id;
-            if (!in_array($packageId, $res['failed'])) {
+            if (in_array($packageId, $res['success']) || in_array($packageId, $res['manifested'])) {
                 $order->dhl_packing_is_closeout = true;
                 $order->save();
             }

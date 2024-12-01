@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Commodity;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Warehouse;
 use Auth;
 use App\Exceptions\LogicException;
@@ -42,7 +42,7 @@ class ShippingChannelsController extends ApiController
             });
 
         // 拿取仓库绑定渠道
-        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         // 在这里筛选仓库绑定渠道
         foreach ($channels as $k => $channel) {
             $channelKey = $channel->toArray()['key'];
@@ -128,7 +128,7 @@ class ShippingChannelsController extends ApiController
         // 根据当前仓库拿取对应仓库绑定的渠道
         $channelKeys = [];
         if ($warehouseId) {
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
         foreach ($channels as $key => $channel) {

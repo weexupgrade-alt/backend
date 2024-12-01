@@ -2,11 +2,10 @@
 
 namespace GenearlParameterValidation;
 
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
+use App\BulkOutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
@@ -103,14 +102,14 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'reference_1' => 'reference_1',
             'reference_2' => '',
         ]);
         // 测试创建
         foreach (self::$testDataList['success'] as $trackingNo) {
-            factory(BulkOutboundOrderDeliveryBox::class)->create([
+            factory(OutboundOrderDeliveryBox::class)->create([
                 'tracking_no' => $trackingNo,
                 'delivery_id' => $delivery->id,
             ]);
@@ -118,7 +117,7 @@ class GeneralParameterValidationTest extends TestCase
         }
         foreach (self::$testDataList['fails'] as $trackingNo) {
             try {
-                factory(BulkOutboundOrderDeliveryBox::class)->create([
+                factory(OutboundOrderDeliveryBox::class)->create([
                     'tracking_no' => $trackingNo,
                     'delivery_id' => $delivery->id,
                 ]);
@@ -158,10 +157,10 @@ class GeneralParameterValidationTest extends TestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $url = route('admin.outbound-order-delivery-boxes.upload-tracking', [
@@ -203,7 +202,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
 
@@ -212,7 +211,7 @@ class GeneralParameterValidationTest extends TestCase
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
-            factory(BulkOutboundOrderDeliveryBox::class)->create([
+            factory(OutboundOrderDeliveryBox::class)->create([
                 'delivery_id' => $delivery->id,
                 'tracking_no' => $trackingNo,
             ]);
@@ -251,14 +250,14 @@ class GeneralParameterValidationTest extends TestCase
             'order_type' => 'customer_label',
             'warehouse_id' => 1,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'tracking_no' => '123',
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 
@@ -333,7 +332,7 @@ class GeneralParameterValidationTest extends TestCase
             'warehouse_id' => 1,
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
 
@@ -342,7 +341,7 @@ class GeneralParameterValidationTest extends TestCase
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
-            factory(BulkOutboundOrderDeliveryBox::class)->create([
+            factory(OutboundOrderDeliveryBox::class)->create([
                 'delivery_id' => $delivery->id,
                 'tracking_no' => $trackingNo,
             ]);
@@ -459,7 +458,7 @@ class GeneralParameterValidationTest extends TestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'reference_1' => 'reference_1',
             'reference_2' => '',
@@ -548,7 +547,7 @@ class GeneralParameterValidationTest extends TestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'reference_1' => 'reference_1',
             'reference_2' => '',
@@ -594,12 +593,12 @@ class GeneralParameterValidationTest extends TestCase
             'user_id' => 80000,
             'warehouse_id' => 1,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'reference_1' => 'reference_1',
             'reference_2' => '',
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => '',
             'delivery_id' => $delivery->id,
         ]);
@@ -637,7 +636,7 @@ class GeneralParameterValidationTest extends TestCase
     {
         $user = User::query()->find(80000);
         $url = route('api.v1.bulk-OutboundOrders.store');
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         // 主要验证前半段的参数验证是否准确，后续由于没有传label_image 所以会报一个 422的错误，
@@ -700,7 +699,7 @@ class GeneralParameterValidationTest extends TestCase
     {
         $url = route('api.v2.bulk-OutboundOrders.storeCustomerLabel');
         $user = User::query()->find(80000);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 

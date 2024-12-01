@@ -53,6 +53,6 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
      */
     public function storageContainer()
     {
-        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id');
+        return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 }

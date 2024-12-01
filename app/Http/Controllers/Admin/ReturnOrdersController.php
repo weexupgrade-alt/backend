@@ -19,8 +19,8 @@ use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehousesStorage;
+use App\InboundOrderStocktake;
+use App\WarehouseStorage;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
@@ -111,7 +111,7 @@ class ReturnOrdersController extends BaseController
                         ->whereNull('deleted_at')
                         ->whereHas('items', function ($query) {
                             $query->whereHas('stockTake', function ($query2) {
-                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                                $query2->whereIn('status', InboundOrderStocktake::getStockingStatus());
                             });
                         });
                     break;
@@ -247,7 +247,7 @@ class ReturnOrdersController extends BaseController
         ) {
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_RETURN_PLAN,

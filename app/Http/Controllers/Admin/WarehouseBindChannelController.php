@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseBindChannel\IndexRequest;
 use App\Http\Requests\Admin\WarehouseBindChannel\SaveRequest;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\Warehouse;
 use Illuminate\Support\Facades\DB;
 
@@ -26,7 +26,7 @@ class WarehouseBindChannelController extends BaseController
         $warehouseCountry = strtoupper($warehouse->country);
 
         // 拿取现在已经绑定的渠道
-        $bindChannel = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        $bindChannel = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         // 拿取一下所有的渠道，已绑定渠道拿取一下交集
         $bindChannel = collect($bindChannel)
             ->intersect(
@@ -89,22 +89,22 @@ class WarehouseBindChannelController extends BaseController
         DB::transaction(function () use ($warehouseId, $channels) {
             // 开始准备进行数据修改，启用选中渠道
             foreach ($channels as $channelName) {
-                /** @var WarehouseBindChannel $model */
-                $model = WarehouseBindChannel::firstOrCreate([
+                /** @var WarehouseShippingChannel $model */
+                $model = WarehouseShippingChannel::firstOrCreate([
                     'warehouse_id' => $warehouseId,
                     'channel_key' => $channelName,
                 ]);
-                $model->status = WarehouseBindChannel::STATUS_ACTIVE;
+                $model->status = WarehouseShippingChannel::STATUS_ACTIVE;
                 $model->save();
             }
 
             // 禁止选中之外的渠道
-            WarehouseBindChannel::query()
+            WarehouseShippingChannel::query()
                 ->where('warehouse_id', $warehouseId)
                 ->whereNotIn('channel_key', $channels)
                 // 由于 使用update 不能够写入审计表，所以此处挨着修改状态，可预见的数据量并不大
                 ->each(function ($item) {
-                    $item->status = WarehouseBindChannel::STATUS_INACTIVE;
+                    $item->status = WarehouseShippingChannel::STATUS_INACTIVE;
                     $item->save();
                 });
         });

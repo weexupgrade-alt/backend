@@ -2,11 +2,9 @@
 
 namespace Http\Controllers\Bulk\WarehouseEntriesController;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\User;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -65,10 +63,10 @@ class StoreTest extends TestCase
 //        $user = User::query()->find(80000);
 //        $url = route('bulk.warehouse-entries.batch-store');
 //        // 整理一下数据
-//        $commodity1 = factory(BulkCommodity::class)->create([
+//        $commodity1 = factory(Commodity::class)->create([
 //            'user_id' => 80000,
 //        ]);
-//        $commodity2 = factory(BulkCommodity::class)->create([
+//        $commodity2 = factory(Commodity::class)->create([
 //            'user_id' => 80000,
 //        ]);
 //        // 整理导入的xlsx文件
@@ -200,10 +198,10 @@ class StoreTest extends TestCase
         $user = User::query()->find(80000);
         $url = route('bulk.warehouse-entries.store');
         // 整理一下数据
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 
@@ -241,7 +239,7 @@ class StoreTest extends TestCase
         $response = $this->signIn($user)->post($url, $request);
         $response->assertOk();
         // 看下头程单 item_count 数量是否正确
-        $entry = BulkWarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
         $this->assertEquals(5, $entry->item_count);
 
         // 好，创建没问题， item_count 成功写入，那么试一下修改，修改头程单的时候，item_count 是否会自动更新

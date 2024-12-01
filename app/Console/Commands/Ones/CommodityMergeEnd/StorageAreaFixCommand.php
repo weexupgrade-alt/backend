@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Ones\CommodityMergeEnd;
 
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
@@ -11,9 +10,9 @@ use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -38,7 +37,7 @@ class StorageAreaFixCommand extends Command
             $query->each(function ($area) use (&$bar, &$num) {
                 $bar->advance();
                 // 查看是否没有流通区储位占用
-                $storage = WarehousesStorage::query()
+                $storage = WarehouseStorage::query()
                     ->where([
                         'commodity_id' => $area->commodity_id,
                         'warehouse_id' => $area->warehouse_id,
@@ -46,7 +45,7 @@ class StorageAreaFixCommand extends Command
                     ->get();
 
                 // 被删除的也查出来
-                $storageCommodity = WarehousesStorageCommodity::query()
+                $storageCommodity = WarehouseStorageBoxCommodity::query()
                     ->withTrashed()
                     ->where([
                         'warehouse_id' => $area->warehouse_id,
@@ -78,7 +77,7 @@ class StorageAreaFixCommand extends Command
                 // 记录一下情况的发生
                 Helper::writeLog('commodity-merge-end-occupy-rack-command', '发货区域是流通区，有密集区储位，但是没有占据流通区储位，区域ID：' . $area->id . '；产品ID：' . $area->commodity_id . '；仓库id：' . $area->warehouse_id);
                 // 找到这个储位之前的最大上架批次，作为占据储位后的最大容量
-                $maxCountBoxCommodity = WarehousesStorageCommodity::query()
+                $maxCountBoxCommodity = WarehouseStorageBoxCommodity::query()
                     ->where([
                         'warehouse_id' => $area->warehouse_id,
                         'commodity_id' => $area->commodity_id,
@@ -93,7 +92,7 @@ class StorageAreaFixCommand extends Command
                 $commodity = Commodity::query()->find($area->commodity_id);
 
                 // 拿取一个新的储位
-                $newStorage = WarehousesStorage::query()
+                $newStorage = WarehouseStorage::query()
                     ->whereNull('commodity_id')
                     ->where('warehouse_id', $warehouseId)
                     ->where('storage_area', $area->storage_area)
@@ -104,7 +103,7 @@ class StorageAreaFixCommand extends Command
                 // 根据新的储位来进行一个上架操作
                 $now = now();
                 // 首先创建批次记录
-                $storageBatch = new WarehousesPutStorageBatch();
+                $storageBatch = new PutawayWarehouseStorageBatch();
                 $storageBatch->user_id = $commodity->user_id;
                 $storageBatch->warehouse_id = $warehouseId;
                 $storageBatch->source = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;
@@ -122,7 +121,7 @@ class StorageAreaFixCommand extends Command
                 // 创建储位历史
                 $newStorage->histories()->create([
                     'user_id' => $storageBatch->user_id,
-                    'type' => WarehousesStorage::TYPE_BOX,
+                    'type' => WarehouseStorage::TYPE_BOX,
                     'source' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
                     'held_at' => $now,
                     // 最后扣费时间 null
@@ -139,7 +138,7 @@ class StorageAreaFixCommand extends Command
                 $storageBox = $newStorage->createOrFindStorageBox(true);
 
                 // 创建对应的批次（箱子商品）数据
-                $storageCommodity = WarehousesStorageCommodity::create([
+                $storageCommodity = WarehouseStorageBoxCommodity::create([
                     'storage_area' => $area->storage_area,
                     'container_id' => $newStorage->container_id,
                     'mounted_count' => 0,

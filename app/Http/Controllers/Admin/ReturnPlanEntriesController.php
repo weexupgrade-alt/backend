@@ -9,11 +9,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkWarehouseBox;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -27,14 +22,14 @@ use App\Services\ExcelWriter\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,10 +59,10 @@ class ReturnPlanEntriesController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-
+        // 精准查询移除时间限制
+        $removeTime = false;
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
-
         $ordersQuery = ReturnPlanEntry::query()
             ->orderBy('created_at', 'desc');
 
@@ -83,8 +78,18 @@ class ReturnPlanEntriesController extends BaseController
                 })
                     ->orWhereIn('entryId', $multiOrderIdOrTrackingNo);
             });
+            $removeTime = true;
         }
-
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException('导出时间范围不能超过三个月');
+            }
+            $removeTime = true;
+        }
         if ($queryUserId) {
             $ordersQuery->where('user_id', $queryUserId);
         }
@@ -113,7 +118,12 @@ class ReturnPlanEntriesController extends BaseController
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }
-
+            //默认三个月
+            if (!$removeTime) {
+                $to = now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $ordersQuery->whereBetween('created_at', [$from, $to]);
+            }
             //创建任务
             $user = Auth::guard('admin')->user();
             $list = $ordersQuery->with('warehouse')->get();
@@ -234,9 +244,9 @@ class ReturnPlanEntriesController extends BaseController
         $stockTakeIds = explode(',', $stockTakeId);
 
         // 拿取所有清点单
-        $finishedExitis = WarehouseEntriesStocktake::query()
+        $finishedExitis = InboundOrderStocktake::query()
             ->whereIn('id', $stockTakeIds)
-            ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
+            ->where('status', InboundOrderStocktake::STATUS_FINISHED)
             ->first();
         if ($finishedExitis) {
             Helper::writeLog(
@@ -247,7 +257,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         // 拿取所有清点数据
-        $stockTakeItems = WarehouseEntriesStocktakeItem::query()
+        $stockTakeItems = InboundOrderStocktakeItem::query()
 //            ->with(['returnBox'])
             ->whereIn('stocktake_id', $stockTakeIds)
             ->get()
@@ -388,17 +398,17 @@ class ReturnPlanEntriesController extends BaseController
                             );
 
                             // 大宗小包合并tag，在这里创建批次记录
-                            $storageBatch = new WarehousesPutStorageBatch();
+                            $storageBatch = new PutawayWarehouseStorageBatch();
                             $storageBatch->user_id = $userId;
                             $storageBatch->warehouse_id = $warehouseId;
-                            $storageBatch->source = WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
+                            $storageBatch->source = WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
                             $storageBatch->source_id = $entry->id;
                             $storageBatch->put_at = $now;
                             $storageBatch->save();
 
                             try {
                                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                                WarehousesStorage::tryHoldJudge($putShelvesData, $warehouseId);
+                                WarehouseStorage::tryHoldJudge($putShelvesData, $warehouseId);
                                 foreach ($putShelvesData as $shelves) {
                                     $count = $shelves['count'];
                                     $commodityId = $shelves['commodity_id'];
@@ -501,11 +511,11 @@ class ReturnPlanEntriesController extends BaseController
         /** @var string $now */
         $now = Carbon::now();
         // 拿取清点条目
-        /** @var WarehouseEntriesStocktake|null $stockTake */
-        $stockTake = WarehouseEntriesStocktake::findOrFail($stockTakeId);
+        /** @var InboundOrderStocktake|null $stockTake */
+        $stockTake = InboundOrderStocktake::findOrFail($stockTakeId);
 
         // 如果清点单已经完成，则不允许继续上架
-        if ($stockTake->status == WarehouseEntriesStocktake::STATUS_FINISHED) {
+        if ($stockTake->status == InboundOrderStocktake::STATUS_FINISHED) {
             throw new LogicException('需要上架的清点单已经上架了，请查询后继续上架');
         }
         /** @var ReturnPlanEntryBox|null $returnBox */
@@ -547,17 +557,17 @@ class ReturnPlanEntriesController extends BaseController
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $userId;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY;
+            $storageBatch->source = WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY;
             $storageBatch->source_id = $entry->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 foreach ($shelvesData as $shelves) {
                     $count = $shelves['count'];
                     $commodityId = $shelves['commodity_id'];
@@ -687,7 +697,7 @@ class ReturnPlanEntriesController extends BaseController
                 $imageUrls = array_merge($imageUrls, $order->getSortImage($box));
             }
         } else {
-            $box = StorageBox::where('tracking_no', $id)->first();
+            $box = WarehouseStorageBox::where('tracking_no', $id)->first();
             $imageUrls = $box->entryBox->entry->getSortImage($box, true);
         }
 

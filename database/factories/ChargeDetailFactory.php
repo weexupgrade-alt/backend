@@ -4,7 +4,7 @@ use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\OutboundOrder;
 use App\Warehouse;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
@@ -20,7 +20,7 @@ $factory->define(ChargeDetail::class, function (Faker $faker) {
         'paid_at' => Carbon::now(),
         'meta' => [],
         'user_id' => $faker->numberBetween(80000, 99999),
-        'chargeable_type' => $faker->randomElement([WarehouseEntry::class, OutboundOrder::class, BulkOutboundOrder::class]),
+        'chargeable_type' => $faker->randomElement([InboundOrder::class, OutboundOrder::class, BulkOutboundOrder::class]),
         'chargeable_id' => $faker->numberBetween(20000, 99999),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),

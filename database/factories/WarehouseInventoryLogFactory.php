@@ -20,7 +20,7 @@ $factory->define(WarehouseInventoryLog::class, function (Faker $faker) {
         'after_quantity' => 4,
         'commodity_id' => 5,
         'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
-        'container_id' => factory(\App\WarehousesStorage::class)->create([
+        'container_id' => factory(\App\WarehouseStorage::class)->create([
             'warehouse_id' => $warehouse_id,
         ])->id,
         'user_id' => function () {

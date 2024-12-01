@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Ones\CommodityMergePreprocess;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\User;
@@ -45,7 +44,7 @@ class ConfirmDraftDeletePlansTest extends FeatureTestCase
 //                        'user_id' => $user->id,
 //                    ]);
 //                } else {
-//                    $commodity = factory(BulkCommodity::class)->create([
+//                    $commodity = factory(Commodity::class)->create([
 //                        'user_id' => $user->id,
 //                    ]);
 //                }

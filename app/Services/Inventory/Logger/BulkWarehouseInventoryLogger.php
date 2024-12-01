@@ -2,9 +2,9 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\BulkCommodity;
-use App\BulkWarehouseInventoryLog;
+use App\Commodity;
 use App\Services\SnowflakeService;
+use App\WarehouseInventoryLog;
 
 /**
  * @deprecated 大宗小包合并进行废弃大宗所有出入库文件。统一使用小包库日志记录类
@@ -18,7 +18,7 @@ class BulkWarehouseInventoryLogger
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
     }
 
-    protected BulkCommodity $bulkCommodity;
+    protected Commodity $bulkCommodity;
 
     protected string $event;
     protected array $meta;
@@ -35,26 +35,26 @@ class BulkWarehouseInventoryLogger
     protected ?string $remark;
 
 
-    protected string $table = BulkWarehouseInventoryLog::class;
+    protected string $table = WarehouseInventoryLog::class;
 
 
     public function getTableName()
     {
-        return BulkWarehouseInventoryLog::class;
+        return WarehouseInventoryLog::class;
     }
 
     /**
-     * @return BulkCommodity
+     * @return Commodity
      */
-    public function getBulkCommodity(): BulkCommodity
+    public function getBulkCommodity(): Commodity
     {
         return $this->bulkCommodity;
     }
 
     /**
-     * @param BulkCommodity $bulkCommodity
+     * @param Commodity $bulkCommodity
      */
-    public function setBulkCommodity(BulkCommodity $bulkCommodity): void
+    public function setBulkCommodity(Commodity $bulkCommodity): void
     {
         $this->bulkCommodity = $bulkCommodity;
     }

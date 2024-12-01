@@ -2,7 +2,7 @@
 
 namespace App\Services\Temu\Business;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\Temu\TemuController;
@@ -33,7 +33,7 @@ class TemuQueryBulkBatchOrderListService extends TemuService
         ];
         $splitOrderList = $model->split_order_list;
         // 查询所有大宗商品
-        $bulkCommoditiesSkuMap = BulkCommodity::whereIn('SKU', collect($splitOrderList)->collapse()->pluck('cwSkuCode'))->where(['user_id' => $userId])->get()->keyBy('SKU');
+        $bulkCommoditiesSkuMap = Commodity::whereIn('SKU', collect($splitOrderList)->collapse()->pluck('cwSkuCode'))->where(['user_id' => $userId])->get()->keyBy('SKU');
 
         $items = collect($splitOrderList)->collapse()->groupBy('cwSkuCode')->map(function ($items) {
             return $items->reduce(function ($carry, $item) {

@@ -2,9 +2,9 @@
 
 namespace Tests\Services\BackendTask;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
+use App\CommodityWarehouse;
 use App\Services\BackendTask\BTaskBulkCommodityDiscardConfirm;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
@@ -42,7 +42,7 @@ use Tests\FeatureTestCase;
 //     public function testDoJobSuccess()
 //     {
 //         $this->mockUserPanel([]);
-//         $bulkCommodity = factory(BulkCommodity::class)->create();
+//         $bulkCommodity = factory(Commodity::class)->create();
 //         BulkCommodityDiscardControllerTest::factoryWarehouseStorage($bulkCommodity, 80000, 1, Warehouse::AREA_RACK);
 
 
@@ -67,7 +67,7 @@ use Tests\FeatureTestCase;
 //     public function testDoJobFailWithLogicException()
 //     {
 //         $this->mockUserPanel([]);
-//         $bulkCommodity = factory(BulkCommodity::class)->create();
+//         $bulkCommodity = factory(Commodity::class)->create();
 
 //         BulkCommodityDiscardControllerTest::factoryWarehouseStorage($bulkCommodity, 80000, 1, Warehouse::AREA_RACK);
 //         $commodityWarehouse = $bulkCommodity->commodityWarehouse(1);
@@ -83,7 +83,7 @@ use Tests\FeatureTestCase;
 //         ]);
 
 //         // 锁住库存
-//         $storage = BulkCommodityWarehouse::where([
+//         $storage = CommodityWarehouse::where([
 //             'commodity_id' => $bulkCommodity->id,
 //             'warehouse_id' => 1,
 //         ])->first();
@@ -100,7 +100,7 @@ use Tests\FeatureTestCase;
 //     {
 //         $this->mockUserPanel([]);
 //         $warehouse = factory(Warehouse::class)->create();
-//         $bulkCommodity = factory(BulkCommodity::class)->create();
+//         $bulkCommodity = factory(Commodity::class)->create();
 //         $discard = factory(BulkCommodityDiscard::class)->create([
 //             'commodity_id' => $bulkCommodity->id,
 //             'user_id' => $bulkCommodity->user_id,

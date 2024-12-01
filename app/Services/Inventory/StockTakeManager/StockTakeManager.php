@@ -3,16 +3,15 @@
 namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class StockTakeManager
@@ -86,14 +85,14 @@ class StockTakeManager
         /** @var AdminUser $user */
         $user = auth('admin')->user();
         // 主要的存储逻辑
-        $model = new WarehouseEntriesStocktake();
+        $model = new InboundOrderStocktake();
         $model->source_id = $this->sourceId;
         $model->source = $this->sourceType;
         $model->container_standard = $this->containerStandard;
         $model->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
         $model->is_robot_job = $this->isRobotJob;
         $model->user_id = $user->id;
-        $model->is_transport = $this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT ? true : false;
+        $model->is_transport = $this->sourceType == InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT ? true : false;
         $model->save();
 
         // 记录保存的模型
@@ -108,7 +107,7 @@ class StockTakeManager
     {
         // 大宗转运头程，是按照箱子清点的，比较特殊
         // 放在 BulkWarehouseEntriesTransportStockTakeManager 校验数据
-        if ($this->sourceType === WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
+        if ($this->sourceType === InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
             return;
         }
 
@@ -127,9 +126,9 @@ class StockTakeManager
      */
     public function handleFirstEntryData(): void
     {
-        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
-            /** @var WarehouseEntry $entry */
-            $entry = WarehouseEntry::findOrFail($this->sourceId);
+        if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+            /** @var InboundOrder $entry */
+            $entry = InboundOrder::findOrFail($this->sourceId);
             foreach ($this->commodities as $commodityData) {
                 $commodity = Commodity::find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {
@@ -145,9 +144,9 @@ class StockTakeManager
         }
 
         /** 大宗头程的首次上架修正长宽高重量 */
-        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
-            /** @var WarehouseEntry $entry */
-            $entry = WarehouseEntry::findOrFail($this->sourceId);
+        if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT) {
+            /** @var InboundOrder $entry */
+            $entry = InboundOrder::findOrFail($this->sourceId);
             foreach ($this->commodities as $commodityData) {
                 $commodity = Commodity::find($commodityData['id']);
                 if ($commodity->isFirstEntry($entry->warehouse_id)) {
@@ -162,7 +161,7 @@ class StockTakeManager
             }
         }
 
-        if ($this->sourceType == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+        if ($this->sourceType == InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN) {
             // 退仓计划 存在客户没有填写退仓计划，直接邮寄的情况，所以此处先拿取下退仓单
             $this->getEntry();
             $box = ReturnPlanEntryBox::query()->where('trackingNumber', $this->tracking)->first();
@@ -195,29 +194,25 @@ class StockTakeManager
     public static function validateFirstEntry($warehouseId, $commodity, $commodityData)
     {
         // 首次上架或者产品需要重新测量时需要输入尺寸重量
-        if ($commodity->isFirstEntry($warehouseId) || $commodity->need_measure) {
-            if (
-                !isset($commodityData['weight']) || intval($commodityData['weight']) <= 0
-                || !isset($commodityData['length']) || intval($commodityData['length']) <= 0
-                || !isset($commodityData['height']) || intval($commodityData['height']) <= 0
-                || !isset($commodityData['width']) || intval($commodityData['width']) <= 0
-            ) {
-                if ($commodity->need_measure) {
-                    throw new LogicException('产品尺寸重量发生变化，需要重新测量输入尺寸重量');
-                } else {
-                    throw new LogicException('产品首次上架需要输入尺寸重量');
-                }
+        if (
+            Arr::get($commodityData, 'weight', 0) <= 0 || Arr::get($commodityData, 'length', 0) <= 0
+            || Arr::get($commodityData, 'height', 0) <= 0 || Arr::get($commodityData, 'width', 0) <= 0
+        ) {
+            if ($commodity->need_measure) {
+                throw new LogicException('产品尺寸重量发生变化，需要重新测量输入尺寸重量');
+            } else {
+                throw new LogicException('产品首次上架需要输入尺寸重量');
             }
-            if (!isset($commodityData['confirmed_change']) || !$commodityData['confirmed_change']) {
-                // 未传确认修改参数
-                $weightChange = (intval($commodityData['weight']) - $commodity->weight) / max($commodity->weight, 1);
-                $lengthChange = (intval($commodityData['length']) - $commodity->length) / max($commodity->length, 1);
-                $heightChange = (intval($commodityData['height']) - $commodity->height) / max($commodity->height, 1);
-                $widthChange = (intval($commodityData['width']) - $commodity->width) / max($commodity->width, 1);
-                // 若变更尺寸重量小于原尺寸重量，则不会被更新，因此不取abs，也不做告警提示
-                if ($weightChange > 0.3 || $lengthChange > 0.3 || $heightChange > 0.3 || $widthChange > 0.3) {
-                    throw new LogicException('产品尺寸重量变化大于30%');
-                }
+        }
+        if (!Arr::get($commodityData, 'confirmed_change', false) && !$commodity->need_measure) {
+            // 未传确认修改参数,且不是全仓库首次上架
+            $weightChange = (intval($commodityData['weight']) - $commodity->weight) / max($commodity->weight, 1);
+            $lengthChange = (intval($commodityData['length']) - $commodity->length) / max($commodity->length, 1);
+            $heightChange = (intval($commodityData['height']) - $commodity->height) / max($commodity->height, 1);
+            $widthChange = (intval($commodityData['width']) - $commodity->width) / max($commodity->width, 1);
+            // 若变更尺寸重量小于原尺寸重量，则不会被更新，因此不取abs，也不做告警提示
+            if ($weightChange > 0.3 || $lengthChange > 0.3 || $heightChange > 0.3 || $widthChange > 0.3) {
+                throw new LogicException('产品尺寸重量变化大于30%');
             }
         }
     }

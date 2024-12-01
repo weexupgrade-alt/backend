@@ -6,7 +6,7 @@ use App\AdminUser;
 use Carbon\Carbon;
 use App\Models\Robot;
 use App\Models\RobotPutawayJob;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use App\Models\RobotTote;
 use Faker\Generator as Faker;
 
@@ -26,7 +26,7 @@ $factory->define(
                 return factory(RobotTote::class)->create()->id;
             },
             'stocktake_id' => function () {
-                return factory(WarehouseEntriesStocktake::class)->create()->id;
+                return factory(InboundOrderStocktake::class)->create()->id;
             },
             'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
             'state' => $faker->randomElement(RobotPutawayJob::getStateLists()),

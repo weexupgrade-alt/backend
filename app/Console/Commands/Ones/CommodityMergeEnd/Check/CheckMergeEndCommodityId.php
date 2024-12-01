@@ -3,31 +3,31 @@
 namespace App\Console\Commands\Ones\CommodityMergeEnd\Check;
 
 use App\BulkCommodityDiscard;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkOutboundOrderDeliveryTempBox;
-use App\BulkOutboundOrderDeliveryTempItem;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
 use App\ChargeDetail;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotPutawayJobTask;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
-use App\RecommendWarehouseStorage;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseHandleItem;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrderBoxItem;
+use App\DataScopePermission;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -54,7 +54,7 @@ class CheckMergeEndCommodityId extends Command
         // 挨着去所有表里面去检查
         $this->info('开始检查表：warehouses_storage_commodities_backlogs');
         // warehouses_storage_commodities_backlogs
-        $query = WarehousesStorageCommoditiesBacklog::query()
+        $query = WarehouseStorageCommodityBacklog::query()
             ->select(['warehouses_storage_commodities_backlogs.*'])
             ->leftJoin('unique_commodities', 'warehouses_storage_commodities_backlogs.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id')
@@ -101,7 +101,7 @@ class CheckMergeEndCommodityId extends Command
 
         // warehouse_handle_items
         $this->info('开始检查表：warehouse_handle_items');
-        $query = WarehouseHandleItem::query()
+        $query = DataScopePermission::query()
             ->select(['warehouse_handle_items.*'])
             ->whereIn('handleable_type', ['App\Commodity', 'App\BulkCommodity'])
             ->leftJoin('unique_commodities', 'warehouse_handle_items.handleable_id', '=', 'unique_commodities.id')
@@ -117,7 +117,7 @@ class CheckMergeEndCommodityId extends Command
 
         // warehouse_entries_stocktake_item
         $this->info('开始检查表：warehouse_entries_stocktake_item');
-        $query = WarehouseEntriesStocktakeItem::query()
+        $query = InboundOrderStocktakeItem::query()
             ->select(['warehouse_entries_stocktake_item.*'])
             ->leftJoin('unique_commodities', 'warehouse_entries_stocktake_item.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -132,7 +132,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouses_storages
         $this->info('开始检查表：v2_warehouses_storages');
-        $query = WarehousesStorage::query()
+        $query = WarehouseStorage::query()
             ->select(['v2_warehouses_storages.*'])
             ->leftJoin('unique_commodities', 'v2_warehouses_storages.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -162,7 +162,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouse_putaway_commodity_batches
         $this->info('开始检查表：v2_warehouse_putaway_commodity_batches');
-        $query = WarehousesPutCommodityBatch::query()
+        $query = PutawayWarehouseCommodityBatch::query()
             ->select(['v2_warehouse_putaway_commodity_batches.*'])
             ->leftJoin('unique_commodities', 'v2_warehouse_putaway_commodity_batches.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -193,7 +193,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouses_storage_box_commodities
         $this->info('开始检查表：v2_warehouses_storage_box_commodities');
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             ->select(['v2_warehouses_storage_box_commodities.*'])
             ->leftJoin('unique_commodities', 'v2_warehouses_storage_box_commodities.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -208,7 +208,7 @@ class CheckMergeEndCommodityId extends Command
 
         // recommend_warehouses_storage
         $this->info('开始检查表：recommend_warehouses_storage');
-        $query = RecommendWarehouseStorage::query()
+        $query = WarehouseStocktakeRecommendStorageLog::query()
             ->select(['recommend_warehouses_storage.*'])
             ->leftJoin('unique_commodities', 'recommend_warehouses_storage.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -239,7 +239,7 @@ class CheckMergeEndCommodityId extends Command
 
         // v2_warehouse_entry_box_items
         $this->info('开始检查表：v2_warehouse_entry_box_items');
-        $query = WarehouseEntryBoxItem::query()
+        $query = InboundOrderBoxItem::query()
             ->select(['v2_warehouse_entry_box_items.*'])
             ->leftJoin('unique_commodities', 'v2_warehouse_entry_box_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -346,7 +346,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_temp_items
         $this->info('开始检查表：bulk_outbound_order_delivery_temp_items');
-        $query = BulkOutboundOrderDeliveryTempItem::query()
+        $query = OutboundOrderDeliveryTempItem::query()
             ->select(['bulk_outbound_order_delivery_temp_items.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_temp_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -361,7 +361,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_temp_boxes
         $this->info('开始检查表：bulk_outbound_order_delivery_temp_boxes');
-        $query = BulkOutboundOrderDeliveryTempBox::query()
+        $query = OutboundOrderDeliveryTempBox::query()
             ->select(['bulk_outbound_order_delivery_temp_boxes.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_temp_boxes.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -376,7 +376,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_items
         $this->info('开始检查表：bulk_outbound_order_delivery_items');
-        $query = BulkOutboundOrderDeliveryItem::query()
+        $query = OutboundOrderDeliveryItem::query()
             ->select(['bulk_outbound_order_delivery_items.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');
@@ -391,7 +391,7 @@ class CheckMergeEndCommodityId extends Command
 
         // bulk_outbound_order_delivery_box_items
         $this->info('开始检查表：bulk_outbound_order_delivery_box_items');
-        $query = BulkOutboundOrderDeliveryBoxItem::query()
+        $query = OutboundOrderDeliveryBoxItem::query()
             ->select(['bulk_outbound_order_delivery_box_items.*'])
             ->leftJoin('unique_commodities', 'bulk_outbound_order_delivery_box_items.commodity_id', '=', 'unique_commodities.id')
             ->whereNull('unique_commodities.id');

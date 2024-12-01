@@ -60,14 +60,14 @@ return [
                 'title' => 'menu.warehouse_entries_create',
                 'route' => 'bulk.warehouse-entries.create',
                 'show' => function() {
-                    return app('permission_guard')->can(\App\BulkWarehouseEntry::permissionNameOfAction('create'));
+                    return app('permission_guard')->can(\App\InboundOrder::permissionNameOfAction('create'));
                 }
             ],
             [
                 'title' => 'menu.warehouse_entries_index',
                 'route' => 'bulk.warehouse-entries.index',
                 'show' => function() {
-                    return app('permission_guard')->can(\App\BulkWarehouseEntry::permissionNameOfAction('index'));
+                    return app('permission_guard')->can(\App\InboundOrder::permissionNameOfAction('index'));
                 }
             ],
         ]

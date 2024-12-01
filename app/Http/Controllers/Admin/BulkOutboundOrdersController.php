@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
+use App\Commodity;
+use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
@@ -40,7 +40,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\BackendTask;
 use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 
@@ -55,7 +55,7 @@ class BulkOutboundOrdersController extends BaseController
 
     protected function dealCommonQueries(Request $request, array $search, bool $isQueryWarehouse)
     {
-        $warehouseId    = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId    = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $queryDateRange = $request->input('queryDateRange');
         $state    = $request->input('search-equals-state'); //为了是否删除的筛选, 其他的筛选在 ChainQuerySearch 做了
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
@@ -166,7 +166,7 @@ class BulkOutboundOrdersController extends BaseController
     //             $orders,
     //             BulkOutboundOrdersExcelWriter::$name
     //         ))->toDataArray();
-    //         $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+    //         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
     //         try {
     //             $makeData = BulkOutboundOrdersExcelWriter::makeNew(
     //                 [SnowflakeService::getInstance()->snowflake->id()],
@@ -447,7 +447,7 @@ class BulkOutboundOrdersController extends BaseController
     //             $commodityId = $commodityCountList[0];
     //             $count = $commodityCountList[1];
 
-    //             $commodity = BulkCommodityWarehouse::query()
+    //             $commodity = CommodityWarehouse::query()
     //                 ->where('commodity_id', $commodityId)
     //                 ->where('warehouse_id', $warehouseId)
     //                 ->first();

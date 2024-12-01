@@ -3,10 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
 
 use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -52,11 +49,11 @@ class BulkWarehouseEntriesControllerTest extends \Tests\TestCase
 //        $adminUser->default_warehouse = $warehouse->id;
 //
 //        $commodity = [
-//            factory(BulkCommodity::class)->create([
+//            factory(Commodity::class)->create([
 //                'SKU' => 'COM_SKU_01',
 //                'barCode' => 'COM_CODE_01',
 //            ]),
-//            factory(BulkCommodity::class)->create([
+//            factory(Commodity::class)->create([
 //                'SKU' => "COM_SKU_02",
 //                'barCode' => 'COM_CODE_02',
 //            ]),

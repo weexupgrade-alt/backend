@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\BulkCommodity;
 use App\Commodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -64,11 +63,11 @@ class UpdateCategoryCommand extends Command
         $commodity_data = $this->csvToArr('commodity_production.csv');
 
         // 修正大宗
-        $bulkCommodities = BulkCommodity::all();
+//        $bulkCommodities = BulkCommodity::all();
         $commodityies = Commodity::all();
 
-        $this->infoAndLog("准备更新大宗商品的分类");
-        $this->deal($bulkCommodities, $save, $bulk_data);
+//        $this->infoAndLog("准备更新大宗商品的分类");
+//        $this->deal($bulkCommodities, $save, $bulk_data);
 
         sleep(20);
         $this->infoAndLog("准备更新小包商品的分类");

@@ -4,21 +4,23 @@ namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
-use App\StorageBox;
-use App\StorageHistory;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -39,6 +41,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->user = $user;
         $this->mockMessageServer();
+
     }
 
     /**
@@ -70,7 +73,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'count' => 10,
         ]);
         // 假设其在流通区有3个，密集区有 100 个，那么应当从密集区转7个到流通区
-        $storageRack = factory(WarehousesStorage::class)->create([
+        $storageRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -78,10 +81,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'maxcount' => 100,
             'container_id' => mt_rand(62000, 73000),
         ]);
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storageRack->id,
         ]);
-        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+        $batchRack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 3,
             'mounted_count' => 3,
             'user_id' => $order->user->id,
@@ -101,7 +104,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => $order->warehouse->id,
             'sorting_count' => 0,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_STACK,
@@ -110,10 +113,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => mt_rand(62000, 73000),
         ]);
 
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+        $batchStack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $order->user->id,
@@ -128,15 +131,15 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $containerStack->take_batch_time = $batchStack->put_on_at;
         $containerStack->save();
 
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $order->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $storageRack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $order->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
@@ -149,9 +152,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         list($order, $orderItem, $containerRack, $containerStack) = $this->prepare();
 
         // 假设在有下架任务的情况下，发起补货，应当抛出异常，并明确告知具体的下架任务类型
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $orderItem->commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -232,7 +235,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($task->warehouse_id, $containerRack->warehouse_id);
 
         // 断言存在一条对应的 backlog
-        $backlog = WarehousesStorageCommoditiesBacklog::first();
+        $backlog = WarehouseStorageCommodityBacklog::first();
         $this->assertEquals($backlog->commodity_id, $containerRack->commodity_id);
         $this->assertEquals($backlog->warehouse_id, $containerRack->warehouse_id);
 
@@ -285,7 +288,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
 
         // 测试一个小转大的取消
         $task = factory(WarehouseStorageTask::class)->create([
@@ -365,7 +368,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -373,7 +376,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(61000, 72000),
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -382,26 +385,26 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => mt_rand(61000, 72000),
         ]);
 
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerRack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 200,
             'mounted_count' => 200,
             'user_id' => $this->user->id,
@@ -420,9 +423,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -468,7 +471,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -476,10 +479,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(63000, 74000),
         ]);
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -487,11 +490,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(63000, 74000),
         ]);
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 200,
             'mounted_count' => 200,
             'user_id' => $this->user->id,
@@ -521,7 +524,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -532,7 +535,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -540,7 +543,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(64000, 75000),
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -549,26 +552,26 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'container_id' => mt_rand(64000, 75000),
         ]);
 
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerRack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
 
-        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+        $batchRack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -581,7 +584,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'box_id' => $boxRack->id,
         ]);
 
-        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+        $batchStack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 200,
             'mounted_count' => 200,
             'user_id' => $this->user->id,
@@ -632,7 +635,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -640,10 +643,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(65000, 76000),
         ]);
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -651,11 +654,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(65000, 76000),
         ]);
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
 
-        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+        $batchRack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -668,7 +671,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'box_id' => $boxRack->id,
         ]);
 
-        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+        $batchStack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 200,
             'mounted_count' => 200,
             'user_id' => $this->user->id,
@@ -704,7 +707,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         // 这个计划是已取消的状态
         $this->assertEquals($task->status, WarehouseStorageTask::STATUS_CANCELED);
         $backlog = $task->backLogs()->first();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
     }
 
     /**
@@ -734,7 +737,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -742,16 +745,16 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(66000, 77000),
         ]);
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerRack->id,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -759,41 +762,45 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(66000, 77000),
         ]);
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
 
-        $batchRack = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 100,
-            'mounted_count' => 100,
-            'user_id' => $this->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $containerRack->container_id,
-            'warehouse_id' => 1,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_RACK,
-            'put_on_at' => '2023-09-09',
-            'box_id' => $boxRack->id,
-        ]);
+        $batchRack = WarehouseStorageBoxCommodity::withoutEvents(function () use ($commodity, $containerRack, $boxRack) {
+            return factory(WarehouseStorageBoxCommodity::class)->create([
+                'count' => 100,
+                'mounted_count' => 100,
+                'user_id' => $this->user->id,
+                'commodity_id' => $commodity->id,
+                'container_id' => $containerRack->container_id,
+                'warehouse_id' => 1,
+                'released_at' => null,
+                'storage_area' => Warehouse::AREA_RACK,
+                'put_on_at' => '2023-09-09',
+                'box_id' => $boxRack->id,
+            ]);
+        });
 
-        $batchStack = factory(WarehousesStorageCommodity::class)->create([
-            'count' => 200,
-            'mounted_count' => 200,
-            'user_id' => $this->user->id,
-            'commodity_id' => $commodity->id,
-            'container_id' => $containerStack->container_id,
-            'warehouse_id' => 1,
-            'released_at' => null,
-            'storage_area' => Warehouse::AREA_STACK,
-            'put_on_at' => '2023-08-08',
-            'box_id' => $boxStack->id,
-        ]);
+        $batchStack = WarehouseStorageBoxCommodity::withoutEvents(function () use ($boxStack, $containerStack, $commodity) {
+            return factory(WarehouseStorageBoxCommodity::class)->create([
+                'count' => 200,
+                'mounted_count' => 200,
+                'user_id' => $this->user->id,
+                'commodity_id' => $commodity->id,
+                'container_id' => $containerStack->container_id,
+                'warehouse_id' => 1,
+                'released_at' => null,
+                'storage_area' => Warehouse::AREA_STACK,
+                'put_on_at' => '2023-08-08',
+                'box_id' => $boxStack->id,
+            ]);
+        });
         $containerRack->take_batch_id = $batchRack->id;
         $containerRack->take_batch_time = $batchRack->put_on_at;
         $containerRack->save();
@@ -818,9 +825,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => $order->id,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -882,7 +889,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
                 'user_id' => $this->user->id,
             ])->id,
             'storage_area' => Warehouse::AREA_RACK,
-            'container_id' => factory(WarehousesStorage::class)->create([
+            'container_id' => factory(WarehouseStorage::class)->create([
                 'commodity_id' => null,
                 'warehouse_id' => 1,
                 'storage_area' => Warehouse::AREA_RACK,
@@ -908,7 +915,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -916,10 +923,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(68000, 79000),
         ]);
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -927,11 +934,11 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(68000, 79000),
         ]);
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
 
-        $batchRack = factory(WarehousesStorageCommodity::class)->create([
+        $batchRack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -944,7 +951,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'box_id' => $boxRack->id,
         ]);
 
-        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+        $batchStack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 200,
             'mounted_count' => 200,
             'user_id' => $this->user->id,
@@ -980,7 +987,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
     public function transferRack($commodity, $containerRack, $sourceType, $count)
     {
         // 创建一个目标储位
-        $targetContainer = factory(WarehousesStorage::class)->create([
+        $targetContainer = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -1011,7 +1018,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'source_type' => $sourceType,
             'count' => $count,
         ]));
-        if (!$response->isOk()){
+        if (!$response->isOk()) {
             dd($response->json());
         }
         $response->assertOk();
@@ -1032,6 +1039,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertEquals($response->json('message'), "{$targetContainer->storage_area}的储位{$notExistContainerId}不存在");
 
+        Queue::fake();
         $response = $this->adminSignIn()->post(route("admin.storage-task.commodity-transfer-finish", [
             'id' => $taskId,
             'storage_area' => $targetContainer->storage_area,
@@ -1060,6 +1068,9 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $this->assertEquals($transferLog->from_warehouses_storages_id, $fromContainer->id);
         $this->assertEquals($transferLog->to_warehouses_storages_id, $targetContainer->id);
         $this->assertEquals($transferLog->count, 100);
+
+        // 断言5： 应当有分发了 AvaiInventoryIncreaseJob
+        Queue::assertPushedOn(BusinessEventsInventory::getQueue($this->user->id), AvaiInventoryIncreaseJob::class);
     }
 
     /**
@@ -1086,7 +1097,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
     private function finishTransferStack($taskId, $fromContainer, $commodity)
     {
         // 创建一个目标储位
-        $targetContainer = factory(WarehousesStorage::class)->create([
+        $targetContainer = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -1162,31 +1173,31 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
         ];
-        $containerRack = factory(WarehousesStorage::class)->create(array_merge($commonContainerData, [
+        $containerRack = factory(WarehouseStorage::class)->create(array_merge($commonContainerData, [
             'storage_area' => Warehouse::AREA_RACK,
         ]));
-        $boxRack = factory(StorageBox::class)->create([
+        $boxRack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerRack->id,
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create(array_merge($commonContainerData, [
+        $containerStack = factory(WarehouseStorage::class)->create(array_merge($commonContainerData, [
             'storage_area' => Warehouse::AREA_STACK,
         ]));
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        factory(StorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'user_id' => $this->user->id,
-            'type' => WarehousesStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
             'container_id' => $containerStack->id,
         ]);
-        $batchRack1 = factory(WarehousesStorageCommodity::class)->create(array_merge($commonBatchData, [
+        $batchRack1 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($commonBatchData, [
             'count' => 100,
             'mounted_count' => 100,
             'container_id' => $containerRack->container_id,
@@ -1194,7 +1205,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'put_on_at' => '2023-09-09',
             'box_id' => $boxRack->id,
         ]));
-        $batchRack2 = factory(WarehousesStorageCommodity::class)->create(array_merge($commonBatchData, [
+        $batchRack2 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($commonBatchData, [
             'count' => 100,
             'mounted_count' => 100,
             'container_id' => $containerRack->container_id,
@@ -1202,7 +1213,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'put_on_at' => '2023-10-10',
             'box_id' => $boxRack->id,
         ]));
-        $batchStack = factory(WarehousesStorageCommodity::class)->create(array_merge($commonBatchData, [
+        $batchStack = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($commonBatchData, [
             'count' => 200,
             'mounted_count' => 200,
             'container_id' => $containerStack->container_id,
@@ -1254,7 +1265,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(422);
 
-        $this->finishTransferBetweenRackAndStack($taskId, $containerRack, WarehousesStorage::where([
+        $this->finishTransferBetweenRackAndStack($taskId, $containerRack, WarehouseStorage::where([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK
@@ -1262,7 +1273,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         // 再来一次，把剩下的50个库存都转了，且修改发货区域为密集区
         list($taskId,) = $this->transferRack($commodity, $containerRack, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER, 50);
-        $this->finishTransferBetweenRackAndStack($taskId, $containerRack, WarehousesStorage::where([
+        $this->finishTransferBetweenRackAndStack($taskId, $containerRack, WarehouseStorage::where([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK
@@ -1273,7 +1284,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
         // 再来一次，把密集区转移回流通区
         $taskId = $this->transferStack($commodity, $containerStack, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER, 10);
-        $this->finishTransferBetweenRackAndStack($taskId, $containerStack, WarehousesStorage::where([
+        $this->finishTransferBetweenRackAndStack($taskId, $containerStack, WarehouseStorage::where([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -1323,7 +1334,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -1331,7 +1342,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(73000, 83000),
         ]);
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -1339,10 +1350,10 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
             'release_at' => null,
             'container_id' => mt_rand(73000, 83000),
         ]);
-        $boxStack = factory(StorageBox::class)->create([
+        $boxStack = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $batchStack = factory(WarehousesStorageCommodity::class)->create([
+        $batchStack = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,

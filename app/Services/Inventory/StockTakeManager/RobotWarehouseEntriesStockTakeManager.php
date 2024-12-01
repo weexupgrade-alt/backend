@@ -6,17 +6,17 @@ use App\Helper;
 use App\AdminUser;
 use Carbon\Carbon;
 use App\Commodity;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use App\Models\RobotTote;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use App\Models\RobotToteBin;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 
 class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeManager
 {
@@ -86,7 +86,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
         }
         Helper::writeLog('robot_putaway_job', 'stocktake shelvesData:' . json_encode($shelvesData));
         // 检查储位是否被占用
-        WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+        WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
     }
     /**
      * 后续明细保存数据
@@ -116,7 +116,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
             $bin = RobotToteBin::occupy($item['bin_id']);
             // 创建清点
-            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem = new InboundOrderStocktakeItem();
             $stocktakeItem->stocktake_id = $this->stockTake->id;
             $stocktakeItem->commodity_id = $item['id'];
             $stocktakeItem->warehouse_id = $entry->warehouse_id;
@@ -182,7 +182,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
                     'inner_license_plate' => '',
                     'orderable_id' => $entry->id,
                     'order_sn' => $entry->entryId,
-                    'orderable_type' => WarehouseEntry::class,
+                    'orderable_type' => InboundOrder::class,
                     'cust_owner' => 'ZIPTO',
                     'site_id' => '',
                     'task_qty' => $canCount,
@@ -204,7 +204,7 @@ class RobotWarehouseEntriesStockTakeManager extends WarehouseEntriesStockTakeMan
         $storageManager->exclusiveBatchStorageLock(
             StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             $entry->id,
-            WarehouseEntry::class,
+            InboundOrder::class,
             $this->adminUser->id,
             $entry->warehouse_id,
             array_values($holdStorages)

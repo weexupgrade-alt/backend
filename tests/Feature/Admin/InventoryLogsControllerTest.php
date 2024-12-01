@@ -2,13 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\InventoryLog;
 use App\User;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Tests\Traits\SignIn;
 use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
@@ -53,7 +51,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'after_quantity' => 1,
         ]);
 
-        $container = WarehousesStorage::query()->find($log->container_id);
+        $container = WarehouseStorage::query()->find($log->container_id);
 
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -104,7 +102,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         ]);
 
         // 查询最新的储位
-        $container = BulkWarehouseStorage::query()->latest()->first();
+        $container = WarehouseStorage::query()->latest()->first();
         $container->created_at = now()->addDays(-1);
         $container->letter_container_id = 'J100';
         $container->save();
@@ -219,7 +217,7 @@ class InventoryLogsControllerTest extends FeatureTestCase
         ];
 
         foreach ($changeMethods as $changeMethod) {
-            $logWithMethod = factory(BulkWarehouseInventoryLog::class)->create([
+            $logWithMethod = factory(WarehouseInventoryLog::class)->create([
                 'warehouse_id' => 1,
                 'change_method' => $changeMethod,
                 'add_quantity' => 1,
@@ -237,5 +235,49 @@ class InventoryLogsControllerTest extends FeatureTestCase
             $response->assertSee($logWithMethod->id);
             $response->assertSee($logWithMethod->human_change_method);
         }
+    }
+
+    /**
+     * 测试零星上架
+     * @return void
+     */
+    public function testScatteredPutAwayAdd()
+    {
+        $log = factory(WarehouseInventoryLog::class)->create([
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $response = $this->adminSignIn()
+            ->get(route('admin.inventory-logs.index', [
+                'warehouseId' => 1,
+                'changeMethod' => WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD
+            ]));
+        $response->assertOk();
+        $response->assertSee($log->id);
+    }
+
+    /**
+     * 测试零星下架
+     * @return void
+     */
+    public function testScatteredPutAwaySub()
+    {
+        $log = factory(WarehouseInventoryLog::class)->create([
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,
+            'deduce_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $response = $this->adminSignIn()
+            ->get(route('admin.inventory-logs.index', [
+                'warehouseId' => 1,
+                'changeMethod' => WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB
+            ]));
+        $response->assertOk();
+        $response->assertSee($log->id);
     }
 }

@@ -17,7 +17,7 @@ class CommodityWarehouse extends AppModel implements Auditable
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $table = 'v2_commodity_warehouses';
+    //protected $table = 'v2_commodity_warehouses';
 
     protected $fillable = [
         'id',
@@ -27,6 +27,40 @@ class CommodityWarehouse extends AppModel implements Auditable
         'data_type',
         'total_mounted_count',
     ];
+
+    public static function getFilters()
+    {
+        return [
+            AppModel::warehouseFilter(),
+            [
+                'type' => 'text',
+                'label' => 'user_id',
+                'name' => 'userId',
+            ],
+            [
+                'type' => 'tag',
+                'label' => 'barCode',
+                'name' => 'barCode',
+            ],
+            [
+                'type' => 'select',
+                'label' => 'category',
+                'name' => 'categoryId',
+                'options' => 'models.commodities.enums.categories',
+            ],
+            [
+                'type' => 'text',
+                'label' => 'name',
+                'name' => 'name',
+            ],
+            [
+                'type' => 'select',
+                'label' => '是否启用',
+                'name' => 'isEnabled',
+                'options' => 'enums.bool'
+            ]
+        ];
+    }
 
     public function commodity()
     {

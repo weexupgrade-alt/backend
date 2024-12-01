@@ -2,10 +2,10 @@
 
 namespace Ones\BigSmallMergeTwoStage\Implement;
 
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\Unit\UnitTestCase;
 
 class HandleSmallStorageBoxHistoryTest extends UnitTestCase

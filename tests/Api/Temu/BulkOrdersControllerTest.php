@@ -2,7 +2,7 @@
 
 namespace Tests\Api\Temu;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
@@ -41,7 +41,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
     {
         Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
-        $commodity = factory(BulkCommodity::class)->create(
+        $commodity = factory(Commodity::class)->create(
             ['user_id' => $this->userId]
         );
         $batchData = [
@@ -138,7 +138,7 @@ class BulkOrdersControllerTest extends FeatureTestCase
      */
     public function testCreateTemuQueryBulkBatchOrderWrongImgTypeFail()
     {
-        $commodity = factory(BulkCommodity::class)->create(
+        $commodity = factory(Commodity::class)->create(
             ['user_id' => $this->userId]
         );
         $batchData = [

@@ -13,7 +13,7 @@ use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\CheckBuCommodityStatus;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,16 +74,16 @@ class DeleteBusinessWhichUserIsDisabledAndExecPlans extends Command
                 switch ($businessType) {
                     case 'warehouse-entry':
                         // 删除除已上架和删除以外的其他状态的头程单
-                        WarehouseEntry::query()
+                        InboundOrder::query()
                             ->whereIn('user_id', $userIds)
-                            ->whereNotIn('state', [WarehouseEntry::STATE_ON_SHELVES, WarehouseEntry::SHOW_STATE_DELETED])
+                            ->whereNotIn('state', [InboundOrder::STATE_ON_SHELVES, InboundOrder::SHOW_STATE_DELETED])
                             ->delete();
                         break;
                     case 'bulk-warehouse-entry':
                         // 删除除已上架和删除以外的其他状态的大宗头程单
-                        BulkWarehouseEntry::query()
+                        InboundOrder::query()
                             ->whereIn('user_id', $userIds)
-                            ->whereNotIn('state', [WarehouseEntry::STATE_ON_SHELVES, WarehouseEntry::SHOW_STATE_DELETED])
+                            ->whereNotIn('state', [InboundOrder::STATE_ON_SHELVES, InboundOrder::SHOW_STATE_DELETED])
                             ->delete();
                         break;
                     case 'outbound':

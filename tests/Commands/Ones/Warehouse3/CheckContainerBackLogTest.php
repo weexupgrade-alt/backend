@@ -2,17 +2,13 @@
 
 namespace Tests\Commands\Ones\Warehouse3;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Commodity;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\StorageBox;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -50,17 +46,17 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -72,7 +68,7 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'put_on_at' => now(),
             'box_id' => $box->id,
         ]);
-        $batch2 = factory(WarehousesStorageCommodity::class)->create([
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -100,12 +96,12 @@ class CheckContainerBackLogTest extends FeatureTestCase
      */
     public function testCheckBulkStorageWithWrongTakeBatchId()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -114,9 +110,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $batch1 = factory(BulkStorageBoxItem::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -127,9 +123,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'warehouse_id' => 1,
             'put_on_at' => now(),
         ]);
-        $batch2 = factory(BulkStorageBoxItem::class)->create([
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -161,17 +157,17 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -188,9 +184,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $container->save();
 
         // 锁定数量超过库存数量，应当能检测出来
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 200,
@@ -214,12 +210,12 @@ class CheckContainerBackLogTest extends FeatureTestCase
      */
     public function testCheckBulkStorageWithWrongLockCount()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -228,9 +224,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $batch1 = factory(BulkStorageBoxItem::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -247,9 +243,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $container->save();
 
         // 锁定数量超过库存数量，应当能检测出来
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'count' => 200,
@@ -277,17 +273,17 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -304,9 +300,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $container->save();
 
         // 储位最老批次为 null 了，但是锁定数量不等于库存数量，应当能检测出来
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -330,12 +326,12 @@ class CheckContainerBackLogTest extends FeatureTestCase
      */
     public function testCheckBulkStorageWithWrongContainerTakeBatchId()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -343,9 +339,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
         ]);
-        $batch1 = factory(BulkStorageBoxItem::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -362,9 +358,9 @@ class CheckContainerBackLogTest extends FeatureTestCase
         $container->save();
 
         // 储位最老批次为 null 了，但是锁定数量不等于库存数量，应当能检测出来
-        factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'count' => 50,

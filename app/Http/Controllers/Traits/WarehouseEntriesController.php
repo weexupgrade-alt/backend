@@ -19,15 +19,14 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehousesStorageCommodity;
+use App\InboundOrderStocktake;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use App\Commodity;
 use App\ReturnPlanEntryBoxItem;
-use App\BulkWarehouseEntry;
-use App\WarehouseEntry;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseEntryBox;
+use App\InboundOrder;
+use App\InboundOrderBoxItem;
+use App\InboundOrderBox;
 use App\ReturnPlanEntryBox;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
@@ -60,8 +59,10 @@ trait WarehouseEntriesController
                 },
                 'boxes.items.commodity'
             ])
-            ->findOrFail($id);
-
+            ->find($id);
+        if (!$warehouse_entry) {
+            return $this->response([], '入库单已删除，无法打印', 403);
+        }
         return view('home.warehouse-entries.print', compact('warehouse_entry'));
     }
 
@@ -157,21 +158,21 @@ trait WarehouseEntriesController
 
         if ($state) {
             switch ($state) {
-                case WarehouseEntry::SHOW_STATE_DELETED: // 已删除
+                case InboundOrder::SHOW_STATE_DELETED: // 已删除
                     $resourcesQuery = $resourcesQuery->withTrashed()->whereNotNull('deleted_at');
                     break;
-                case WarehouseEntry::SHOW_STATE_STOCKING: // 已清点
-                    $resourcesQuery = $resourcesQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
+                case InboundOrder::SHOW_STATE_STOCKING: // 已清点
+                    $resourcesQuery = $resourcesQuery->whereIn('state', InboundOrder::ofStockTakeState())
                         ->whereHas('stockTake', function ($query) {
-                            $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                            $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
                         });
                     break;
                 case 'user_shipping':
                     $resourcesQuery = $resourcesQuery->shipping(); // 2022-12-29 21:12 导出优化 这个状态分支是化吉之前加的在此改动保留的下来
                     break;
-                case WarehouseEntry::STATE_SHIPPING:
+                case InboundOrder::STATE_SHIPPING:
                     // 如果是运输中， 那么要排除清单中的数据
-                    $resourcesQuery = $resourcesQuery->where('state', WarehouseEntry::STATE_SHIPPING)
+                    $resourcesQuery = $resourcesQuery->where('state', InboundOrder::STATE_SHIPPING)
                         ->whereDoesntHave('stockTake');
                     break;
                 default:
@@ -188,7 +189,7 @@ trait WarehouseEntriesController
             $user = Auth::user();
             $exportName = ClientWarehouseEntryExcelWriter::getExcelName($user->id, $warehouse->code);
             $entries = $resourcesQuery->limit(8000)->get();
-            $entries = WarehouseEntry::getFirstPutOnTimeBatch($entries);
+            $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
             $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
             try {
                 $makeData = ClientWarehouseEntryExcelWriter::makeNew(
@@ -226,21 +227,21 @@ trait WarehouseEntriesController
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
         $draftCountQuery = clone $countQuery;
-        $draftCount = $draftCountQuery->where('state', WarehouseEntry::STATE_DRAFT)->count();
+        $draftCount = $draftCountQuery->where('state', InboundOrder::STATE_DRAFT)->count();
         $shippingCountQuery = clone $countQuery;
-        $userShippingCount = $shippingCountQuery->whereIn('state', WarehouseEntry::userShippingState())->count();
+        $userShippingCount = $shippingCountQuery->whereIn('state', InboundOrder::userShippingState())->count();
         $onShelvesCountQuery = clone $countQuery;
-        $onShelvesCount = $onShelvesCountQuery->where('state', WarehouseEntry::STATE_ON_SHELVES)->count();
+        $onShelvesCount = $onShelvesCountQuery->where('state', InboundOrder::STATE_ON_SHELVES)->count();
         $deletedCountQuery = clone $countQuery;
         $deletedCount = $deletedCountQuery->withTrashed()->whereNotNull('deleted_at')->count();
         $stockingCountQuery = clone $countQuery;
-        $stockingCount = $stockingCountQuery->whereIn('state', WarehouseEntry::ofStockTakeState())
+        $stockingCount = $stockingCountQuery->whereIn('state', InboundOrder::ofStockTakeState())
             ->whereHas('stockTake', function ($query) {
-                $query->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
             })->count();
 
         foreach ($resources as $info) {
-            $wrehouseEntry = new WarehouseEntry();
+            $wrehouseEntry = new InboundOrder();
             // 获取上架情况
             $info['put_on_at'] = '';
 
@@ -381,7 +382,7 @@ trait WarehouseEntriesController
             throw new LogicException("运单号/柜号必填，请核对");
         }
 
-        if (!WarehouseEntry::supportEntryType($isOfficial, $entryType)) {
+        if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
             throw new LogicException('不支持的发货类型，请核对');
         }
 
@@ -471,7 +472,7 @@ trait WarehouseEntriesController
             throw new LogicException('订单不存在，请核对');
         }
 
-        if ($warehouseEntry->state != WarehouseEntry::STATE_DRAFT) {
+        if ($warehouseEntry->state != InboundOrder::STATE_DRAFT) {
             throw new LogicException('订单非草稿状态，请核对');
         }
 
@@ -519,7 +520,7 @@ trait WarehouseEntriesController
         }
 
         // 已确认状态和在途状态可以修改
-        if ($warehouseEntry->state != WarehouseEntry::STATE_CONFIRMED && $warehouseEntry->state != WarehouseEntry::STATE_SHIPPING) {
+        if ($warehouseEntry->state != InboundOrder::STATE_CONFIRMED && $warehouseEntry->state != InboundOrder::STATE_SHIPPING) {
             throw new LogicException('订单非已确认状态和在途状态，请核对');
         }
 
@@ -718,8 +719,8 @@ trait WarehouseEntriesController
 
     public function entryDetail($id)
     {
-        /** @var WarehouseEntry $res */
-        $res = WarehouseEntry::with('items')->find($id);
+        /** @var InboundOrder $res */
+        $res = InboundOrder::with('items')->find($id);
         $data = [];
 
         if (isset($res->items)) {
@@ -743,7 +744,7 @@ trait WarehouseEntriesController
                     $row['put_on_at'] = '';
 
                     // 获取上架情况
-                    $info = WarehousesStorageCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
+                    $info = WarehouseStorageBoxCommodity::where("warehouse_id", $res->warehouse_id)->where("user_id", $res->user->id)
                         ->where("commodity_id", $item->commodity_id)->first();
 
                     if ($info) {
@@ -785,7 +786,7 @@ trait WarehouseEntriesController
 
     protected function getResourceModelName()
     {
-        return WarehouseEntry::class;
+        return InboundOrder::class;
     }
 
     protected function routeNameSpace()
@@ -800,11 +801,11 @@ trait WarehouseEntriesController
 
     protected function getWarehouseEntryBoxModelName()
     {
-        return WarehouseEntryBox::class;
+        return InboundOrderBox::class;
     }
 
     protected function getWarehouseEntryBoxItemModelName()
     {
-        return WarehouseEntryBoxItem::class;
+        return InboundOrderBoxItem::class;
     }
 }

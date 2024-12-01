@@ -6,11 +6,11 @@ use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use OwenIt\Auditing\Contracts\Auditable;
 
-class DirectWarehouseEntry extends WarehouseEntry implements Auditable
+class DirectWarehouseEntry extends InboundOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
 
-    protected $table = 'v2_warehouse_entries';
+    protected $table = 'inbound_orders';
 
     protected static function orderIdPrefix()
     {

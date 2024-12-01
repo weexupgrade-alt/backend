@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Robot;
 use App\Warehouse;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
+use App\InboundOrder;
+use App\WarehouseStorage;
 use App\Scopes\DataAccessScope;
 use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Illuminate\Support\Facades\DB;
 use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
@@ -116,7 +116,7 @@ class RobotPutawayJobsAdminController extends Controller
             'equals' => ['source_type|source', 'source_id'],
         ];
 
-        $query = $this->chainQueryWithRequest(WarehouseEntriesStocktake::query(), $request, $searchList);
+        $query = $this->chainQueryWithRequest(InboundOrderStocktake::query(), $request, $searchList);
         $res = $query->where('is_robot_job', true)
             ->orderByDesc('status')
             ->orderByDesc('created_at')
@@ -146,8 +146,8 @@ class RobotPutawayJobsAdminController extends Controller
             $boxId = $entryArray[1];
         }
 
-        /** @var WarehouseEntry $entry */
-        $entry = WarehouseEntry::query()
+        /** @var InboundOrder $entry */
+        $entry = InboundOrder::query()
             ->where('entryId', $entryId)->with([
                 'boxes' => function ($q) use ($boxId) {
                     if ($boxId) {
@@ -237,8 +237,8 @@ class RobotPutawayJobsAdminController extends Controller
             !in_array(
                 $sourceType,
                 [
-                    WarehouseEntriesStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-                    WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
+                    InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+                    InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
                 ]
             )
         ) {
@@ -246,7 +246,7 @@ class RobotPutawayJobsAdminController extends Controller
         }
 
         /** @var StockTakeManager $managerClass */
-        $managerClass = WarehouseEntriesStocktake::getRobotStockTakeManager($sourceType);
+        $managerClass = InboundOrderStocktake::getRobotStockTakeManager($sourceType);
         // 机器人部分参数
         $toteId = $request->input('tote_id');
         /** @var RobotWarehouseEntriesStockTakeManager|RobotBulkWarehouseEntriesNonTransportStockTakeManager $manager */
@@ -312,7 +312,7 @@ class RobotPutawayJobsAdminController extends Controller
      */
     public function createTransfer(RobotCreateTransferRequest $request)
     {
-        $container = WarehousesStorage::where('id', $request->input('storage_id'))->first();
+        $container = WarehouseStorage::where('id', $request->input('storage_id'))->first();
         $task = [];
         DB::transaction(function () use ($container, &$task) {
             $commodity = $container->commodity;
@@ -356,7 +356,7 @@ class RobotPutawayJobsAdminController extends Controller
             $task = null;
         }
         if (!$task) {
-            $container = WarehousesStorage::where([
+            $container = WarehouseStorage::where([
                 'warehouse_id' => $order->warehouse_id,
                 'commodity_id' => $commodity->id,
                 'storage_area' => Warehouse::AREA_RACK,

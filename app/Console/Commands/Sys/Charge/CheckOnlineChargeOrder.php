@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Helper;
 use App\Services\Notify\Feishu;
 use App\Services\Payment\PaymentService;
@@ -58,23 +58,22 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
 
         if ($this->identifiers) {
             //指定charge_order_id查询
-            $query = AccountChargeOrder::query()->whereIn('charge_order_id', $this->identifiers)->where([
+            $query = ChargeOrder::query()->whereIn('charge_order_id', $this->identifiers)->where([
                 'payment' => 'joinpay',
             ])->whereNotNull('sub_payment_name');
         } elseif ($this->symbol) {
             //指定时间查询
-            $query = AccountChargeOrder::query()->whereBetween('created_at', [$this->startAt, $this->endAt])->where([
+            $query = ChargeOrder::query()->whereBetween('created_at', [$this->startAt, $this->endAt])->where([
                 'payment' => 'joinpay',
             ])->whereNotNull('sub_payment_name');
         } else {
             //所有数据时最多处理500条
-            $query = AccountChargeOrder::query()->where([
+            $query = ChargeOrder::query()->where([
                 'payment' => 'joinpay',
             ])->whereNotNull('sub_payment_name')->limit(500);
         }
         $query->orderBy('created_at');
         $totalCheck = $query->count();
-
         $query->chunkById(500, function ($rows) {
             foreach ($rows as $row) {
                 try {
@@ -108,11 +107,11 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
     /**
      * 检查充值记录的充值金额是否正常
      * @param PaymentService $paymentService
-     * @param AccountChargeOrder $accountChargeOrder
+     * @param ChargeOrder $accountChargeOrder
      * @param array $paymentRes
      * @return void
      */
-    public function checkPaymentAmountResponse(PaymentService $paymentService, AccountChargeOrder $accountChargeOrder, array $paymentRes): void
+    public function checkPaymentAmountResponse(PaymentService $paymentService, ChargeOrder $accountChargeOrder, array $paymentRes): void
     {
         //只有支付平台API返回正常才继续
         if (!$paymentRes['state']) {
@@ -158,12 +157,12 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
     /**
      *  检查充值记录的状态是否正常
      * @param PaymentService $paymentService
-     * @param AccountChargeOrder $accountChargeOrder
+     * @param ChargeOrder $accountChargeOrder
      * @param array $paymentRes
      * @return void
      * @throws \Throwable
      */
-    public function checkPaymentPayStateResponse(PaymentService $paymentService, AccountChargeOrder $accountChargeOrder, array $paymentRes): void
+    public function checkPaymentPayStateResponse(PaymentService $paymentService, ChargeOrder $accountChargeOrder, array $paymentRes): void
     {
         $errors = [];
         $info = "订单号:" . $accountChargeOrder->charge_order_id . ',用户id:' . $accountChargeOrder->user_id . ",充值记录id:" . $accountChargeOrder->id . ',创建时间：' . $accountChargeOrder->created_at;
@@ -269,7 +268,7 @@ class CheckOnlineChargeOrder extends \Illuminate\Console\Command
     public function updateOldUnpaidToPaidFailed()
     {
         //10天前的未支付记录直接再次检查，且支付平台还为充值中的也改为充值失败
-        $query = AccountChargeOrder::query()->where([
+        $query = ChargeOrder::query()->where([
             'payment' => 'joinpay',
             'pay_state' => PaymentService::PAY_STATE_UNPAID,
         ])->where('created_at', '<', Carbon::now()->subDays(10));

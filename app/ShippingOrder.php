@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Models\OrderLogistics;
+use App\Models\OutboundOrderLogistics;
 use Illuminate\Support\Facades\Log;
 use App\Traits\HasPriceTable;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -365,13 +365,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return [
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
         ];
     }
 
     public static function adminCanDeleteStates()
     {
         $r = static::canDeleteStates();
+        $r[] = static::STATE_SORTING;
         $r[] = static::STATE_SORTED;
         return $r;
     }
@@ -390,6 +390,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public static function adminCanNotDeleteStates()
     {
         return [
+            static::STATE_UNCHARGED,
             static::STATE_FINISHED,
         ];
     }
@@ -461,6 +462,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return in_array($this->state, [
             static::STATE_DRAFT,
             static::STATE_CONFIRMING,
+            static::STATE_ACCOUNTING_INVENTORY,
+            static::STATE_WAITING_FOR_SORT,
+            static::STATE_SORTING,
             static::STATE_SORTED,
             static::STATE_UNCHARGED,
             static::STATE_FINISHED,
@@ -479,17 +483,28 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function canExportSubox()
     {
-        if ($this->isSmallOrder()){
-            return false;
+        if ($this->isSmallOrder()) {
+            //小包
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_CONFIRMING,
+                    static::STATE_ACCOUNTING_INVENTORY,
+                    static::STATE_CHARGING
+                ]
+            );
+        } else {
+            //大宗
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_WAITING_FOR_SUB_BOX,
+                    static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                ]
+            );
         }
-        return !in_array(
-            $this->state,
-            [
-                static::STATE_DRAFT,
-                static::STATE_WAITING_FOR_SUB_BOX,
-                static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            ]
-        );
     }
 
     // 可打印拣货单
@@ -569,6 +584,21 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             [
                 static::TYPE_CUSTOMER_LABEL,
                 static::TYPE_BILL_TO_THIRD,
+            ]
+        );
+    }
+
+    public function canDuplicate()
+    {
+        if ($this->order_type == static::TYPE_TRANSFER && $this->is_transport) {
+            return false;
+        }
+        return in_array(
+            $this->order_type,
+            [
+                static::TYPE_OUTBOUND_ORDER,
+                static::TYPE_BILL_TO_THIRD,
+                static::TYPE_TRANSFER
             ]
         );
     }
@@ -761,9 +791,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             return $this->state;
         }
 
-        if ($this->isUserConfirmedState()) {
-            $showState = 'confirmed';
-        }
 
         if ($this->isShowUserState()) {
             $showState = $this->state;
@@ -797,7 +824,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function logistics()
     {
-        $this->morphMany(OrderLogistics::class, 'order');
+        $this->morphMany(OutboundOrderLogistics::class, 'order');
     }
 
     public function shipTo()
@@ -880,6 +907,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_SHIPPING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_VENDOR,
@@ -892,6 +920,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_HANDLE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
@@ -904,6 +933,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_PACKING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
@@ -1551,12 +1581,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         if ($orderType == self::TYPE_OUTBOUND_ORDER) {
             return OutboundOrder::class;
-        } elseif (in_array($orderType, [
+        } elseif (
+            in_array($orderType, [
             self::TYPE_CUSTOMER_LABEL,
             self::TYPE_BILL_TO_THIRD,
             self::TYPE_VC,
             self::TYPE_TRANSFER,
-        ])) {
+            ])
+        ) {
             return BulkOutboundOrder::class;
         } else {
             throw new LogicException('Invalid order type');
@@ -1612,5 +1644,4 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }
         return $ret;
     }
-
 }

@@ -2,7 +2,7 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkWarehousesPutCommodityBatch;
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Charge\Manager\BulkPutCommodityBatchManager;
 use App\Services\Charge\Manager\ChargeManager;
 
@@ -14,7 +14,7 @@ class ScheduleBulkPutCommodityBatch extends ScheduleServer
 
     public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
 
-    public static $chargeableClass = BulkWarehousesPutCommodityBatch::class;
+    public static $chargeableClass = PutawayWarehouseCommodityBatch::class;
 
     /**
      * @param $scheduleSymbol

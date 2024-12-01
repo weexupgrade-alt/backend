@@ -11,9 +11,9 @@ use App\ReconcileLog;
 use App\ReturnOrder;
 use App\Services\Notify\Feishu;
 use App\User;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Redis;
@@ -73,7 +73,7 @@ class PutAwayWarehouseEntryTest extends FeatureTestCase
      */
     public function testHandle(): void
     {
-//        $entry = factory(WarehouseEntry::class)->create([
+//        $entry = factory(InboundOrder::class)->create([
 //            'warehouse_id' => 1,
 //            'user_id' => $this->user->id,
 //        ]);

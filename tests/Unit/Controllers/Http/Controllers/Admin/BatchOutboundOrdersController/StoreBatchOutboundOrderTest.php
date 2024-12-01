@@ -2,10 +2,10 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Commodity;
 use App\Models\RobotOrderJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
@@ -100,22 +100,23 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
      * @throws ExpectationFailedException
      * @throws GlobalInvalidArgumentException
      */
-    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = BatchOutboundOrder::SORT_WITH_MANUAL, $containerId = 'rand')
+    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = OutboundOrderPickingBatch::SORT_WITH_MANUAL, $containerId = 'rand')
     {
         $orderIds = [];
         for ($i = 0; $i < 10; $i++) {
             $order = $this->mockOrder(1, $sortArea);
 
-            $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+            $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
                 ->where([
                     'source_id'     => $order->id,
                 ])
                 ->orderByDesc('created_at')
                 ->get();
 
-            /** @var WarehousesStorageCommoditiesBacklog $backLog */
+            /** @var WarehouseStorageCommodityBacklog $backLog */
             foreach ($backLogs as $backLog) {
                 $backLog->container_id = 'rand' == $containerId ? \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID) : $containerId;
+                $backLog->storage_area = $sortArea;
                 $backLog->save();
                 $backLog->container->container_id = $backLog->container_id;
                 $backLog->container->save();
@@ -148,8 +149,8 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_RACK)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_RACK)
                 ->count()
         );
     }
@@ -161,13 +162,13 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
      */
     public function testStoreSortAreaStackSuccess()
     {
-        $response = $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_STACK);
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_STACK);
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_STACK)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_STACK)
                 ->count()
         );
     }
@@ -179,13 +180,13 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
      */
     public function testStoreSortAreaMixSuccess()
     {
-        $response = $this->storeBatchOutboundOrderSpecifySortArea(BatchOutboundOrder::SORT_AREA_MIX);
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_MIX);
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_MIX)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_MIX)
                 ->count()
         );
     }
@@ -198,8 +199,8 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortWithRobotStackContainerIdLtMaxFail()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_STACK,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_STACK,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(RobotOrderJob::MAX_STACK_CONTAINER_ID + 1, 10000)
         );
 
@@ -207,6 +208,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
         $result = \array_filter(\json_decode($response->getContent(), true), function ($k) {
             return \mb_strpos($k, RobotOrderJob::MAX_STACK_CONTAINER_ID . ' 不能创建批次');
         });
+
         $this->assertEquals(1, \count($result));
     }
 
@@ -218,8 +220,8 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortWithRobotRackContainerIdLtMaxFail()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_RACK,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_RACK,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000)
         );
 
@@ -238,17 +240,17 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortAreaStackSortWithRobotSuccess()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_STACK,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_STACK,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(1, (RobotOrderJob::MAX_STACK_CONTAINER_ID - 1))
         );
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_STACK)
-                ->where('sort_with', BatchOutboundOrder::SORT_WITH_ROBOT)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_STACK)
+                ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_ROBOT)
                 ->count()
         );
     }
@@ -261,17 +263,17 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testStoreSortAreaMixSortWithRobotSuccess()
     {
         $response = $this->storeBatchOutboundOrderSpecifySortArea(
-            BatchOutboundOrder::SORT_AREA_MIX,
-            BatchOutboundOrder::SORT_WITH_ROBOT,
+            OutboundOrderPickingBatch::SORT_AREA_MIX,
+            OutboundOrderPickingBatch::SORT_WITH_ROBOT,
             \rand(1, (RobotOrderJob::MAX_STACK_CONTAINER_ID - 1))
         );
 
         $response->assertOk();
         $this->assertEquals(
             1,
-            BatchOutboundOrder::query()
-                ->where('sort_area', BatchOutboundOrder::SORT_AREA_MIX)
-                ->where('sort_with', BatchOutboundOrder::SORT_WITH_ROBOT)
+            OutboundOrderPickingBatch::query()
+                ->where('sort_area', OutboundOrderPickingBatch::SORT_AREA_MIX)
+                ->where('sort_with', OutboundOrderPickingBatch::SORT_WITH_ROBOT)
                 ->count()
         );
     }
@@ -280,14 +282,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     {
         $order = $this->mockOrder(1, 'rack');
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
             $backLog->save();
@@ -303,14 +305,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     {
         $order = $this->mockOrder(1, 'rack');
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
             $backLog->save();
@@ -326,14 +328,14 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     {
         $order = $this->mockOrder(1, 'rack');
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
         ->where([
             'source_id'     => $order->id,
         ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
             $backLog->save();
@@ -350,14 +352,88 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
     public function testAutoCreateRobotPickBatch()
     {
         Queue::fake();
-        $order = $this->mockOrder(1, 'rack');
 
-        $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')
-            ->where(['source_id' => $order->id,])
+        $orders = [];
+        for ($i = 0; $i < 6; $i++) {
+            $order = $this->mockOrder(1, 'rack');
+
+            if (2 == $i || 3 == $i) {
+                $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
+                $order->save();
+            }
+
+            if ($i > 3) {
+                $order->order_type = OutboundOrder::TYPE_BILL_TO_THIRD;
+                $order->save();
+            }
+
+            $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
+                ->where(['source_id' => $order->id,])
+                ->orderByDesc('created_at')
+                ->get();
+
+            /** @var WarehouseStorageCommodityBacklog $backLog */
+            foreach ($backLogs as $backLog) {
+                $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
+                $backLog->save();
+                $backLog->container->container_id = $backLog->container_id;
+                $backLog->container->save();
+            }
+
+            $order->checkRobotPickable();
+        }
+
+        Artisan::call('robot:robot-auto-create-pick-batch');
+
+        foreach ($orders as $outBoundOrder) {
+            $outBoundOrder->refresh();
+            $this->assertNotNull($outBoundOrder->batch_id);
+            $this->assertEquals(OutboundOrder::STATE_SORTING, $outBoundOrder->state);
+        }
+
+        Queue::assertPushed(BatchOutboundOrderCreateRobotOrderJob::class);
+    }
+
+    public function testUpdateIsRobotPickableToCustomerOutboundOrders()
+    {
+        $order = $this->mockOrder(1, 'rack');
+        $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
+        $order->save();
+
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
+        ->where([
+            'source_id'     => $order->id,
+        ])
             ->orderByDesc('created_at')
             ->get();
 
-        /** @var WarehousesStorageCommoditiesBacklog $backLog */
+        /** @var WarehouseStorageCommodityBacklog $backLog */
+        foreach ($backLogs as $backLog) {
+            $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
+            $backLog->save();
+            $backLog->container->container_id = $backLog->container_id;
+            $backLog->container->save();
+        }
+        $this->assertNotTrue($order->is_robot_pickable);
+
+        Artisan::call('ones:update-is-robot-pickable-to-customer-outbound-orders --confirm=yes');
+        $this->assertTrue($order->refresh()->is_robot_pickable);
+    }
+
+    public function testCustomerOrderCheckRobotPickableIsTrue()
+    {
+        $order = $this->mockOrder(1, 'rack');
+        $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
+        $order->save();
+
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
+        ->where([
+            'source_id'     => $order->id,
+        ])
+            ->orderByDesc('created_at')
+            ->get();
+
+        /** @var WarehouseStorageCommodityBacklog $backLog */
         foreach ($backLogs as $backLog) {
             $backLog->container_id = \rand(1, RobotOrderJob::MAX_RACK_CONTAINER_ID);
             $backLog->save();
@@ -365,12 +441,32 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
             $backLog->container->save();
         }
 
-        $order->checkRobotPickable();
+        $robotPickable = $order->checkRobotPickable();
+        $this->assertTrue($robotPickable);
+    }
 
-        Artisan::call('robot:robot-auto-create-pick-batch');
-        $order->refresh();
-        $this->assertNotNull($order->batch_id);
-        $this->assertEquals(OutboundOrder::STATE_SORTING, $order->state);
-        Queue::assertPushed(BatchOutboundOrderCreateRobotOrderJob::class);
+    public function testCustomerOrderCheckRobotPickableNotTrue()
+    {
+        $order = $this->mockOrder(1, 'rack');
+        $order->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
+        $order->save();
+
+        $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
+        ->where([
+            'source_id'     => $order->id,
+        ])
+            ->orderByDesc('created_at')
+            ->get();
+
+        /** @var WarehouseStorageCommodityBacklog $backLog */
+        foreach ($backLogs as $backLog) {
+            $backLog->container_id = \rand(RobotOrderJob::MAX_RACK_CONTAINER_ID + 1, 10000);
+            $backLog->save();
+            $backLog->container->container_id = $backLog->container_id;
+            $backLog->container->save();
+        }
+
+        $robotPickable = $order->checkRobotPickable();
+        $this->assertNotTrue($robotPickable);
     }
 }

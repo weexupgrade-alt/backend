@@ -109,6 +109,7 @@ class UserEmployee extends AuthenticatableUser implements
             'home.ram.logout',
             'home.ram.me',
             'home.ram.refresh',
+            'home.save.system.notification.record',
         ];
 
         $res = [];

@@ -4,7 +4,7 @@ namespace App\Services\AsyncTask\ExcelWriter;
 
 use App\AdminUser;
 use App\Services\BackendTask\BackendTaskService;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class AdminWarehouseEntryShowExcelWriter extends BackendTaskService
@@ -13,7 +13,7 @@ class AdminWarehouseEntryShowExcelWriter extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = WarehouseEntry::class;
+    protected static $targetType = InboundOrder::class;
 
     protected static $userType = AdminUser::class;
 

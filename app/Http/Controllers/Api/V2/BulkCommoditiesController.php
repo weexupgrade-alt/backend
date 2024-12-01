@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
+use App\Commodity;
 use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\User;
@@ -27,7 +26,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $commoditiesQuery = BulkCommodity::where('user_id', Auth::user()->id)->orderBy('id');
+        $commoditiesQuery = Commodity::where('user_id', Auth::user()->id)->orderBy('id');
 
         if ($barCode) {
             $commoditiesQuery = $commoditiesQuery->where('barCode', $barCode);
@@ -63,7 +62,7 @@ class BulkCommoditiesController extends ApiController
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
 
-        $commodity = BulkCommodity::where('user_id', Auth::user()->id)
+        $commodity = Commodity::where('user_id', Auth::user()->id)
             ->where(function ($query) use ($key) {
                 $query->where('barCode', $key)
                     ->orWhere('SKU', $key);

@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Admin\WarehouseStorageTaskControllerTest;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use Carbon\Carbon;
@@ -213,7 +212,7 @@ class IndexTest extends TestCase
     public function testIndexFilterSkuAndBarcode()
     {
         $userId = 80000;
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $userId,
         ]);
         $commodity = factory(Commodity::class)->create([

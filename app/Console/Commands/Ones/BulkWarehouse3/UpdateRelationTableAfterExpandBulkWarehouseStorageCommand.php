@@ -2,9 +2,9 @@
 
 namespace App\Console\Commands\Ones\BulkWarehouse3;
 
-use App\BulkStorageHistory;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
+use App\WarehouseStorageHistory;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -199,7 +199,7 @@ class UpdateRelationTableAfterExpandBulkWarehouseStorageCommand extends Command
                 // 把原来的储位占用历史删除（释放），并根据映射表插入展开以后的储位占用历史，只处理未释放的
                 // 同一个储位未释放的占用历史有且只能有一条
                 // 查询储位占用历史
-                $oldHistory = BulkStorageHistory::query()
+                $oldHistory = WarehouseStorageHistory::query()
                     ->withoutGlobalScope(DataTypeScope::class)
                     ->where('container_id', $oldContainerId)
                     ->where('user_id', $lastNewContainer->user_id)
@@ -229,7 +229,7 @@ class UpdateRelationTableAfterExpandBulkWarehouseStorageCommand extends Command
                     // 处理储位占用历史
                     $this->handelMsg('开始展开 bulk_storage_histories,user_id - ' . $newContainer->user_id . '|new_container_id - ' . $newContainer->new_container_id);
                     // 生成新的储位占用历史
-                    $newBulkStorageHistory = new BulkStorageHistory();
+                    $newBulkStorageHistory = new WarehouseStorageHistory();
                     $newBulkStorageHistory->fill($oldHistory->toArray());
                     // 设置新的雪花id
                     $newBulkStorageHistory->id = self::createSnowtId();

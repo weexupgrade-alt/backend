@@ -39,7 +39,7 @@ class IntegerArraySnowflakeId implements Rule
             }
 
             // 验证id 合法性
-            $validate = GeneralParameterValidationParams::validateSnowflakeId($value);
+            $validate = GeneralParameterValidationParams::validateSnowflakeId($element);
             if (!$validate) {
                 return false;
             }

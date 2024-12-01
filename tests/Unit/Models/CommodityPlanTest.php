@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Models;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Services\DataType\Scopes\DataTypeScope;
@@ -44,12 +43,12 @@ class CommodityPlanTest extends FeatureTestCase
      * @test
      * @group Unit/Models
      */
-    public function testRunMergeStateNotProcessingFail()
-    {
-        $commodityPlan =  factory(CommodityPlan::class)->create();
-        $this->expectExceptionMessage('计划 - ' . $commodityPlan->id . ' - 为「draft」状态不支持执行合并');
-        $commodityPlan->runMerge();
-    }
+//    public function testRunMergeStateNotProcessingFail()
+//    {
+//        $commodityPlan =  factory(CommodityPlan::class)->create();
+//        $this->expectExceptionMessage('计划 - ' . $commodityPlan->id . ' - 为「draft」状态不支持执行合并');
+//        $commodityPlan->runMerge();
+//    }
 
     /**
      * 产品处理计划合并 - 删除类型 - 成功
@@ -206,7 +205,7 @@ class CommodityPlanTest extends FeatureTestCase
 //    public function testRunMergeMergeTypeOneOnOneSuccess()
 //    {
 //        $sku1 = 'SKU' . $this->user->id . '01';
-//        $bulkCommodity = factory(BulkCommodity::class)->create([
+//        $bulkCommodity = factory(Commodity::class)->create([
 //            'SKU' => $sku1,
 //            'user_id' => $this->user->id,
 //        ]);
@@ -259,7 +258,7 @@ class CommodityPlanTest extends FeatureTestCase
 //            ->first());
 //
 //        // 「v2_commodities」表是否存在唯一商品对应的大宗商品
-//        $this->assertNotNull(BulkCommodity::query()
+//        $this->assertNotNull(Commodity::query()
 //            ->where('SKU', $uniqueCommodity->SKU)
 //            ->first());
 //

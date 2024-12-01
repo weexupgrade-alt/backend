@@ -3,16 +3,11 @@
 namespace App\Console\Commands\Ones\CommodityMergeEnd;
 
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkOutboundOrderDeliveryTempBox;
-use App\BulkOutboundOrderDeliveryTempItem;
-use App\BulkStorageBoxItem;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\CommodityDiscard;
 use App\CommodityPlan;
@@ -22,23 +17,23 @@ use App\Helper;
 use App\InventoryLog;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotPutawayJobTask;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
-use App\RecommendWarehouseStorage;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\SnowflakeService;
-use App\StorageBox;
+use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseHandleItem;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrderBoxItem;
+use App\DataScopePermission;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\PutawayWarehouseCommodityBatch;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -282,7 +277,7 @@ class UniqueMerge extends Command
                 Helper::writeLog('commodity-merge-inventory-log', $listingLogRemark);
 
                 // 开始处理下架记录
-                $log = new BulkWarehouseInventoryLog();
+                $log = new WarehouseInventoryLog();
                 $log->storage_area = $commodityItem->storage_area;
                 $log->container_type = $storage->container_type;
                 $log->container_id = strval($storage->id); //储位的id字;
@@ -337,7 +332,7 @@ class UniqueMerge extends Command
                 $afterQuantity = $inventoryQuantity[$warehouseId][$lastQuantityIndex + 1];
 
                 // 对应的下架之后，要在进行上架，使用新产品上架，
-                $log = new BulkWarehouseInventoryLog();
+                $log = new WarehouseInventoryLog();
                 $log->storage_area = $commodityItem->storage_area;
                 $log->container_type = $storage->container_type;
                 $log->container_id = strval($storage->id); //储位的id字;
@@ -391,7 +386,7 @@ class UniqueMerge extends Command
 
         // 去各个业务表里面去批量替换小包产品id
         // warehouses_storage_commodities_backlogs
-        $query = WarehousesStorageCommoditiesBacklog::query()
+        $query = WarehouseStorageCommodityBacklog::query()
             ->where('commodity_id', $commodityId)
             ->withTrashed();
         $sendStr = '开始处理表：warehouses_storage_commodities_backlogs，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
@@ -450,7 +445,7 @@ class UniqueMerge extends Command
         ]);
 
         // warehouse_handle_items
-        $query = WarehouseHandleItem::query()
+        $query = DataScopePermission::query()
             ->where('handleable_type', 'App\Commodity')
             ->where('handleable_id', $commodityId);
         $sendStr = '开始处理表：warehouse_handle_items，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
@@ -460,7 +455,7 @@ class UniqueMerge extends Command
         ]);
 
         // warehouse_entries_stocktake_item
-        $query = WarehouseEntriesStocktakeItem::query()
+        $query = InboundOrderStocktakeItem::query()
             ->where('commodity_id', $commodityId);
         $sendStr = '开始处理表：warehouse_entries_stocktake_item，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -469,7 +464,7 @@ class UniqueMerge extends Command
         ]);
 
         // v2_warehouses_storages
-        $query = WarehousesStorage::query()
+        $query = WarehouseStorage::query()
             ->where('commodity_id', $commodityId);
         $sendStr = '开始处理表：v2_warehouses_storages，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -488,13 +483,13 @@ class UniqueMerge extends Command
 
         if ($commodityId != $newCommodity->id) {
             // v2_warehouse_putaway_commodity_batches
-            $query = WarehousesPutCommodityBatch::query()
+            $query = PutawayWarehouseCommodityBatch::query()
                 ->where('commodity_id', $commodityId);
             $sendStr = '开始处理表：v2_warehouse_putaway_commodity_batches，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
             Helper::writeLog('commodity-merge-end-command', $sendStr);
             $query->get()->each(function ($item) use ($newCommodity) {
                 // 首先去查询当前仓库是否有目标数据已经存在
-                $query = WarehousesPutCommodityBatch::query()
+                $query = PutawayWarehouseCommodityBatch::query()
                     ->where('commodity_id', $newCommodity->id)
                     ->where('parent_batch_id', $item->parent_batch_id);
                 if ($query->exists()) {
@@ -537,7 +532,7 @@ class UniqueMerge extends Command
         }
 
         // v2_warehouses_storage_box_commodities
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             ->where('commodity_id', $commodityId)
             ->withTrashed();
         $sendStr = '开始处理表：v2_warehouses_storage_box_commodities，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
@@ -547,7 +542,7 @@ class UniqueMerge extends Command
         ]);
 
         // recommend_warehouses_storage
-        $query = RecommendWarehouseStorage::query()
+        $query = WarehouseStocktakeRecommendStorageLog::query()
             ->where('commodity_id', $commodityId);
         $sendStr = '开始处理表：recommend_warehouses_storage，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -566,7 +561,7 @@ class UniqueMerge extends Command
         ]);
 
         // v2_warehouse_entry_box_items
-        $query = WarehouseEntryBoxItem::query()
+        $query = InboundOrderBoxItem::query()
             ->where('commodity_id', $commodityId);
         $sendStr = '开始处理表：v2_warehouse_entry_box_items，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -621,7 +616,7 @@ class UniqueMerge extends Command
         ]);
 
         // v2_warehouses_storage_boxes
-        $query = StorageBox::query()
+        $query = WarehouseStorageBox::query()
             ->where('tracking_no', 'commodity-' . $commodityId);
         $sendStr = '开始处理表：v2_warehouses_storage_boxes，处理前ID：' . $commodityId . '，处理后ID：' . $newCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -652,7 +647,7 @@ class UniqueMerge extends Command
 
         // 去各个业务表里面去批量替换大宗产品id
         // warehouses_storage_commodities_backlogs
-        $query = WarehousesStorageCommoditiesBacklog::query()
+        $query = WarehouseStorageCommodityBacklog::query()
             ->where('commodity_id', $bulkCommodityId)
             ->withTrashed();
         $sendStr = '开始处理表：warehouses_storage_commodities_backlogs，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
@@ -711,7 +706,7 @@ class UniqueMerge extends Command
         ]);
 
         // warehouse_handle_items
-        $query = WarehouseHandleItem::query()
+        $query = DataScopePermission::query()
             ->where('handleable_type', 'App\BulkCommodity')
             ->where('handleable_id', $bulkCommodityId);
         $sendStr = '开始处理表：warehouse_handle_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
@@ -721,7 +716,7 @@ class UniqueMerge extends Command
         ]);
 
         // warehouse_entries_stocktake_item
-        $query = WarehouseEntriesStocktakeItem::query()
+        $query = InboundOrderStocktakeItem::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：warehouse_entries_stocktake_item，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -730,7 +725,7 @@ class UniqueMerge extends Command
         ]);
 
         // v2_warehouses_storages
-        $query = BulkWarehouseStorage::query()
+        $query = WarehouseStorage::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：v2_warehouses_storages，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -781,14 +776,14 @@ class UniqueMerge extends Command
 
         if ($bulkCommodityId != $newBulkCommodity->id) {
             // v2_commodity_warehouses
-            $query = BulkCommodityWarehouse::query()
+            $query = CommodityWarehouse::query()
                 ->where('commodity_id', $bulkCommodityId)
                 ->withTrashed();
             $sendStr = '开始处理表：v2_commodity_warehouses，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
             Helper::writeLog('commodity-merge-end-command', $sendStr);
             $query->get()->each(function ($item) use ($newBulkCommodity) {
                 // 首先去查询当前仓库是否有目标数据已经存在
-                $query = BulkCommodityWarehouse::query()
+                $query = CommodityWarehouse::query()
                     ->where('commodity_id', $newBulkCommodity->id)
                     ->where('warehouse_id', $item->warehouse_id);
                 if ($query->exists()) {
@@ -817,7 +812,7 @@ class UniqueMerge extends Command
         ]);
 
         // recommend_warehouses_storage
-        $query = RecommendWarehouseStorage::query()
+        $query = WarehouseStocktakeRecommendStorageLog::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：recommend_warehouses_storage，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -845,7 +840,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_temp_items
-        $query = BulkOutboundOrderDeliveryTempItem::query()
+        $query = OutboundOrderDeliveryTempItem::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_temp_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -854,7 +849,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_temp_boxes
-        $query = BulkOutboundOrderDeliveryTempBox::query()
+        $query = OutboundOrderDeliveryTempBox::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_temp_boxes，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -863,7 +858,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_items
-        $query = BulkOutboundOrderDeliveryItem::query()
+        $query = OutboundOrderDeliveryItem::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -872,7 +867,7 @@ class UniqueMerge extends Command
         ]);
 
         // bulk_outbound_order_delivery_box_items
-        $query = BulkOutboundOrderDeliveryBoxItem::query()
+        $query = OutboundOrderDeliveryBoxItem::query()
             ->where('commodity_id', $bulkCommodityId);
         $sendStr = '开始处理表：bulk_outbound_order_delivery_box_items，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);
@@ -900,7 +895,7 @@ class UniqueMerge extends Command
         ]);
 
         // v2_warehouses_storage_boxes
-        $query = StorageBox::query()
+        $query = WarehouseStorageBox::query()
             ->where('tracking_no', 'commodity-' . $bulkCommodityId);
         $sendStr = '开始处理表：v2_warehouses_storage_boxes，处理前ID：' . $bulkCommodityId . '，处理后ID：' . $newBulkCommodity->id . '，需要处理的条目数：' . $query->count();
         Helper::writeLog('commodity-merge-end-command', $sendStr);

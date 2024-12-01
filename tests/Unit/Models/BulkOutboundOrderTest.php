@@ -3,8 +3,8 @@
 namespace Tests\Unit\Models;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -38,11 +38,11 @@ class BulkOutboundOrderTest extends TestCase
             'user_id' => $user->id,
         ]);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => 'http://baidu.com'
         ]);
@@ -150,12 +150,12 @@ class BulkOutboundOrderTest extends TestCase
 
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_UNCHARGED;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'shipping_channel_key' => 'truck',
         ]);
 
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
 
@@ -217,11 +217,11 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC,
         ]);
-        factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'shipping_channel_key' => null
         ]);
-        factory(BulkOutboundOrderDelivery::class)->create([
+        factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'shipping_channel_key' => 'UPS_GRD'
         ]);

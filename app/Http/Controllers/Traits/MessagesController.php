@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -52,7 +52,7 @@ trait MessagesController
         foreach ($messages['data'] as $key => $message) {
             $content = json_decode($message['content']);
             if ($content->template == 'bulk_to_common') {
-                $bulkCommodity = BulkCommodity::withTrashed()->where('barCode', $content->params->origin_barcode)->first();
+                $bulkCommodity = Commodity::withTrashed()->where('barCode', $content->params->origin_barcode)->first();
                 if ($bulkCommodity) {
                     if (!empty($content->params->source_position) && is_array($content->params->source_position)) {
                         // 从源储位:source_position中的:tracking中拿出:count件到储位:position
@@ -87,7 +87,7 @@ trait MessagesController
 
     private function findSourcePosition($commodityID)
     {
-        $items = BulkStorageBoxItem::query()
+        $items = WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -104,7 +104,7 @@ trait MessagesController
             }
         } else {
             //如果根据box查不到 则到日志里查询
-            $logs = BulkWarehouseInventoryLog::query()
+            $logs = WarehouseInventoryLog::query()
                 ->where('event', InventoryLog::EVENT_BULK_STORAGE_CHANGE)
                 //->whereRaw("meta::json->>'change-type' = 'outbound'")
                 //->whereRaw("meta::json->>'commodity_id'=?", $commodityID);
@@ -127,7 +127,7 @@ trait MessagesController
             $warehouseId = 1;
 
             if (is_numeric($pid)) {
-                $container = BulkWarehouseStorage::find($pid);
+                $container = WarehouseStorage::find($pid);
                 $containerId = $container->join_container_id ?? $pid;
                 $warehouseId = $container->warehouse_id ?? $warehouseId;
             }
@@ -211,7 +211,7 @@ trait MessagesController
     public function destroyStorage(Request $request, $type, $planid, $id)
     {
         if ($type != 1) {
-            $storage = BulkStorageBox::where('tracking_no', $planid)->first();
+            $storage = WarehouseStorageBox::where('tracking_no', $planid)->first();
             $storage->delete();
         }
 

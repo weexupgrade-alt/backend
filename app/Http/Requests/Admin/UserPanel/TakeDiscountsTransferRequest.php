@@ -29,6 +29,10 @@ class TakeDiscountsTransferRequest extends FormRequest
                 'string',
                 Rule::in(UserPanelService::getUserPanelProductTypeList()),
             ],
+            'discount_type' => [
+                'string',
+                Rule::in(UserPanelService::getUserPanelDiscountTypeList()),
+            ],
         ];
     }
 }

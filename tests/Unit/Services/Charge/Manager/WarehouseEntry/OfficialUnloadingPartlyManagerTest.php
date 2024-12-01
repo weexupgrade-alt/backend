@@ -4,7 +4,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use Mockery;
 use App\Helper;
-use App\WarehouseEntry;
+use App\InboundOrder;
 use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\WarehouseEntry\Official\UnloadingPartlyManager;
 
@@ -28,7 +28,7 @@ class OfficialUnloadingPartlyManagerTest extends FeatureTestCase
      */
     public function testChargeItemsAtOnce()
     {
-        $methods = ['getUnloadingBoxes','getUnloadingSkus'];
+        $methods = ['getUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
         $mock = $this->getMockBuilder(UnloadingPartlyManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
@@ -43,7 +43,7 @@ class OfficialUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingBoxesCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_BOXES') as $item) {
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('boxes->count')->andReturn($item['count']);
@@ -61,7 +61,7 @@ class OfficialUnloadingPartlyManagerTest extends FeatureTestCase
     public function testGetUnloadingSkusCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_UNLOADING_SKUS') as $item) {
-            $entry = Mockery::mock(WarehouseEntry::class)->makePartial();
+            $entry = Mockery::mock(InboundOrder::class)->makePartial();
             $entry->container_standard = $item['container_standard'];
             $entry->currency = $item['currency'];
             $entry->shouldReceive('items->select->get->pluck->unique->count')->andReturn($item['count']);

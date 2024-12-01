@@ -16,7 +16,7 @@ class RobotToteRequest extends FormRequest
         return [
             'warehouse_id' => 'numeric|gt:0|nullable',
             'type_id' => 'numeric|gt:0|nullable',
-            'tote_sn' => 'alpha_num|nullable',
+            'tote_sn' => 'alpha_dash|nullable',
             'active' => 'boolean',
         ];
     }

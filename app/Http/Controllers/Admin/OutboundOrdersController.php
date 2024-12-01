@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -24,9 +24,11 @@ use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
+use App\Jobs\Temu\BulkOrderDeleteStatus;
+use App\Jobs\Temu\OrderDeleteStatus;
 use App\MessageHelper;
 use App\Models\RobotOrderJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -89,7 +91,7 @@ class OutboundOrdersController extends BaseController
         $order = $order->first();
 
         // 查不到小包订单，查大宗订单
-        $deliveryBoxes = BulkOutboundOrderDeliveryBox::query()
+        $deliveryBoxes = OutboundOrderDeliveryBox::query()
             ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
             ->where(function ($query) use ($query1, $query2) {
                 $query->orWhere('tracking_no', $query1)
@@ -103,7 +105,7 @@ class OutboundOrdersController extends BaseController
             })
             ->get();
 
-        if (!$order && !$deliveryBoxes) {
+        if (!$order && !$deliveryBoxes) { /** @phpstan-ignore-line */
             return $this->response([], '未找到订单记录', 422);
         }
 
@@ -145,8 +147,10 @@ class OutboundOrdersController extends BaseController
                     $newItems[] = $item;
                 }
             }
-        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes) {
-            /** @phpstan-ignore-line */
+        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes) { /** @phpstan-ignore-line */
+            /** @var BulkOutboundOrder $order */
+            $order = $order; // 避免静态检查报错
+
             // 大宗订单
             $orderLists = [];
             foreach ($deliveryBoxes as $_dBox) {
@@ -176,7 +180,7 @@ class OutboundOrdersController extends BaseController
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
             }
-            if (!$order->isState(BulkOutboundOrder::STATE_WAITING_FOR_SHIP)) {
+            if (!$order->isState(BulkOutboundOrder::STATE_SORTED)) {
                 $humanState = $order->state;
                 return $this->response([], '订单状态不正确，该订单状态为：' . $humanState, 422);
             }
@@ -216,6 +220,7 @@ class OutboundOrdersController extends BaseController
             }
             // 大宗的包材，是在箱子里面的。 而小包的包材是在订单里面的。
             $data['package_type'] = $boxes->first()->package_type;
+            $data['label_image_url'] = $boxes->first()->label_image_url;
         }
 
         $data['items'] = $newItems;
@@ -329,6 +334,7 @@ class OutboundOrdersController extends BaseController
         $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $customChannel = $request->input('custom_channel', null);
+        $exportExcel = $request->input('exportExcel', false);
 
         $isOutOfStock = $request->input('isOutOfStock', null);
         if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
@@ -339,13 +345,13 @@ class OutboundOrdersController extends BaseController
 
         $idIn = [0]; //放一个1占位
         $useIdIn = false;
-
+        // 精准查询移除时间限制
+        $removeTime = false;
 
         $ordersQuery = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->orderBy('deleted_at', 'desc')
             ->orderBy('created_at', 'desc');
-
         $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport ? true : false);
         });
@@ -404,15 +410,16 @@ class OutboundOrdersController extends BaseController
                 ->orWhereIn('erp_order_id', $queryOrderIds)
                 ->pluck('id')->toArray(), $idIn);
 
-            $toArray = BulkOutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+            $toArray = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
                 ->pluck('delivery_id')
                 ->pipe(function ($deliveryIds) {
-                    return BulkOutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
+                    return OutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
                 })->toArray();
 
             $idIn = array_merge($toArray, $idIn);
 
             $useIdIn = true;
+            $removeTime = true;
         }
 
         if ($queryShopName) {
@@ -455,6 +462,7 @@ class OutboundOrdersController extends BaseController
             })->pluck('id')->toArray(), $idIn);
 
             $useIdIn = true;
+            $removeTime = true;
         }
 
         if ($queryTrackingStatus) {
@@ -466,8 +474,12 @@ class OutboundOrdersController extends BaseController
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
-
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException('导出时间范围不能超过三个月');
+            }
             $ordersQuery->whereBetween('created_at', [$from, $to]);
+            $removeTime = true;
         }
 
         if (true === $isOutOfStock) {
@@ -487,9 +499,13 @@ class OutboundOrdersController extends BaseController
         });
 
         $returnParams = [];
-        return [$ordersQuery, $returnParams];
+        return [$ordersQuery, $returnParams, $removeTime];
     }
 
+    /**
+     * @throws BindingResolutionException
+     * @throws LogicException
+     */
     public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
@@ -497,14 +513,13 @@ class OutboundOrdersController extends BaseController
         $queryState = $request->input('queryState');
         $isPrinted = $request->input('is_printed', null);
         $queryUserId = $request->input('queryUserId');
-
         $isQueryWarehouse = false;
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
 
-        list($ordersQuery, $qParams) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
 
         // label 是否已打印筛选
         if ($isPrinted !== null) {
@@ -521,6 +536,12 @@ class OutboundOrdersController extends BaseController
             $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
+            }
+            //默认三个月
+            if (!$removeTime) {
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $ordersQuery->whereBetween('created_at', [$from, $to]);
             }
             //创建任务
             $user = Auth::guard('admin')->user();
@@ -726,36 +747,42 @@ class OutboundOrdersController extends BaseController
 
         // 大宗订单
         if (BulkOutboundOrder::class == get_class($order)) {
-            if ($order && $order->canAdminDelete()) {
-                $order->delete();
+            if (!$order->canAdminDelete()) {
+                throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         } else {
             // 小包订单
-            if ($order->adminCanDelete()) {
-                DB::transaction(function () use ($order) {
-                    $order->delete();
-
-                    // 有对应的作业，则把作业更新为已分拣
-                    if (
-                        $robotOrderJob = RobotOrderJob::query()
-                            ->whereHas('tasks', function (Builder $query) use ($order) {
-                                $query->where('orderable_id', $order->id)
-                                    ->where('orderable_type', OutboundOrder::class);
-                            })
-                            ->orderByDesc('created_at')
-                            ->first()
-                    ) {
-                        $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
-                        $robotOrderJob->save();
-
-                        // 检查对应机器人拣货批次的完成情况
-                        $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
-                    }
-                });
-            } else {
+            if (!$order->adminCanDelete()) {
                 throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
             }
         }
+
+        DB::transaction(function () use ($order) {
+            if ($order->isTemuOrder()) {
+                if (BulkOutboundOrder::class == get_class($order)) {
+                    BulkOrderDeleteStatus::dispatch($order, $order->state, $order->state)->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
+                } else {
+                    OrderDeleteStatus::dispatch($order, $order->state, $order->state)->onQueue('temu:order-admin-delete-status')->afterCommit();
+                }
+            } else {
+                $order->delete();
+            }
+            // 有对应的作业，则把作业更新为已作废
+            if (
+                $robotOrderJob = RobotOrderJob::query()
+                    ->whereHas('tasks', function (Builder $query) use ($order) {
+                        $query->where('orderable_id', $order->id);
+                    })
+                    ->orderByDesc('created_at')
+                    ->first()
+            ) {
+                $robotOrderJob->state = RobotORderJob::STATE_DESTROYED;
+                $robotOrderJob->save();
+
+                // 检查对应机器人拣货批次的完成情况
+                $robotOrderJob->batchOutboundOrder->checkIsRobotCompleted();
+            }
+        });
 
         return $this->response();
     }
@@ -769,8 +796,8 @@ class OutboundOrdersController extends BaseController
      */
     public function finishSort($id)
     {
-        /** @var Outboundorder $order */
-        $order = OutboundOrder::find($id);
+        /** @var Outboundorder|BulkOutboundOrder $order */
+        $order = $this->getOneOrder($id);
 
         if (!$order) {
             /** @phpstan-ignore-line */
@@ -823,7 +850,7 @@ class OutboundOrdersController extends BaseController
             $data = $request->all();
 
             DB::transaction(function () use ($data) {
-                /** @var BulkOutboundOrderDeliveryBox $box */
+                /** @var OutboundOrderDeliveryBox $box */
                 $box = $data['box'];
                 $box->dimension_info = [
                     'length' => $data['length'],
@@ -928,7 +955,7 @@ class OutboundOrdersController extends BaseController
             try {
                 if (
                     in_array($order->order_type, BulkOutboundOrder::typesForScan())
-                    && $order->state === BulkOutboundOrder::STATE_WAITING_FOR_SHIP
+                    && $order->state === BulkOutboundOrder::STATE_SORTED
                 ) {
                     if (!$order->scanTypeButIgnore()) {
                         throw new LogicException("该订单必须通过扫描来发货。");
@@ -1001,7 +1028,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException("订单类型：{$order->order_type} 不支持该操作");
         }
 
-        if (!$order) {
+        if (!$order) { /** @phpstan-ignore-line */
             /** @phpstan-ignore-line */
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no ids found');
             return $this->response([], 'no order found', 400);
@@ -1078,9 +1105,9 @@ class OutboundOrdersController extends BaseController
 
         $orders = BulkOutboundOrder::setEagerLoads([])
             ->select(DB::raw("id, type, order_type, created_at, warehouse_id,
-            (select string_agg(commodity_id || ':' || count, ',') from bulk_outbound_order_delivery_items
-            left join bulk_outbound_order_deliveries on bulk_outbound_order_deliveries.id = bulk_outbound_order_delivery_items.delivery_id
-            where bulk_outbound_order_deliveries.order_id = outbound_orders.id
+            (select string_agg(commodity_id || ':' || count, ',') from outbound_order_delivery_items
+            left join outbound_order_deliveries on outbound_order_deliveries.id = outbound_order_delivery_items.delivery_id
+            where outbound_order_deliveries.order_id = outbound_orders.id
             and outbound_orders.is_mws = false
             and outbound_orders.deleted_at IS NULL) as commodity_id_with_counts"))
             ->whereIn('id', $ids)
@@ -1333,7 +1360,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException('订单不存在');
         }
         $boxIds = $order->deliveries->pluck('id')->toArray();
-        $boxes = BulkOutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderDeliveryBox::query()
             ->whereIn('delivery_id', $boxIds)
             ->with([
                 'items.commodity',
@@ -1363,7 +1390,7 @@ class OutboundOrdersController extends BaseController
             $pickLists = [];
             foreach ($order->items as $orderItem) {
                 // 读出下架方案，并按照储位合并
-                $backLogs = WarehousesStorageCommoditiesBacklog::with('commodity')->where([
+                $backLogs = WarehouseStorageCommodityBacklog::with('commodity')->where([
                     'source_id' => $order->id,
                     'commodity_id' => $orderItem->commodity_id,
                 ])

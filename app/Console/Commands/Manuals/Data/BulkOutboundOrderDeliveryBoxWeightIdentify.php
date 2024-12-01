@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands\Manuals\Data;
 
-use App\BulkOutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBox;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\PackingMaterial;
@@ -26,7 +26,7 @@ class BulkOutboundOrderDeliveryBoxWeightIdentify extends Command
         Helper::writeLog('bulk-outbound-order-delivery-box-weight-correct', $message);
     }
 
-    public function validate(BulkOutboundOrderDeliveryBox $box)
+    public function validate(OutboundOrderDeliveryBox $box)
     {
         if (empty($box->delivery)) {
             $this->line("$box->id 对应的 delivery 不存在");
@@ -44,12 +44,12 @@ class BulkOutboundOrderDeliveryBoxWeightIdentify extends Command
     public function handle()
     {
         $save = $this->option('save');
-        $total = BulkOutboundOrderDeliveryBox::whereNotNull('weight')->count();
+        $total = OutboundOrderDeliveryBox::whereNotNull('weight')->count();
         $current = 0;
         $packages = PackingMaterial::all()->keyBy('id');
 
         // 遍历所有的 大宗箱子
-        BulkOutboundOrderDeliveryBox::select(['id','weight','packing_material_id', 'weight_unit','delivery_id'])
+        OutboundOrderDeliveryBox::select(['id','weight','packing_material_id', 'weight_unit','delivery_id'])
             ->with(['delivery'])
             ->whereNotNull('weight')
             ->chunkById(1000, function ($boxes) use ($save, $packages, &$current, $total) {
