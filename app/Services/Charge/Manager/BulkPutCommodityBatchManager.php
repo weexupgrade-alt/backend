@@ -112,6 +112,7 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     public function __construct(PutawayWarehouseCommodityBatch $putCommodityBatch)
     {
+        Helper::deprecatedLog('BulkPutCommodityBatchManager');
         // 大宗储位，非转运，按货型及库龄收费
         $this->chargeable = $putCommodityBatch;
         $this->today = Carbon::now();

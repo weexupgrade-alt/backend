@@ -3,6 +3,7 @@
 namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
+use App\Helper;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\ModelLog;
@@ -25,6 +26,7 @@ class CommodityManager extends InventoryManager
     // 库存变更业务: 一般产品转大宗产品
     public function __construct(Commodity $commodity)
     {
+        Helper::deprecatedLog('CommodityManager');
         $this->inventoryable = $commodity;
         $this->inventoryChangeCount = $commodity->transferCount;
     }

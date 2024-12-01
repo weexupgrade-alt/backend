@@ -108,7 +108,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
-        'weight' => 'required|numeric|gt:0',
+        'weight' => 'required|numeric|gt:0|between:0,999999.99',
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
@@ -538,6 +538,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
+        Helper::deprecatedLog('Commodity.deduceCount');
         if ($count > $this->totalCountByWarehouse($warehouseId)) {
             throw new InventoryException('库存不足');
         }
@@ -961,11 +962,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 //        self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);
     }
-
-//    protected static function booted()
-//    {
-//        static::addGlobalScope(new DataTypeScope());
-//    }
 
     /**
      * 通过长宽高重量来获取当前货物类型

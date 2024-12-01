@@ -732,6 +732,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      */
     public function changeEmail($newEmail, $verified = true)
     {
+        Helper::deprecatedLog('User::changeEmail');
         \DB::transaction(function () use ($newEmail, $verified) {
             $this->email = $newEmail;
             $verified && $this->email_verify = 1;
@@ -750,9 +751,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     /**
      * @throws \Throwable
+     * @deprecated 未有引用，标记为废弃
      */
     public function changeMobile($newMobile, $mobileCountryCode)
     {
+        Helper::deprecatedLog('User::changeMobile');
         \DB::transaction(function () use ($newMobile, $mobileCountryCode) {
             $this->mobile = $newMobile;
             $this->mobile_country_code = $mobileCountryCode;

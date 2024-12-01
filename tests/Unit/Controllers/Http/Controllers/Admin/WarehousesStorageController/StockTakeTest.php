@@ -336,7 +336,7 @@ class StockTakeTest extends FeatureTestCase
     }
 
     /**
-     * 上架清点失败，长宽高、重量的最大值为100,000,000. 请检查是否超出最大值
+     * 上架清点失败，长宽高、重量的最大值为 999,999. 请检查是否超出最大值
      * @group test-stock-take-manager-ok2
      */
     public function testFirstEntryStockTakeMaxFail()
@@ -359,9 +359,9 @@ class StockTakeTest extends FeatureTestCase
             'commodity_id' => $commodity1->id,
             'box_id' => $entryBox->id,
         ]);
-        $length = $this->faker()->randomElement([22, 100000001]);
-        $width = $this->faker()->randomElement([11, 100000001]);
-        $height = $this->faker()->randomElement([5, 100000001]);
+        $length = $this->faker()->randomElement([22, 999999]);
+        $width = $this->faker()->randomElement([11, 999999]);
+        $height = $this->faker()->randomElement([5, 999999]);
         $weight = max([$length, $width, $height]) > 100000000 ? 33 : 100000001;
         $requestData = [
             'source_id' => $entry->id,
@@ -382,9 +382,9 @@ class StockTakeTest extends FeatureTestCase
                 ]
             ],
         ];
-        $this->adminSignIn()
-            ->post(route('admin.warehouse-storage.stock-take'), $requestData)
-            ->assertStatus(400)->assertSee('\uff0c\u8bf7\u68c0\u67e5\u662f\u5426\u8d85\u51fa\u6700\u5927\u503c');//请检查是否超出最大值
+        $response = $this->adminSignIn()
+            ->post(route('admin.warehouse-storage.stock-take'), $requestData);
+        $response->assertStatus(400)->assertSee('\uff0c\u8bf7\u68c0\u67e5\u662f\u5426\u8d85\u51fa\u6700\u5927\u503c');//请检查是否超出最大值
     }
 
     /**

@@ -10,10 +10,16 @@ use App\WeightConverter;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
+
+/**
+ * @deprecated
+ * 没有被引用到，标记未废弃
+ */
 class OSMImportHandler extends BaseHandler implements CheckParamsInterface
 {
     public function handle(ImportTask $task)
     {
+        Helper::deprecatedLog('OSMImportHandler');
         $data = Helper::readCsv($task->getFilePath());
 
         foreach ($data as $key => $val) {

@@ -8,11 +8,13 @@ use App\Services\Sender\SenderService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Mail;
 
 class EmailCode extends Model
 {
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'email',

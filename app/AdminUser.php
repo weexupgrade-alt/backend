@@ -5,6 +5,7 @@ namespace App;
 use App\Interfaces\RoleUserContract;
 use App\Services\SingletonPool\PoolAdminUserOwnUsers;
 use App\Traits\AdminRoleUser;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +34,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     // 暂时保留原有鉴权方式，切换时替换对应的 trait 类及调用
     // use RoleUser;
     use AdminRoleUser;
+    use SoftDeletes;
 
     protected $fillable = [
         'username',

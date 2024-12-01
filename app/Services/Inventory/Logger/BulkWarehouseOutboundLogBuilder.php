@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Logger;
 use App\WarehouseStorage;
 use App\Services\SnowflakeService;
 use App\WarehouseInventoryLog;
+use App\Helper;
 
 /**
  * @deprecated 大宗小包合并进行废弃大宗所有出入库文件。统一使用小包库日志记录类
@@ -15,6 +16,7 @@ class BulkWarehouseOutboundLogBuilder extends BulkWarehouseInventoryBuilder
 
     public function __construct()
     {
+        Helper::deprecatedLog('BulkWarehouseOutboundLogBuilder');
     }
 
     public static function getInstance()

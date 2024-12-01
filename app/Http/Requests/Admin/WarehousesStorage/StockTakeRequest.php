@@ -47,7 +47,7 @@ class StockTakeRequest extends FormRequest
                 'required',
                 'numeric',
                 'min:1',
-                'max:100000'
+                'max:999999'
             ];
             $rules['boxes.*.weight'] = $weightAndLenghtRule;
             $rules['boxes.*.length'] = $weightAndLenghtRule;
@@ -75,7 +75,7 @@ class StockTakeRequest extends FormRequest
             $weightAndLenghtRule = [
                 'numeric',
                 'gt:0',
-                'max:100000000',
+                'max:999999',
             ];
             $rules['commodities.*.weight'] = $weightAndLenghtRule;
             $rules['commodities.*.length'] = $weightAndLenghtRule;
@@ -100,7 +100,7 @@ class StockTakeRequest extends FormRequest
             'commodities.*.length.gt' => '长度不能小于等于0',
             'commodities.*.width.gt' => '宽度不能小于等于0',
             'commodities.*.height.gt' => '高度不能小于等于0',
-            'commodities.*.weight.max' => '重量最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.weight.max' => '重量最大值为999,999，请检查是否超出最大值',
             'commodities.*.length.max' => '长度最大值为100,000,000，请检查是否超出最大值',
             'commodities.*.width.max' => '宽度最大值为100,000,000，请检查是否超出最大值',
             'commodities.*.height.max' => '高度最大值为100,000,000，请检查是否超出最大值',

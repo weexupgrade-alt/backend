@@ -2,6 +2,7 @@
 
 namespace App\Services\Inventory\Logger;
 
+use App\Helper;
 use App\Services\SnowflakeService;
 
 /**
@@ -13,6 +14,7 @@ class LogBuilder
 
     public function __construct()
     {
+        Helper::deprecatedLog('LogBuilder');
         $this->requestId = SnowflakeService::getInstance()->getRequestId();
     }
 }
