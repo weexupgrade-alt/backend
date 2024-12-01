@@ -161,7 +161,7 @@ class BatchShelvesTest extends UnitTestCase
         // 整理下基础数据内容
         $userId = 80000;
         $warehouseId = 1;
-        $url = 'admin.bulk-warehouse-entries.recommend';
+        $url = 'admin.warehouse-entries.recommend';
         // 三个商品
         $commodity1 = factory(Commodity::class)->create([
             'user_id' => $userId,

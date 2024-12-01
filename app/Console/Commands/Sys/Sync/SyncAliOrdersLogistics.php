@@ -58,6 +58,7 @@ class SyncAliOrdersLogistics extends Command
      */
     public function handle()
     {
+        Helper::deprecatedLog('SyncAliOrderLogistics');
         $this->info("[" . date('Y-m-d H:i:s') . "] " . "start script time : " . date('Y-m-d H:i:s'));
 
         $aliService = new AliExpressService();

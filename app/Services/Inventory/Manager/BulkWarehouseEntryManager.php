@@ -6,6 +6,7 @@ use App\Commodity;
 use App\InboundOrderBox;
 use App\WarehouseStorage;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InventoryLog;
 use App\Models\InboundOrderStocktakeBox;
 use App\Services\Inventory\BulkWarehouseManager;
@@ -23,6 +24,7 @@ class BulkWarehouseEntryManager extends InventoryManager
     // 库存变更业务: 大宗产品 头程入库
     public function __construct(Commodity $commodity)
     {
+        Helper::deprecatedLog('BulkWarehouseEntryManager');
         $this->inventoryable = $commodity;
 //        $this->loggerBuilder = new BulkWarehousePutAwayLogBuilder('commodity', InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY);
     }

@@ -10,8 +10,6 @@ Route::group(['namespace' => 'ReturnPlan', 'prefix' => 'return-plan', 'as' => 'r
     Route::patch('return-plan-entries/{id}/confirm', 'ReturnPlanEntriesController@confirm')->name('return-plan-entries.confirm');
     Route::patch('commodities/{id}/enable', 'CommoditiesController@enable')->name('commodities.enable');
 
-    Route::patch('commodities/{id}/change-type', 'CommoditiesController@changeType')->name('commodities.change-type');
-
     Route::post('commodities/batch-create', 'CommoditiesController@batchStore')->name('commodities.batch-store');
     Route::get('commodities/print', 'CommoditiesController@print')->name('commodities.print');
     Route::patch('commodities/confirm-caluse', 'CommoditiesController@confirmClause')->name('commodities.confirm-caluse');

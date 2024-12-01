@@ -78,8 +78,4 @@ class CommodityWarehouse extends AppModel implements Auditable
         self::observe(CreateDataTypeObserver::class);
     }
 
-    protected static function booted(): void
-    {
-//        static::addGlobalScope(new DataTypeScope());
-    }
 }

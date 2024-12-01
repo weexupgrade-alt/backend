@@ -284,6 +284,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
      */
     public function charge($unExistsBarCode = [])
     {
+        Helper::deprecatedLog('ReturnPlanEntry.Charge');
         \DB::transaction(function () use ($unExistsBarCode) {
             // 所有box都checked时收费
             if ($this->isAllChecked()) {

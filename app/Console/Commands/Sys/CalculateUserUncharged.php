@@ -195,7 +195,7 @@ class CalculateUserUncharged extends Command
      * 获取大宗美元未扣费订单缓存
      * @param $userId
      * @return float
-     * @deprecated
+     * @deprecated 需要先和前端确认，是否已经不再引用了
      */
     public static function getUserBulkOutBoundUncharged($userId)
     {
@@ -210,7 +210,7 @@ class CalculateUserUncharged extends Command
      * 获取大宗加元未扣费订单缓存
      * @param $userId
      * @return float
-     * @deprecated
+     * @deprecated 与前端确认
      */
     public static function getUserBulkOutBoundCADUncharged($userId)
     {

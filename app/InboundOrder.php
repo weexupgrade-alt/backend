@@ -1047,7 +1047,4 @@ class InboundOrder extends AppModel implements Auditable
         self::observe(UserDisableObserver::class);
     }
 
-    protected static function booted()
-    {
-    }
 }

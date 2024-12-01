@@ -41,6 +41,7 @@ trait WarehouseCommoditiesTrait
      */
     public function getIndexList($request, $params = [])
     {
+        Helper::deprecatedLog('WarehouseCommoditiesTrait.getIndexList');
         $startTime = date('Y-m-d H:i:s', time());
         $barCode = $request->input('barCode');
         $isEnabled = $request->input('enabled');

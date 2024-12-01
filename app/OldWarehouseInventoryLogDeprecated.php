@@ -19,8 +19,4 @@ class OldWarehouseInventoryLogDeprecated  extends WarehouseInventoryLog
 {
     protected $table = 'v1_warehouse_inventory_logs';
 
-    protected static function booted(): void
-    {
-        // 重写 覆盖
-    }
 }

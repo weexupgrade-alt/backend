@@ -216,6 +216,12 @@ class ImportController extends BaseController
         return [$notfound, $boxes, $errors];
     }
 
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Throwable
+     * @outdated
+     */
     public function importBulkWarehouseEntries(Request $request)
     {
         set_time_limit(0);

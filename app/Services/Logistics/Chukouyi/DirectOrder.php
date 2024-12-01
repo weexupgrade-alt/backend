@@ -29,6 +29,8 @@ abstract class DirectOrder extends Carrier
     {
         parent::__construct($order, $params);
 
+        Helper::deprecatedLog('ChukouyiDirectOrder');
+
         $this->client = new Client([
             'base_uri' => 'https://openapi.chukou1.cn'
         ]);

@@ -593,6 +593,7 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     private function getBulkFromNewBarcode($SKU, $userId)
     {
+        Helper::deprecatedLog('WarehouseStorageTask::getBulkFromNewBarcode');
         $bulkCommodity = null;
         $mountedCount = 0;
         Commodity::where('SKU', $SKU)
@@ -622,6 +623,7 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     private function finishCommodityChangeType()
     {
+        Helper::deprecatedLog('WarehouseStorageTask::finishCommodityChangeType');
         $request = $this->commodityShelvesRequest;
         if (empty($request)) {
             throw new LogicException('没有正确传递上架参数');
@@ -710,6 +712,7 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     public function finishBulkCommodityChangeType()
     {
+        Helper::deprecatedLog('WarehouseStorageTask::finishBulkCommodityChangeType');
         $request = $this->bulkCommodityShelvesRequest;
         if (empty($request)) {
             throw new LogicException('没有正确传递上架参数');

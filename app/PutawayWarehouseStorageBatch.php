@@ -43,8 +43,4 @@ class PutawayWarehouseStorageBatch extends Model implements Auditable
         self::observe(UserDisableObserver::class);
     }
 
-    protected static function booted()
-    {
-        //static::addGlobalScope(new DataTypeScope());
-    }
 }

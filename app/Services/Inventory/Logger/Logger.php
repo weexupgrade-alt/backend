@@ -138,8 +138,12 @@ abstract class Logger
         $this->clearLogData();
     }
 
+    /**
+     * @deprecated
+     */
     public function checkAndSaveOld()
     {
+        Helper::deprecatedLog('Logger.checkAndSaveOld');
         if ($this->saveToOld) {
             $newData = $this->getLogData();
             $oldData = $this->getOldLogData();
