@@ -11,9 +11,6 @@ class TakeDiscountsTransferRequest extends FormRequest
     public function rules(): array
     {
         return [
-//            'name' => [
-//                Rule::in(UserPanelService::getUserPanelNameList()),
-//            ],
             'name' => [
                 'string',
             ],

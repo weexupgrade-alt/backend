@@ -326,8 +326,12 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return $this->shipFromAddress()->postal_code;
     }
 
+    /**
+     * @deprecated
+     */
     public function getCustomCountryCode()
     {
+        \App\Helper::deprecatedLog('OutboundOrder::getCustomCountryCode');
         return $this->shipFromAddress()->country;
     }
 

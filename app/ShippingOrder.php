@@ -521,8 +521,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         );
     }
 
+    /**
+     * @return bool
+     * @deprecated 未查到有调用
+     */
     public function canCacheShippingCharge()
     {
+        \App\Helper::deprecatedLog('ShippingOrder::canCacheShippingCharge');
         return in_array(
             $this->state,
             [
@@ -710,8 +715,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }
     }
 
+    /**
+     * @param $air
+     * @deprecated 未查到有调用
+     */
     public static function humanStateAir($air)
     {
+        \App\Helper::deprecatedLog('ShippingOrder::humanStateAir');
         switch ($air) {
             case static::STATE_SORTED:
                 return trans('outbound-orders.sorted');
@@ -885,11 +895,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         $this->price_table = $this->getPriceTable();
         $this->save();
-    }
-
-    public function deduceMessage()
-    {
-        return '出库订单' . $this->orderId . '扣费';
     }
 
     public function getServiceChargeRateAttribute()
@@ -1129,13 +1134,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }, 0);
     }
 
-    public function totalCommoditiesCount()
-    {
-        return $this->items->reduce(function ($carry, $item) {
-            return $item->count + $carry;
-        }, 0);
-    }
-
     /**
      * @param $items Collection
      * @return float
@@ -1283,9 +1281,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      *
      * @param integer|float $volWeightParameter
      * @return float
+     * @deprecated 未查到有调用
      */
     public function getVolumeWeight($volWeightParameter)
     {
+        \App\Helper::deprecatedLog('ShippingOrder::getVolumeWeight');
         $volume = $this->calcVolume(); // 体积 立方厘米
         // 处以体积参数后 单位为kg 转换为g
         return round($volume / $volWeightParameter, 2) * 1000;
@@ -1334,16 +1334,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }
 
         $this->label_fetched = true;
-        $this->save();
-    }
-
-    public function updateShippingCharge($totalCharge)
-    {
-        if (is_null($totalCharge)) {
-            return;
-        }
-
-        $this->shipping_charge = $totalCharge;
         $this->save();
     }
 
@@ -1534,14 +1524,26 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     abstract protected function getBackendTaskMark();
 
+    /**
+     * @return bool
+     * @throws LogicException
+     * @deprecated 未查到有调用
+     */
     public function isSetZoneTable()
     {
+        \App\Helper::deprecatedLog('ShippingOrder::isSetZoneTable');
         $channel = $this->getShippingChannel();
         return $channel->isSetZoneTable();
     }
 
+    /**
+     * @return bool
+     * @throws LogicException
+     * @deprecated 未查到有调用
+     */
     public function isSetPriceTable()
     {
+        \App\Helper::deprecatedLog('ShippingOrder::isSetPriceTable');
         $channel = $this->getShippingChannel();
         return $channel->isSetPriceTable();
     }

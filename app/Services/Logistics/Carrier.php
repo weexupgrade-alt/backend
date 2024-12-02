@@ -167,11 +167,6 @@ abstract class Carrier
         return $this->order->getShippingChannel()->isInternationalChannel();
     }
 
-    protected function isDomesticShipping()
-    {
-        return !$this->isInternationalShipping();
-    }
-
     protected function getMeta()
     {
         return [

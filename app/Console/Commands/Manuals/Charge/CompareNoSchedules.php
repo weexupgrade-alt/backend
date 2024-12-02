@@ -53,7 +53,6 @@ class CompareNoSchedules extends Command
         $originDetailsCreateAfter = Carbon::make($now)->subSeconds(3600 * 2);
 
         $schedulePlanTotal = ChargeSchedules::allPlanPriceTotal($type, $scheduleSymbol);
-        //$scheduleChargedTotal = ChargeSchedules::allChargedPriceTotal($type, $scheduleSymbol);
 
         $chargeableClass = ScheduleServer::getChargeableClass($type);
 

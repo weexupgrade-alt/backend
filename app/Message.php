@@ -86,12 +86,16 @@ class Message
         ];
     }
 
-    //获取消息列表
+    /**
+     * 获取消息列表
+     * @deprecated
+     */
     public function getAllMessage(
         $namespace,
         $page = 1,
         $per_page = 20
     ) {
+        \App\Helper::deprecatedLog('Message::getAllMessage');
         $url = $this->buildRequestBaseUrl('/messages', [
             'page' => $page,
             'namespace' => $namespace,
@@ -101,13 +105,17 @@ class Message
         return $this->sendGetRequest($url);
     }
 
-    //获取未读消息
+    /**
+     * 获取未读消息
+     * @deprecated
+     */
     public function getUnreadMessage(
         $userId,
         $namespace,
         $page = 1,
         $per_page = 20
     ) {
+        \App\Helper::deprecatedLog('Message::getUnreadMessage');
         $url = $this->buildRequestBaseUrl('/users/{user_id}/unread_messages', [
             'user_id' => $userId,
             'namespace' => $namespace,
@@ -146,9 +154,13 @@ class Message
         return $res;
     }
 
-    //获取用户已读站内信
+    /**
+     * 获取用户已读站内信
+     * @deprecated
+     * */
     public function getUserMessage($userId, $namespace, $page = 1)
     {
+        \App\Helper::deprecatedLog('Message::getUserMessage');
         $url = $this->buildRequestBaseUrl('/users/{user_id}/read_messages', [
             'user_id' => $userId,
             'namespace' => $namespace,
@@ -192,46 +204,6 @@ class Message
         return $this->sendPostRequest($url, [
             'user_id' => $userId,
         ]);
-    }
-
-    //获取Merge消息
-    public function getMergedMessage(
-        $userId,
-        $warehouseId,
-        $namespace,
-        $page = 1,
-        $per_page = 20
-    ) {
-        $url = $this->buildRequestBaseUrl('/users/{user_id}/merged_messages', [
-            'user_id' => $userId,
-            'namespace' => $namespace,
-            'warehouse_id' => $warehouseId,
-            'page' => $page,
-            'per_page' => $per_page,
-        ]);
-
-        return $this->sendGetRequest($url);
-    }
-
-    //获取jsonFilterFields Merge消息
-    public function getMergedMessageJsonFilter(
-        $userId,
-        $namespace,
-        $page = 1,
-        $per_page = 20,
-        $json_filter_fields = [],
-        $warehouseId = 0
-    ) {
-        $url = $this->buildRequestBaseUrl('/users/{user_id}/merged_messages', [
-            'user_id' => $userId,
-            'namespace' => $namespace,
-            'page' => $page,
-            'per_page' => $per_page,
-            'json_filter_fields' => json_encode($json_filter_fields),
-            'warehouse_id' => $warehouseId
-        ]);
-
-        return $this->sendGetRequest($url);
     }
 
     public function getMessageList(
@@ -280,40 +252,12 @@ class Message
         return $this->sendGetRequest($url);
     }
 
-    //删除消息
-    public function deleteMessage($messageId)
-    {
-        $url = $this->buildRequestBaseUrl('/messages/{message_id}', [
-            'message_id' => $messageId,
-        ]);
-
-        return $this->sendDeleteRequest($url);
-    }
-
     //创建站内信
     public function createMessage($params)
     {
         $url = $this->buildRequestBaseUrl('/messages');
 
         return $this->sendPostRequest($url, $params);
-    }
-
-    //修改消息
-    public function updateMessage($messageId, $params)
-    {
-        $url = $this->buildRequestBaseUrl('/messages/{message_id}', [
-            'message_id' => $messageId,
-        ]);
-
-        return $this->sendPatchRequest($url, $params);
-    }
-
-    //获取已读消息记录
-    public function getReadMessageLogs($params)
-    {
-        $url = $this->buildRequestBaseUrl('/messages/read_status', $params);
-
-        return $this->sendGetRequest($url);
     }
 
     private function buildRequestBaseUrl($url, $params = [])
@@ -341,25 +285,9 @@ class Message
         return $url;
     }
 
-    private function sendDeleteRequest($url)
-    {
-        $response = $this->requestClient->delete($url);
-        $res = json_decode($response->getBody(), true);
-
-        return $res;
-    }
-
     private function sendPostRequest($url, $params)
     {
         $response = $this->requestClient->post($url, ['json' => $params]);
-        $res = json_decode($response->getBody(), true);
-
-        return $res;
-    }
-
-    private function sendPatchRequest($url, $params)
-    {
-        $response = $this->requestClient->patch($url, ['json' => $params]);
         $res = json_decode($response->getBody(), true);
 
         return $res;

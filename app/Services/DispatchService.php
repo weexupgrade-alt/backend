@@ -8,6 +8,9 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Arr;
 
+/**
+ * @deprecated
+ */
 class DispatchService
 {
     protected $client;

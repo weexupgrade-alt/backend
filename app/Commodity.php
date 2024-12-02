@@ -159,7 +159,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static function miniSingleton($id)
     {
         if (!array_key_exists($id, static::$miniPool)) {
-            //Helper::logTest('LOAD COM', [$id, static::class, json_encode(static::$miniPool)]);
             $instance = static::withTrashed()
                 ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                 ->setEagerLoads([])

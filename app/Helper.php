@@ -35,25 +35,6 @@ class Helper
         return in_array($userId, $aliUser);
     }
 
-    // 指定客户不验证出库订单参数，跳过tracking_no和label校验
-    /**
-     * @deprecated
-     */
-    public static function isAPIV2PassValidateTrackingAndLabelUser()
-    {
-        Helper::deprecatedLog('isAPIV2PassValidateTrackingAndLabelUser');
-        $userId = 0;
-        if (!app()->runningInConsole()) {
-            $userId = \Auth::user()->id;
-        }
-
-        $shouldUserIds = [82837];
-        if (Helper::isStaging()) {
-            $shouldUserIds = [81149, 81121];
-        }
-        return in_array($userId, $shouldUserIds);
-    }
-
     // 指定ERP上传图片转PDF
     public static function isAPIV2ConvertImageToPDFERP($erpName)
     {
@@ -223,36 +204,9 @@ class Helper
         }
     }
 
-    public static function randFloat($min = 0, $max = 1)
-    {
-        return $min + mt_rand() / mt_getrandmax() * ($max - $min);
-    }
-
     public static function isIntNum($x)
     {
         return (is_numeric($x) ? intval($x) == $x : false);
-    }
-
-    public static function divideMonths($start, $end)
-    {
-        $startMonth = Carbon::parse($start);
-        $endMonth = Carbon::parse($end);
-
-        $monthLen = $endMonth->diffInMonths($startMonth->copy());
-        $divides = [];
-        for ($i = 0; $i <= $monthLen; $i++) {
-            if ($i != 0) {
-                $currentMonth = $startMonth->copy()->addMonths($i);
-            } else {
-                $currentMonth = $startMonth->copy();
-            }
-            $divides[] = [$currentMonth->copy()->startOfMonth(), $currentMonth->copy()->endOfMonth()];
-            if ($currentMonth->endOfMonth() == $endMonth->endOfMonth()) {
-                break;
-            }
-        }
-
-        return $divides;
     }
 
     public static function showMessage($content, $limit = -1)
@@ -315,13 +269,6 @@ class Helper
             app('AliLog')->sendOnce($fileName, $message, $level);
         } elseif ($async === 1) { // 异步推送
             app('AliLog')->appendLog($fileName, $message, $level);
-        }
-    }
-
-    public static function logTest($msg, array $context = [])
-    {
-        if (App::environment('local', 'develop')) {
-            info($msg, $context);
         }
     }
 
@@ -478,46 +425,6 @@ class Helper
         }
         return preg_replace('/\s+/', '', $str);
     }
-
-    /*
-     * 校验tracking格式是否正确
-     * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
-     * @param str $tracking
-     * @return bool
-     */
-    public static function checkTrackingFormat($string)
-    {
-        // 如果有空格，一定是错误的
-        if (strpos($string, ' ') !== false) {
-            return false;
-        }
-
-        // DHL: PAGM开头
-        if (preg_match('/^PAGM/', strtoupper($string))) {
-            return true;
-        }
-        // UPS: 1Z开头，18位
-        if (preg_match('/^1Z/', strtoupper($string)) && strlen($string) != 18) {
-            return false;
-        }
-        // USPS/类USPS: 420开头，30位
-        if (preg_match('/^420/', $string) && strlen($string) != 30) {
-            return false;
-        }
-
-        //纯数字的情况，只能是 10位以下，或者 12、15、22、34位
-        if (preg_match('/^\d{1,34}$/', $string)) {
-            if (strlen($string) <= 10 || strlen($string) == 12 || strlen($string) == 15 || strlen($string) == 22 || strlen($string) == 34) {
-                return true;
-            } else {
-                return false;
-            }
-        }
-
-        // 不满足以上情况，视为正确
-        return true;
-    }
-
 
     /* @param $str
      * @return bool

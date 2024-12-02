@@ -7,6 +7,9 @@ use App\Services\DataType\Observers\CreateDataTypeObserver;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 
+/**
+ * @deprecated 随后面清理出入库日志相关类时，一起删除掉
+ */
 class ModelLog extends Model
 {
     use HasSnowflakePrimary;

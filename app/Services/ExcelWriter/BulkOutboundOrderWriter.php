@@ -152,7 +152,6 @@ class BulkOutboundOrderWriter extends DefaultWriter
                 $sum,
             ], $priceList);
         }
-        //Helper::logTest(DB::getQueryLog());
         return $res;
     }
 }

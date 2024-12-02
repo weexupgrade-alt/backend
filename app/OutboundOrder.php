@@ -294,6 +294,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->morphMany(OutboundOrderLogistics::class, 'order');
     }
 
+
     public function deliveries()
     {
         return $this->hasMany(OutboundOrderDelivery::class, 'order_id')->orderBy('id');
@@ -1449,8 +1450,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->shipToAddress()->postal_code;
     }
 
+    /**
+     * @deprecated
+     */
     public function getCustomCountryCode()
     {
+        \App\Helper::deprecatedLog('OutboundOrder::getCustomCountryCode');
         return $this->shipToAddress()->country;
     }
 
@@ -1543,30 +1548,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             'domesticOrders' => $domesticOrders,
             'internationalOrders' => $internationalOrders,
-            'totalCount' => $orders->count(),
-        ];
-    }
-
-    public static function getOSMOrdersWithoutManifests()
-    {
-        $osmChannels = array_merge(
-            array_keys(config('shipping.channel_us_osm')),
-            array_keys(config('shipping.channel_us_exp'))
-        );
-        $states = [
-            OutboundOrder::STATE_UNCHARGED,
-            OutboundOrder::STATE_FINISHED,
-        ];
-
-        $orders = OutboundOrder::with('warehouse')
-            ->where('is_imported', false)
-            ->where('osm_packing_is_closeout', false)
-            ->whereIn('state', $states)
-            ->whereIn('shipping_channel_key', $osmChannels)
-            ->get();
-
-        return [
-            'osmOrders' => $orders,
             'totalCount' => $orders->count(),
         ];
     }
@@ -1819,8 +1800,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * @param $item
+     * @return string
+     * @deprecated
+     */
     public function getDeliveredTime($item)
     {
+        \App\Helper::deprecatedLog('OutboundOrder::getDeliveredTime');
         if ($item->delivered_time) {
             $shippingChannel = \App\ShippingChannel::getFromPool(
                 $item->shipping_channel_key,
@@ -1942,8 +1929,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
 
+    /**
+     * @param $orderIds
+     * @param $handleData
+     * @return void
+     * @deprecated
+     */
     public function getHandleData($orderIds, &$handleData)
     {
+        \App\Helper::deprecatedLog('OutboundOrder::getHandleData');
         // 批量去查询 delivery
         $deliveryBatch = OutboundOrderDelivery::query()
             ->whereIn('order_id', $orderIds)
@@ -2292,7 +2286,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if (!$this->canGetLabel()) {
             foreach ($this->deliveries as $deliveryIndex => $delivery) {
                 foreach ($delivery->boxes as $box) {
-                    //                    if (!Helper::isAPIV2PassValidateTrackingAndLabelUser() && strlen($box->label_image_url) < 1) {
                     if (strlen($box->label_image_url) < 1) {
                         throw new LogicException('请上传Tracking为 ' . $box->tracking_no . ' 的箱子的Label');
                     }
@@ -2562,7 +2555,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 );
             }
 
-            //            if (!Helper::isAPIV2PassValidateTrackingAndLabelUser()) { // 指定客户不验重
             if (!isset($boxData['tracking_no'])) {
                 throw new LogicException(
                     __(
@@ -2897,21 +2889,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         //如果渠道是卡车自动计算托盘数量  大箱每20箱装一个托盘 中箱30个装一个托盘
         $bigBox = 0;
         $middleBox = 0;
-
-        // foreach ($this->deliveries as $delivery) {
-        //     if ($delivery->isTruckChannel()) {
-        //         $boxes = $delivery->boxes;
-        //         foreach ($boxes as $box) {
-        //             if ($box->packing_material_id > 0) {
-        //                 if ($box->packing_material_id == current($packages)) {
-        //                     $bigBox++;
-        //                 } else {
-        //                     $middleBox++;
-        //                 }
-        //             }
-        //         }
-        //     }
-        // }
 
         if ($bigBox == 0) {
             $trayCount = ceil($middleBox / 30);

@@ -9,7 +9,6 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 

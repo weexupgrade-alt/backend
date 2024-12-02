@@ -15,7 +15,6 @@ use App\EventLog;
 use App\Http\Controllers\Home\UserEmployeeRolesController;
 use App\InventoryCheck;
 use App\Manifest;
-use App\MwsAccount;
 use App\ProfitRecord;
 use App\ReconcileLog;
 use App\ReturnPlanEntryError;
@@ -103,11 +102,6 @@ class SnowFlakeIdTest extends TestCase
     public function testProfitRecord()
     {
         $item = factory(ProfitRecord::class)->create();
-    }
-
-    public function testMwsAccount()
-    {
-        $item = factory(MwsAccount::class)->create();
     }
 
     public function testReconcileLogs()

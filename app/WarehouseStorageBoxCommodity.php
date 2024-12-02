@@ -107,8 +107,12 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'storage_batch_id');
     }
 
+    /**
+     * @deprecated 未见有调用
+     */
     public function currentContainer()
     {
+        \App\Helper::deprecatedLog('WarehouseStorageBoxCommodity.currentContainer');
         if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
             return null;
         }
@@ -257,31 +261,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             }
         }
         return null;
-    }
-
-
-
-    // 给定储位id, 先找到最早上架的批次所在的储位，找到该储位的所有批次，再找次早上架的所有批次，获得其所有批次，按照这个顺序
-    public static function getByContainerIdsOrderByContainerAndPutOnAt($containerIds, $warehouseId)
-    {
-        // 拿到所有批次
-        $batches = WarehouseStorageBoxCommodity::whereIn('container_id', $containerIds)
-            ->where('warehouse_id', $warehouseId)
-            ->where('mounted_count', '>', 0)
-            ->orderBy('put_on_at', 'asc')
-            ->get();
-        $storageCommodities = [];
-        // 循环所有批次，按照储位顺序的最早上架顺序排序，放到 $storageCommodities 中
-        while (count($batches) > 0) {
-            $currentContainerId = $batches->first()->container_id;
-            foreach ($batches as $key => $batch) {
-                if ($batch['container_id'] == $currentContainerId) {
-                    $storageCommodities[] = $batch;
-                    unset($batches[$key]);
-                }
-            }
-        }
-        return $storageCommodities;
     }
 
     public function box()
