@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use OSS\OssClient;
 
+
 class BulkOutboundOrdersController extends ApiController
 {
     protected $baseQuery;
@@ -35,6 +36,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function index(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.index');
         $warehouseId = $request->input('warehouse_id');
         $startDate = $request->input('from');
         $endDate   = $request->input('to');
@@ -74,6 +76,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function show($queryValue)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.show');
         $erpName = request('erp_name');
         $queryType = request('query_type', 'orderId');
 
@@ -102,6 +105,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function updateTracking(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.updateTracking');
         // 验证下箱子里面的tracking_no参数是否合法
         $request->validate(
             GeneralParameterValidationParams::$validateTrackingNo['rule'],
@@ -179,6 +183,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function store(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.store');
         $erpName = $request->input('erp_name');
         $erpOrderId = $request->input('erp_order_id');
         $warehouseId = $request->input('warehouse_id');

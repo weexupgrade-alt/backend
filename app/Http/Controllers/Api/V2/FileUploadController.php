@@ -8,6 +8,9 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated  v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ */
 class FileUploadController extends ApiController
 {
     // 允许上传文件类型
@@ -33,6 +36,7 @@ class FileUploadController extends ApiController
 
     public function upload(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.FileUploadController.upload');
         $this->validate($request, [
             'file'      => 'required',
             'category'  => 'required|in:1,2,3', //限定指定类型允许上传

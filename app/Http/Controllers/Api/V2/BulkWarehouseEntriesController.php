@@ -9,6 +9,9 @@ use App\InboundOrderBoxItem;
 use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ */
 class BulkWarehouseEntriesController extends ApiController
 {
     use Traits\WarehouseEntriesController;
