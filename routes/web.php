@@ -12,9 +12,6 @@ Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
 });
 
-Route::any('mabang/mabang-call-back', 'MabangController@mabangAuthorizeCallBack')->name('mabang-authorize-call-back');
-Route::get('mabang/get-order-info', 'MabangController@getOrderInfo')->name('home.mabang.get-order-info');
-
 Route::post('sms/send-sms', 'SmsController@sendSms')->name('sms.send-sms');
 //Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
@@ -36,25 +33,6 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 // 异步导出回调方法
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
-
-Route::namespace('Shopify')
-    ->prefix('shopify')
-    ->group(function () {
-        Route::post('/auth/auto-login', 'AuthController@autoLogin');
-
-        Route::middleware(['auth.guard:web', 'auth', 'home'])->group(function () {
-            Route::post('/auth/bind', 'AuthController@bind');
-            Route::post('/auth/unbind', 'AuthController@unbind');
-
-            Route::post('/token/index', 'AuthController@tokenList');
-            Route::post('/product/index', 'ProductController@index');
-            Route::post('/product/sync', 'ProductController@sync');
-
-            Route::post('/order/index', 'OrderController@index');
-            Route::post('/order/sync', 'OrderController@sync');
-        });
-    });
-
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
@@ -151,11 +129,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::get('support-tickets/choose-category/{category}', 'SupportTicketsController@chooseCategory')->name('home.support-tickets.choose-category');
 
         Route::resource('settings', 'SettingsController', ['as' => 'home']);
-        Route::post('mabang/mabang-authorize', 'MaBangController@mabangAuthorize')->name('home.mabang.mabang-authorize');
-        Route::get('mabang/mabang-account', 'MaBangController@mabangAccount')->name('home.mabang.mabang-account');
-        Route::get('mabang/product-info', 'MaBangController@getProductionInfo')->name('home.mabang.get-product-info');
-        Route::get('mabang/send-hwc-product', 'MaBangController@sendHwcProduct')->name('home.mabang.send-hwc-product');
-        Route::get('mabang/translation-order-info', 'MaBangController@translationOrderInfo')->name('home.mabang.translation-order-info');
 
         Route::post('api-token', 'AccountController@createApiToken')->name('home.account.create-token');
 

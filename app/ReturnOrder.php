@@ -285,16 +285,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
             // 获取Label
             $this->getLabel();
 
-            // 阿里订单先不生成计费
-            if ($this->source != ReturnOrder::SOURCE_ALI) {
-                // 保存价格表
-                $this->savePriceTable();
-
-                // 计费以及扣费
-                $chargeManager = $this->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
-                $chargeManager->doCharge();
-            }
         });
     }
 
@@ -437,12 +427,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
         self::observe(CommodityMergeBuCreatedObserver::class);
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
-
-        self::creating(function (ReturnOrder $model) {
-            if (Helper::isAliUser($model->user_id)) {
-                $model->source = static::SOURCE_ALI;
-            }
-        });
 
         self::observe(UserDisableObserver::class);
     }

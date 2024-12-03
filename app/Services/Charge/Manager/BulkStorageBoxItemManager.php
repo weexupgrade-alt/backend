@@ -110,9 +110,6 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     public function chargeItemsPeriodically()
     {
-        if (Helper::isAliUser($this->bulkCommodity->user_id)) {
-            return [];
-        }
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),

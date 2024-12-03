@@ -14,7 +14,6 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Sales\AliExpressService;
 use App\Warehouse;
 use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
@@ -113,35 +112,10 @@ class OrderItemsController extends Controller
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
             if ($item->orderable_type == ReturnOrder::class) {
                 $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
-                    $chargeType = '';
-                    $order->savePriceTable();
-                }
 
                 $chargeManager = $order->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
                 $chargeManager->doCharge($chargeType);
-
-                // ali订单上架回调通知
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
-                    $info  = $order->extend_info;
-                    $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
-                    if ($asnNo) {
-                        $aliService = new AliExpressService();
-
-                        $params = [
-                            'storeCode'  => 'WMWHSE15',
-                            'locationID' => 'IL1',
-                            'asnlist'    => [
-                                [
-                                    'asnNo' => $asnNo,
-                                ],
-                            ],
-                        ];
-
-                        $aliService->orderSuccessCallback($params);
-                    }
-                }
             }
 
             if ($order->allMounted()) {
@@ -264,26 +238,6 @@ class OrderItemsController extends Controller
                 $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
                 $chargeManager->doCharge($chargeType);
 
-                // ali订单上架回调通知
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
-                    $info  = $order->extend_info;
-                    $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
-                    if ($asnNo) {
-                        $aliService = new AliExpressService();
-
-                        $params = [
-                            'storeCode'  => 'WMWHSE15',
-                            'locationID' => 'IL1',
-                            'asnlist'    => [
-                                [
-                                    'asnNo' => $asnNo,
-                                ],
-                            ],
-                        ];
-
-                        $aliService->orderSuccessCallback($params);
-                    }
-                }
             }
 
             if ($order->allMounted()) {

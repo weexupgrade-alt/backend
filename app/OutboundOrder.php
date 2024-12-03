@@ -18,7 +18,6 @@ use App\Services\BackendTask\BackendTaskService;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\ERP\MaBangService;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationTrait;
 use App\Services\Inventory\AssignWarehouse;
@@ -128,7 +127,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'before' => function () {
                 },
                 'after' => function () {
-                    $this->notifyShopify(); //notify shopify
                     $this->performWarehouseHandleItems();
                     // 如果是在 btask 中确认，直接执行 accounting_inventory 事件
                     // 而如果不在btask中，触发 $this->fireConfirmedEvent()， 交给 inventory 队列锁库存
@@ -404,19 +402,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $this->temuBatchOrder()->exists();
         }
         return $this->temuBulkBatchOrder()->exists();
-    }
-
-    public function notifyShopify()
-    {
-        try {
-            if (isset($this->shopify_order_id)) {
-                $shopifyClient = new \App\Services\ShopifyService($this->user);
-
-                $shopifyClient->fulfillment($this->shopify_order_id);
-            }
-        } catch (\Exception $e) {
-            \Log::error('notify shopify fail');
-        }
     }
 
     public function canDelete()

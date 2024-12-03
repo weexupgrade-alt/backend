@@ -24,17 +24,6 @@ class Helper
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
     }
 
-    public static function isAliUser($userId)
-    {
-        $aliUser = ['82528'];
-
-        if (Helper::isStaging()) {
-            $aliUser = ['81115'];
-        }
-
-        return in_array($userId, $aliUser);
-    }
-
     // 指定ERP上传图片转PDF
     public static function isAPIV2ConvertImageToPDFERP($erpName)
     {

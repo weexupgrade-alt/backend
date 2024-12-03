@@ -84,12 +84,6 @@ class ReturnOrderManager extends ChargeManager
         $chargeName   = static::getChargeName('CHARGE_NAME_HANDLE');
         $handleCharge = null;
 
-        if ($this->chargeable->source == ReturnOrder::SOURCE_ALI) {
-            if (Helper::isAliUser($this->chargeable->user_id)) {
-                $handleCharge = 2;
-            }
-        }
-
         return new ChargeItem($chargeName, $handleCharge);
     }
 

@@ -19,7 +19,6 @@ use App\ProfitRecord;
 use App\ReconcileLog;
 use App\ReturnPlanEntryError;
 use App\Setting;
-use App\ShopifyToken;
 use App\SmsCode;
 use App\StatisticalData;
 use App\UserArrearageNotice;
@@ -121,13 +120,6 @@ class SnowFlakeIdTest extends TestCase
     public function testSettings()
     {
         $item = factory(Setting::class)->create();
-    }
-
-    public function testShopifyToken()
-    {
-        $item = factory(ShopifyToken::class)->create([
-            'user_id' => 81001
-        ]);
     }
 
     public function testSmsCode()
