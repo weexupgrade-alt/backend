@@ -20,7 +20,6 @@ use App\ReconcileLog;
 use App\ReturnPlanEntryError;
 use App\Setting;
 use App\SmsCode;
-use App\StatisticalData;
 use App\UserArrearageNotice;
 use App\UserBill;
 use App\UserEmployee;
@@ -41,12 +40,6 @@ class SnowFlakeIdTest extends TestCase
     {
         $item = factory(ChargeOrder::class)->create(['user_id' => 81001]);
     }
-
-//    public function testAddress()
-//    {
-//        $item = factory(Address::class)->create();
-//        dd($item);
-//    }
 
     public function testBatchOutboundOrders()
     {
@@ -125,11 +118,6 @@ class SnowFlakeIdTest extends TestCase
     public function testSmsCode()
     {
         $item = factory(SmsCode::class)->create();
-    }
-
-    public function testStatisticalData()
-    {
-        $item = factory(StatisticalData::class)->create();
     }
 
 

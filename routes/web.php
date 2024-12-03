@@ -175,21 +175,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('users/{id}/login', 'Auth\LoginController@loginAsUser')->name('admin.users.login');
     Route::get('me', 'Auth\LoginController@me')->name('admin.me');
 
-    // Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('admin.qiniu-token');
     Route::get('/', 'HomeController@index')->name('admin.dashboard');
 
     Route::get('/revisionable', 'HomeController@revisionable')->name('admin.dashboard.revisionable');
-
-    // statistics 统计数据
-    Route::get('statistics/outbound-orders', 'StatisticalDataController@outboundOrders')->name('admin.statistical-data.outbound-orders');
-    Route::get('statistics/bulk-outbound-orders', 'StatisticalDataController@bulkoutboundOrders')->name('admin.statistical-data.bulk-outbound-orders');
-    Route::get('statistics/return-plan-entries', 'StatisticalDataController@returnPlanEntries')->name('admin.statistical-data.return-plan-entries');
-    Route::get('statistics/user-bills', 'StatisticalDataController@userBills')->name('admin.statistical-data.user-bills');
-
-    Route::get('statistics/sales-performances', 'StatisticalDataController@salesPerformances')->name('admin.statistical-data.sales-performances');
-    Route::get('statistics/profit-statements', 'StatisticalDataController@profitStatements')->name('admin.statistical-data.profit-statements');
-    Route::post('statistics/profit-cashed-out', 'StatisticalDataController@profitCashedOut')->name('admin.statistical-data.profit-cashed-out');
-    Route::get('statistics/profit-details', 'StatisticalDataController@profitDetails')->name('admin.statistical-data.profit-details');
 
     // users
     Route::get('users/{id}/change-state', 'UsersController@showChangeState')->name('admin.users.show-change-state');
