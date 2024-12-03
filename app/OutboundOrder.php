@@ -266,7 +266,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return [
             static::TYPE_OUTBOUND_ORDER,
-            static::TYPE_DIRECT_ORDER,
             static::TYPE_TRANSFER,
             static::TYPE_CUSTOMER_LABEL,
             static::TYPE_BILL_TO_THIRD,
@@ -461,10 +460,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->isSmallOrder() && $this->isUserDefinedChannelOrder()) {
             $actions[] = 'edit-tracking'; // 补充物流信息
-        }
-
-        if ($this->order_type == static::TYPE_DIRECT_ORDER) {
-            $actions[] = 'print';
         }
 
         if ($this->state == static::STATE_DRAFT) {
@@ -952,7 +947,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return in_array($orderType, [
             static::TYPE_OUTBOUND_ORDER,
-            static::TYPE_DIRECT_ORDER,
             static::TYPE_RETURN_ORDER,
             static::TYPE_TRANSFER,
             static::TYPE_CUSTOMER_LABEL,

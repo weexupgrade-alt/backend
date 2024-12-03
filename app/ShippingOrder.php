@@ -72,7 +72,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const CACHE_FIELD_TRACKINGS = 'cached_trackings';
     public const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
-    public const TYPE_DIRECT_ORDER = 'direct_order';
     public const TYPE_RETURN_ORDER = 'return_order';
 
     public const PACKAGE_TYPE_CUSTOM = 'custom'; //添加包材（仓库自选）

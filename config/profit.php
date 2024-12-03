@@ -38,7 +38,6 @@ return [
             '8500_' => '0.35',
         ],
         'outbound_order' => '0.8', // 基础处理费
-        'direct_order' => '0.4',
     ],
     'bulk' => [
         've' => [

@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use App\BulkOutboundOrder;
-use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\Temu\TemuQueryOrder;
@@ -34,7 +33,6 @@ trait CurrencyStorage
             case BulkOutboundOrder::class:    // 大宗出库单
             case OutboundOrder::class:        // 小包出库单
             case TemuQueryOrder::class:       // 临时模拟订单
-            case DirectOrder::class:          // 虚拟仓出库单
             case WarehouseStorageBoxCommodity::class:  // 小宗储位
                 $currency = Warehouse::getCurrencyForWarehouseId($model->warehouse_id);
                 break;

@@ -53,24 +53,14 @@ trait ReturnPlanEntriesController
         $isTransport = $request->input('data.isTransport', false);
         $directOrderIds = $request->input('data.directOrderIds');
 
-        if ($type == 'direct_order') {
-            if (count($directOrderIds) < 1) {
-                throw new LogicException(__("exceptions.direct-order-required"));
-            }
-        } else {
-            if (count($boxes) < 1) {
-                throw new LogicException(__("exceptions.box-required"));
-            }
+        if (count($boxes) < 1) {
+            throw new LogicException(__("exceptions.box-required"));
         }
 
         $data = $this->beforeStore($request);
 
         DB::transaction(function () use ($data, $boxes, $type, $isTransport, $directOrderIds) {
             $warehouseEntryModelName = $this->getResourceModelName();
-
-            if ($type == 'direct_order') {
-                $warehouseEntryModelName = \App\DirectWarehouseEntry::class;
-            }
 
             $data['user_id'] = \auth()->id();
             $warehouseEntry = new $warehouseEntryModelName($data);
@@ -79,10 +69,6 @@ trait ReturnPlanEntriesController
                 $warehouseEntry->is_transport = !!$isTransport;
             }
             $warehouseEntry->save();
-
-            if ($type == 'direct_order') {
-                $warehouseEntry->orders()->saveMany(\App\OutboundOrder::whereIn('id', $directOrderIds)->get());
-            }
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
