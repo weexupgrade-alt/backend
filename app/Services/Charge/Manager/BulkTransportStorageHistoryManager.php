@@ -17,9 +17,6 @@ use Carbon\Carbon;
 
 class BulkTransportStorageHistoryManager extends ChargeManager
 {
-    // TODO 2024-11-30 延期旺季附加费时间 2025-12-30
-    //@todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
-    private $busyTime = ['2025-12-30 00:00:00', '2026-03-31 23:59:59'];
     private $chargeBusyPerBox = 0.1;
 
     private $today;
@@ -57,11 +54,6 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         if ($this->isBoundSchedule()) {
             return;
         }
-
-        $this->busyTime = [
-            Carbon::parse($this->busyTime[0]),
-            Carbon::parse($this->busyTime[1]),
-        ];
 
         $this->containerId = $currentStorage->container_id;
         $this->boxIds = WarehouseStorageBox::where('container_id', $this->containerId)->pluck('id');
@@ -207,11 +199,16 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     /**
      * 旺季附加费
+     * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
      * @return ChargeItem|null
      */
     public function extraCharge()
     {
-        if (!$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+        $busyTime = $this->getChargeManagerBusyTimeConfig();
+        if (count($busyTime) != 2) {
+            return null;
+        }
+        if (!$this->today->isBetween($busyTime[0], $busyTime[1])) {
             return null;
         }
 

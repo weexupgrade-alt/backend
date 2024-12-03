@@ -15,6 +15,7 @@ use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Config;
 use Mockery;
 use Tests\FeatureTestCase;
 
@@ -230,9 +231,11 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             $bulkStorageHistory->shouldReceive('getStorageBusySeasonAddtionChargeDiscount')->andReturn($item['discount']);
             $boxIds = collect(array_fill(0, $item['boxes_count'], 1));
             $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
-            $this->setPrivateValue($manager, 'busyTime', [
-                Carbon::yesterday(),
-                Carbon::tomorrow()
+            Config::set('charge_manager',[
+                'busyTime'=>[
+                    Carbon::yesterday(),
+                    Carbon::tomorrow()
+                ]
             ]);
             $this->setPrivateValue($manager, 'boxIds', $boxIds);
             $manager->setMeta(['warehouse_id' => 1]);

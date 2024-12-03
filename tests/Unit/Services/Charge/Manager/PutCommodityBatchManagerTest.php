@@ -10,6 +10,7 @@ use App\Warehouse;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
+use Illuminate\Support\Facades\Config;
 use Mockery;
 use App\User;
 use Tests\FeatureTestCase;
@@ -223,9 +224,11 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $manager = new PutCommodityBatchManager($putCommodityBatch);
             $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
-            $this->setPrivateValue($manager, 'busyTime', [
-                Carbon::yesterday(),
-                Carbon::tomorrow()
+            Config::set('charge_manager',[
+                'busyTime'=>[
+                    Carbon::yesterday(),
+                    Carbon::tomorrow()
+                ]
             ]);
             $charge = $manager->extraCharge();
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));

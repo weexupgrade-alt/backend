@@ -18,9 +18,6 @@ use Illuminate\Support\Str;
 
 class BulkStorageBoxItemManager extends ChargeManager
 {
-    // TODO 2024-11-30 延期旺季附加费时间 2025-12-30
-    //@todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
-    private $busyTime = ['2025-12-30 00:00:00', '2026-03-31 23:59:59'];
     private $today;
     private $startPaidAt;
 
@@ -60,10 +57,6 @@ class BulkStorageBoxItemManager extends ChargeManager
 
         // 开始计仓储费的时间 = 开始占用储位的时间；免租期通过 price_table 控制
         $this->startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
-        $this->busyTime = [
-            Carbon::parse($this->busyTime[0]),
-            Carbon::parse($this->busyTime[1]),
-        ];
         $this->container = $this->chargeable->container();
         $this->bulkCommodity = $this->chargeable->commodity;
 
@@ -207,15 +200,19 @@ class BulkStorageBoxItemManager extends ChargeManager
 
     /**
      * 旺季附加费
-     *
+     * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
      * @return void
      */
     public function extraCharge()
     {
+        $busyTime = $this->getChargeManagerBusyTimeConfig();
+        if (count($busyTime) != 2) {
+            return null;
+        }
         $originPrice =  $this->chargeable->getCurrentPrice();
 
         //处于免租期或非旺季区间内，无旺季附加费
-        if ($originPrice <= 0 || !$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+        if ($originPrice <= 0 || !$this->today->isBetween($busyTime[0], $busyTime[1])) {
             return null;
         }
 

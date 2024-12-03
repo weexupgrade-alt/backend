@@ -15,6 +15,7 @@ use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Config;
 use Mockery;
 use Tests\FeatureTestCase;
 
@@ -441,7 +442,12 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
 
         $manager = new ReturnBulkStorageHistoryManager($bulkPutCommodityBatch);
         // 设置旺季附加费收费时间
-        $this->setPrivateValue($manager, 'busyTime', [Carbon::now()->subDay(), Carbon::now()->addDay()]);
+        Config::set('charge_manager',[
+            'busyTime'=>[
+                Carbon::yesterday(),
+                Carbon::tomorrow()
+            ]
+        ]);
         $this->setPrivateValue($manager, 'scheduleService', $schedule);
         $this->setPrivateValue($manager, 'today', Carbon::now());
         $manager->setMeta(['warehouse_id' => 1]);
