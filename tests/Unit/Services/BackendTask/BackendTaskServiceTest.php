@@ -245,10 +245,36 @@ class BackendTaskServiceTest extends FeatureTestCase
         }
         $originParams = [];
         $user = factory(User::class)->make([
-            'id' => 80001
+            'id' => 80001,
+            'default_warehouse' => 1,
         ]);
         $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
         $job->dispatch();
         Queue::assertPushedOn('backend_task_massive_confirm', BackendTaskProcessJob::class);
+    }
+
+    /**
+     * 测试非指定用户批量确认超过100个订单走特定队列
+     */
+    public function testQueueName()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $targets = [];
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1
+        ]);
+        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->save();
+        $targets[] = $outboundOrder->id;
+        $originParams = [];
+        $user = factory(User::class)->make([
+            'id' => 80001
+        ]);
+        $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
+        $model = $this->getPrivateValue($job, 'model');
+        $this->assertEquals('backend_task', $model->queue_name);
     }
 }
