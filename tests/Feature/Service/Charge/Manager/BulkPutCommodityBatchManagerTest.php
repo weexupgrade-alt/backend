@@ -16,7 +16,9 @@ use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\Services\Charge\Schedule\ScheduleBulkPutCommodityBatch;
 use App\User;
 use App\Warehouse;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Config;
 use ReflectionProperty;
 use Tests\FeatureTestCase;
 
@@ -112,9 +114,9 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
     private function getBoxItemCharge($boxItem, $commodity, $priceTable, $bulkDiscount)
     {
         // 货型
-        $commodityType =  $commodity->getCommodityType();
+        $commodityType = $commodity->getCommodityType();
         // 库龄
-        $putOnDays =  $boxItem->putOnDays();
+        $putOnDays = $boxItem->putOnDays();
         // 获取当前库龄所处的价格区间
         $putOnDayRange = $boxItem->getCurrentPrice($priceTable, true);
         // 库存
@@ -123,7 +125,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         // 体积换算 cm转换成m. 精度取小数4位
         $originVolume = sprintf("%f", $commodity->volume('m', 4));
         //体积计算，不足0.001立方米按0.001立方米计算
-        $volume = ceil($originVolume * 1000)  / 1000;
+        $volume = ceil($originVolume * 1000) / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
         $totalVolume = ceil($volume * $count * 1000) / 1000;
         //这里的价格计算都要保持足够精度，留待合并
@@ -146,9 +148,15 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
         $batchManager->setScheduleService($scheduleServer);
 
         // 把 $batchManager 的 busyTime 属性改成 2022-01-01 到 2099-01-01
-        $busyTime = new ReflectionProperty(PutCommodityBatchManager::class, 'busyTime');
-        $busyTime->setAccessible(true);
-        $busyTime->setValue($batchManager, ['2022-01-01 00:00:00', '2099-01-01 23:59:59']);
+        Config::set('charge_manager', [
+            'busyTime' => [
+                '2022-01-01 00:00:00',
+                '2099-01-01 23:59:59'
+            ]
+        ]);
+        //$busyTime = new ReflectionProperty(PutCommodityBatchManager::class, 'busyTime');
+        //$busyTime->setAccessible(true);
+        //$busyTime->setValue($batchManager, ['2022-01-01 00:00:00', '2099-01-01 23:59:59']);
         $extra = $batchManager->extraCharge();
         $this->assertEquals($extra->base(), $this->getExtraCharge($this->putCommodityBatch->commodity));
     }
@@ -156,7 +164,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
     private function getExtraCharge($commodity)
     {
         $priceTable = WarehouseStorageBoxCommodity::getPriceTable($commodity->user_id, 1);
-        $originPrice =  $this->boxItem->getCurrentPrice($priceTable);
+        $originPrice = $this->boxItem->getCurrentPrice($priceTable);
         //处于免租期内，无旺季附加费
         if ($originPrice <= 0) {
             return 0;
@@ -164,7 +172,7 @@ class BulkPutCommodityBatchManagerTest extends FeatureTestCase
 
         $count = $this->boxItem->mounted_count;
         $originVolume = sprintf("%f", $commodity->volume('m', 4));
-        $volume = ceil($originVolume * 1000)  / 1000;
+        $volume = ceil($originVolume * 1000) / 1000;
         $totalVolume = ceil($volume * $count * 1000) / 1000;
         $charge = 0.1 * $totalVolume;
         $discount = $this->boxItem->getStorageBusySeasonAddtionChargeDiscount();

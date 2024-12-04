@@ -442,8 +442,8 @@ class ReturnBulkStorageHistoryManagerTest extends FeatureTestCase
 
         $manager = new ReturnBulkStorageHistoryManager($bulkPutCommodityBatch);
         // 设置旺季附加费收费时间
-        Config::set('charge_manager',[
-            'busyTime'=>[
+        Config::set('charge_manager', [
+            'busyTime' => [
                 Carbon::yesterday(),
                 Carbon::tomorrow()
             ]
