@@ -198,11 +198,11 @@ class BackendTaskServiceTest extends FeatureTestCase
         $originParams = [];
         $targets = [$outboundOrder->id];
         $user = factory(User::class)->make([
-            'id' => 83177
+            'id' => 82978
         ]);
         $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
         $job->dispatch();
-        Queue::assertPushedOn('backend_task_user_83177', BackendTaskProcessJob::class);
+        Queue::assertPushedOn('backend_task_user_82978', BackendTaskProcessJob::class);
     }
 
     /**
