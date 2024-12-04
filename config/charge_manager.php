@@ -1,8 +1,7 @@
 <?php
 
-/**
- * ChargeManager配置
- */
+//ChargeManager配置
+
 return [
     // 旺季附加费时间 数组格式：[开始时间/Y-m-d H:i:s,结束时间/Y-m-d H:i:s]
     // TODO 2024-11-30 延期旺季附加费时间 2025-12-30
