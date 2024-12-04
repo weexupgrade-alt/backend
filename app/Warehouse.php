@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Services\SingletonPool\PoolWarehouse;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -56,6 +57,7 @@ class Warehouse extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     public const DISABLE_WAREHOUSE_KEY = 'disabled_warehouses';
 

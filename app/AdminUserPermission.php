@@ -3,12 +3,14 @@
 namespace App;
 
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Kalnoy\Nestedset\NodeTrait;
 
 class AdminUserPermission extends AppModel
 {
     use HasSnowflakePrimary;
     use NodeTrait;
+    use SoftDeletes;
 
     protected $fillable = [
         'admin_user_id',

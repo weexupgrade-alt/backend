@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property int $source_id
@@ -19,6 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 class WarehouseStocktakeRecommendStorageLog extends Model
 {
     //protected $table = 'recommend_warehouses_storage';
+
+    use SoftDeletes;
 
     public const SOURCE_TYPE_TRANSFER = 'commodity_transfer';
 

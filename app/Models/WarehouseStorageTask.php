@@ -31,6 +31,7 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -46,6 +47,7 @@ class WarehouseStorageTask extends Model implements Auditable
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
+    use SoftDeletes;
 
     protected $guarded = [];
 

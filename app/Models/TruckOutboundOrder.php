@@ -18,6 +18,7 @@ use App\Models\TruckInboundOrder;
 use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use App\Services\Charge\Manager\TruckOutboundOrderManager;
@@ -29,6 +30,7 @@ class TruckOutboundOrder extends Model implements Auditable
     use AuditableTrait;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_WAITING_FOR_SORT = 'waiting_for_sort';

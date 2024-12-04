@@ -20,5 +20,6 @@ $factory->define(WarehouseStoragePutawayHoldLog::class, function (Faker $faker) 
         'admin_id' => 1,
         'count' => $faker->numberBetween(1, 10),
         'held_at' => Carbon::now(),
+        'warehouse_id' => 1,
     ];
 });
