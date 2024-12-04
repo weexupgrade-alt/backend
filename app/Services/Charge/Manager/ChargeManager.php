@@ -920,7 +920,7 @@ class ChargeManager
      */
     protected function getChargeManagerConfigs(string $key)
     {
-        return config('charge_manager.'.$key);
+        return config('charge_manager.' . $key);
     }
 
     /**
