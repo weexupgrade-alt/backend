@@ -163,6 +163,7 @@ class ShippingChannel
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
+
         $apiParams = $this->getAttribute('api_params');
         return $api->extraPrice($apiParams, $withOverResults);
     }
@@ -886,6 +887,7 @@ class ShippingChannel
             }
         }
 
+        var_dump($apiName);
         $apiClass = config('shipping.api.' . $apiName)['class'];
         $api = new $apiClass($order, $apiParams);
 

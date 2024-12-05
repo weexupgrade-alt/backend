@@ -12,4 +12,5 @@ return [
     'fedex_large' => ['class' => App\Services\Logistics\FedExLarge::class],
     'post_cad' => ['class' => App\Services\Logistics\PostCad::class],
     'ups_cad' => ['class' => App\Services\Logistics\UpsCad::class],
+
 ];

@@ -29,6 +29,7 @@ class HomeControllerTest extends FeatureTestCase
      */
     public function testVerifyEmailSuccess()
     {
+        $this->withoutExceptionHandling();
         $this->get(route('home.verify-email', ['token' => $this->user->email_verify_token]))
             ->assertJsonPath('code', 302)
             ->assertJsonPath('data', [

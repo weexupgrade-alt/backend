@@ -8,7 +8,7 @@ use Auth;
 
 class BaseController extends Controller
 {
-    protected User $user;
+    protected User|null $user;
 
     public function __construct()
     {
