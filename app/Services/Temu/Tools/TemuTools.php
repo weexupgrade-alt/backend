@@ -403,7 +403,7 @@ class TemuTools
 
         foreach ($params as $key => $value) {
             if (is_array($value)) {
-                $value = json_encode($value, JSON_UNESCAPED_UNICODE);
+                $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             } elseif (is_bool($value)) {
                 $value = $value ? 'true' : 'false';
             } elseif (is_null($value)) {
