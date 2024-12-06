@@ -887,7 +887,6 @@ class ShippingChannel
             }
         }
 
-        var_dump($apiName);
         $apiClass = config('shipping.api.' . $apiName)['class'];
         $api = new $apiClass($order, $apiParams);
 
