@@ -44,6 +44,17 @@ class DataAccessScope implements Scope
             return;
         }
 
+        //生产环境跑Cypress，指定测试管理员专用账号。通过配置归属账号来限制此管理员的更多的数据访问
+        $user = \Auth::user();
+        $cypressTestUserID = env('CYPRESS_TEST_USER_IDS');
+        if ($cypressTestUserID) {
+            $cypressTestUserIDs = explode(',', $cypressTestUserID);
+            if ($user && in_array($user->id, $cypressTestUserIDs)) {
+                $builder->whereIn($key, $userIDs);
+                return;
+            }
+        }
+
         // true: 不限制数据访问，全数据返回
         // false: 「向下」判断是否限制按仓库访问
         if ($this->hasFullDataAccess($model, $currentWarehouse)) {
