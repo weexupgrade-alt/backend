@@ -369,14 +369,11 @@ class OutboundOrderManager extends ChargeManager
         /**
          * 现在所有渠道都在配置文件里面 填写的有住址地址附加费，都是0，
          * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
+         * @wangdeer 增加 support_residential_extra_price 配置参数，
+         * 某个渠道要收取住宅地址附加费，需要在渠道配置文件里面填写 'support_residential_extra_price' => 'true', 的配置，并设置费用
          */
-        if (
-            !$shippingChannel->isUPS() &&
-            !$shippingChannel->isFEDEX() &&
-            !$shippingChannel->isFEDEXLARGE() &&
-            !$shippingChannel->isUPSCAD()
-        ) {
-            throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
+        if (false === $shippingChannel->supportResidentialExtraPrice()) {
+            throw new LogicException("住宅地址附加费：该渠道不支持住宅地址附加费 - " . $shippingChannel->getAttribute('key'));
         }
 
         $charge = $shippingChannel->getResidentialExtraPrice();

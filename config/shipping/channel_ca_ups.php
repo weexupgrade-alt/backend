@@ -96,6 +96,8 @@ return [
             'large' => 0,  //超大旺季附加费
             'long_weight' => 0, //超长超重旺季附加费
         ],
+        // 是否收取旺季住宅地址收费
+        'support_residential_extra_price' => 'true',
         // 旺季住宅地址收费时间段
         'residential_extra_time' => [
             'start_at' => '2022-10-31',

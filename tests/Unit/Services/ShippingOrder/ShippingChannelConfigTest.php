@@ -195,7 +195,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         try {
             $residentialExtraPrice = $chargeManager->getResidentialExtraPrice();
         } catch (\Exception $e) {
-            $this->assertEquals('住宅地址附加费：不是UPS或者Fedex', $e->getMessage());
+            $this->assertEquals('住宅地址附加费：该渠道不支持住宅地址附加费 - ZIPTO_EXP_PLUS', $e->getMessage());
         }
         Carbon::setTestNow();
 

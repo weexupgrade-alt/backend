@@ -1033,6 +1033,14 @@ class ShippingChannel
     }
 
     /**
+     * 是否收取住宅地址旺季附加费
+     */
+    public function supportResidentialExtraPrice()
+    {
+        return $this->getAttribute('support_residential_extra_price', 'false') == 'true' ? : false;
+    }
+
+    /**
      * 住宅地址旺季附加费收费时间段
      */
     public function getResidentialExtraTime()
