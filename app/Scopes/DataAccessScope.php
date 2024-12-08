@@ -45,7 +45,8 @@ class DataAccessScope implements Scope
         }
 
         //生产环境跑Cypress，指定测试管理员专用账号。通过配置归属账号来限制此管理员的更多的数据访问
-        $user = \Auth::user();
+        //https://github.com/zipto/backend-app/issues/3481
+        $user = \Auth::guard('admin')->user();
         $cypressTestUserID = env('CYPRESS_TEST_USER_IDS');
         if ($cypressTestUserID) {
             $cypressTestUserIDs = explode(',', $cypressTestUserID);
