@@ -5,12 +5,14 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\SupportTicketManager;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class SupportTicket extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     private $chargeManager = null;
     public $imageCount = 0;

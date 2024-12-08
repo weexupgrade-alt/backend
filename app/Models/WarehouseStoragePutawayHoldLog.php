@@ -9,6 +9,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 
@@ -16,6 +17,7 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'source_type',

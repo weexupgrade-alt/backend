@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -14,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class WarehouseShippingChannel extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
 
     public const STATUS_ACTIVE = true;
     public const STATUS_INACTIVE = false;

@@ -5,6 +5,7 @@ namespace App;
 use App\Interfaces\RoleContract;
 use App\Traits\Role;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Lauthz\Facades\Enforcer;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -14,6 +15,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     use \OwenIt\Auditing\Auditable;
     use Role;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = ['name', 'permissions'];
     protected $casts = [

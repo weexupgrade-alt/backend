@@ -18,6 +18,7 @@ use App\Exceptions\LogicException;
 use App\Traits\HasSnowflakePrimary;
 use App\Services\Sender\SenderService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use App\Services\Charge\Manager\TruckDeliveryOrderManager;
@@ -29,6 +30,7 @@ class TruckDeliveryOrder extends Model implements Auditable
     use AuditableTrait;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_SUBMITTED = 'submitted';
