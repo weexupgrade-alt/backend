@@ -179,7 +179,7 @@ class CommoditiesController extends TemuController
 
         // 比对是否需要更新
         if (array_diff($uniqueSkuCodeList, $oldSkus)) {
-            TemuSkuMap::query()->where('user_id', $userId)->update(['skus' => $uniqueSkuCodeList]);
+            TemuSkuMap::query()->where('user_id', $userId)->update(['skus' => array_values($uniqueSkuCodeList)]);
             Cache::put($cacheKeyOldSkus, $uniqueSkuCodeList, TemuTools::getConfigCacheTime());
         }
         DB::commit();
