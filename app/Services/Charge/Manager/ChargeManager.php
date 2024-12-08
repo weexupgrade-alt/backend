@@ -912,4 +912,23 @@ class ChargeManager
         }
         return $input;
     }
+
+    /**
+     * 读取ChargeManager配置
+     * @param string $key
+     * @return \Illuminate\Config\Repository|\Illuminate\Contracts\Foundation\Application|mixed
+     */
+    protected function getChargeManagerConfigs(string $key)
+    {
+        return config('charge_manager.' . $key);
+    }
+
+    /**
+     *  获取配置文件中的 旺季时间配置
+     * @return \Illuminate\Config\Repository|\Illuminate\Contracts\Foundation\Application|mixed
+     */
+    protected function getChargeManagerBusyTimeConfig()
+    {
+        return $this->getChargeManagerConfigs('busyTime');
+    }
 }
