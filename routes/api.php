@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\V3\CommoditiesController;
+use App\Http\Controllers\Api\V3\InboundOrderController;
+use App\Http\Controllers\Api\V3\ShippingChannelsController;
+use App\Http\Controllers\Api\V3\WarehousesController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -159,5 +164,44 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         Route::post('outbound-orders/get-tracking-status', ['as' => 'api.v2.outboundOrders.tracking', 'uses' => 'OutboundOrdersController@getTrackStatus']);
         // 文件上传
         Route::post('upload-file', ['as' => 'api.v2.uploadFile', 'uses' => 'FileUploadController@upload']);
+    });
+});
+/**
+ * V3版本接口
+ */
+Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], function () {
+    Route::group(['middleware' => 'auth.guard:api'], function () {
+        # 运输渠道查询
+        Route::get(
+            'shipping-channels',
+            ['as' => 'api.v3.shipping-channels.index', 'uses' => 'ShippingChannelsController@index']
+        );
+        # 运输费用计算
+        Route::post('shipping-charge-calculate', [ShippingChannelsController::class,'shippingChargeCalculate'])
+            ->name('api.v3.shipping-channels.shipping-charge-calculate');
+        # 获取仓库列表
+        Route::get('warehouses', [WarehousesController::class, 'index'])
+            ->name('api.v3.warehouses.index');
+        # 获取产品列表
+        Route::get('commodities', [CommoditiesController::class, 'index'])
+            ->name('api.v3.commodities.index');
+        # 获取产品详情
+        Route::get('commodities/{key}', [CommoditiesController::class, 'show'])
+            ->name('api.v3.commodities.show');
+        # 查询库存产品详情
+        Route::get('commodities/{key}/stockInfo', [CommoditiesController::class, 'stockInfo'])
+            ->name('api.v3.commodities.stockInfo');
+        # 查询库存产品列表
+        Route::get('commodity-stock-infos', [CommoditiesController::class, 'stockInfoList'])
+            ->name('api.v3.commodities.stockInfoList');
+        # 入库单
+        Route::post('inbound-order', [InboundOrderController::class, 'store'])
+            ->name('api.v3.inbound-order.store');
+        Route::get('inbound-orders/{id}', [InboundOrderController::class, 'show'])
+            ->name('api.v3.inbound-order.show');
+        Route::put('inbound-orders/{id}', [InboundOrderController::class, 'update'])
+            ->name('api.v3.inbound-order.update');
+        Route::delete('inbound-orders/{id}', [InboundOrderController::class, 'destroy'])
+            ->name('api.v3.inbound-order.destroy');
     });
 });
