@@ -36,7 +36,6 @@ use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
 use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
-use App\Services\ExcelReader\DirectOrderReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
@@ -737,7 +736,6 @@ class OutboundOrdersController extends BaseController
                 'shipping_channel_key',
                 'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark',
-                'sku_info',
                 'is_package'
             ]);
             $packageType = $request->json('package_type');
@@ -878,7 +876,6 @@ class OutboundOrdersController extends BaseController
                     'shop_name' => $originOrder->shop_name,
                     'package_type' => $originOrder->package_type,
                     'shipping_channel_key' => $originOrder->shipping_channel_key,
-                    'sku_info' => $originOrder->sku_info,
                     'remark' => $originOrder->remark,
                     'is_package' => $originOrder->is_package,
                 ];
@@ -1054,7 +1051,6 @@ class OutboundOrdersController extends BaseController
                 'shipping_channel_key',
                 'is_sigcon', // 是否要求签收 dhl: service -> 'DELCON', 'SIGCON'
                 'remark',
-                'sku_info',
                 'order_type'
             ]);
 

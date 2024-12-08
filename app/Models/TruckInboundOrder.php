@@ -11,6 +11,7 @@ use App\Incrementer;
 use App\ChargeDetail;
 use App\Traits\StateMachine;
 use App\Exceptions\LogicException;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
@@ -24,6 +25,7 @@ class TruckInboundOrder extends Model implements Auditable
     use StateMachine;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_SUBMITTED = 'submitted';

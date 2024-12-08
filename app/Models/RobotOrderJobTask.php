@@ -38,8 +38,6 @@ class RobotOrderJobTask extends Model implements Auditable
     public const TASK_TYPE_PICK = 'PICK';
     public const TASK_TYPE_PACK = 'PACK';
 
-    public const TASK_STATUS_COMPLETED = 'COMPLETED';
-    public const TASK_STATUS_CANCELED = 'CANCELED';
 
     public const EXCEPTION_CODE_SHORT = 'SHORT';
     public const EXCEPTION_CODE_TOTEFULL = 'TOTEFULL';

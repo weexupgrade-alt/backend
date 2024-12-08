@@ -231,27 +231,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         return $url;
     }
 
-    public function barcodesImage()
-    {
-        $path = storage_path("app/bulk-order-box-barcodes-{$this->id}.png");
-
-        $text = [];
-        foreach ($this->items as $item) {
-            $text[] = $item->commodity->barCode . " * " . $item->count;
-        }
-        $text = trim(implode("\n", $text), "\n");
-
-        $image = imagecreate(250, 30 * count($this->items));
-        imagecolorallocate($image, 255, 255, 255);
-        $text_color = imagecolorallocate($image, 0, 0, 0);
-
-        imagettftext($image, 18, 0, 5, 20, $text_color, storage_path('/fonts/SourceSansPro-Regular.ttf'), $text);
-        imagepng($image, $path);
-        imagedestroy($image);
-
-        return $path;
-    }
-
     public function isAutoUpsLabel()
     {
         return $this->meta['ups_label'] ?? false;
@@ -306,28 +285,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
-    /**
-     * @param array $table1
-     * @param array $table2
-     * @return bool
-     */
-    public static function equalPriceTable(array $table1, array $table2)
-    {
-        if (count($table1) != count($table2)) {
-            return false;
-        }
-        for ($i = 0; $i < count($table1); $i++) {
-            $item1 = $table1[$i];
-            $item2 = $table2[$i];
-            if ($item1['name'] != $item2['name']) {
-                return false;
-            }
-            if ($item1['price'] != $item2['price']) {
-                return false;
-            }
-        }
-        return true;
-    }
 
     /**
      * 格式化尺寸信息中的图片地址

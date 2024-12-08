@@ -93,14 +93,6 @@ return [
             'requiredMeta' => ['service'],
             'switch' => [
                 [
-                    'class' => ['App\DirectOrder'],
-                    // 数组中的客户切换渠道接口；*表示所有客户都要切换渠道接口
-                    'users' => ['*'],
-                    // 绝对指定接口
-                    'rule' => 'absolute',
-                    'api' => 'ck1_fedex',
-                ],
-                [
                     'class' => ['App\BulkOutboundOrder', 'App\OutboundOrder'],
                     'users' => ['*'],
                     // 随机返回接口；random随机；percent百分比概率

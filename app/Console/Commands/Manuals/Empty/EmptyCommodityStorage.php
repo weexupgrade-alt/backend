@@ -136,6 +136,10 @@ class EmptyCommodityStorage extends Command
                                 foreach ($storage->storageBoxes as $box) {
                                     /** @var WarehouseStorageBoxCommodity $item */
                                     foreach ($box->items as $item) {
+                                        //只有库存数>0才需要清库存
+                                        if ($item->mounted_count <= 0) {
+                                            continue;
+                                        }
                                         $commodity = Commodity::query()->where('id', $item->commodity_id)->firstOrFail();
                                         $beforeQuantity = $commodity->warehouseMountedCountRealTime($warehouseId);
                                         $count = $item->mounted_count;
@@ -185,6 +189,10 @@ class EmptyCommodityStorage extends Command
                                     foreach ($storage->storageBoxes as $box) {
                                         /** @var WarehouseStorageBoxCommodity $item */
                                         foreach ($box->items as $item) {
+                                            //只有库存数>0才需要清库存
+                                            if ($item->mounted_count <= 0) {
+                                                continue;
+                                            }
                                             $commodity = Commodity::query()->where('id', $item->commodity_id)->firstOrFail();
                                             $beforeQuantity = $commodity->warehouseMountedCountRealTime($warehouseId);
                                             $count = $item->mounted_count;

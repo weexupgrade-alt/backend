@@ -205,18 +205,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
 
     public function getScanOrderAtAttribute()
     {
-        // 2020-02-27 不再考虑夏令时
         return $this->attributes['scan_order_at'];
-
-        // if (!$this->attributes['scan_order_at']) {
-        //     return null;
-        // }
-
-        // 夏令时调整
-        // $scanedAtUTC = \Carbon\Carbon::parse($this->attributes['scan_order_at'])->setTimezone('UTC');
-        // $utcOffset = Warehouse::find($this->attributes['warehouse_id'])->getUTCOffset($scanedAtUTC);
-
-        // return $scanedAtUTC->addRealHours($utcOffset);
     }
 
     public function getTrackingUrlsAttribute()
@@ -252,13 +241,6 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
     {
         $this->scan_order_at = \Carbon\Carbon::now();
         $this->save();
-    }
-
-    public function getTrackingNumbers()
-    {
-        return $this->boxes->map(function ($item) {
-            return $item->trackingNumber;
-        });
     }
 
     public function isAllChecked()
@@ -388,8 +370,12 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         return $urls;
     }
 
+    /**
+     * @deprecated
+     */
     public function labelParams($val, $trackingNo, $containerId)
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntry::labelParams');
         $desc = $this->itemsToDescription($val, $trackingNo, $containerId);
 
         $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));

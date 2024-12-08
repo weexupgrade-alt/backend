@@ -13,15 +13,15 @@ class ConvertPackingMaterialsFromInToCm extends Migration
      */
     public function up()
     {
-        $materials = PackingMaterial::query()->get();
-
-        foreach ($materials as $material) {
-            $material->update([
-                'length'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->length, 'in'), 'cm'),
-                'width'     => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->width, 'in'), 'cm'),
-                'height'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->height, 'in'), 'cm'),
-            ]);
-        }
+//        $materials = PackingMaterial::query()->get();
+//
+//        foreach ($materials as $material) {
+//            $material->update([
+//                'length'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->length, 'in'), 'cm'),
+//                'width'     => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->width, 'in'), 'cm'),
+//                'height'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->height, 'in'), 'cm'),
+//            ]);
+//        }
     }
 
     /**
@@ -31,14 +31,14 @@ class ConvertPackingMaterialsFromInToCm extends Migration
      */
     public function down()
     {
-        $materials = PackingMaterial::query()->get();
-
-        foreach ($materials as $material) {
-            $material->update([
-                'length'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->length, 'cm'), 'in'),
-                'width'     => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->width, 'cm'), 'in'),
-                'height'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->height, 'cm'), 'in'),
-            ]);
-        }
+//        $materials = PackingMaterial::query()->get();
+//
+//        foreach ($materials as $material) {
+//            $material->update([
+//                'length'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->length, 'cm'), 'in'),
+//                'width'     => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->width, 'cm'), 'in'),
+//                'height'    => DimensionWithUnit::dimensionInUnit(new DimensionWithUnit($material->height, 'cm'), 'in'),
+//            ]);
+//        }
     }
 }

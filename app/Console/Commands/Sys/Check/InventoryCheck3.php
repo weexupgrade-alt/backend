@@ -5,6 +5,7 @@ namespace App\Console\Commands\Sys\Check;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\CommodityDiscard;
 use App\Helper;
 use App\InventoryLog;
 use App\OutboundOrder;
@@ -222,8 +223,8 @@ class InventoryCheck3 extends Command
 
     private function checkDiscard($order_id, $discardCount)
     {
-        /** @var BulkCommodityDiscard $discard */
-        $discard = BulkCommodityDiscard::find($order_id);
+        /** @var CommodityDiscard $discard */
+        $discard = CommodityDiscard::find($order_id);
         return $discard->count == $discardCount;
     }
 

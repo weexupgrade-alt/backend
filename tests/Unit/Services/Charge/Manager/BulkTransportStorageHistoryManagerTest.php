@@ -15,6 +15,7 @@ use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Config;
 use Mockery;
 use Tests\FeatureTestCase;
 
@@ -29,6 +30,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试周期扣费调用的费用
@@ -45,6 +47,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         }
         $mock->chargeItemsPeriodically();
     }
+
     /**
      * @test
      * @group Unit/Services
@@ -59,34 +62,34 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
 
         // 不带注释的为边界测试，测试边界值是否符合预期
         $arrDayAndPrice = [
-            ['day' => 1,'charge_base' => 0,'currency' => 'USD' ],        // 默认当天的入库时间，判断 0 < at <= 30
-            ['day' => 1,'charge_base' => 0,'currency' => 'CAD' ],
-            ['day' => 30 ,'charge_base' => 0,'currency' => 'USD'],
-            ['day' => 30 ,'charge_base' => 0,'currency' => 'CAD'],
-            ['day' => 40 ,'charge_base' => 0.1,'currency' => 'USD'],      // 判断 30 < at <= 60 这里拿入库40天时间来判断
-            ['day' => 40 ,'charge_base' => 0.15,'currency' => 'CAD'],
-            ['day' => 60 ,'charge_base' => 0.1,'currency' => 'USD'],
-            ['day' => 60 ,'charge_base' => 0.15,'currency' => 'CAD'],
-            ['day' => 70 ,'charge_base' => 0.1,'currency' => 'USD'],      // 判断 60 < at <= 90 这里拿 入库70天时间来判断
-            ['day' => 70 ,'charge_base' => 0.15,'currency' => 'CAD'],
-            ['day' => 90 ,'charge_base' => 0.1,'currency' => 'USD'],
-            ['day' => 90 ,'charge_base' => 0.15,'currency' => 'CAD'],
-            ['day' => 100 ,'charge_base' => 0.15,'currency' => 'USD'],    // 判断 90 < at <= 120 这里拿 入库100天时间来判断
-            ['day' => 100 ,'charge_base' => 0.18,'currency' => 'CAD'],
-            ['day' => 120 ,'charge_base' => 0.15,'currency' => 'USD'],
-            ['day' => 120 ,'charge_base' => 0.18,'currency' => 'CAD'],
-            ['day' => 150 ,'charge_base' => 0.18,'currency' => 'USD'],    // 判断 120 < at <= 180 这里拿 入库150天时间来判断
-            ['day' => 150 ,'charge_base' => 0.2,'currency' => 'CAD'],
-            ['day' => 180 ,'charge_base' => 0.18,'currency' => 'USD'],
-            ['day' => 180 ,'charge_base' => 0.2,'currency' => 'CAD'],
-            ['day' => 200 ,'charge_base' => 0.3,'currency' => 'USD'],     // 判断 180 < at <= 360 这里拿 入库200天时间来判断
-            ['day' => 200 ,'charge_base' => 0.3,'currency' => 'CAD'],
-            ['day' => 360 ,'charge_base' => 0.3,'currency' => 'USD'],
-            ['day' => 360 ,'charge_base' => 0.3,'currency' => 'CAD'],
-            ['day' => 400 ,'charge_base' => 1,'currency' => 'USD'],       // 判断 360 < at  这里拿入库400天时间来判断
-            ['day' => 400 ,'charge_base' => 1,'currency' => 'CAD'],
-            ['day' => 99999 ,'charge_base' => 1,'currency' => 'USD'],       // 判断 360 < at  这里拿入库99999天时间来判断
-            ['day' => 99999 ,'charge_base' => 1,'currency' => 'CAD'],
+            ['day' => 1, 'charge_base' => 0, 'currency' => 'USD'],        // 默认当天的入库时间，判断 0 < at <= 30
+            ['day' => 1, 'charge_base' => 0, 'currency' => 'CAD'],
+            ['day' => 30, 'charge_base' => 0, 'currency' => 'USD'],
+            ['day' => 30, 'charge_base' => 0, 'currency' => 'CAD'],
+            ['day' => 40, 'charge_base' => 0.1, 'currency' => 'USD'],      // 判断 30 < at <= 60 这里拿入库40天时间来判断
+            ['day' => 40, 'charge_base' => 0.15, 'currency' => 'CAD'],
+            ['day' => 60, 'charge_base' => 0.1, 'currency' => 'USD'],
+            ['day' => 60, 'charge_base' => 0.15, 'currency' => 'CAD'],
+            ['day' => 70, 'charge_base' => 0.1, 'currency' => 'USD'],      // 判断 60 < at <= 90 这里拿 入库70天时间来判断
+            ['day' => 70, 'charge_base' => 0.15, 'currency' => 'CAD'],
+            ['day' => 90, 'charge_base' => 0.1, 'currency' => 'USD'],
+            ['day' => 90, 'charge_base' => 0.15, 'currency' => 'CAD'],
+            ['day' => 100, 'charge_base' => 0.15, 'currency' => 'USD'],    // 判断 90 < at <= 120 这里拿 入库100天时间来判断
+            ['day' => 100, 'charge_base' => 0.18, 'currency' => 'CAD'],
+            ['day' => 120, 'charge_base' => 0.15, 'currency' => 'USD'],
+            ['day' => 120, 'charge_base' => 0.18, 'currency' => 'CAD'],
+            ['day' => 150, 'charge_base' => 0.18, 'currency' => 'USD'],    // 判断 120 < at <= 180 这里拿 入库150天时间来判断
+            ['day' => 150, 'charge_base' => 0.2, 'currency' => 'CAD'],
+            ['day' => 180, 'charge_base' => 0.18, 'currency' => 'USD'],
+            ['day' => 180, 'charge_base' => 0.2, 'currency' => 'CAD'],
+            ['day' => 200, 'charge_base' => 0.3, 'currency' => 'USD'],     // 判断 180 < at <= 360 这里拿 入库200天时间来判断
+            ['day' => 200, 'charge_base' => 0.3, 'currency' => 'CAD'],
+            ['day' => 360, 'charge_base' => 0.3, 'currency' => 'USD'],
+            ['day' => 360, 'charge_base' => 0.3, 'currency' => 'CAD'],
+            ['day' => 400, 'charge_base' => 1, 'currency' => 'USD'],       // 判断 360 < at  这里拿入库400天时间来判断
+            ['day' => 400, 'charge_base' => 1, 'currency' => 'CAD'],
+            ['day' => 99999, 'charge_base' => 1, 'currency' => 'USD'],       // 判断 360 < at  这里拿入库99999天时间来判断
+            ['day' => 99999, 'charge_base' => 1, 'currency' => 'CAD'],
         ];
         foreach ($arrDayAndPrice as $item) {
             $bulkStorageHistory = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
@@ -99,6 +102,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             $this->assertEquals($item['charge_base'], floatval($chargePrice), "测试数据:" . json_encode($item));
         }
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费
@@ -145,6 +149,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         $charge = $manager->getStorageCharge();
         $this->assertEquals(1, $charge->price());
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费异常
@@ -168,6 +173,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费异常
@@ -191,6 +197,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('released_at bulk storage found..');
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试非转运获取仓储费异常
@@ -213,6 +220,7 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('Bulk storage charge of box must be from transport container.');
         $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * 测试获取附加费
@@ -220,9 +228,9 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
     public function testExtraCharge()
     {
         $testList = [
-            ['charge_base' => 0.1,'discount' => 1,'boxes_count' => 1],
-            ['charge_base' => 10,'discount' => 1,'boxes_count' => 100],
-            ['charge_base' => 50,'discount' => 0.5,'boxes_count' => 1000]
+            ['charge_base' => 0.1, 'discount' => 1, 'boxes_count' => 1],
+            ['charge_base' => 10, 'discount' => 1, 'boxes_count' => 100],
+            ['charge_base' => 50, 'discount' => 0.5, 'boxes_count' => 1000]
         ];
         foreach ($testList as $item) {
             $bulkStorageHistory = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
@@ -230,9 +238,11 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             $bulkStorageHistory->shouldReceive('getStorageBusySeasonAddtionChargeDiscount')->andReturn($item['discount']);
             $boxIds = collect(array_fill(0, $item['boxes_count'], 1));
             $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
-            $this->setPrivateValue($manager, 'busyTime', [
-                Carbon::yesterday(),
-                Carbon::tomorrow()
+            Config::set('charge_manager', [
+                'busyTime' => [
+                    Carbon::yesterday(),
+                    Carbon::tomorrow()
+                ]
             ]);
             $this->setPrivateValue($manager, 'boxIds', $boxIds);
             $manager->setMeta(['warehouse_id' => 1]);

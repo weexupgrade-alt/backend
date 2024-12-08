@@ -28,14 +28,6 @@ class ChargeSchedules extends Model implements Auditable
             ->sum('plan_price_sum');
     }
 
-    public static function allChargedPriceTotal($type, $symbol)
-    {
-        return static::query()->where('type', $type)
-            ->where('schedule_symbol', $symbol)
-            ->leftJoin('charge_details', 'charge_details.charge_schedules_id', '=', 'charge_schedules.id')
-            ->sum('charge_details.amount');
-    }
-
     public static function countPlanPriceSum($inputPriceTable)
     {
         if (is_array($inputPriceTable) && isset($inputPriceTable['sum'])) {

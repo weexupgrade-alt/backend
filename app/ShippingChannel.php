@@ -130,9 +130,11 @@ class ShippingChannel
      * @return array|int|mixed|null
      * @throws LogicException
      * 得到超长超重附加费 和 偏远地址附加费组成的数组
+     * @deprecated 未查到调用
      */
     public function getExtraPriceWithRemote($order)
     {
+        \App\Helper::deprecatedLog('ShippingChannel::getExtraPriceWithRemote');
         $class = get_class($order);
         $isReturnOrder = $class == ReturnOrder::class;
 
@@ -161,6 +163,7 @@ class ShippingChannel
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
+
         $apiParams = $this->getAttribute('api_params');
 //        dd($apiParams);
 //dd( $api->extraPrice($apiParams, $withOverResults));
@@ -843,11 +846,6 @@ class ShippingChannel
         return !!$this->getAttribute('international_channel');
     }
 
-    public function isDomesticChannel()
-    {
-        return !$this->isInternationalChannel();
-    }
-
     /**
      * get api instance
      *
@@ -1012,15 +1010,6 @@ class ShippingChannel
         ];
     }
 
-    public static function packageChannels($userId, $warehouseId)
-    {
-        return static::channelsByKeys(
-            static::packageChannelKeys(),
-            $userId,
-            $warehouseId
-        );
-    }
-
     public static function channelsByKeys($keys, $userId, $warehouseId)
     {
         return collect($keys)->map(function ($key) use ($userId, $warehouseId) {
@@ -1028,8 +1017,14 @@ class ShippingChannel
         });
     }
 
+
+    /**
+     * @return array|mixed|null
+     * @deprecated 未查到有调用
+     */
     public function getBusySeasonPrice()
     {
+        \App\Helper::deprecatedLog('ShippingChannel::getBusySeasonPrice');
         return $this->getAttribute('busy_season_price');
     }
 
@@ -1084,8 +1079,13 @@ class ShippingChannel
         return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
     }
 
+    /**
+     * @return bool
+     * @deprecated 未查到有调用
+     */
     public function isPOSTCAD()
     {
+        \App\Helper::deprecatedLog('ShippingChannel::isPOSTCAD');
         return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
     }
 
@@ -1107,16 +1107,6 @@ class ShippingChannel
     public function isFEDEXLARGE()
     {
         return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
-    }
-
-    public function isOSM()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'ZIPTO_PS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_LTWT');
-    }
-
-    public function isEXP()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP_PLUS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP');
     }
 
     /**
@@ -1468,20 +1458,5 @@ class ShippingChannel
         }
 
         return collect($channels);
-    }
-
-    public static function domesticChannels()
-    {
-        // 非international的渠道都是国内可用
-        return static::all()->filter(function (ShippingChannel $channel) {
-            return !$channel->getAttribute('international', false);
-        });
-    }
-
-    public static function internationalChannels()
-    {
-        return static::all()->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('wild', false) || $channel->getAttribute('international', false);
-        });
     }
 }

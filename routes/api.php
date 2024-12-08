@@ -96,13 +96,6 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V1', 'prefix' => 'v1'], f
     });
 });
 
-Route::group(['namespace' => 'App\Http\Controllers\Api\V1\AliExpress', 'prefix' => 'ali'], function () {
-    Route::group(['middleware' => 'auth.guard:api'], function () {
-        // 创建退件订单
-        Route::post('return-orders', ['as' => 'api.v1.aliexpress.returnOrders.store', 'uses' => 'ReturnOrdersController@store']);
-    });
-});
-
 Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], function () {
     // 运输渠道查询
     Route::get('shipping-channels', ['as' => 'api.v2.shipping-channels.index', 'uses' => 'ShippingChannelsController@index']);

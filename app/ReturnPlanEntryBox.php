@@ -103,8 +103,12 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
         return $this->belongsTo(ReturnPlanEntry::class, 'entry_id');
     }
 
+    /**
+     * @deprecated
+     */
     public function storageTrackings()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryBox::storageTrackings');
         return $this->hasMany(
             WarehouseStorageBox::class,
             'tracking_no',
@@ -131,13 +135,22 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
         );
     }
 
+    /**
+     * @return bool
+     * @deprecated
+     */
     public function canCheck()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryBox::canCheck');
         return $this->state == static::STATE_WAIT;
     }
 
+    /**
+     * @deprecated
+     */
     public function isCheckRepair()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryBox::isCheckRepair');
         return $this->entry && $this->entry->is_check_repair;
     }
 

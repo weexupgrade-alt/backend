@@ -101,6 +101,7 @@ class WarehouseStorageBox extends Model implements Auditable
         return null;
     }
 
+
     public function occupiedByOrder()
     {
         $this->occupiedByOrder = null;

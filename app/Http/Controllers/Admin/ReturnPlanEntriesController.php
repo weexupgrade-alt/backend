@@ -216,11 +216,6 @@ class ReturnPlanEntriesController extends BaseController
         if ($warehouseId != $box->entry->warehouse_id) {
             return $this->response([], '退仓计划属于仓库: ' . $box->entry->warehouse_id . ', 当前仓库为：' . $warehouseId, 422);
         }
-        // 这里不能抛出异常，需要前端根据状态来决定 是可以清点 还是上架
-//        if (!$box->canCheck()) {
-//            return $this->response([], 'Tracking状态不正确: ' . $box->state, 422);
-//        }
-
         return $this->response($box);
     }
 
@@ -640,20 +635,6 @@ class ReturnPlanEntriesController extends BaseController
 
         return $this->response($res);
     }
-
-//    protected function createStorageBatch(BulkWarehouseBox $warehouseBox, $entry = null)
-//    {
-//        //创建上架批次记录
-//        $storageBatch = new WarehousesPutStorageBatch();
-//        $storageBatch->user_id = $warehouseBox->userId();
-//        $storageBatch->warehouse_id = $warehouseBox->warehouseId();
-//        //$storageBatch->type = $warehouseBox->storageType();
-//        $storageBatch->source = $warehouseBox->sourceFrom();
-//        $storageBatch->source_id = $entry ? $entry->id : null;
-//        $storageBatch->put_at = Carbon::now();
-//        $storageBatch->save();
-//        return $storageBatch;
-//    }
 
     public function showBox($boxId)
     {

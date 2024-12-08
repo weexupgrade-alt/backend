@@ -5,6 +5,7 @@ namespace App;
 use App\Interfaces\RoleUserContract;
 use App\Traits\RoleUser;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
@@ -16,6 +17,7 @@ class UserEmployee extends AuthenticatableUser implements
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use RoleUser;
+    use SoftDeletes;
 
     protected $fillable = [
         'name',

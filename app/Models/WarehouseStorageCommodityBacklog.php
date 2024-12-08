@@ -508,28 +508,6 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
 
 
     /**
-     * 当大宗小包还未真正合并时，一些场景需要依赖此函数来区分
-     * 等日后合并，很多场景的调用就可以去掉了
-     */
-    public static function isBulkTask($source)
-    {
-        return in_array($source, [
-            self::SOURCE_BULK_NON_TRANSPORT_ORDER,
-            self::SOURCE_BULK_COMMODITY_DISCARD,
-            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-            WarehouseStorageTask::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
-            WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER,
-            WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
-            WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
-            WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE
-        ]);
-    }
-
-
-    /**
      * 一些下架任务，需要优先从 密集区下架的
      * 现有：大宗 和 小包 的： 弃置、零星下架、小转大、大转小
      */

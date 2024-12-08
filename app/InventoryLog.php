@@ -50,7 +50,6 @@ class InventoryLog extends AppModel
     //异常货物认领
     public const CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED = 'error-commodity-matched';
 
-    public const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
     //零星上架
     public const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     public const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
@@ -124,19 +123,6 @@ class InventoryLog extends AppModel
     public function scopeHideAutoOperation($query)
     {
         return $query->whereRaw(sprintf("\"change_method\"||'' in ('%s')", implode("','", $this->hideAutoOperationChangeMethod)));
-    }
-
-    public function humanWarehouseArea()
-    {
-        switch ($this->storage_area) {
-            case static::AREA_RACK:
-                return '流通区';
-            case static::AREA_STACK:
-                return '密集区';
-            case static::AREA_BULK:
-                return '大宗货物';
-        }
-        return '-';
     }
 
     public function humanChangeMethod()

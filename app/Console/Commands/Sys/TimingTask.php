@@ -6,7 +6,6 @@ use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntryError;
-use App\Services\Charge\Manager\BulkStorageBoxItemManager;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
@@ -128,25 +127,6 @@ class TimingTask extends Command
             try {
                 $chargeManager = $storage->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $storage->container->warehouse_id]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
-            } catch (\Exception $ex) {
-                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
-            }
-        }
-    }
-
-    /**
-     * 大宗「非转运」「非退仓」储位
-     * 按库龄和货型计算
-     */
-    private function checkBulkBoxItemCharge()
-    {
-        $storages =  BulkStorageBoxItemManager::getAllChargeables();
-
-        foreach ($storages as $storage) {
-            try {
-                $chargeManager = $storage->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $storage->container()->warehouse_id]);
                 $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
             } catch (\Exception $ex) {
                 Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());

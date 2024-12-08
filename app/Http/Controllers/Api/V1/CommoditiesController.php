@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\User;
 use App\WarehouseStorageBoxCommodity;
 use Auth;
@@ -166,8 +167,14 @@ class CommoditiesController extends ApiController
     }
 
 
+    /**
+     * @param $commodityWarehouses
+     * @return array
+     * @deprecated 未发现有调用此方法的地方
+     */
     public function getTotalCount($commodityWarehouses)
     {
+        Helper::deprecatedLog('api_v1_commodity_getTotalCount');
         $result = [];
         if ($commodityWarehouses->count() == 0) {
             return $result;

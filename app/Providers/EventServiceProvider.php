@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Observers\DimensionsObserver;
 use App\Commodity;
-use App\BulkPackingMaterial;
 use App\PackingMaterial;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
@@ -47,6 +46,5 @@ class EventServiceProvider extends ServiceProvider
         //注册尺寸观察者
         Commodity::observe(DimensionsObserver::class);
         PackingMaterial::observe(DimensionsObserver::class);
-        BulkPackingMaterial::observe(DimensionsObserver::class);
     }
 }

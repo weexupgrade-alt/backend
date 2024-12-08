@@ -118,7 +118,6 @@ class Feishu
                 'query' => [
                     'receive_id_type' => 'chat_id'
                 ],
-                'headers' => static::getTokenHeader()
             ];
 
             $sender = app(SenderService::class);

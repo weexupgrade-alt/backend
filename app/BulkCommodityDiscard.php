@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
 use App\MessageHelper;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
 
 /**
+ * @deprecated
  * @property int $count
  */
 class BulkCommodityDiscard extends AppModel implements Auditable

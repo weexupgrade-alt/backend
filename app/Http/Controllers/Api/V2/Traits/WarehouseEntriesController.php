@@ -86,6 +86,7 @@ trait WarehouseEntriesController
 
     public function store(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.WarehouseEntriesController.store');
         $data = $this->validateRequest($request);
         $res = null;
         DB::transaction(function () use ($data, &$res) {

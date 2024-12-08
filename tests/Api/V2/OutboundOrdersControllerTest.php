@@ -88,7 +88,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'orderType' => 'outbound_order',
@@ -208,7 +207,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'consigneeAddress' => [
@@ -231,14 +229,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
             route('api.v2.outboundOrders.store'),
-            $orderData
-        )->assertStatus(400) //请选择其他渠道
-        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
-
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            route('api.v2.outboundDirectOrders.store'),
             $orderData
         )->assertStatus(400) //请选择其他渠道
         ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');

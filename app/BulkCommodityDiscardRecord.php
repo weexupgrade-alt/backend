@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @deprecated
+ */
 class BulkCommodityDiscardRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -42,17 +45,10 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
 
     public static function boot()
     {
+        \App\Helper::deprecatedLog('BulkCommodityDiscardRecord');
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
     }
 
-    /**
-     * storageContainer
-     * @return BelongsTo
-     */
-    public function storageContainer()
-    {
-        return $this->belongsTo(WarehouseStorage::class, 'container_id');
-    }
 }

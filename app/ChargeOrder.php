@@ -64,15 +64,6 @@ class ChargeOrder extends Model implements Auditable
         $this->save();
     }
 
-    public function amountInUSD($handleCharge = true)
-    {
-        if ($handleCharge) {
-            return $this->amount * $this->getExchangeRate() * 0.95;
-        } else {
-            return $this->amount * $this->getExchangeRate();
-        }
-    }
-
     public function getExchangeRate()
     {
         $currency = $this->currency;
@@ -115,6 +106,6 @@ class ChargeOrder extends Model implements Auditable
      */
     public function getActualDepositAmount($amount, $serviceFeeRate)
     {
-        return Helper::roundUp($amount - $this->getServiceFeeAmount($amount, $serviceFeeRate), 2);
+        return bcsub($amount, $this->getServiceFeeAmount($amount, $serviceFeeRate), 2);
     }
 }

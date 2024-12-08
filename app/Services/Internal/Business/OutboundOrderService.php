@@ -20,7 +20,6 @@ class OutboundOrderService
         'shipping_channel_key' => 'required|string',
         'user_id' => 'required|numeric',
         'warehouse_id' => 'required|numeric',
-        'sku_info' => 'nullable',
         'remark' => 'nullable|string',
         'address' => 'required|array',
         'address.country' => 'string',

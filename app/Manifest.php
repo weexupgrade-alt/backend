@@ -8,6 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\WordToPdf;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class Manifest extends Model implements Auditable
@@ -15,6 +16,7 @@ class Manifest extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use WordToPdf;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     public function hasUrl()
     {

@@ -95,7 +95,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static $rules = [
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
-         * app/Services/ExcelReader/BulkCommodityReader.php
          * 中对 barCode 的校验添加了唯一性检查
          */
         'barCode' => ['nullable','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
@@ -160,7 +159,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static function miniSingleton($id)
     {
         if (!array_key_exists($id, static::$miniPool)) {
-            //Helper::logTest('LOAD COM', [$id, static::class, json_encode(static::$miniPool)]);
             $instance = static::withTrashed()
                 ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                 ->setEagerLoads([])

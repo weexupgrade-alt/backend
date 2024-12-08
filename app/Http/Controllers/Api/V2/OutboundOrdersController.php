@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V2;
 
 use App\CommodityWarehouse;
-use App\DirectOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseShippingChannel;
@@ -19,12 +18,16 @@ use Carbon\Carbon;
 use DB;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ */
 class OutboundOrdersController extends ApiController
 {
     protected $baseQuery;
 
     public function __construct()
     {
+        \App\Helper::deprecatedLog('v2.OutboundOrdersController');
         $this->middleware(function ($request, $next) {
             $this->baseQuery = OutboundOrder::with([
                 'items.commodity',
@@ -129,7 +132,7 @@ class OutboundOrdersController extends ApiController
                 $res = ['message' => '取消成功'];
 
                 $orderIds = $items->filter(function ($value, $key) {
-                    return starts_with($value, OutboundOrder::getOrderIdPrefix()) || starts_with($value, DirectOrder::getOrderIdPrefix());
+                    return starts_with($value, OutboundOrder::getOrderIdPrefix());
                 })->all();
                 $primaryIds = $items->filter(function ($value, $key) {
                     return is_numeric($value);
@@ -303,146 +306,147 @@ class OutboundOrdersController extends ApiController
 
     public function dierctOrder(Request $request)
     {
-        if (!Auth::user()->can_use_direct_order) {
-            throw new LogicException(__("exceptions.unactivated-direct-order-service"));
-        }
-
-        $warehouseId = $request->json('warehouse_id');
-        $addressData = $request->json('consigneeAddress');
-        $shippingChannelkey = $request->json('shipping_channel_key');
-        $weight = $request->json('weight');
-
-        $erpName = $request->json('erp_name');
-        $erpOrderId = $request->json('erp_order_id');
-
-        if (!$erpName || !$erpOrderId) {
-            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
-        }
-
-        if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
-        }
-
-        if (!$weight && in_array($shippingChannelkey, DirectOrder::mixChannelKeys())) {
-            return response()->json(['message' => 'weight required.'], 400);
-        }
-
-        if (!$warehouseId) {
-            return response()->json(['message' => 'warehouse_id required.'], 400);
-        }
-
-        $channels = ShippingChannel::channelsByKeys(
-            DirectOrder::channelKeys(),
-            Auth::user()->id,
-            $warehouseId
-        )->map(function ($channel) {
-            $obj = $channel->toArray();
-            $obj['errors'] = [];
-            return $obj;
-        });
-
-        $status = 0;
-
-        foreach ($channels as $channel) {
-            if ($channel['key'] == $shippingChannelkey) {
-                $status = 1;
-            }
-        }
-
-        $shippingChannel = ShippingChannel::get(
-            $shippingChannelkey,
-            Auth::user()->id,
-            $warehouseId
-        );
-
-        if (
-            $shippingChannel->getAttribute('disabled') == 'true' || $status == 0
-            || !WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
-        ) {
-            return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
-        }
-
-
-        $skuInfo = $request->json('sku_info');
-        if (strlen($skuInfo) > 30) {
-            return response()->json(['message' => 'SKU信息长度不能大于30'], 400);
-        }
-
-        if (!$addressData) {
-            throw new LogicException('未填写收件人信息');
-        }
-
-        if (!isset($addressData['contact_name'])) {
-            throw new LogicException('未填写收件人名称');
-        }
-
-        if (!isset($addressData['postal_code'])) {
-            throw new LogicException('未填写收件人邮编');
-        }
-
-        if (!isset($addressData['country'])) {
-            throw new LogicException('未填写收件人国家');
-        }
-
-        $countries = config('countries');
-
-        if (!isset($countries[$addressData['country']])) {
-            throw new LogicException(__("exceptions.country-code-error"));
-        }
-
-        if (!isset($addressData['city'])) {
-            throw new LogicException('未填写收件人城市');
-        }
-
-        if (!isset($addressData['state'])) {
-            throw new LogicException('未填写收件人州');
-        }
-
-        if (!isset($addressData['street1'])) {
-            throw new LogicException('未填写收件人地址1');
-        }
-
-        if ($warehouseId == 'auto') {
-            $warehouseId = $shippingChannel->getWarehouseId($addressData['postal_code'], $addressData['country']);
-        }
-
-        $orderData = [
-            'ref_no' => $request->json('ref_no'),
-            'shop_name' => $request->json('shop_name'),
-            'shipping_channel_key' => $shippingChannelkey,
-            'erp_name' => $erpName,
-            'erp_order_id' => $erpOrderId,
-            'remark' => $request->json('remark'),
-            'sku_info' => $request->json('sku_info'),
-            'warehouse_id' => $warehouseId,
-            'weight' => $weight,
-        ];
-
-        $res = null;
-
-        DB::transaction(function () use ($orderData, $addressData, &$res) {
-            try {
-                $order = new DirectOrder($orderData);
-                $order->user_id = Auth::user()->id;
-                $order->save();
-
-                $address = new OrderAddress($addressData);
-                $order->shipTo()->save($address);
-
-                $order->runEvent('confirm');
-
-                $res = [
-                    "orderId" => $order->orderId,
-                    'lable_image_url' => $order->label_image_url,
-                    'tracking_no' => $order->tracking_no
-                ];
-            } catch (\Exception $ex) {
-                Helper::WriteLog('direct_order_error', $ex->getLine() . ' :' . $ex->getTraceAsString());
-                throw new LogicException('创建失败: ' . $ex->getMessage(), 400);
-            }
-        });
-
-        return response()->json($res, 200);
+        throw new LogicException(__("exceptions.unactivated-direct-order-service"));
+//        if (!Auth::user()->can_use_direct_order) {
+//            throw new LogicException(__("exceptions.unactivated-direct-order-service"));
+//        }
+//
+//        $warehouseId = $request->json('warehouse_id');
+//        $addressData = $request->json('consigneeAddress');
+//        $shippingChannelkey = $request->json('shipping_channel_key');
+//        $weight = $request->json('weight');
+//
+//        $erpName = $request->json('erp_name');
+//        $erpOrderId = $request->json('erp_order_id');
+//
+//        if (!$erpName || !$erpOrderId) {
+//            return response()->json(['message' => 'ERP名称或ERP订单ID必须填写'], 400);
+//        }
+//
+//        if (!User::isERPSupported($erpName)) {
+//            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+//        }
+//
+//        if (!$weight && in_array($shippingChannelkey, DirectOrder::mixChannelKeys())) {
+//            return response()->json(['message' => 'weight required.'], 400);
+//        }
+//
+//        if (!$warehouseId) {
+//            return response()->json(['message' => 'warehouse_id required.'], 400);
+//        }
+//
+//        $channels = ShippingChannel::channelsByKeys(
+//            DirectOrder::channelKeys(),
+//            Auth::user()->id,
+//            $warehouseId
+//        )->map(function ($channel) {
+//            $obj = $channel->toArray();
+//            $obj['errors'] = [];
+//            return $obj;
+//        });
+//
+//        $status = 0;
+//
+//        foreach ($channels as $channel) {
+//            if ($channel['key'] == $shippingChannelkey) {
+//                $status = 1;
+//            }
+//        }
+//
+//        $shippingChannel = ShippingChannel::get(
+//            $shippingChannelkey,
+//            Auth::user()->id,
+//            $warehouseId
+//        );
+//
+//        if (
+//            $shippingChannel->getAttribute('disabled') == 'true' || $status == 0
+//            || !WarehouseShippingChannel::checkWarehouseBindChannelValid($warehouseId, $shippingChannel->getAttribute('key'), true)
+//        ) {
+//            return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
+//        }
+//
+//
+//        $skuInfo = $request->json('sku_info');
+//        if (strlen($skuInfo) > 30) {
+//            return response()->json(['message' => 'SKU信息长度不能大于30'], 400);
+//        }
+//
+//        if (!$addressData) {
+//            throw new LogicException('未填写收件人信息');
+//        }
+//
+//        if (!isset($addressData['contact_name'])) {
+//            throw new LogicException('未填写收件人名称');
+//        }
+//
+//        if (!isset($addressData['postal_code'])) {
+//            throw new LogicException('未填写收件人邮编');
+//        }
+//
+//        if (!isset($addressData['country'])) {
+//            throw new LogicException('未填写收件人国家');
+//        }
+//
+//        $countries = config('countries');
+//
+//        if (!isset($countries[$addressData['country']])) {
+//            throw new LogicException(__("exceptions.country-code-error"));
+//        }
+//
+//        if (!isset($addressData['city'])) {
+//            throw new LogicException('未填写收件人城市');
+//        }
+//
+//        if (!isset($addressData['state'])) {
+//            throw new LogicException('未填写收件人州');
+//        }
+//
+//        if (!isset($addressData['street1'])) {
+//            throw new LogicException('未填写收件人地址1');
+//        }
+//
+//        if ($warehouseId == 'auto') {
+//            $warehouseId = $shippingChannel->getWarehouseId($addressData['postal_code'], $addressData['country']);
+//        }
+//
+//        $orderData = [
+//            'ref_no' => $request->json('ref_no'),
+//            'shop_name' => $request->json('shop_name'),
+//            'shipping_channel_key' => $shippingChannelkey,
+//            'erp_name' => $erpName,
+//            'erp_order_id' => $erpOrderId,
+//            'remark' => $request->json('remark'),
+//            'sku_info' => $request->json('sku_info'),
+//            'warehouse_id' => $warehouseId,
+//            'weight' => $weight,
+//        ];
+//
+//        $res = null;
+//
+//        DB::transaction(function () use ($orderData, $addressData, &$res) {
+//            try {
+//                $order = new DirectOrder($orderData);
+//                $order->user_id = Auth::user()->id;
+//                $order->save();
+//
+//                $address = new OrderAddress($addressData);
+//                $order->shipTo()->save($address);
+//
+//                $order->runEvent('confirm');
+//
+//                $res = [
+//                    "orderId" => $order->orderId,
+//                    'lable_image_url' => $order->label_image_url,
+//                    'tracking_no' => $order->tracking_no
+//                ];
+//            } catch (\Exception $ex) {
+//                Helper::WriteLog('direct_order_error', $ex->getLine() . ' :' . $ex->getTraceAsString());
+//                throw new LogicException('创建失败: ' . $ex->getMessage(), 400);
+//            }
+//        });
+//
+//        return response()->json($res, 200);
     }
 
     public function getTrackStatus(Request $request)

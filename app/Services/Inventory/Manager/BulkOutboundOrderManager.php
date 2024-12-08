@@ -6,8 +6,6 @@ use App\OutboundOrderDeliveryItem;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 
 class BulkOutboundOrderManager extends InventoryManager

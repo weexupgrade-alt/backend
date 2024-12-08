@@ -4,7 +4,6 @@ namespace App\Services\DataType;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\DirectWarehouseEntry;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageHistory;
 use App\InboundOrder;
@@ -36,8 +35,6 @@ class DataTypeSelector
             case WarehouseStorageBox::class:
                 //inbound_orders
             case InboundOrder::class:
-            case DirectWarehouseEntry::class:
-                //inbound_order_boxes
             case InboundOrderBox::class:
                 //inbound_order_box_items
             case InboundOrderBoxItem::class:
