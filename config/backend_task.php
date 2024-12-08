@@ -426,6 +426,9 @@ return [
                 ],
                 82299 => [
                     'queueName' => 'backend_task_user_82299'
+                ],
+                82978 => [
+                    'queueName' => 'backend_task_user_82978'
                 ]
             ],
             'byTargetsCount' => [

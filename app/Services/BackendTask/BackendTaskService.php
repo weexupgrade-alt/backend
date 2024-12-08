@@ -285,7 +285,11 @@ abstract class BackendTaskService
                 }
             }
         }
-
+        // 保存 BackendTask 任务的队列名称
+        \DB::transaction(function () use ($queue) {
+            $this->model->queue_name = $queue;
+            $this->model->save();
+        });
         Helper::writeLog(static::$logFile, 'Using queue:' . $queue);
 
         foreach ($this->model->targets as $targetId => $_v) {

@@ -106,6 +106,6 @@ class ChargeOrder extends Model implements Auditable
      */
     public function getActualDepositAmount($amount, $serviceFeeRate)
     {
-        return Helper::roundUp($amount - $this->getServiceFeeAmount($amount, $serviceFeeRate), 2);
+        return bcsub($amount, $this->getServiceFeeAmount($amount, $serviceFeeRate), 2);
     }
 }

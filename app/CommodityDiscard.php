@@ -222,4 +222,10 @@ class CommodityDiscard extends AppModel implements Auditable
             $this->delete();
         });
     }
+
+    public static function boot()
+    {
+        parent::boot();
+        static::addGlobalScope(new \App\Scopes\DataAccessScope());
+    }
 }

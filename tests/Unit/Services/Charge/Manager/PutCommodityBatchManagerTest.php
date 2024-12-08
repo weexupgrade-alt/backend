@@ -10,6 +10,7 @@ use App\Warehouse;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
+use Illuminate\Support\Facades\Config;
 use Mockery;
 use App\User;
 use Tests\FeatureTestCase;
@@ -32,6 +33,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD
         ]);
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-charge-items-periodically
@@ -50,14 +52,15 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $warehousesStorageCommodity->commodity = $commodity;
         $putCommodityBatch->commodity = $commodity;
         $mock = $this->getMockBuilder(PutCommodityBatchManager::class)
-                ->setMethods($methods)
-                ->setConstructorArgs([$putCommodityBatch])
-                ->getMock();
+            ->setMethods($methods)
+            ->setConstructorArgs([$putCommodityBatch])
+            ->getMock();
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
         $mock->chargeItemsPeriodically();
     }
+
     /**
      * 获取测试数据
      */
@@ -67,6 +70,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-put-commodity-storage-charge
@@ -126,6 +130,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-get-storage-charge-exception-in-twelve-hours
@@ -143,6 +148,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-get-storage-charge-exception-in-already-released
@@ -175,6 +181,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('released_at storage found. itemId=' . $warehousesStorageCommodity->id);
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-extra-charge
@@ -223,9 +230,11 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $manager = new PutCommodityBatchManager($putCommodityBatch);
             $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
-            $this->setPrivateValue($manager, 'busyTime', [
-                Carbon::yesterday(),
-                Carbon::tomorrow()
+            Config::set('charge_manager', [
+                'busyTime' => [
+                    Carbon::yesterday(),
+                    Carbon::tomorrow()
+                ]
             ]);
             $charge = $manager->extraCharge();
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));

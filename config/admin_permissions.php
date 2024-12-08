@@ -701,6 +701,13 @@ return [
                 ],
             ],
             [
+                'key' => 'outbound-orders-print-pick-list',
+                'name' => '打印拣货单',
+                'values' => [
+                    'admin.outbound-orders.print-pick-list'
+                ],
+            ],
+            [
                 'key' => 'outbound-orders-print-subbox-list',
                 'name' => '打印分箱单',
                 'values' => [
@@ -773,7 +780,7 @@ return [
             ],
             [
                 'key' => 'batch-outbound-orders-print-pick-list',
-                'name' => '打印拣货单',
+                'name' => '查看拣货单',
                 'values' => [
                     'admin.batch-outbound-orders.print-pick-list',
                 ],

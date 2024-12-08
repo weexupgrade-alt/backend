@@ -33,7 +33,6 @@ class TemuQueryBatchOrderListService extends TemuService
             'shipping_channel_key' => $shippingChannelKey,
             'is_sigcon' => false,
             'remark' => 'Temu小包出库单' . $model->batch_order_no,
-            'sku_info' => '',
             // 'tracking_no' => rand(0, 99999999), // TODO 测试需要，一般都是自动获取
             'items' => [],
         ];

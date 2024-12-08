@@ -130,6 +130,9 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
             $this->order->user_id = \Auth::user()->id;
             $this->order->order_type = BulkOutboundOrder::TYPE_CUSTOMER_LABEL;
 
+            if (!preg_match('/^[a-zA-Z0-9]+$/', $row['tracking_no'])) {
+                throw new LogicException("Line: $rowIndex 运单号只能是数字或字母的组合, 请检查后重新上传");
+            }
 //            // reference_1 是否重复
 //            $reference_1 = BulkOutboundOrderDelivery::query()
 //                ->where('reference_1', $row['reference_1'])

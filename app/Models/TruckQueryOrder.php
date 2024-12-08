@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use App\Traits\StateMachine;
@@ -20,6 +21,7 @@ class TruckQueryOrder extends Model implements Auditable
     use AuditableTrait;
     use StateMachine;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_QUERING = 'quering';

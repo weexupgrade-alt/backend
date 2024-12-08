@@ -88,7 +88,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'orderType' => 'outbound_order',
@@ -208,7 +207,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'consigneeAddress' => [

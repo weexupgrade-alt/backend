@@ -50,8 +50,17 @@ class InventoryLogsController extends BaseController
                             ->orWhereIn('SKU', $multiSkuOrBarCode);
                     } else {
                         $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
-                        $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
+                        $findCommodityQuery = Commodity::query()->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
                             ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
+                        $findCommodityCount = $findCommodityQuery->count();
+                        //如果查询数量小于100，则使用in查询，否则like查询。解决子查询时查询不会命中索引问题
+                        if ($findCommodityCount < 100) {
+                            $findCommodityIds = $findCommodityQuery->select("id")->pluck("id");
+                            $query->whereIn('id', $findCommodityIds);
+                        } else {
+                            $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
+                                ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
+                        }
                     }
                 });
             });

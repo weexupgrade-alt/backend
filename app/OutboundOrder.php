@@ -992,14 +992,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 确保有实重才更新
         $actualWeight = $this->actual_weight;
-        if (!$actualWeight || $actualWeight <= 0){
+        if (!$actualWeight || $actualWeight <= 0) {
             return;
         }
 
         // 减去包材重量
-        if ($this->package_id){
+        if ($this->package_id) {
             $material = PackingMaterial::find($this->package_id);
-            if ($material){
+            if ($material) {
                 $actualWeight -= $material->weight;
             }
         }
@@ -1250,10 +1250,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $thirdLine[] = $item->getLabelContainers();
         }
 
-        if (isset($this->sku_info) && $this->sku_info) {
-            $firstLine[] = $this->sku_info;
-        }
-
         if ($itemTarget === 'barCode') {
             return join(';', $firstLine);
         } elseif ($itemTarget === 'SKU') {
@@ -1450,7 +1446,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function printLine2()
     {
-        return $this->sku_info;
+        return '';
     }
 
     public function hasFullDataAccess($currentWarehouse = null)

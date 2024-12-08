@@ -52,7 +52,6 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
         '联系电话' => 'phone',
         '是否添加包材' => 'package_type',
         '物流渠道' => 'shipping_channel_key',
-        'SKU信息' => 'sku_info',
         '是否需要签名' => 'is_sigcon',
     ];
 

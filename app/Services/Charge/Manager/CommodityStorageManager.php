@@ -13,9 +13,6 @@ use Illuminate\Support\Str;
 
 class CommodityStorageManager extends ChargeManager
 {
-    // TODO 2024-11-30 延期旺季附加费时间 2025-12-30
-    //@todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
-    private $busyTime = ['2025-12-30 00:00:00', '2026-03-31 23:59:59'];
     private $today;
     private $startPaidAt;
 
@@ -49,10 +46,6 @@ class CommodityStorageManager extends ChargeManager
 
         // 开始计仓储费的时间
         $this->startPaidAt = Carbon::parse($this->chargeable->put_on_at)->startOfHour();
-        $this->busyTime = [
-            Carbon::parse($this->busyTime[0]),
-            Carbon::parse($this->busyTime[1]),
-        ];
         $this->commodity = $this->chargeable->commodity;
     }
 
@@ -86,7 +79,7 @@ class CommodityStorageManager extends ChargeManager
         // 体积换算 cm转换成m. 精度取小数4位
         $originVolume = sprintf("%f", $volumeOfMeter);
         // 体积计算，不足0.001立方米按0.001立方米计算
-        $volume = ceil($originVolume * 1000)  / 1000;
+        $volume = ceil($originVolume * 1000) / 1000;
         // 计算总体积 ，精度也是按照 0.001 立方米计算
         $totalVolume = ceil($volume * $count * 1000) / 1000;
 
@@ -174,7 +167,7 @@ class CommodityStorageManager extends ChargeManager
             'count' => $this->chargeable->mounted_count,
             'originVolume' => sprintf("%f", $originVolume),
             'volume' => $volume,
-            'totalVolume' =>  $totalVolume,
+            'totalVolume' => $totalVolume,
             'originPrice' => $originPrice,
             'charge' => $charge,
             'detail' => "单商品原始体积（立方米）： $originVolume, 单商品计算后体积 : ceil($originVolume *1000) / 1000 = $volume, 总体积： ceil($volume * $count) =  $totalVolume ,金额计算 round($originPrice * $totalVolume ,2) = $charge",
@@ -195,15 +188,19 @@ class CommodityStorageManager extends ChargeManager
 
     /**
      * 旺季附加费
-     *
+     * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
      * @return void
      */
     public function extraCharge()
     {
+        $busyTime = $this->getChargeManagerBusyTimeConfig();
+        if (count($busyTime) != 2) {
+            return null;
+        }
         $originPrice = $this->chargeable->getCurrentPrice();
 
         //处于免租期或非旺季区间内，无旺季附加费
-        if ($originPrice <= 0 || !$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+        if ($originPrice <= 0 || !$this->today->isBetween($busyTime[0], $busyTime[1])) {
             return null;
         }
 
