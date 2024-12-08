@@ -1605,13 +1605,6 @@ return [
                 ],
             ],
             [
-                'key' => 'chukouyi-oauth2',
-                'name' => '出口易OAuth鉴权',
-                'values' => [
-                    'admin.chukouyi.oauth2'
-                ],
-            ],
-            [
                 'key' => 'Ffedex-oauth2-start',
                 'name' => 'FedEx鉴权',
                 'values' => [

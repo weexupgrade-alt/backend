@@ -232,14 +232,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $orderData
         )->assertStatus(400) //请选择其他渠道
         ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
-
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            route('api.v2.outboundDirectOrders.store'),
-            $orderData
-        )->assertStatus(400) //请选择其他渠道
-        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
     }
     public function testGetShippingChannel()
     {

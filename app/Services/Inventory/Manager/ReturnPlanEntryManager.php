@@ -4,9 +4,6 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\InventoryLog;
-use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
 use App\InboundOrderStocktake;

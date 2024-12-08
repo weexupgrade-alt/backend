@@ -107,9 +107,11 @@ class UserPanelService
     /**
      * 整理返回用户面板中定义的name常量，暂时用途主要用于数据验证
      * @return string[]
+     * @deprecated
      */
     public static function getUserPanelNameList(): array
     {
+        \App\Helper::deprecatedLog('UserPanelService::getUserPanelNameList');
         return [
             self::NAME_SHIPPING,
             self::NAME_HANDLE,
@@ -693,9 +695,11 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      * @throws LogicException
+     * @deprecated
      */
     public function getInvoicesForTransfer(array $queryData): mixed
     {
+        \App\Helper::deprecatedLog('UserPanelService::getInvoicesForTransfer');
         return $this->requestAuthentic('Invoices', "GET", "/invoices", [
             'query' => $queryData
         ]);
@@ -792,9 +796,11 @@ class UserPanelService
      * @return mixed
      * @throws GuzzleException
      * @throws LogicException
+     * @deprecated
      */
     public function postStatementsNoBills(array $postData): mixed
     {
+        \App\Helper::deprecatedLog('UserPanelService::postStatementsNoBills');
         return $this->requestAuthentic("Statements", "POST", "/invoices/paid_but_no_bills", [
             'json' => $postData,
         ]);
@@ -1016,8 +1022,12 @@ class UserPanelService
         ], 'data', 'throw');
     }
 
+    /**
+     * @deprecated
+     */
     public function chargeForUserId($userId, $amount, $currency, $isOnline = true, $orderId = null, $remark = null, $meta = null)
     {
+        \App\Helper::deprecatedLog('UserPanelService::chargeForUserId');
         return $this->request("User Charge", "POST", "/users/{$userId}/charge", [
             'json' => [
                 "amount" => $amount,

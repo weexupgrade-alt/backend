@@ -297,25 +297,12 @@ return [
                     'over_large_price' => 0,
                 ];
 
-                if (Helper::isAliUser($userId)) {
-                    $lengthArr = [$length, $width, $height];
-                    rsort($lengthArr);
+                if ($length >= 50 || $width >= 50 || $height >= 50) {
+                    $priceList['over_long_price'] = 5;
+                }
 
-                    if ($lengthArr[0] >= 40 && $lengthArr[1] >= 40) {
-                        $priceList['over_long_price'] = 15;
-                    }
-
-                    if ($length >= 65 || $width >= 65 || $height >= 65) {
-                        $priceList['over_long_price'] = 15;
-                    }
-                } else {
-                    if ($length >= 50 || $width >= 50 || $height >= 50) {
-                        $priceList['over_long_price'] = 5;
-                    }
-
-                    if ($length >= 70 || $width >= 70 || $height >= 70) {
-                        $priceList['over_long_price'] = 15;
-                    }
+                if ($length >= 70 || $width >= 70 || $height >= 70) {
+                    $priceList['over_long_price'] = 15;
                 }
 
                 $price = max($priceList);

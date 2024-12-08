@@ -6,10 +6,14 @@ use App\Commodity;
 use Illuminate\Http\Response;
 use League\Csv\Writer;
 
+/**
+ * @deprecated 观察一段时间后，如果没有被使用，就删除
+ */
 class CommodityWriter extends DefaultWriter
 {
     protected function header(): array
     {
+        \App\Helper::deprecatedLog('CommodityWriter');
         return [
             '仓库',
             '条码',

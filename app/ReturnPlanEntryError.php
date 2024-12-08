@@ -249,8 +249,13 @@ class ReturnPlanEntryError extends Model implements Auditable
         return null;
     }
 
+    /**
+     * @return bool
+     * @deprecated
+     */
     public function hasImages()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryError::hasImages');
         return !is_null($this->images);
     }
 

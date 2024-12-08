@@ -225,7 +225,6 @@ class BatchOutboundOrdersController extends BaseController
     {
         $warehouseId = Commodity::currentWarehouse();
         $queryState = $request->input('state', OutboundOrderPickingBatch::STATE_SORTING);
-        $type = $request->input('type', 'outbound_order');
         $isDeleted = $request->input('isDeleted', false); //是否查看异常订单
         $sortWith = $request->input('sortWith'); // 拣货方式
         $sortArea = $request->input('sortArea'); // 拣货区域
@@ -260,12 +259,6 @@ class BatchOutboundOrdersController extends BaseController
         if ($queryState) {
             $batchQuery = $batchQuery->where('state', $queryState);
         }
-
-//        if ($type == 'outbound_order') {
-//            $batchQuery = $batchQuery->where('batchable_type', OutboundOrder::class);
-//        } else {
-//            $batchQuery = $batchQuery->where('batchable_type', BulkOutboundOrder::class);
-//        }
 
         $batchOrders = $batchQuery->paginate(request('perPage', 20));
         foreach ($batchOrders as $b) {

@@ -234,10 +234,6 @@ class WarehouseStorage extends Storage implements Auditable
         return $this->hasMany(WarehouseStorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
     }
 
-//    public function storageBox()
-//    {
-//        return $this->hasOne(StorageBox::class, 'container_id', 'id')->orderBy('id', 'desc');
-//    }
 
     /**
      * 储位当前容量状态
@@ -303,9 +299,11 @@ class WarehouseStorage extends Storage implements Auditable
      * 设置储位为可发货储位
      * @param bool $isForShipping true：设置当前储位为可发货储位， false：设置当前储位是不可发货储位
      * @return void
+     * @deprecated 未查到有调用
      */
     public function setForShippingValue(bool $isForShipping): void
     {
+        \App\Helper::deprecatedLog('setForShippingValue');
         $this->for_shipping = $isForShipping;
         $this->save();
     }
@@ -364,8 +362,15 @@ class WarehouseStorage extends Storage implements Auditable
         return $this->exclusiveLock()->count() > 0;
     }
 
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @return int|mixed
+     * @deprecated 未查到有调用
+     */
     public static function currentTotalCount($commodityId, $warehouseId = null)
     {
+        \App\Helper::deprecatedLog('currentTotalCount');
         $query = WarehouseStorageBoxCommodity::query()
             ->where('commodity_id', $commodityId);
 //            ->where('container_id', $containerId)
@@ -378,8 +383,15 @@ class WarehouseStorage extends Storage implements Auditable
         return $query->sum('mounted_count');
     }
 
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @return Storage
+     * @deprecated 未查到有调用
+     */
     public static function findContainer($commodityId, $warehouseId)
     {
+        \App\Helper::deprecatedLog('findContainer');
         return WarehouseStorage::where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->orderBy('id', 'asc')

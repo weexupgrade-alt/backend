@@ -6,42 +6,6 @@ use Illuminate\Support\Facades\App;
 
 class MessageHelper
 {
-    public static function createInsufficientBalanceMessage($toUser)
-    {
-        $messageServer = app('message_server');
-
-        $messageServer->createMessage([
-            'content' => [
-                'template' => 'insufficient_balance',
-                'params' => ['user_id' => $toUser->id],
-            ],
-            'target_type' => 'user',
-            'targets' => [$toUser->id],
-            'sender_id' => 'system',
-        ]);
-    }
-
-    public static function createLowerThanBalanceMessage($userId, $balance)
-    {
-        self::sendMessage(
-            'setting_insufficient_balance',
-            $userId,
-            ['balance' => $balance]
-        );
-    }
-
-    public static function createInsufficientBalanceDelivery($userId, $amount, $orderId, $orderamount)
-    {
-        self::sendMessage(
-            'insufficient_balance_delivery',
-            $userId,
-            [
-                'amount' => $amount,
-                'orderId' => $orderId,
-                'orderamount' => $orderamount,
-            ]
-        );
-    }
 
     public static function createLowerThanStorageMessage($userId, $sku, $count, $warehouseId)
     {
@@ -53,16 +17,6 @@ class MessageHelper
                 'count' => $count,
                 'warehouse_id' => $warehouseId,
             ]
-        );
-    }
-
-    public static function createInsufficientStorageMessage($userId, $sku, $warehouseId)
-    {
-        self::sendMessage(
-            'sku_insufficient',
-            $userId,
-            ['sku' => $sku],
-            $warehouseId
         );
     }
 
@@ -129,19 +83,6 @@ class MessageHelper
         );
     }
 
-    public static function createBulkOutboundOrderWaitShippedMessage($userId, $orderId, $orderAmount, $day)
-    {
-        static::sendMessage(
-            'bulk_order_wait_to_shipping',
-            $userId,
-            [
-                'orderId' => $orderId,
-                'orderAmount' => $orderAmount,
-                'day' => $day,
-            ]
-        );
-    }
-
     public static function sendRewardNotice($userId)
     {
         static::sendMessage(
@@ -192,19 +133,9 @@ class MessageHelper
         );
     }
 
-    public static function notifyReturnPlanLoggedEntryCreated($userId, $tracking, $entryId, $warehouseId)
-    {
-        static::sendMessageToAdmin(
-            'return_plan_logged_entry_created',
-            [
-                'user_id' => $userId,
-                'tracking' => $tracking,
-                'entry_id' => $entryId,
-            ],
-            $warehouseId
-        );
-    }
-
+    /**
+     * @deprecated  后面 BulkCommodityManager 类清理后，这里可以一起清理掉
+     */
     public static function notifyBulkCommodityToCommon(
         $userId,
         $originSKU,
@@ -292,18 +223,6 @@ class MessageHelper
         );
     }
 
-    public static function notifyReturnPlanCommodityCreated($userId, $planId, $index, $warehouseId)
-    {
-        static::sendMessageToAdmin(
-            'user_create_return_plan_commodity',
-            [
-                'user_id' => $userId,
-                'plan_id' => $planId,
-                'index' => $index,
-            ],
-            $warehouseId
-        );
-    }
 
     public static function notifyUserDiscardRequest($userId, $barCode, $count, $warehouseId)
     {
@@ -331,35 +250,6 @@ class MessageHelper
         );
     }
 
-    public static function notifyUserClaimReturnPlan($userId, $planId, $index, $position, $warehouseId)
-    {
-        static::sendMessageToAdmin(
-            'user_claim_return_plan',
-            [
-                'user_id' => $userId,
-                'plan_id' => $planId,
-                'position' => $position,
-                'index' => $index,
-            ],
-            $warehouseId
-        );
-    }
-
-    public static function notifyStorageTrackingExpire($planId, $position, $amount, $date, $warehouseId)
-    {
-        static::sendMessageToAdmin(
-            'container_expire',
-            [
-                'plan_id' => $planId,
-                'amount' => $amount,
-                'position' => $position,
-                'date' => $date,
-                'type' => 2,
-            ],
-            $warehouseId
-        );
-    }
-
     public static function notifyCountRequestCreated($entry)
     {
         static::sendMessageToAdmin(
@@ -369,32 +259,6 @@ class MessageHelper
                 'entry_id' => $entry->entryId,
             ],
             $entry->warehouse_id
-        );
-    }
-
-    public static function notifyCreateCommodityChangeType($type, $userId, $warehouseId)
-    {
-        static::sendMessageToAdmin(
-            'host_commodity_change_type',
-            [
-                'type' => $type,
-                'user_id' => $userId,
-            ],
-            $warehouseId
-        );
-    }
-
-
-    public static function notifySKUTransfer($barCode, $count, $position, $warehouseId)
-    {
-        static::sendMessageToAdmin(
-            'transfer_log',
-            [
-                'bar_code' => $barCode,
-                'count' => $count,
-                'position' => $position,
-            ],
-            $warehouseId
         );
     }
 

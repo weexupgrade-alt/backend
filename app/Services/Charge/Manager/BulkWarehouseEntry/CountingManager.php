@@ -9,10 +9,14 @@ use App\InboundOrder;
 use App\MessageHelper;
 use App\Warehouse;
 
+/**
+ * @deprecated
+ */
 class CountingManager extends ChargeManager
 {
     public function __construct(InboundOrder $bulkEntry)
     {
+        \App\Helper::deprecatedLog('BulkWarehouseEntry.CountingManager');
         $this->chargeable = $bulkEntry;
     }
 

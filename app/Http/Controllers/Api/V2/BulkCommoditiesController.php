@@ -9,10 +9,15 @@ use App\User;
 use Auth;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated  v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ * 标记为废弃，如果没有没有用户调用到，则可以清理
+ */
 class BulkCommoditiesController extends ApiController
 {
     public function index(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkCommoditiesController.index');
         $barCode = $request->input('barCode');
         $SKU = $request->input('SKU');
         $name = $request->input('name');
@@ -52,6 +57,7 @@ class BulkCommoditiesController extends ApiController
 
     public function show($key)
     {
+        \App\Helper::deprecatedLog('v2.BulkCommoditiesController.show');
         $erpName = request('erp_name');
 
         if (!$erpName) {
@@ -77,6 +83,7 @@ class BulkCommoditiesController extends ApiController
 
     public function stockInfoList(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkCommoditiesController.stockInfoList');
         $warehouseId = $request->input('warehouse_id');
         $erpName = $request->input('erp_name');
 
@@ -123,6 +130,7 @@ class BulkCommoditiesController extends ApiController
 
     public function stockInfo($key)
     {
+        \App\Helper::deprecatedLog('v2.BulkCommoditiesController.stockInfo');
         $warehouseId = request('warehouse_id');
         $erpName = request('erp_name');
 

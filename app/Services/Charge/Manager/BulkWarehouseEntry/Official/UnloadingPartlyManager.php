@@ -7,10 +7,14 @@ use App\Services\Charge\ChargeItem;
 use App\InboundOrder;
 use App\Warehouse;
 
+/**
+ * @deprecated
+ */
 class UnloadingPartlyManager extends UnloadingFullManager
 {
     public function __construct(InboundOrder $bulkEntry)
     {
+        \App\Helper::deprecatedLog('BulkWarehouseEntry.Official.UnloadingPartlyManager');
         parent::__construct($bulkEntry);
         $this->chargeable = $bulkEntry;
         $this->containerStandard = $bulkEntry->container_standard;

@@ -77,11 +77,4 @@ class Storage extends AppModel
             ->where('commodity_id', $this->commodity_id)
             ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
-
-
-    public function isBulk()
-    {
-        //return $this instanceof BulkWarehouseStorage;
-        return false;
-    }
 }

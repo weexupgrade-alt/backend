@@ -8,7 +8,6 @@ use App\Warehouse;
 use DB;
 use Auth;
 use App\Commodity;
-use App\DirectOrder;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use Illuminate\Http\Request;
@@ -69,20 +68,6 @@ class ShippingChannelsController extends BaseController
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
         $warehouseCountry = $warehouse->country;
-
-        if ($orderType == "direct_order") {
-            $channels = ShippingChannel::channelsByKeys(
-                DirectOrder::channelKeys(),
-                Auth::user()->id,
-                $warehouseId
-            );
-            $channels = $this->filterCanUseChannels($channels, $warehouseId)->map(function ($channel) {
-                $obj = $channel->toArray();
-                $obj['errors'] = [];
-                return $obj;
-            });
-            return $this->response($channels);
-        }
 
         //获取商品ID where in 查询 避免N+1
         $commodityIds = array_map(function ($queryItem) {

@@ -4,6 +4,7 @@ namespace App\Services\ExcelReader;
 
 use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryItem;
 use App\Exceptions\LogicException;
@@ -17,12 +18,16 @@ use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 
+/**
+ * @deprecated  vc类型的出库单已经没有了。观察一段时间后作废
+ */
 class BulkOutboundOrderVcReader implements WithColumnLimit, ToCollection, WithHeadingRow
 {
     private $rowsCount = 0;
 
     public function __construct()
     {
+        Helper::deprecatedLog('BulkOutboundOrderVcReader');
         HeadingRowFormatter::extend('custom', function ($value) {
             $map = [
                 '至美通仓库代码'    => 'warehouse_id',

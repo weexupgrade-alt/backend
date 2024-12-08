@@ -6,10 +6,14 @@ use App\InboundOrder;
 use App\Services\UserPanel\UserPanelService;
 use App\Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager as WarehouseUnloadingFullManager;
 
+/**
+ * @deprecated
+ */
 class UnloadingFullManager extends WarehouseUnloadingFullManager
 {
     public function __construct(InboundOrder $bulkEntry)
     {
+        \App\Helper::deprecatedLog('BulkWarehouseEntry.Official.UnloadingFullManager');
         parent::__construct($bulkEntry);
         $this->chargeable = $bulkEntry;
         $this->containerStandard = $bulkEntry->container_standard;

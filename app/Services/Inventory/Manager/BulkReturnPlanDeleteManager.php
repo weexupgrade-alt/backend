@@ -3,7 +3,6 @@
 namespace App\Services\Inventory\Manager;
 
 use App\WarehouseStorageBox;
-use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 
 class BulkReturnPlanDeleteManager extends InventoryManager

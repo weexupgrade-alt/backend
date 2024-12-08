@@ -35,25 +35,6 @@ class LogisticsService extends Carrier
         return static::resolveResponse($response);
     }
 
-    public static function getTrackingStatus($channel, $warehouseId, $tracking)
-    {
-        $url = config('services.logistics.server_uri') . '/v1/' . $channel . '/track';
-        $requestJson = json_encode([
-            'tracking' => $tracking,
-            'meta' => [
-                'warehouse_id' => $warehouseId,
-            ]
-        ]);
-
-        $response = static::postRequest(
-            $url,
-            ['Content-Type: application/json'],
-            $requestJson
-        );
-
-        return static::resolveResponse($response);
-    }
-
     /**
      * 新的获取物流状态接口
      */

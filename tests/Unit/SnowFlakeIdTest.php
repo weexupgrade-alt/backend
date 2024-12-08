@@ -15,14 +15,11 @@ use App\EventLog;
 use App\Http\Controllers\Home\UserEmployeeRolesController;
 use App\InventoryCheck;
 use App\Manifest;
-use App\MwsAccount;
 use App\ProfitRecord;
 use App\ReconcileLog;
 use App\ReturnPlanEntryError;
 use App\Setting;
-use App\ShopifyToken;
 use App\SmsCode;
-use App\StatisticalData;
 use App\UserArrearageNotice;
 use App\UserBill;
 use App\UserEmployee;
@@ -43,12 +40,6 @@ class SnowFlakeIdTest extends TestCase
     {
         $item = factory(ChargeOrder::class)->create(['user_id' => 81001]);
     }
-
-//    public function testAddress()
-//    {
-//        $item = factory(Address::class)->create();
-//        dd($item);
-//    }
 
     public function testBatchOutboundOrders()
     {
@@ -105,11 +96,6 @@ class SnowFlakeIdTest extends TestCase
         $item = factory(ProfitRecord::class)->create();
     }
 
-    public function testMwsAccount()
-    {
-        $item = factory(MwsAccount::class)->create();
-    }
-
     public function testReconcileLogs()
     {
         $item = factory(ReconcileLog::class)->create();
@@ -129,21 +115,9 @@ class SnowFlakeIdTest extends TestCase
         $item = factory(Setting::class)->create();
     }
 
-    public function testShopifyToken()
-    {
-        $item = factory(ShopifyToken::class)->create([
-            'user_id' => 81001
-        ]);
-    }
-
     public function testSmsCode()
     {
         $item = factory(SmsCode::class)->create();
-    }
-
-    public function testStatisticalData()
-    {
-        $item = factory(StatisticalData::class)->create();
     }
 
 

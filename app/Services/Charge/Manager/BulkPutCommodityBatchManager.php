@@ -175,10 +175,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
      */
     public function chargeItemsPeriodically()
     {
-        if (Helper::isAliUser($this->chargeable->user_id)) {
-            return [];
-        }
-
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),

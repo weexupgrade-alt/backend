@@ -167,11 +167,6 @@ abstract class Carrier
         return $this->order->getShippingChannel()->isInternationalChannel();
     }
 
-    protected function isDomesticShipping()
-    {
-        return !$this->isInternationalShipping();
-    }
-
     protected function getMeta()
     {
         return [
@@ -211,10 +206,6 @@ abstract class Carrier
 
     protected function getPackageDescription()
     {
-        if ($this->order->getOrderType() == \App\DirectOrder::class) {
-            return 'gift';
-        }
-
         return $this->order->shipItems()->map(function ($item) {
             return $item->commodity->SKU;
         })->implode(',');

@@ -12,9 +12,6 @@ Route::get('/set-lang/{lang}', function ($lang) {
     return redirect()->back()->withCookie(\Cookie::forever('language', $lang));
 });
 
-Route::any('mabang/mabang-call-back', 'MabangController@mabangAuthorizeCallBack')->name('mabang-authorize-call-back');
-Route::get('mabang/get-order-info', 'MabangController@getOrderInfo')->name('home.mabang.get-order-info');
-
 Route::post('sms/send-sms', 'SmsController@sendSms')->name('sms.send-sms');
 //Route::get('sms/checkcode/{mobileCountryCode}/{phone}/{code}', 'SmsController@checkCode');
 
@@ -36,25 +33,6 @@ Route::get('/support-tickets-notice', 'SupportTicketController@index');
 // 异步导出回调方法
 Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
 Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
-
-Route::namespace('Shopify')
-    ->prefix('shopify')
-    ->group(function () {
-        Route::post('/auth/auto-login', 'AuthController@autoLogin');
-
-        Route::middleware(['auth.guard:web', 'auth', 'home'])->group(function () {
-            Route::post('/auth/bind', 'AuthController@bind');
-            Route::post('/auth/unbind', 'AuthController@unbind');
-
-            Route::post('/token/index', 'AuthController@tokenList');
-            Route::post('/product/index', 'ProductController@index');
-            Route::post('/product/sync', 'ProductController@sync');
-
-            Route::post('/order/index', 'OrderController@index');
-            Route::post('/order/sync', 'OrderController@sync');
-        });
-    });
-
 
 Route::get('verify-email/{token}', 'HomeController@verifyEmail')->name('home.verify-email');
 Route::get('warehouses', 'HomeController@warehouses')->name('warehouses');
@@ -100,8 +78,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'home']);
         Route::get('warehouse-entries/{id}/detail', 'WarehouseEntriesController@entryDetail')->name('home.warehouse-entries.detail');
         Route::patch('warehouse-entries/{id}/update-before-shipping', 'WarehouseEntriesController@updateBeforeShipping')->name('home.warehouse-entries.update-before-shipping');
-
-        Route::resource('direct-warehouse-entries', 'DirectWarehouseEntriesController', ['as' => 'home']);
 
         // 退件单
         Route::post('return-orders/batch-create', 'ReturnOrdersController@batchStore')->name('home.return-orders.batch-store');
@@ -153,11 +129,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::get('support-tickets/choose-category/{category}', 'SupportTicketsController@chooseCategory')->name('home.support-tickets.choose-category');
 
         Route::resource('settings', 'SettingsController', ['as' => 'home']);
-        Route::post('mabang/mabang-authorize', 'MaBangController@mabangAuthorize')->name('home.mabang.mabang-authorize');
-        Route::get('mabang/mabang-account', 'MaBangController@mabangAccount')->name('home.mabang.mabang-account');
-        Route::get('mabang/product-info', 'MaBangController@getProductionInfo')->name('home.mabang.get-product-info');
-        Route::get('mabang/send-hwc-product', 'MaBangController@sendHwcProduct')->name('home.mabang.send-hwc-product');
-        Route::get('mabang/translation-order-info', 'MaBangController@translationOrderInfo')->name('home.mabang.translation-order-info');
 
         Route::post('api-token', 'AccountController@createApiToken')->name('home.account.create-token');
 
@@ -184,15 +155,6 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
         Route::put('commodity-discard-batch-confirm', 'CommodityDiscardController@batchConfirm')->name('home.commodity-discard.batch-confirm');
         Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
-
-        // 产品合并预处理
-        // Route::get('commodity-merge-preprocess/pending-commodities', 'CommodityMergePreprocessController@pendingCommodities')->name('home.commodities-merge-preprocess.pending-commodities');
-        // Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('home.commodities-merge-preprocess.commodity-plans');
-        // Route::post('commodity-plans', 'CommodityMergePreprocessController@storeCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.store');
-        // Route::patch('commodity-plans/confirm/{id}', 'CommodityMergePreprocessController@confirmCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.confirm');
-        // 批量确认
-        // Route::patch('commodity-plans/batch-confirm', "CommodityMergePreprocessController@batchConfirmCommodityPlan")->name('home.commodities-merge-preprocess.commodity-plans.batch-confirm');
-        // Route::patch('commodity-plans/cancel/{id}', 'CommodityMergePreprocessController@cancelCommodityPlan')->name('home.commodities-merge-preprocess.commodity-plans.cancel');
     });
 });
 
@@ -213,21 +175,9 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('users/{id}/login', 'Auth\LoginController@loginAsUser')->name('admin.users.login');
     Route::get('me', 'Auth\LoginController@me')->name('admin.me');
 
-    // Route::get('/qiniu-token', 'HomeController@qiniuToken')->name('admin.qiniu-token');
     Route::get('/', 'HomeController@index')->name('admin.dashboard');
 
     Route::get('/revisionable', 'HomeController@revisionable')->name('admin.dashboard.revisionable');
-
-    // statistics 统计数据
-    Route::get('statistics/outbound-orders', 'StatisticalDataController@outboundOrders')->name('admin.statistical-data.outbound-orders');
-    Route::get('statistics/bulk-outbound-orders', 'StatisticalDataController@bulkoutboundOrders')->name('admin.statistical-data.bulk-outbound-orders');
-    Route::get('statistics/return-plan-entries', 'StatisticalDataController@returnPlanEntries')->name('admin.statistical-data.return-plan-entries');
-    Route::get('statistics/user-bills', 'StatisticalDataController@userBills')->name('admin.statistical-data.user-bills');
-
-    Route::get('statistics/sales-performances', 'StatisticalDataController@salesPerformances')->name('admin.statistical-data.sales-performances');
-    Route::get('statistics/profit-statements', 'StatisticalDataController@profitStatements')->name('admin.statistical-data.profit-statements');
-    Route::post('statistics/profit-cashed-out', 'StatisticalDataController@profitCashedOut')->name('admin.statistical-data.profit-cashed-out');
-    Route::get('statistics/profit-details', 'StatisticalDataController@profitDetails')->name('admin.statistical-data.profit-details');
 
     // users
     Route::get('users/{id}/change-state', 'UsersController@showChangeState')->name('admin.users.show-change-state');
@@ -408,11 +358,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('shipping-channels/batch-query-warehouse-channels', 'ShippingChannelsController@batchQueryWarehouseChannels')->name('admin.shipping-channels.batch-query-warehouse-channels');
     Route::resource('shipping-channels', 'ShippingChannelsController', ['as' => 'admin']);
     Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
-
-    // 出口易授权
-    Route::get('chukouyi-oauth2', 'ChukouyiOAuth2Controller@index')->name('admin.chukouyi.oauth2');
-    Route::get('fedex-oauth2/start', 'ChukouyiOAuth2Controller@fedexStart')->name('admin.fedex.oauth2.start');
-    Route::get('fedex-oauth2/token', 'ChukouyiOAuth2Controller@fedexToken')->name('admin.fedex.oauth2.token');
 
     // 包材管理
     Route::resource('packing-materials', 'PackingMaterialsController', ['as' => 'admin']);

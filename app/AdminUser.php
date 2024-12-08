@@ -196,28 +196,11 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         return $permissions;
     }
 
-    // 计算客户经理分成，待调整优化
-    public function getProfit($type, $start = null, $end = null)
-    {
-        return '';
-    }
-
     public function messageIdentification()
     {
         return $this->id . 'admin';
     }
 
-    public function unreadMessageCount()
-    {
-        $messageServer = app('message_server')->getUnreadMessageCount($this->messageIdentification());
-        return $messageServer ? $messageServer['data'] : 0;
-    }
-
-    public function unreadMessages($limit)
-    {
-        $messageServer = app('message_server')->getUnreadMessage($this->messageIdentification(), 'main', 1, $limit);
-        return $messageServer ? $messageServer['data'] : 0;
-    }
 
     /**
      * 分配角色

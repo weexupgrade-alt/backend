@@ -14,6 +14,9 @@ use App\ShippingOrderInterface;
 use App\User;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ */
 class ShippingChannelsController extends ApiController
 {
     /*
@@ -23,6 +26,7 @@ class ShippingChannelsController extends ApiController
      */
     public function index()
     {
+        \App\Helper::deprecatedLog('v2.ShippingChannelsController.index');
         $key = request('key');
         $erpName = request('erp_name');
         $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
@@ -71,6 +75,7 @@ class ShippingChannelsController extends ApiController
 
     public function shippingChargeCalculate(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.ShippingChannelsController.shippingChargeCalculate');
         $countryCode = $request->json('country_code');
         $postalCode = $request->json('postal_code');
         $weight = $request->json('weight');

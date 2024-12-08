@@ -7,7 +7,6 @@ use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorageBox;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;

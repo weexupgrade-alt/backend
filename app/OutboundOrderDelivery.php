@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Logistics\Carrier;
 use App\Services\Logistics\Ups;
@@ -210,26 +209,6 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         }
 
         return null;
-    }
-
-    public function stockOut(): bool
-    {
-        $warehouseId = $this->order->warehouse_id;
-        foreach ($this->items as $item) {
-            $commodity = $item->commodity;
-            // 产品不存在
-            if (!$commodity) { /** @phpstan-ignore-line */
-                return true;
-            }
-            // 指定仓库产品 StorageCount小于BulkOutboundOrderDeliveryItem需求数量
-            if (
-                $commodity->warehouseMountedCount($warehouseId) <
-                $item->count
-            ) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public function checkPackingSlip()

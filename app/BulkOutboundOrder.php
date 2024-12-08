@@ -802,9 +802,14 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
     }
 
 
-    // note：未看到有调用
+    /**
+     * @param $name
+     * @return string
+     * @deprecated
+     */
     public function getDeliveryAttributesBy($name)
     {
+        \App\Helper::deprecatedLog('BulkOutboundOrder::getDeliveryAttributesBy');
         $s = [];
 
         foreach ($this->deliveries as $key => $delivery) {

@@ -6,6 +6,9 @@ use App\Warehouse;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 
+/**
+ * @deprecated v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ */
 class WarehousesController extends ApiController
 {
     /*
@@ -14,6 +17,7 @@ class WarehousesController extends ApiController
      */
     public function index()
     {
+        \App\Helper::deprecatedLog('v2.WarehousesController.index');
         $warehouses = Warehouse::getActiveWarehouses();
         return response()->json($warehouses);
     }
