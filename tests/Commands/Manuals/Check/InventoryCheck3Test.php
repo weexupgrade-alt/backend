@@ -5,6 +5,7 @@ namespace Tests\Commands\Manuals\Check;
 use App\Commodity;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
+use App\CommodityDiscard;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryItem;
 use App\InventoryLog;
@@ -322,7 +323,7 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testDiscard()
     {
-        $discards = factory(BulkCommodityDiscard::class, 2)->create([
+        $discards = factory(CommodityDiscard::class, 2)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'user_id' => 80000,
             'warehouse_id' => 1,
