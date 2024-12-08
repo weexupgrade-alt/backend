@@ -627,7 +627,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'shop_name' => null,
                     'remark' => null,
                     'is_package' => true,
-                    'sku_info' => null,
                     'shipping_channel_key' => 'ZIPTO_EXP_PLUS',
                     'is_sigcon' => false,
                     'consigneeAddress' =>

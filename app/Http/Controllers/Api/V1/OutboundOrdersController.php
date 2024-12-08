@@ -364,12 +364,6 @@ class OutboundOrdersController extends ApiController
             return response()->json(['message' => '渠道不可用 请选择其他渠道'], 400);
         }
 
-
-        $skuInfo = $request->json('sku_info');
-        if (strlen($skuInfo) > 30) {
-            return response()->json(['message' => 'SKU信息长度不能大于30'], 400);
-        }
-
         if (!$addressData) {
             throw new LogicException('未填写收件人信息');
         }
@@ -415,7 +409,6 @@ class OutboundOrdersController extends ApiController
             'erp_name' => $erpName,
             'erp_order_id' => $erpOrderId,
             'remark' => $request->json('remark'),
-            'sku_info' => $request->json('sku_info'),
             'warehouse_id' => $warehouseId,
             'weight' => $weight,
         ];
