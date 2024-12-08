@@ -1254,6 +1254,7 @@ class WarehouseStorageTask extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         // 进行创建和删除时，查看准备创建的业务内是否存在准备合并的产品
         self::observe(CommodityMergeBuCreatedObserver::class);
