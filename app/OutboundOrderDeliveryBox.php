@@ -11,6 +11,7 @@ use App\Traits\OrderMaterial;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -41,6 +42,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use OrderMaterial;
+    use SoftDeletes;
 
     public const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 

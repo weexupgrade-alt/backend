@@ -8,6 +8,7 @@ use App\Traits\HasPriceTable;
 use App\Traits\StateMachine;
 use DB;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -20,6 +21,7 @@ class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
     use HasPriceTable;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     private $chargeManager = null;
     public $unExistsBarcodes = [];

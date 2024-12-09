@@ -4,6 +4,7 @@ namespace App;
 
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -13,6 +14,7 @@ class ReturnPlanEntryBoxItem extends InboundOrderBoxItem implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = ['commodity_id', 'count', 'box_id', 'mounted_count'];
 

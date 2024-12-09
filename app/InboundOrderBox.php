@@ -7,6 +7,7 @@ use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -17,6 +18,7 @@ class InboundOrderBox extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
 
     public const STATE_WAIT = 'waiting_check'; // 初始状态：未上架、未清点
     public const STATE_STOCKTAKE = 'stock_take'; // 已清点

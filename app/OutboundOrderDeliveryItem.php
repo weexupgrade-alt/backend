@@ -7,6 +7,7 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -18,7 +19,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
-
+    use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
 
 

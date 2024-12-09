@@ -5,6 +5,7 @@ namespace App;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -14,6 +15,7 @@ class InboundOrderStocktakeItem extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     // old-model-name = WarehouseEntriesStocktakeItem
     // old-table-name = warehouse_entries_stocktake_item

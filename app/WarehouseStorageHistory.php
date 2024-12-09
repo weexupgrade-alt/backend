@@ -10,6 +10,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
@@ -28,7 +29,7 @@ use Carbon\Carbon;
 class WarehouseStorageHistory extends Model implements Auditable
 {
     use HasSnowflakePrimary;
-
+    use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
     use CurrencyStorage;
 

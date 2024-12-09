@@ -4,6 +4,7 @@ namespace App;
 
 use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -20,8 +21,8 @@ use OwenIt\Auditing\Contracts\Auditable;
 class OutboundOrderDeliveryBoxItem extends Model implements Auditable
 {
     use HasSnowflakePrimary;
-
     use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
 
     protected $fillable = ['commodity_id', 'box_id', 'count'];
 

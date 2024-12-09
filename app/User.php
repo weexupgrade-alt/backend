@@ -10,6 +10,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -164,6 +165,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     use \OwenIt\Auditing\Auditable;
     use Notifiable;
     use RoleUser;
+    use SoftDeletes;
 
     public const ERP_MABANG = 'Mabang';
     public const ERP_DIANXIAOMI = 'DXM';

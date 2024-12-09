@@ -8,6 +8,7 @@ use App\Observers\UserDisableObserver;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property string $change_method
@@ -15,6 +16,7 @@ use App\Traits\HasSnowflakePrimary;
 class InventoryLog extends AppModel
 {
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     // 小包头程上架
     public const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
