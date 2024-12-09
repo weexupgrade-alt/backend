@@ -40,10 +40,10 @@ class CommoditiesController extends ApiController
             'erpName.required' => 'ERP名称必须填写',
             'erpName.string'   => 'ERP名称必须是字符串',
         ]);
-        $barCode = $request->query('barCode', '');
-        $SKU = $request->query('SKU', '');
-        $name = $request->query('name', '');
-        $erpName = $request->query('erpName', '');
+        $barCode = $request->input('barCode', '');
+        $SKU = $request->input('SKU', '');
+        $name = $request->input('name', '');
+        $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }

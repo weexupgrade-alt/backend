@@ -428,6 +428,9 @@ class Helper
 
     public static function getBase64Extension($base64)
     {
+        if (strpos($base64, 'data:') === 0) {
+            $base64 = substr($base64, strpos($base64, ',') + 1);
+        }
         $prefix = strtoupper(substr($base64, 0, 5));
         switch ($prefix) {
             case "IVBOR":
@@ -451,6 +454,12 @@ class Helper
             case "MQOWM":
             case "77U/M":
                 return "srt";
+            case "UESDB":
+            case "UEsDB":
+                return "xlsx";
+            case "TVFtZ":
+            case "TVFTZ":
+                return "xls";
             default:
                 return '';
         }

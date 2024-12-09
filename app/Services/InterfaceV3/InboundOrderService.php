@@ -3,22 +3,20 @@
 namespace App\Services\InterfaceV3;
 
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
-use App\Http\Controllers\Api\V3\FileUploadController;
+use App\Helper;
+use App\Http\Controllers\Traits\ControllerHelpers;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use Illuminate\Pagination\LengthAwarePaginator;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class InboundOrderService
 {
-    protected function chainResourceQuery($query)
-    {
-        return $query->where('user_id', Auth::user()->id);
-    }
+    use ControllerHelpers;
 
     protected function getResourceModelName(): string
     {
@@ -43,7 +41,7 @@ class InboundOrderService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param $data
+     * @param $request
      * @param //data.is_official_shipper 是否至美通承运
      * @param //data.entry_type 发货类型
      * @param //data.trackingNumber 运单号
@@ -56,39 +54,20 @@ class InboundOrderService
      * 创建入库单
      * @throws LogicException
      */
-    public function store($data): void
+    public function store($request): void
     {
         // 检查boxes里面的每个产品id是否存在
         $commodityModelName = $this->getCommodityModelName();
-        $uploadSever = new FileUploadController();
-        foreach ($data['boxes'] as $value) {
+        foreach ($request['boxes'] as $value) {
             foreach ($value['items'] as $item) {
                 /** @var Commodity $commodityModelName */
                 $commodityModelName::find($item['id']) ?: throw new LogicException('商品id:' . $item['id'] . '不存在');
             }
         }
-        if (isset($data['commercial_invoice_url'])) {
-            $data['commercial_invoice_url'] = $uploadSever->upload(
-                $data['commercial_invoice_url'],
-                'commercial_invoice'
-            );
-        }
-        if (isset($data['packing_list_url'])) {
-            $data['packing_list_url'] = $uploadSever->upload(
-                $data['packing_list_url'],
-                'packing_list'
-            );
-        }
-        if (isset($data['customs_file_url'])) {
-            $data['customs_file_url'] = $uploadSever->upload(
-                $data['customs_file_url'],
-                'customs_file'
-            );
-        }
-        DB::transaction(function () use ($data) {
+        DB::transaction(function () use ($request) {
             $warehouseEntryModelName = $this->getResourceModelName();
-            $data['user_id'] = Auth::user()->id;
-            $warehouseEntry = new $warehouseEntryModelName($data);
+            $request['user_id'] = Auth::user()->id;
+            $warehouseEntry = new $warehouseEntryModelName($request);
 
             $warehouseEntry->save();
 
@@ -96,7 +75,7 @@ class InboundOrderService
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
             $itemCount = 0;
-            foreach ($data['boxes'] as $value) {
+            foreach ($request['boxes'] as $value) {
                 $box = new $warehouseEntryBoxModelName(['boxId' => $value['boxId']]);
                 $box->entry_id = $warehouseEntry->id;
                 $box->save();
@@ -116,5 +95,143 @@ class InboundOrderService
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
         });
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/12/8
+     * @param $id
+     * 查询入库单详情
+     * @throws LogicException
+     */
+    public function show($id)
+    {
+        $inboundOrderInfo = InboundOrder::query()->withTrashed()
+            ->with([
+                'boxes' => function ($q) {
+                    $q->doesntHave('order');
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ])
+            ->where(['id' => $id])
+            ->first();
+        if (!$inboundOrderInfo) {
+            throw new LogicException('入库单不存在');
+        }
+        $inboundOrderInfo->boxes->each(function ($box) {
+            $box->items->each->setAppends([
+                'declareEnglishName',
+                'declareChineseName',
+                'SKU',
+                'declareValue',
+                'weight',
+                'barCode',
+            ]);
+        });
+        return $inboundOrderInfo;
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/12/8
+     * @param int $id
+     * @param $request
+     * @return mixed
+     * @throws LogicException 更新入库单
+     */
+    public function update(int $id, $request): mixed
+    {
+        $inboundInfo = $this->findResourceById($id);
+
+        if (!$inboundInfo) {
+            throw new LogicException('订单不存在，请核对');
+        }
+
+        if ($inboundInfo->state != InboundOrder::STATE_DRAFT) {
+            throw new LogicException('订单非草稿状态，请核对');
+        }
+        DB::transaction(function () use ($inboundInfo, $request) {
+            $inboundInfo->update($request);
+            $inboundInfo->items()->delete();
+            $inboundInfo->boxes()->delete();
+
+            $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
+            $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
+
+            // 记录 item 总数
+            $itemCount = 0;
+            foreach ($request['boxes'] as $value) {
+                $box = new $warehouseEntryBoxModelName(['boxId' => $value['boxId']]);
+                $box->entry_id = $inboundInfo->id;
+                $box->save();
+
+                foreach ($value['items'] as $item) {
+                    $boxItem = new $warehouseEntryBoxItemModelName([
+                        'commodity_id' => $item['id'],
+                        'count' => $item['count']
+                    ]);
+                    $itemCount += $item['count'];
+                    $box->items()->save($boxItem);
+                }
+
+                $inboundInfo->boxes()->save($box);
+            }
+            $inboundInfo->item_count = $itemCount;
+            $inboundInfo->save();
+        });
+        return $inboundInfo;
+    }
+
+
+    /**
+     * User: Yan
+     * DateTime: 2024/12/8
+     * @param $id
+     * 删除入库单
+     * @return mixed
+     * @throws LogicException
+     */
+    public function destroy($id): mixed
+    {
+        $warehouseEntry = $this->findResourceById($id);
+        if (!$warehouseEntry) {
+            throw new LogicException('入库单不存在');
+        }
+        $warehouseEntry->delete();
+
+        $warehouseEntryModelName = $this->getResourceModelName();
+        if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
+            $boxes = ReturnPlanEntryBox::query()->where('entry_id', $id)->get();
+            foreach ($boxes as $box) {
+                ReturnPlanEntryBoxItem::query()->where('box_id', $box->id)->delete();
+                $box->delete();
+            }
+        }
+        return $warehouseEntry;
+    }
+
+    /**
+     * User: Yan
+     * DateTime: 2024/12/9
+     * @param string $base64File
+     * base64转文件[xlsx,xls]
+     * @throws LogicException
+     */
+    public function base64toOssUrl(string $base64File, string $fileName)
+    {
+        $extension = Helper::getBase64Extension($base64File);
+        $year = date('Y');
+        $month = date('m');
+        $fileKey = "{$fileName}/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+        $filetype = ['xlsx', 'xls'];
+        $type = '';
+        if (in_array($extension, $filetype)) {
+            $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        }
+        if ($type == '') {
+            throw new LogicException('不支持的文件类型');
+        }
+        return Helper::uploadOss($base64File, $fileKey, $type);
     }
 }

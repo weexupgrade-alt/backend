@@ -5,6 +5,7 @@ namespace App\Services\InterfaceV3;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Api\V2\ApiController;
 use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
@@ -85,13 +86,14 @@ class ShippingChannelsService
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
         $warehouseCountry = $warehouse->country;
+
+        list($length, $width, $height) = Helper::fixAllDimensions($length, $width, $height, 'shipping-charge-calc');
+
         $channels = ShippingChannel::all(
             Auth::user()->id,
             $warehouseId
         )->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('disabled') != 'true';
-        })->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('key') !== 'PAC_SS';
+            return $channel->getAttribute('disabled') != 'true' && $channel->getAttribute('key') !== 'PAC_SS';
         });
         # 根据当前仓库拿取对应仓库绑定的渠道
         $channelKeys = [];
@@ -118,71 +120,51 @@ class ShippingChannelsService
         } else {
             // 此为国内物流
             $channels = $channels->filter(function (ShippingChannel $channel) {
-                return $channel->getAttribute('domestic_channel', false)
-                    || !$channel->getAttribute('international_channel', false);
+                return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
             });
         }
 
         $res = [];
 
-        foreach ($channels as $k => $channel) {
-            /* @var $channel ShippingChannel */
-            $price       = null;
+        foreach ($channels as $channel) {
+            $price = null;
             $channelName = $channel->getAttribute('key');
-            $weight      = $channel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
-            $errors      = $channel->available($weight, $length, $width, $height);
+            $weight = $channel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
+            $errors = $channel->available($weight, $length, $width, $height);
 
             if (count($errors) > 0) {
                 $res[] = [
                     'name' => $channelName,
                     'ename' => $channel->getAttribute('name'),
                     'price' => $price,
-                    'errors' => '不适用'
+                    'errors' => $errors
                 ];
                 continue;
             }
 
-            if ($channel->getAttribute('price')) {
-                //if channel has price setting
-                $price = $channel->getAttribute('price');
-            } else {
-                if ($countryCode != 'US') {
-                    $zone = $countryCode;
-                } else {
-                    $zone = $this->getShippingZone($channel, $postalCode);
-                }
-                if (is_null($zone)) {
-                    if ($channel->isSetPriceTable() && !$channel->isSetZoneTable()) {
-                        $adapter = new EmptyOrderAdapter(
-                            $weight,
-                            $width,
-                            $height,
-                            $length,
-                            $postalCode,
-                            $countryCode,
-                            $state,
-                            $channel
-                        );
-                        $price = $channel->getShippingPrice($adapter);
-                    }
-                } else {
-                    $adapter = new EmptyOrderAdapter(
-                        $weight,
-                        $width,
-                        $height,
-                        $length,
-                        $postalCode,
-                        $countryCode,
-                        $state,
-                        $channel
-                    );
-                    $price = $channel->getShippingPrice($adapter);
-                }
+            $adapter = new EmptyOrderAdapter(
+                $weight,
+                $width,
+                $height,
+                $length,
+                $postalCode,
+                $countryCode,
+                $state,
+                $channel,
+                $warehouseId
+            );
+
+            try {
+                $price = $channel->getShippingPrice($adapter);
+                $errors = [];
+            } catch (LogicException $e) {
+                $price = null;
+                $errors = [$e->getMessage()];
             }
 
             $serviceChargeRate = $channel->getAttribute('service_charge_rate', 0);
 
-            if ($serviceChargeRate) {
+            if ($serviceChargeRate && $price) {
                 $price += round($price * $serviceChargeRate, 2);
             }
 
@@ -191,33 +173,9 @@ class ShippingChannelsService
                 'name' => $channelName,
                 'eName' => $channel->getAttribute('name'),
                 'price' => $price,
-                'errors' => ''
+                'errors' => $errors
             ];
         }
         return $res;
-    }
-
-    /**
-     * User: Yan
-     * DateTime: 2024/12/7
-     * @param ShippingChannel $channel
-     * @param $postalCode
-     * @return mixed|null
-     * @throws LogicException
-     * 根据邮编获取分区
-     */
-    protected function getShippingZone(ShippingChannel $channel, $postalCode): mixed
-    {
-        if ($channel->getAttribute('zone_table')) {
-            if ($channel->isInternationalChannel()) {
-                //国际渠道通过国家代码获取分区
-                return null;
-            } else {
-                //国内渠道通过邮编获取分区
-                return $channel->getZoneOfPostalCode($postalCode);
-            }
-        } else {
-            return null;
-        }
     }
 }
