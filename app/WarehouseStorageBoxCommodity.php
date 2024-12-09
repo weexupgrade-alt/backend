@@ -6,7 +6,6 @@ use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
@@ -286,7 +285,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     {
         parent::boot();
         self::currencyBoot();
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
 
         self::saved(function ($batch) {

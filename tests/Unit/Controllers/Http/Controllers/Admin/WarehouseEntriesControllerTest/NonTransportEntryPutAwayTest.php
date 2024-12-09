@@ -11,7 +11,6 @@ use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
 use App\PutawayWarehouseStorageBatch;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
@@ -643,7 +642,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $storage->refresh();
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(20, $storage->maxcount);
-        $storage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
+        $storage = WarehouseStorage::query()->find($storage->id);
         $this->assertEquals(20, $storage->total_mounted_count);
 
         // 查看出入库日志是否有问题
@@ -754,7 +753,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
         // 首先查看储位是否被占用
-        $storage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
+        $storage = WarehouseStorage::query()->find($storage->id);
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(30, $storage->maxcount);
         $this->assertEquals(20, $storage->total_mounted_count);
@@ -814,7 +813,7 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
 
         $this->adminSignIn()->post($url, $requestData)->assertOk();
         // 首先查看储位是否被占用
-        $storage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->find($storage->id);
+        $storage = WarehouseStorage::query()->find($storage->id);
         $this->assertEquals($this->commodity1->id, $storage->commodity_id);
         $this->assertEquals(40, $storage->maxcount);
         $this->assertEquals(40, $storage->total_mounted_count);

@@ -7,7 +7,6 @@ use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
@@ -826,11 +825,6 @@ class InboundOrder extends AppModel implements Auditable
             $model->performWarehouseHandleItems();
         });
 
-        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
-        //注意ReturnPlanEntry也继承此类。而ReturnPlanEntry是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [InboundOrder::class])) {
-            self::observe(CreateDataTypeObserver::class);
-        }
         self::observe(UserDisableObserver::class);
     }
 

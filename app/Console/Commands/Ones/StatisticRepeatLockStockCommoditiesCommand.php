@@ -10,7 +10,6 @@ use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
@@ -48,7 +47,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::WriteLog($logFile, '开始扫描 commodity_warehouses 表');
         foreach ($warehouses as $warehouse) {
             $commodityWarehouses = CommodityWarehouse::query()
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->with('commodity')
                 ->where('warehouse_id', $warehouse->id)
                 ->where('sorting_count', '>', 0)
@@ -322,7 +320,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
-                    ])->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+                    ])
                     ->first();
                     if (empty($container)) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但流通区没有占据储位";
@@ -338,7 +336,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
-                    ])->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+                    ])
                     ->first();
                     if (empty($container) && $item->commodity->getOutboundArea($order->warehouse_id) == Warehouse::AREA_RACK) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";

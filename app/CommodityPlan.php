@@ -4,7 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException as ExceptionsLogicException;
 use App\Services\CommodityMerge\MergeCommodity;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -74,7 +73,7 @@ class CommodityPlan extends AppModel implements Auditable
      */
     public function fromCommodity()
     {
-        return $this->hasOne(Commodity::class, 'id', 'from_commodity_id')->withoutGlobalScope(DataTypeScope::class)->withTrashed();
+        return $this->hasOne(Commodity::class, 'id', 'from_commodity_id')->withTrashed();
     }
 
     /**
@@ -102,7 +101,6 @@ class CommodityPlan extends AppModel implements Auditable
                 ->toArray();
 
             $uniqueCommoditiesAfterProcess = Commodity::query()
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->whereDoesntHave('commodityPlan') // 过滤已经创建计划的商品
                 ->where('user_id', $this->user_id)
                 ->where('SKU', $this->from_SKU)

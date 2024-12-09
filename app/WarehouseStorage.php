@@ -8,8 +8,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\PutAwayValidateManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
@@ -322,7 +320,6 @@ class WarehouseStorage extends Storage implements Auditable
     public function storageCommodity()
     {
         return $this->hasMany(WarehouseStorageBoxCommodity::class, 'container_id', 'container_id')
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $this->warehouse_id)
             ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
@@ -438,7 +435,6 @@ class WarehouseStorage extends Storage implements Auditable
 
         // 拿取需要上架的储位
         $container = self::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)
@@ -660,7 +656,6 @@ class WarehouseStorage extends Storage implements Auditable
     {
         parent::boot();
 
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
 
         self::updating(function (WarehouseStorage $container) {

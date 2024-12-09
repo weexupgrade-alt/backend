@@ -10,7 +10,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
@@ -1285,7 +1284,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function commodityWarehouse($warehouseId, $lockForUpdate = false)
     {
         $query = $this->warehouses()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $warehouseId);
         if ($lockForUpdate) {
             $query->lockForUpdate();

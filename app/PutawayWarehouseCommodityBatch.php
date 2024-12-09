@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
@@ -100,7 +99,6 @@ class PutawayWarehouseCommodityBatch extends Model implements Auditable
     {
         parent::boot();
         self::currencyBoot();
-        self::observe(CreateDataTypeObserver::class);
     }
 
 }

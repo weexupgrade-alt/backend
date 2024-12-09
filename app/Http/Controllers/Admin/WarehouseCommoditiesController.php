@@ -7,7 +7,6 @@ use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -105,7 +104,6 @@ class WarehouseCommoditiesController extends BaseController
         ]);
         /** @var WarehouseStorage|null $container */
         $container = WarehouseStorage::query()
-            ->withoutGlobalScope(DataTypeScope::class) // 兼容大宗储位
             ->find($id);
         if (empty($container)) {
             return $this->response([], '储位不存在', 400);

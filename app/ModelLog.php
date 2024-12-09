@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 
@@ -68,7 +67,6 @@ class ModelLog extends Model
     public static function boot()
     {
         parent::boot();
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
 }

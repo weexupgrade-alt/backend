@@ -16,7 +16,6 @@ use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -394,7 +393,6 @@ class WarehouseStorageTask extends Model implements Auditable
         $commodityClass = Commodity::class;
         /** @var WarehouseStorage $fromContainer */
         $fromContainer = $storageClass::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->find($this->log->meta['from_container_id']);
         if ($fromContainer->storage_area == Warehouse::AREA_STACK && $targetContainer->storage_area == Warehouse::AREA_RACK) {
             //从密集区到流通区跨区转移时。要限制下如果部份库存转入的流通区和原流通区储位不一致就不能转移

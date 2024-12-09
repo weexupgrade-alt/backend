@@ -17,7 +17,6 @@ use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryItem;
 use App\Rules\IntegerArray;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -706,7 +705,6 @@ class WarehouseStorageTaskController extends BaseController
         $storageClass = WarehouseStorage::class;
         /** @var WarehouseStorage|null $targetContainer */
         $targetContainer = $storageClass::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'container_id' => $containerId,
                 'storage_area' => $storageArea,

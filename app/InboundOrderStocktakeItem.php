@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -21,12 +20,12 @@ class InboundOrderStocktakeItem extends Model implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(Commodity::class)->withoutGlobalScope(DataTypeScope::class);
+        return $this->belongsTo(Commodity::class);
     }
 
     public function bulkCommodity()
     {
-        return $this->belongsTo(Commodity::class, 'commodity_id')->withoutGlobalScope(DataTypeScope::class);
+        return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
     /**

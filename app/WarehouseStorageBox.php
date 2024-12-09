@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -151,8 +150,6 @@ class WarehouseStorageBox extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        // 注册观察者，处理创建数据的时候 添加 data_type 的值
-        self::observe(CreateDataTypeObserver::class);
     }
 
 }

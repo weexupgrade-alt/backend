@@ -4,7 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\SingletonPool\PoolIsFirstEntry;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
@@ -24,11 +23,6 @@ class InboundOrderBoxItem extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
-        //注意ReturnPlanEntryBoxItem也继承此类。而ReturnPlanEntryBoxItem是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [InboundOrderBoxItem::class])) {
-            self::observe(CreateDataTypeObserver::class);
-        }
         // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
         self::observe(CommodityMergeBuCreatedObserver::class);
     }

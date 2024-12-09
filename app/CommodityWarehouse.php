@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -73,8 +72,6 @@ class CommodityWarehouse extends AppModel implements Auditable
     public static function boot(): void
     {
         parent::boot();
-        // 注册观察者用来处理 创建数据时候的 data_type
-        self::observe(CreateDataTypeObserver::class);
     }
 
 }

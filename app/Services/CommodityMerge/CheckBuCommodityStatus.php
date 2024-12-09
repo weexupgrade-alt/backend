@@ -4,7 +4,6 @@ namespace App\Services\CommodityMerge;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,7 +26,6 @@ class CheckBuCommodityStatus
     {
         $this->commodityId = $commodityId;
         $this->commodity = Commodity::query()
-            ->withoutGlobalScope(DataTypeScope::class) // 取消全局作用域
             ->withTrashed()
             ->find($commodityId);
 

@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Traits\HasSnowflakePrimary;
 use App\WarehouseStorage;
@@ -78,7 +77,6 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
             }
             // 检查储位剩余空间是否足够
             $storage = WarehouseStorage::query()
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->where('warehouse_id', $data['warehouse_id'])
                 ->where('container_id', $data['container_id'])
                 ->where('storage_area', $data['storage_area'])

@@ -7,7 +7,6 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStorageTask;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\SortedSetTimeService;
@@ -199,7 +198,7 @@ class ShelvesManager
             // 查询数据，查看里面，首次上架的储位是否存在已经被占用的情况，如果有，那么还是要重新组织数据
             $storageIds = collect($redisCacheData)->pluck('id')->toArray();
             /** @var WarehouseStorage[] $storageList */
-            $storageList = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
+            $storageList = WarehouseStorage::query()->whereIn('id', $storageIds)->get();
             foreach ($storageList as $item) {
                 // 如果储位被占据，并且占据的不是当前商品，那么重新拿取数据
                 if ($item->commodity_id && $item->commodity_id != $this->commodityId) {
@@ -271,7 +270,7 @@ class ShelvesManager
         if ($isNewOrRefreshCache) {
             $storageIds = collect($returnData)->pluck('id')->toArray();
             /** @var WarehouseStorage[] $storageList */
-            $storageList = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)->whereIn('id', $storageIds)->get();
+            $storageList = WarehouseStorage::query()->whereIn('id', $storageIds)->get();
             foreach ($storageList as $data) {
                 // 初始化有序集合工具
                 $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -330,18 +329,18 @@ class ShelvesManager
                 Commodity::getOutboundAreaStatic($this->commodity->id, $this->warehouseId) == Warehouse::AREA_STACK)
         ) {
             return [
-                $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]))
+                $this->handleContainerData($this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []))
             ];
         } else {
             $return = [];
             //转运只推荐密集区和卡板区储位
             if (!$this->isTransport) {
-                $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [DataTypeScope::class], false);
+                $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [], false);
                 if ($newAreaRack) {
                     $return[] = $this->handleContainerData($newAreaRack);
                 }
             }
-            $newAreaStack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]);
+            $newAreaStack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []);
             if ($newAreaStack) {
                 $return[] = $this->handleContainerData($newAreaStack);
             }
@@ -418,7 +417,7 @@ class ShelvesManager
             // 如果现有储位都占据完了， 那么根据储位最大数量，在分配几个储位过来存放，
             // 如果 之前没有记录到密集区储位最大存放数量，那么说明此商品之前没进入过密集区，那么返回一个密集区的储位给用户自由发挥
             if ($storageMaxCount == 0) {
-                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]);
+                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []);
                 $returnData[] = $this->handleContainerData($tempContainer);
                 return $returnData;
             }
@@ -430,7 +429,7 @@ class ShelvesManager
                 if (count($returnData) >= 100) {
                     break;
                 }
-                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]);
+                $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []);
                 if ($surplusCount >= $storageMaxCount) {
                     $returnData[] = $this->handleContainerData($tempContainer, $storageMaxCount, $storageMaxCount);
                 } else {
@@ -440,7 +439,7 @@ class ShelvesManager
             }
         } elseif ($this->isTransport) {
             //转运推荐每次推荐都返回一个新储位
-            $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, [DataTypeScope::class]);
+            $tempContainer = $this->getNewStorage($this->warehouseId, Warehouse::AREA_STACK, []);
             $returnData[] = $this->handleContainerData($tempContainer);
             return $returnData;
         }

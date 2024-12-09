@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Robot\RobotPutawayService;
@@ -188,8 +187,7 @@ class RobotPutawayJobTask extends Model implements Auditable
     public function warehouseStorage()
     {
         // 包含大宗和小包储位
-        return WarehouseStorage::withoutGlobalScope(DataTypeScope::class)
-        ->where('container_id', $this->container_id)
+        return WarehouseStorage::where('container_id', $this->container_id)
         ->where('storage_area', $this->storage_area)
         ->where('warehouse_id', $this->warehouse_id)
         ->first();

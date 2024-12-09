@@ -20,7 +20,6 @@ use App\ReturnPlanEntryBoxItem;
 use App\ReturnPlanEntryError;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
-use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -35,7 +34,7 @@ class CommodityMergeBuCreatedObserver
         $lock = Cache::get($cacheKey);
         if ($lock) {
             /** @var Commodity|null $commodity */
-            $commodity = Commodity::query()->withoutGlobalScope(DataTypeScope::class)->withTrashed()->find($commodityId);
+            $commodity = Commodity::query()->withTrashed()->find($commodityId);
             throw new LogicException("产品SKU：{$commodity->SKU}，正在进行合并，在此期间暂时不能进行业务操作");
         }
     }
