@@ -3,17 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
-use App\Exceptions\InventoryException;
 use App\Helper;
 use App\Http\Requests\Admin\ScatteredPutAwayController\IndexRequest;
-use App\InventoryLog;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;

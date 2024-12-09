@@ -2,18 +2,17 @@
 
 namespace Tests\Unit\Jobs\Inventory;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
-use App\CommodityWarehouse;
+use App\Commodity;
 use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehouseStorageBox;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;

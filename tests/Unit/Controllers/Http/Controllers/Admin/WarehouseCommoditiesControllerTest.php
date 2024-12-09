@@ -4,12 +4,12 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\Commodity;
-use App\WarehouseStorageBox;
-use App\Warehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

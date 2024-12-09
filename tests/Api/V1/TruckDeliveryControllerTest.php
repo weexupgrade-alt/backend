@@ -2,14 +2,14 @@
 
 namespace Tests\Http\Controllers\Api\V1;
 
+use App\Models\TruckDeliveryOrder;
+use App\Models\TruckQueryOrder;
 use App\User;
 use Carbon\Carbon;
-use Mockery\MockInterface;
-use Tests\FeatureTestCase;
-use App\Models\TruckQueryOrder;
-use App\Models\TruckDeliveryOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Mockery\MockInterface;
+use Tests\FeatureTestCase;
 
 class TruckDeliveryControllerTest extends FeatureTestCase
 {

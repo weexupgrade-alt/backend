@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -15,28 +13,24 @@ use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
-use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
 use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
-use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\OutboundOrderWriter;
@@ -53,9 +47,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
-
-use function Ramsey\Uuid\v1;
 
 class OutboundOrdersController extends BaseController
 {

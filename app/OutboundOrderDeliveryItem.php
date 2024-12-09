@@ -3,9 +3,7 @@
 namespace App;
 
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
-use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 

@@ -3,8 +3,6 @@
 namespace App\Services\ExcelWriter;
 
 use App\Commodity;
-use Illuminate\Http\Response;
-use League\Csv\Writer;
 
 /**
  * @deprecated 观察一段时间后，如果没有被使用，就删除

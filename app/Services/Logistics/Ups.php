@@ -2,10 +2,10 @@
 
 namespace App\Services\Logistics;
 
+use App\DimensionWithUnit;
 use App\ShippingChannel;
 use App\WeightConverter;
 use Carbon\Carbon;
-use App\DimensionWithUnit;
 
 class Ups extends LogisticsService
 {

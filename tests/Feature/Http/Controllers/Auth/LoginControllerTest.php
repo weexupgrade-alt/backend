@@ -6,7 +6,6 @@ use App\User;
 use App\UserEmployee;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Hash;
 use Tests\FeatureTestCase;
 
 /**

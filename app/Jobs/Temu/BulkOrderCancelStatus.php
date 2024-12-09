@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
-use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Services\Notify\TemuNotify;

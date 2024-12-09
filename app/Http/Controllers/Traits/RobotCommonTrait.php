@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Warehouse;
-use App\Traits\RobotTrait;
 use App\Exceptions\LogicException;
+use App\Traits\RobotTrait;
+use App\Warehouse;
 
 trait RobotCommonTrait
 {

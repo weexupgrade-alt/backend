@@ -4,13 +4,13 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\Notify\Feishu;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
+use App\Services\Notify\Feishu;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

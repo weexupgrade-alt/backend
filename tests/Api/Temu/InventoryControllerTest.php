@@ -11,7 +11,6 @@ use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class InventoryControllerTest extends FeatureTestCase

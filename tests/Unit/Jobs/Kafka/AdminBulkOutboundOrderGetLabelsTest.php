@@ -1,9 +1,9 @@
 <?php
 
 use App\BackendTask;
-use Tests\TestCase;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
 
 class AdminBulkOutboundOrderGetLabelsTest extends TestCase
 {

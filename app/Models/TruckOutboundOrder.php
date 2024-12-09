@@ -2,26 +2,25 @@
 
 namespace App\Models;
 
-use App\Traits\CurrencyStorage;
-use App\User;
-use Exception;
+use App\ChargeDetail;
+use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
+use App\Incrementer;
+use App\OrderAddress;
+use App\Services\Charge\Manager\TruckOutboundOrderManager;
+use App\Traits\ChargeTable;
+use App\Traits\CurrencyStorage;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\User;
 use App\Warehouse;
 use Carbon\Carbon;
-use App\Incrementer;
-use App\ChargeDetail;
-use App\OrderAddress;
-use App\InboundOrder;
-use App\Traits\ChargeTable;
-use App\Traits\StateMachine;
-use App\Models\TruckInboundOrder;
-use App\Exceptions\LogicException;
-use App\Traits\HasSnowflakePrimary;
+use Exception;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
-use App\Services\Charge\Manager\TruckOutboundOrderManager;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class TruckOutboundOrder extends Model implements Auditable
 {

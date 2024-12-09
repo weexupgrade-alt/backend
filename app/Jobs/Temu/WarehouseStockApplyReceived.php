@@ -3,14 +3,13 @@
 namespace App\Jobs\Temu;
 
 use App\Commodity;
+use App\InboundOrder;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryEntries;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
-use App\InboundOrder;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Bus\Dispatchable;

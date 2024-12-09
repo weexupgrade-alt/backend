@@ -3,23 +3,14 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\OutboundOrderPickingBatch;
 use App\Commodity;
-use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
 use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\User;
-use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;

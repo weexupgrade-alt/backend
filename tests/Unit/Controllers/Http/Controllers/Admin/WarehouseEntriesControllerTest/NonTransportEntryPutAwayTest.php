@@ -3,19 +3,19 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\InventoryLog;
-use App\Services\DataType\Scopes\DataTypeScope;
-use App\WarehouseStorageBox;
-use App\Warehouse;
 use App\CommodityWarehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\WarehouseInventoryLog;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InventoryLog;
 use App\PutawayWarehouseStorageBatch;
+use App\Services\DataType\Scopes\DataTypeScope;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

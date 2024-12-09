@@ -6,7 +6,6 @@ use App\AdminRole;
 use App\Http\Requests\Admin\AdminRolesController\ShowRequest;
 use App\Warehouse;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 
 class AdminRolesController extends BaseController
 {

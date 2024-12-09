@@ -2,29 +2,22 @@
 
 namespace Tests\Unit\Services\BackendTask;
 
-use Mockery;
-use Mockery\MockInterface;
-use Tests\FeatureTestCase;
-use App\BackendTask;
-use App\Helper;
-use App\Warehouse;
-use App\User;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskCreateManifests;
-use App\Services\Lock\LockDefine;
-use App\Exceptions\LogicException;
-use Illuminate\Support\Facades\Cache;
-use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
+use App\Jobs\BackendTaskProcessJob;
 use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use App\Services\AliLog;
-use Illuminate\Support\Facades\Queue;
-use App\Jobs\BackendTaskProcessJob;
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskCreateManifests;
+use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
+use App\User;
+use App\Warehouse;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class BackendTaskServiceTest extends FeatureTestCase
 {

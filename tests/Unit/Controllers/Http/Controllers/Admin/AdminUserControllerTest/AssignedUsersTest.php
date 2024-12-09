@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Admin\AdminUserControllerTest;
 
-use Illuminate\Support\Facades\DB;
 use Tests\Unit\UnitTestCase;
 
 class AssignedUsersTest extends UnitTestCase

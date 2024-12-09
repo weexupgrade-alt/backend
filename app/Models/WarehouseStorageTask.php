@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -13,7 +12,6 @@ use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\OutboundOrder;
-use App\WarehouseStocktakeRecommendStorageLog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
@@ -27,6 +25,7 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;

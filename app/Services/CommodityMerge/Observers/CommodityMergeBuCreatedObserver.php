@@ -3,14 +3,17 @@
 namespace App\Services\CommodityMerge\Observers;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
+use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryItem;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBoxItem;
@@ -18,9 +21,6 @@ use App\ReturnPlanEntryError;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\DataType\Scopes\DataTypeScope;
-use App\InboundOrderStocktake;
-use App\InboundOrder;
-use App\InboundOrderBoxItem;
 use Illuminate\Support\Facades\Cache;
 
 /**

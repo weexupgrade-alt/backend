@@ -2,8 +2,12 @@
 
 namespace Tests\Api\Robot;
 
-use App\WarehouseStorage;
 use App\Commodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
 use App\Models\Robot;
 use App\Models\RobotPutawayJob;
@@ -16,15 +20,11 @@ use App\Models\WarehouseStorageRobotTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\Warehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
-use App\InboundOrderBox;
-use App\InboundOrderBoxItem;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

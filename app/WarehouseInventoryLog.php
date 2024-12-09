@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\App;
 

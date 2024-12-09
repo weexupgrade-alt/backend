@@ -3,13 +3,12 @@
 namespace Tests\Feature\Home\Temu;
 
 use App\Models\TemuSkuMap;
-use App\Services\Temu\Tools\TemuTools;
 use App\User;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Http;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class AuthorizationControllerTest extends FeatureTestCase
 {

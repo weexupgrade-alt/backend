@@ -2,12 +2,12 @@
 
 namespace App\Console\Commands\Sys\Warehouse3;
 
+use App\CommodityWarehouse;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
-use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 

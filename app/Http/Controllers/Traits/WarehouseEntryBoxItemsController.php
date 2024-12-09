@@ -2,14 +2,7 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Http\Controllers\Traits\ControllerHelpers;
-use App\Services\Inventory\WarehouseManager;
-use App\InventoryLog;
-use App\MessageHelper;
-use App\InboundOrder;
-use Illuminate\Http\Request;
 use App\InboundOrderBoxItem;
-use DB;
 
 trait WarehouseEntryBoxItemsController
 {

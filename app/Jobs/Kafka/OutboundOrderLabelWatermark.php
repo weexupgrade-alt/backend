@@ -3,15 +3,13 @@
 namespace App\Jobs\Kafka;
 
 use App\Exceptions\LogicException;
-use App\Jobs\Kafka\KafkaJob;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
-use Exception;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 
 /**

@@ -4,16 +4,15 @@ namespace App\Models;
 
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\WarehouseStorage;
-use App\Traits\StateMachine;
-use App\Traits\HasSnowflakePrimary;
 use App\Services\Notify\NotifyServer;
-use App\InboundOrderStocktakeItem;
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\WarehouseStorage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class RobotPutawayJobTask extends Model implements Auditable
 {

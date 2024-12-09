@@ -4,10 +4,10 @@ namespace App\Console\Commands\Ones;
 
 use App\Commodity;
 use App\Helper;
-use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktakeItem;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 

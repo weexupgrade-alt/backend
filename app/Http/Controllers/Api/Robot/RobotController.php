@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers\Api\Robot;
 
-use Illuminate\Http\Request;
+use App\Exceptions\LogicException;
+use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
+use App\Jobs\Robot\PutawayJob\RobotPutawayJobCallbackJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Models\RobotPutawayJob;
 use App\Services\Notify\Feishu;
-use Spatie\ArrayToXml\ArrayToXml;
-use App\Exceptions\LogicException;
 use App\Services\Robot\RobotService;
-use App\Jobs\Robot\OrderJob\RobotOrderJobCallbackJob;
-use App\Jobs\Robot\PutawayJob\RobotPutawayJobCallbackJob;
+use Illuminate\Http\Request;
+use Spatie\ArrayToXml\ArrayToXml;
 
 class RobotController extends ApiController
 {

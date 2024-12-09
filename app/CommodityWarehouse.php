@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;

@@ -4,16 +4,16 @@ namespace App\Services\DataType;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\WarehouseInventoryLog;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
+use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Illuminate\Support\Facades\Schema;
 
 class DataTypeSelector

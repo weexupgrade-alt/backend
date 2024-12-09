@@ -1,12 +1,12 @@
 <?php
 
-use App\BackendTask;
-use Tests\TestCase;
 use App\AdminUser;
+use App\BackendTask;
 use App\Exceptions\LogicException;
-use Database\Seeders\AdminUserSeeder;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
 
 class BTaskAdminBulkOutboundOrderPrintLabelsTest extends TestCase
 {

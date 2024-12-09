@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\ReturnPlanEntryError;
-use Mockery;
-use Tests\FeatureTestCase;
-use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
 use App\InboundOrder;
 use App\InboundOrderBox;
+use App\ReturnPlanEntryError;
+use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class ReturnPlanEntryErrorManagerTest extends FeatureTestCase
 {

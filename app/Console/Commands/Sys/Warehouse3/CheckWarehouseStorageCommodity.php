@@ -10,7 +10,6 @@ use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use OSS\Model\Tag;
 
 class CheckWarehouseStorageCommodity extends Command
 {

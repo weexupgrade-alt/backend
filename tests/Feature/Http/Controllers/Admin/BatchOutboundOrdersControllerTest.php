@@ -2,17 +2,16 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\OutboundOrderPickingBatch;
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
-use App\CommodityWarehouse;
+use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderPickingBatch;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;

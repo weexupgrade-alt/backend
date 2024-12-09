@@ -2,16 +2,16 @@
 
 namespace Tests\Unit\Services;
 
-use Tests\TestCase;
+use App\Exceptions\LogicException;
+use App\Services\Sender\SenderService;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use App\Exceptions\LogicException;
-use GuzzleHttp\Handler\MockHandler;
-use App\Services\Sender\SenderService;
-use GuzzleHttp\Exception\ConnectException;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
 use Tests\Traits\MockData;
 
 class SenderServiceTest extends TestCase

@@ -3,14 +3,10 @@
 namespace App\Services\CommodityMerge;
 
 use App\Commodity;
-use App\Exceptions\PublishCancelException;
 use App\Helper;
-use App\Jobs\CommodityMerge\QueryBuCommodityJob;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\InboundOrder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Redis;
 
 /**
  * @description 检测产品在系统内的状态，是否可以合并

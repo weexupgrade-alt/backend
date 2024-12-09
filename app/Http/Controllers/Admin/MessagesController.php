@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\MessageHelper;
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 
 class MessagesController extends BaseController
 {

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use Carbon\Carbon;
 use App\AdminUser;
 use App\Commodity;
 use App\Models\WarehouseStoragePutawayHoldLog;
@@ -12,10 +11,11 @@ use App\ReturnOrder;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ReturnOrdersControllerTest extends FeatureTestCase
 {

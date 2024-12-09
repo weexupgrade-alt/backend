@@ -3,14 +3,14 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
-use App\PutawayWarehouseStorageBatch;
-use App\WarehouseStorageBox;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\PutawayWarehouseStorageBatch;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

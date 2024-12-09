@@ -3,16 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
 use App\Models\OutboundOrderLogistics;
-use Illuminate\Support\Facades\Log;
-use App\Traits\HasPriceTable;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\AssignWarehouse;
-use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
+use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
@@ -20,8 +17,9 @@ use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use App\Exceptions\UserStatementException;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class ShippingOrder

@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
-use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;

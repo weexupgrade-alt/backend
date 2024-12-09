@@ -3,8 +3,6 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\Helper;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -14,12 +12,12 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Lock\SimpleRoughLock;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

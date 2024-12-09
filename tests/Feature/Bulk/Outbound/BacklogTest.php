@@ -3,14 +3,13 @@
 namespace Tests\Feature\Bulk\Outbound;
 
 use App\Commodity;
-use App\WarehouseStorageBoxCommodity;
-use App\WarehouseStorage;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\CommodityWarehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;

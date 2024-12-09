@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\External;
 
-use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
-use App\Models\TruckDeliveryOrder;
 use App\Models\ExternalShortLink;
+use App\Models\TruckDeliveryOrder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class TruckDeliveryOrderController extends ShortLinkController
 {

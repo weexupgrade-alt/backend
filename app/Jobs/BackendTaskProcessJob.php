@@ -7,10 +7,10 @@ use App\Helper;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Lock\LockDefine;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 
 class BackendTaskProcessJob implements ShouldQueue

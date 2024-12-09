@@ -2,13 +2,12 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use Illuminate\Foundation\Testing\WithFaker;
-use Mockery;
 use App\BulkOutboundOrder;
 use App\OutboundOrderDelivery;
-use App\Helper;
-use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\BulkVCOrderManager;
+use Illuminate\Foundation\Testing\WithFaker;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class BulkVCOrderManagerTest extends FeatureTestCase
 {

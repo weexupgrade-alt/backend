@@ -2,17 +2,17 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
-use Tests\FeatureTestCase;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Cache;
-use Database\Seeders\TestingSeeder;
 use App\BulkOutboundOrder;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\User;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
+use Tests\FeatureTestCase;
 
 class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
 {

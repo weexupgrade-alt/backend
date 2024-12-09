@@ -2,18 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Helper;
 use App\AdminUser;
+use App\Helper;
 use App\Http\Requests\Admin\UsersController\IndexRequest;
 use App\Http\Requests\Admin\UsersController\ReviewDiscountsRequest;
 use App\Http\Requests\Admin\UsersController\ShowChangeStateRequest;
 use App\Http\Requests\Admin\UsersController\ShowDiscountsRequest;
 use App\Rules\IntegerArray;
 use App\User;
+use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Auth;
-use App\Exceptions\LogicException;
 
 class UsersController extends BaseController
 {

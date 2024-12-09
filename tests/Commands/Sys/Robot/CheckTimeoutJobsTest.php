@@ -4,15 +4,15 @@ namespace Tests\Commands\Sys\Robot;
 
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
-use App\Services\Notify\Feishu;
-use Carbon\Carbon;
-use Tests\TestCase;
 use App\Models\RobotPutawayJob;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
+use Tests\TestCase;
 
 class CheckTimeoutJobsTest extends TestCase
 {

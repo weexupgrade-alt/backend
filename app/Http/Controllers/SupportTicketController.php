@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Helper;
 use App\MessageHelper;
 use App\SupportTicket;
-use App\User;
-use Illuminate\Support\Facades\Auth;
 
 class SupportTicketController extends Controller
 {

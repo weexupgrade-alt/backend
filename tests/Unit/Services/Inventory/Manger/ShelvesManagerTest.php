@@ -4,20 +4,19 @@ namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\AdminUser;
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\WarehouseStorageBox;
-use App\Warehouse;
 use App\InboundOrder;
-use Tests\FeatureTestCase;
-use App\WarehouseStorage;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
-use App\Services\Inventory\StorageManager\ShelvesManager;
+use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;
+use Tests\FeatureTestCase;
 
 class ShelvesManagerTest extends FeatureTestCase
 {

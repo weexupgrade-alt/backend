@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals\Data;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -11,10 +12,8 @@ use App\Models\WarehouseStorageTransferLogs;
 use App\OutboundOrder;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
-use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class MoveUserCommodityToStackCommand extends Command
 {

@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers\ReturnPlan;
 
-use App\WarehouseStorageHistory;
-use App\Services\Logic\Common\UserIndexLogic;
-use Carbon\Carbon;
 use App\Http\Controllers\Controller;
+use App\Services\Logic\Common\UserIndexLogic;
 
 class IndexController extends Controller
 {

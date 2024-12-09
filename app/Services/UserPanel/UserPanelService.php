@@ -3,17 +3,16 @@
 namespace App\Services\UserPanel;
 
 use App\AdminUser;
-use App\User;
-use DB;
-use App\Helper;
-use Carbon\Carbon;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\OutboundOrder;
-use App\ReturnOrder;
-use App\Warehouse;
 use App\PutawayWarehouseCommodityBatch;
+use App\ReturnOrder;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
+use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;

@@ -3,9 +3,7 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
-use Mockery;
 use Tests\FeatureTestCase;
-use Illuminate\Support\Facades\Storage;
 
 class PriceTablesTest extends FeatureTestCase
 {

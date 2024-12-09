@@ -3,13 +3,13 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use App\InboundOrder;
-use App\InboundOrderBox;
-use App\InboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

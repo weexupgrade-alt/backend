@@ -4,7 +4,6 @@ namespace App\Services\AsyncTask\ExcelReader;
 
 use App\OutboundOrder;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\ExcelReader\OutboundOrderReader;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
 

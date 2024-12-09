@@ -1,8 +1,8 @@
 <?php
 
-use Tests\TestCase;
 use App\Queues\Kafka\KafkaConnector;
 use App\Queues\Kafka\KafkaQueue;
+use Tests\TestCase;
 
 class KafkaConnectorTest extends TestCase
 {

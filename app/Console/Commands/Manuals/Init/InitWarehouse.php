@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Manuals\Init;
 
-use App\WarehouseStorage;
-use Illuminate\Console\Command;
-use App\Warehouse;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Warehouse;
+use App\WarehouseStorage;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 

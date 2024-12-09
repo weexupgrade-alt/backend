@@ -2,13 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
-use App\AdminRole;
-use App\AdminUser;
-use Carbon\Carbon;
 use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
-use Tests\TestCase;
 
 class AccountControllerTest extends FeatureTestCase
 {

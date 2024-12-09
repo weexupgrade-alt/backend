@@ -3,12 +3,12 @@
 namespace App\Services\BackendTask;
 
 use App\AdminUser;
+use App\Exceptions\LogicException;
+use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
-use App\Exceptions\LogicException;
-use Illuminate\Database\Eloquent\Builder;
-use App\Jobs\Robot\RobotEventLogUpdateJob;
 use App\Services\Robot\RobotPutawayService;
+use Illuminate\Database\Eloquent\Builder;
 
 class BTaskRobotWarehouseEntryPutawayJobCancel extends BackendTaskService
 {

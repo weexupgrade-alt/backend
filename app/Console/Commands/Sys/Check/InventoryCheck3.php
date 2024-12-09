@@ -2,22 +2,17 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkCommodityDiscard;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Helper;
+use App\InboundOrder;
 use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * https://github.com/zipto/backend-app/issues/1381#issuecomment-1631708809

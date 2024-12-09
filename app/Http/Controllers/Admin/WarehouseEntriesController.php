@@ -4,28 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Helper;
 use App\Http\Controllers\Traits\AdminWarehouseEntriesController;
-use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
-use App\Models\InboundOrderStocktakeBox;
-use App\Rules\SnowflakeId;
-use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
-use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Inventory\StorageManager\TransportShelvesManager;
-use App\Services\WeChatService;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
-use App\WarehouseStorage;
-use App\WarehouseStorageBoxCommodity;
-use App\WxUser;
-use Carbon\Carbon;
+use App\Models\InboundOrderStocktakeBox;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Services\Inventory\StorageManager\TransportShelvesManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 
 class WarehouseEntriesController extends BaseController
 {

@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Helpers;
 
-use Tests\TestCase;
 use App\Helper;
+use Tests\TestCase;
 
 /**
  *

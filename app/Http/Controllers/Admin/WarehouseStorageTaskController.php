@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
@@ -16,6 +14,8 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Rules\IntegerArray;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;

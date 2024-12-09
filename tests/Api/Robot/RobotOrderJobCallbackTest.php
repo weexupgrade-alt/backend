@@ -2,18 +2,18 @@
 
 namespace Tests\Api\Robot;
 
-use App\OutboundOrderPickingBatch;
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryItem;
-use App\WarehouseStorageBox;
-use App\WarehouseStorage;
+use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotUser;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderPickingBatch;
 use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

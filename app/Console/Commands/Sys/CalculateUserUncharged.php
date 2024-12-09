@@ -2,15 +2,15 @@
 
 namespace App\Console\Commands\Sys;
 
-use App\Services\Notify\Feishu;
-use App\Warehouse;
-use Illuminate\Console\Command;
-use App\OutboundOrder;
 use App\BulkOutboundOrder;
 use App\Helper;
+use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use Illuminate\Support\Facades\Redis;
+use App\Warehouse;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Redis;
 
 class CalculateUserUncharged extends Command
 {

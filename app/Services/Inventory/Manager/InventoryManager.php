@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\Exceptions\InventoryException;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
 
 class InventoryManager

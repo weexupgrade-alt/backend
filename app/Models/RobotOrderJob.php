@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
@@ -23,10 +23,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
-use Psr\Container\NotFoundExceptionInterface;
+use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
 use RuntimeException;
 use Throwable;

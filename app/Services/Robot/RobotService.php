@@ -5,10 +5,12 @@ namespace App\Services\Robot;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\RobotEventLog;
-use App\Models\RobotPutawayJob;
 use App\Models\RobotOrderJob;
+use App\Models\RobotPutawayJob;
 use App\Services\Notify\Feishu;
 use ErrorException;
+use Godruoyi\Snowflake\LaravelSequenceResolver;
+use Godruoyi\Snowflake\Snowflake;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ConnectException;
@@ -16,13 +18,11 @@ use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\ServerException;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Cache;
-use Psr\Log\InvalidArgumentException;
-use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Log\InvalidArgumentException;
 use Spatie\ArrayToXml\ArrayToXml;
 use Throwable;
-use Godruoyi\Snowflake\LaravelSequenceResolver;
-use Godruoyi\Snowflake\Snowflake;
 
 class RobotService
 {

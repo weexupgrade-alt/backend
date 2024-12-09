@@ -2,9 +2,6 @@
 
 namespace App\Console\Commands\Ones\ClearDataCommand;
 
-use App\DataScopePermission;
-use App\Helper;
-use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

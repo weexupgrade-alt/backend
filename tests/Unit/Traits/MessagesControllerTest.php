@@ -2,14 +2,12 @@
 
 namespace Tests\Unit\Traits;
 
-use App\WarehouseInventoryLog;
-use App\WarehouseStorage;
 use App\Commodity;
 use App\Http\Controllers\Admin\MessagesController;
 use App\InventoryLog;
-use App\Traits\ChargeTable;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
 class MessagesControllerTest extends FeatureTestCase

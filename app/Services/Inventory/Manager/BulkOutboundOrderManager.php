@@ -2,10 +2,10 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\OutboundOrderDeliveryItem;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\OutboundOrderDeliveryItem;
 use App\Services\Inventory\WarehouseManager;
 
 class BulkOutboundOrderManager extends InventoryManager

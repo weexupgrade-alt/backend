@@ -4,18 +4,15 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Contracts\Container\BindingResolutionException;
 use App\Traits\OrderMaterial;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
-use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * Class BulkOutboundOrderDeliveryBox

@@ -3,11 +3,11 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
-use App\CommodityWarehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;

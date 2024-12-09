@@ -4,7 +4,6 @@ namespace App;
 
 use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;

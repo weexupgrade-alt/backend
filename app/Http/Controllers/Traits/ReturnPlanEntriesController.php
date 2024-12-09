@@ -2,20 +2,14 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Helper;
-use DB;
-use Auth;
-use Excel;
 use App\Commodity;
-use App\ReturnPlanEntryBoxItem;
-use App\InboundOrder;
-use App\InboundOrderBoxItem;
-use App\InboundOrderBox;
-use App\ReturnPlanEntryBox;
-use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
+use App\Helper;
+use App\InboundOrder;
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
+use DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 

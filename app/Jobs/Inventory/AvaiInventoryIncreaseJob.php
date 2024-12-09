@@ -5,16 +5,16 @@ namespace App\Jobs\Inventory;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
+use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\LockableOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 {

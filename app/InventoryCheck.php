@@ -2,10 +2,10 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
 use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class InventoryCheck extends Model implements Auditable

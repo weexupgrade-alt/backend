@@ -4,17 +4,15 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
+use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\IChargeable;
-use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use Carbon\Carbon;
 
 /**
  * App\WarehouseStorageHistory

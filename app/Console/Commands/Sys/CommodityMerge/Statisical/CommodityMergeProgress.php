@@ -7,7 +7,6 @@ use App\CommodityPlan;
 use App\Helper;
 use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\User;
 use App\Warehouse;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;

@@ -4,16 +4,16 @@ namespace App\Console\Commands;
 
 use App\AdminUser;
 use App\Commodity;
-use App\WarehouseStorageBoxCommodity;
 use App\Helper;
 use App\Imports\BulkScatterImport;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
+use App\OutboundOrder;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Warehouse;
 use App\WarehouseStorage;
-use App\OutboundOrder;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;

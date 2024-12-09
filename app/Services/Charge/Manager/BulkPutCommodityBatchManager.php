@@ -3,7 +3,6 @@
 namespace App\Services\Charge\Manager;
 
 use App\Commodity;
-use App\WarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\PutawayWarehouseCommodityBatch;
@@ -12,6 +11,7 @@ use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
+use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;

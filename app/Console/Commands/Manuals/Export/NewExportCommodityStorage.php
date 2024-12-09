@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands\Manuals\Export;
 
-use App\User;
-use App\Helper;
-use App\Warehouse;
 use App\Commodity;
+use App\Helper;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 

@@ -2,9 +2,6 @@
 
 namespace App\Services\ExcelWriter;
 
-use Illuminate\Http\Response;
-use League\Csv\Writer;
-
 class WarehouseEntryWriter extends DefaultWriter
 {
     protected function header(): array

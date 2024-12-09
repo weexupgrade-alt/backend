@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\AdminUser;
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\Warehouse;

@@ -4,7 +4,6 @@ namespace App;
 
 use App\Models\InboundOrderStocktakeBox;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\BulkWarehouseEntriesTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnOrderStockTakeManager;
 use App\Services\Inventory\StockTakeManager\ReturnPlanStockTakeManager;
@@ -63,7 +62,7 @@ class InboundOrderStocktake extends Model implements Auditable
             self::STATUS_PRINTED,
         ];
     }
-    
+
     public function __construct(array $attributes = [])
     {
         parent::__construct($attributes);
