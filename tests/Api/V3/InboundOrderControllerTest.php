@@ -84,6 +84,13 @@ class InboundOrderControllerTest extends FeatureTestCase
         $this->assertEquals($info->entry_type, $responseData['entryType']);
     }
 
+    /**
+     * 查询入库单列表
+     * /api/v3/inbound-order
+     * - GET
+     * - query
+     * @group v3
+     */
     public function testShow()
     {
         //查询详情错误的id
@@ -94,14 +101,13 @@ class InboundOrderControllerTest extends FeatureTestCase
         $message = $response->json('message');
         $this->assertStringContainsString('入库单不存在', $message);
         //创建一个入库单
-        $commodity = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
-        //查正确的
+        $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-order/80000');
+        ])->json('GET', 'api/v3/inbound-order/' . $inboundOrder->id);
         $response->assertStatus(200);
         $data = $response->json('data');
-        $this->assertEquals($data['trackingNumber'], $commodity->trackingNumber);
+        $this->assertEquals($data['trackingNumber'], $inboundOrder->trackingNumber);
     }
 
     /**
