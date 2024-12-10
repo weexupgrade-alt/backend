@@ -26,9 +26,9 @@ class OutboundOrdersController extends ApiController
 {
     protected OutboundOrdersService $outboundOrdersService;
 
-    public function __construct(OutboundOrdersService $outboundOrdersService)
+    public function __construct()
     {
-        $this->outboundOrdersService = $outboundOrdersService;
+        $this->outboundOrdersService = new OutboundOrdersService();
     }
     /**
      * User: Yan
@@ -95,7 +95,7 @@ class OutboundOrdersController extends ApiController
         if (!User::isERPSupported($erpName)) {
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
-        $data = $this->outboundOrdersService->show($orderId);
+        $data = $this->outboundOrdersService->show($orderId, null);
 
         return response()->json($data);
     }

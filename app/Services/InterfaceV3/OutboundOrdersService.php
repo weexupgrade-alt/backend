@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Http\Requests\OutboundOrderRequest;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -71,28 +70,26 @@ class OutboundOrdersService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param int|null $orderId //通过id查询订单
-     * @param int|null $erpOrderId //通过erpId查询订单
-     * @return array
+     * @param null $orderId //通过id查询订单
+     * @param null $erpOrderId //通过erpId查询订单
      * 查询出库单详情
      * @throws LogicException
      */
-    public function show(int $orderId = null, int $erpOrderId = null): array
+    public function show($orderId = null, $erpOrderId = null)
     {
         if (!isset($orderId) && !isset($erpOrderId)) {
             throw new LogicException('订单ID或者ERP订单ID必须传一个');
         }
         $order = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
-            ->where('user_id', Auth::user()->id)
-            ->where('id', $orderId);
+            ->where('user_id', Auth::user()->id);
         if ($erpOrderId) {
             $order = $order->where('erp_order_id', $erpOrderId)
                 ->where('erp_name', User::ERP_DIANXIAOMI);
         } else {
-            $order = $order->where('order_id', $orderId);
+            $order = $order->where('orderId', $orderId);
         }
-        $order = $order->withTrashed()->find($orderId);
+        $order = $order->withTrashed()->first();
         if (!$order) {
             throw new LogicException('找不到订单' . $orderId);
         }

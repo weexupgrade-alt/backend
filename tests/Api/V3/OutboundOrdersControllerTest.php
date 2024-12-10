@@ -82,81 +82,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         }
     }
 
-    public function testOutboundOrdersStoreWithPackageType()
-    {
-        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
-        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
-        $orderData = [
-            'warehouse_id' => 1,
-            'erp_name' => User::ERP_SISHUN,
-            'erp_order_id' => $this->faker->randomNumber(),
-            'ref_no' => $this->faker->word(),
-            'shop_name' => $this->faker->word(),
-            'shipping_channel_key' => 'FedEx_GRD',
-            'is_sigcon' => false,
-            'remark' => $this->faker->sentence(),
-            'is_package' => false,
-            'orderType' => 'outbound_order',
-            'consigneeAddress' => [
-                'country' => 'US',
-                'contact_name' => 'TEST NAME',
-                'street1' => '4101 W 42nd Pl, Chicago',
-                'city' => 'Chicago',
-                'state' => 'IL',
-                'postal_code' => '60632',
-            ],
-            'items' => [
-                [
-                    'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
-                ],
-            ],
-        ];
-        //post wrong package type
-        $orderData['package_type'] = 'wrong_package_type';
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            route('api.v2.outboundOrders.store'),
-            $orderData
-        );
-        $response->assertStatus(400);
-
-        //post with package type is null
-        $orderData['package_type'] = null;
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            route('api.v2.outboundOrders.store'),
-            $orderData
-        );
-        $response->assertStatus(200);
-        $order = OutboundOrder::latest()->first();
-        $this->assertEquals($order->is_package, false);
-        $this->assertEquals($order->package_type, null);
-
-        // post right package type
-        $orderData['package_type'] = OutboundOrder::PACKAGE_TYPE_BUBBLE;
-        $orderData['erp_order_id'] = $this->faker->numberBetween(1, 10000);
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            route('api.v2.outboundOrders.store'),
-            $orderData
-        );
-        $response->assertStatus(200);
-        $order = OutboundOrder::latest('id')->first();
-        $this->assertEquals($order->is_package, true);
-        $this->assertEquals($order->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
-    }
-
+    /**
+     * User: Yan
+     * DateTime: 2024/12/10
+     * @return void
+     * @group v3
+     * 查询出库单列表
+     */
     public function testIndex()
     {
         $this->prepareData();
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v2.outboundOrders.index', [
-            'erp_name' => User::ERP_MABANG
+        ])->get(route('api.v3.outboundOrders.index', [
+            'erpName' => User::ERP_MABANG,
+            'warehouseId' => 1,
         ]));
         $response->assertStatus(200);
         $data = $response->json('0');
@@ -165,15 +105,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('ship_to', $data);
     }
 
+    /**
+     * User: Yan
+     * DateTime: 2024/12/10
+     * @return void
+     * @group v3
+     * 查询出库单详情
+     */
     public function testShow()
     {
         $order = $this->prepareData();
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v2.outboundOrders.show', [
-            'orderId' => $order->orderId,
-            'erp_name' => User::ERP_MABANG
-        ]));
+        ])->json('GET', 'api/v3/outbound-orders/' . $order->orderId, [
+            'erpName' => User::ERP_MABANG,
+        ]);
         $response->assertStatus(200);
         $data = $response->json();
         $this->assertArrayHasKey('items', $data);
@@ -181,11 +127,45 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('ship_to', $data);
     }
 
+    /**
+     * User: Yan
+     * DateTime: 2024/12/10
+     * @return void
+     * @group v3
+     * 查询ERP出库单详情
+     */
+    public function testErpShow()
+    {
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/erp/' . 1, [
+            'erpName' => User::ERP_MABANG,
+        ]);
+        //找不到订单
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('找不到订单', $message);
+
+        $order = $this->prepareData();
+
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/erp/' . $order->erp_order_id, [
+            'erpName' => User::ERP_DIANXIAOMI,
+        ]);
+        $response->assertStatus(200);
+        $data = $response->json();
+        $this->assertArrayHasKey('items', $data);
+        $this->assertArrayHasKey('commodity', $data['items'][0]);
+        $this->assertArrayHasKey('ship_to', $data);
+    }
     public function prepareData(): mixed
     {
         $order = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'warehouse_id' => 1
+            'user_id'      => $this->user->id,
+            'warehouse_id' => 1,
+            'erp_order_id' => $this->faker->randomNumber(8),
+            'erp_name'     => User::ERP_DIANXIAOMI
         ]);
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -200,45 +180,231 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order['id'],
             'orderable_type' => OutboundOrder::class,
         ]);
+        //WarehouseShippingChannel
+
         return $order;
     }
-    public function testOutboundOrdersStoreFail()
+
+    /**
+     * @return void
+     * @group v3
+     * 创建出库单 失败
+     * @group outboundOrdersStore
+     */
+    public function testOutboundOrdersStore()
     {
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         $orderData = [
-            'warehouse_id' => 1,
-            'erp_name' => User::ERP_SISHUN,
-            'erp_order_id' => $this->faker->randomNumber(),
-            'ref_no' => $this->faker->word(),
-            'shop_name' => $this->faker->word(),
-            'shipping_channel_key' => 'FedEx_GRD',
-            'is_sigcon' => false,
-            'remark' => $this->faker->sentence(),
-            'is_package' => false,
-            'consigneeAddress' => [
-                'country' => 'US',
-                'contact_name' => 'TEST NAME',
-                'street1' => '4101 W 42nd Pl, Chicago',
-                'city' => 'Chicago',
-                'state' => 'IL',
-                'postal_code' => '60632',
-            ],
+            'consigneeAddress' =>
+                [
+                    'country' => 'US',
+                    'contactName' => 'NAME',
+                    'street1' => '4101 W 42nd Pl, Chicago',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'postalCode' => '60632',
+                    "phone" => "131000000",
+                ],
             'items' => [
                 [
-                    'key' => $commodity->id,
+                    'id' => $commodity->id,
                     'count' => $this->faker->numberBetween(1, 100)
                 ],
             ],
+            'shippingChannelKey' => 'ZIPTO_HD_LTL',
+            'isSigcon' => false,
+            'refNo' => 'can-123123',
+            'shopName' => '店铺name',
+            'remark' => '备注',
+            'packageType' => 'custom',
         ];
 
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
-            route('api.v2.outboundOrders.store'),
+            route('api.v3.outboundOrders.store'),
             $orderData
-        )->assertStatus(400) //请选择其他渠道
-        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
+        )->assertStatus(422) //请选择其他渠道
+        ->assertSee('\u6e20\u9053ZIPTO_HD_LTL\u4e0d\u53ef\u7528 \u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
+        $orderData['shippingChannelKey'] = 'ZIPTO_EXP';
+        factory(WarehouseShippingChannel::class)->create([
+            'warehouse_id' => 1,
+            'channel_key' => $orderData['shippingChannelKey'],
+            'status' => WarehouseShippingChannel::STATUS_ACTIVE,
+        ]);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $response->assertStatus(200);
     }
+
+    /**
+     * @return void
+     * @group v3
+     * /api/v3/outbound-orders/customer-label
+     * 创建平台自提（上传）单
+     */
+    public function testCustomerLabel()
+    {
+        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $orderData = [
+            'boxes' => [
+                [
+                    'items' => [
+                        [
+                            'id' => $commodity->id,
+                            'count' => 1
+                        ]
+                    ],
+                    "labelImageFile" => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABjElEQVR42mNk",
+                    "trackingNo" => "123456789",
+                    "packageType" => "plastic"
+                ]
+            ],
+            'deliveries' => [
+                'reference1' => '987654321'
+            ],
+            'warehouseId' => 1
+        ];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/outbound-orders/customer-label', $orderData);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * api.v3.outboundOrders.storeBillToThird
+     * 创建出库单-第三方账单
+     * @group v3
+     */
+    public function testBillToThird()
+    {
+//        {
+//            "deliveries": [
+//    {
+//        "boxes": [
+//        {
+//            "items": [
+//            {
+//                "id": "692740273217867776",
+//              "count": 1
+//            },
+//            {
+//                "id": "692740272806825984",
+//              "count": 1
+//            }
+//          ],
+//          "packageType": "custom"
+//        }
+//      ],
+//      "formData": {
+//        "shipFrom": {
+//            "contactName": "fahuoxin",
+//          "phone": "dianhua"
+//        },
+//        "reference_1": "C1",
+//        "reference_2": "C2",
+//        "shippingChannelKey": "FedEx_GRD",
+//        "billThirdParty": {
+//            "billThirdPartyAccount": "zhanghao",
+//          "billThirdPartyPostalCode": "youbian"
+//        },
+//        "shipTo": {
+//            "contactName": "zs",
+//          "phone": "13111111111",
+//          "email": "12@qq.com",
+//          "street1": "1111",
+//          "street2": "22222",
+//          "country": "US",
+//          "state": "Z",
+//          "city": "CS",
+//          "postalCode": "40000"
+//        }
+//      }
+//    }
+//  ],
+//  "warehouseId":1
+//}
+        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $orderData = [
+            'deliveries' => [
+                [
+                    'boxes' => [
+                        [
+                            'items' => [
+                                [
+                                    'id' => $commodity->id,
+                                    'count' => 1
+                                ]
+                            ],
+                            'packageType' => 'custom'
+                        ]
+                    ],
+                    'formData' => [
+                        'shipFrom' => [
+                            'contactName' => 'fahuoxin',
+                            'phone' => 'dianhua'
+                        ],
+                        'reference_1' => 'C1',
+                        'reference_2' => 'C2',
+                        'shippingChannelKey' => 'FedEx_GRD',
+                        'billThirdParty' => [
+                            'billThirdPartyAccount' => 'zhanghao',
+                            'billThirdPartyPostalCode' => 'youbian'
+                        ],
+                        'shipTo' => [
+                            'contactName' => 'zs',
+                            'phone' => '13111111111',
+                            'email' => "12@qq.com",
+                            'street1' => '1111',
+                            'street2' => '22222',
+                            'country' => 'US',
+                            'state' => 'Z',
+                            'city' => 'CS',
+                            'postalCode' => '40000'
+                        ],
+                    ],
+                ]
+            ],
+            'warehouseId' => 1,
+        ];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/outbound-orders/bill-to-third', $orderData);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * @return void
+     * 取消订单
+     * /api/v3/outbound-orders/cancel-orders
+     * @group v3
+     */
+    public function testCancelOrders()
+    {
+        //创建2个出库单
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $outboundOrder2 = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $orderIds = [$outboundOrder->id, $outboundOrder2->id];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(route('api.v3.outboundDirectOrders.cancel'), ['orderIds' => $orderIds]);
+        $response->assertStatus(200);
+        //查询出库单是否存在
+        $selectCount = OutboundOrder::query()->whereIn('id', $orderIds)->count();
+        $this->assertEquals(0, $selectCount);
+    }
+
+
     public function testGetShippingChannel()
     {
         // 清空数据库已有渠道
@@ -260,8 +426,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     /**
      * 测试作废TEMU订单失败
      * @group Temu
+     * @group v3
      */
-    public function testDeleteTemuOrderBlocked()
+    public function testDeleteOrderBlocked()
     {
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
@@ -270,10 +437,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
-        $this->withHeaders([
+        $S = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(route('api.v2.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->orderId]])
-            ->assertStatus(400) // 取消失败
-            ->assertSee('\u53d6\u6d88\u5931\u8d25');
+        ])->postJson(route('api.v3.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->id]])
+            ->assertStatus(422) // 取消失败
+            ->assertSee('\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
     }
 }

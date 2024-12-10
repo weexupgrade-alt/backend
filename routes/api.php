@@ -209,10 +209,10 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             ->name('api.v3.outboundOrders.store');
         # 创建平台自提（上传）出库单
         Route::post('outbound-orders/customer-label', [OutboundOrdersController::class, 'storeCustomerLabel'])
-            ->name('api.v3.outboundOrders.store');
+            ->name('api.v3.outboundOrders.storeCustomerLabel');
         # 创建平台自提（直连）出库单
         Route::post('outbound-orders/bill-to-third', [OutboundOrdersController::class, 'storeBillToThird'])
-            ->name('api.v3.outboundOrders.store');
+            ->name('api.v3.outboundOrders.storeBillToThird');
         # 取消出库单
         Route::post('outbound-orders/cancel-orders', [OutboundOrdersController::class, 'cancel'])
             ->name('api.v3.outboundDirectOrders.cancel');
