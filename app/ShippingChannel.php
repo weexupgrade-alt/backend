@@ -165,8 +165,6 @@ class ShippingChannel
         $api = $this->getApiClassInstance($order);
 
         $apiParams = $this->getAttribute('api_params');
-//        dd($apiParams);
-//dd( $api->extraPrice($apiParams, $withOverResults));
         return $api->extraPrice($apiParams, $withOverResults);
     }
 
