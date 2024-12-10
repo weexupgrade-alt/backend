@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @deprecated 已作废，addresses表已删除
+ */
 class Address extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;

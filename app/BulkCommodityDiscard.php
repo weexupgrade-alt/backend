@@ -15,7 +15,7 @@ use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
 
 /**
- * @deprecated
+ * @deprecated 已作废，bulk_commodity_discards表已删除
  * @property int $count
  */
 class BulkCommodityDiscard extends AppModel implements Auditable

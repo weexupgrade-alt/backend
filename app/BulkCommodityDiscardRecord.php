@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @deprecated
+ * @deprecated 已作废，bulk_commodity_discard_records表已删除
  */
 class BulkCommodityDiscardRecord extends AppModel implements Auditable
 {
