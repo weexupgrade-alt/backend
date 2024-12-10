@@ -232,6 +232,6 @@ class InboundOrderService
         if ($type == '') {
             throw new LogicException('不支持的文件类型');
         }
-        return Helper::uploadOss($base64File, $fileKey, $type);
+        return Helper::uploadOss($base64File, $fileKey, $type, true);
     }
 }

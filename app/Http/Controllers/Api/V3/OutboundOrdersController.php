@@ -328,19 +328,14 @@ class OutboundOrdersController extends ApiController
                 array_unshift($res, $summary[0]);
             }
             $res = array_reverse($res);
-            dd($res);
             $data['delivery_description'] = $res[0];
             $data['delivery_status'] = $res[0];
             return response()->json($data, 200);
         }
 
         if (in_array($shippingChannelKey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
-            $company = "dhl";
-            if (in_array($shippingChannelKey, $dhlChannelKeys)) {
-                $company = 'dhl';
-            } elseif (in_array($shippingChannelKey, $osmChannelKeys)) {
-                $company = "osm";
-            }
+            $channelKeys = $this->getChannelKeys();
+            $company = $channelKeys[$shippingChannelKey];
             $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
             $data = [];
             if (isset($result[0]['event_cn_description']) && isset($result[0]['event_time'])) {
@@ -351,5 +346,33 @@ class OutboundOrdersController extends ApiController
         }
 
         throw new LogicException('渠道不可用 请选择其他渠道');
+    }
+    private array $config_files = [
+        'us_dhl',
+        'us_fedex',
+        'us_osm',
+        'us_ups',
+        'us_exp',
+        'us_asendia',
+    ];
+    private function getChannelKeys(): array
+    {
+        $channel_keys = [];
+        foreach ($this->config_files as $config) {
+            $config_file = "channel_" . $config;
+            $shipping_config = config("shipping." . $config_file);
+            foreach ($shipping_config as $channel_key => $channel) {
+                if (isset($channel['disabled']) && $channel['disabled']) {
+                    continue; // 被禁用的渠道不查询
+                }
+                //如果配置为void则跳出
+                if ($channel['api'] == 'void') {
+                    continue;
+                }
+                $apiClass = config('shipping.api.' . $channel['api'])['class'];
+                $channel_keys[$channel_key] = $apiClass::CHANNEL_NAME;
+            }
+        }
+        return $channel_keys;
     }
 }

@@ -2,6 +2,8 @@
 
 namespace Tests\Api\V3;
 
+use App\Commodity;
+use App\InboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -26,6 +28,97 @@ class InboundOrderControllerTest extends FeatureTestCase
      * @group v3
      * 创建头程入库单
      * /api/v3/inbound-order
-     *
+     *  - POST
      */
+    public function testStore()
+    {
+        //创建个商品
+        $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
+        //请求参数isOfficialShipper
+        $responseData['isOfficialShipper'] = false;
+        $responseData['entryType'] = 'partly';
+        //随机生产运单号
+        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        //随机生产remark
+        $responseData['remark'] = 'test';
+        //随机生产箱子数据
+        $responseData['boxes'] = [
+            [
+                'boxId' => 1,
+                'items' => [
+                    [
+                        'id'    => $commodity->id,
+                        'count' => 33
+                    ]
+                ]
+            ]
+        ];
+        //生成一个xlsx的base64文件
+        $responseData['commercialInvoiceFile'] =
+            base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
+        $responseData['packingListFile'] =
+            base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
+        $responseData['customsFile'] =
+            base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-order', $responseData);
+        $response->assertStatus(200);
+        $info = InboundOrder::query()->where('trackingNumber', $responseData['trackingNumber'])->first();
+        $this->assertNotNull($info);
+        $this->assertEquals($info->trackingNumber, $responseData['trackingNumber']);
+        $this->assertEquals($info->remark, $responseData['remark']);
+        $this->assertEquals($info->entry_type, $responseData['entryType']);
+
+        //更新入库单
+        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        $responseData['inboundOrderID'] = $info->id;
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-order', $responseData);
+        $response->assertStatus(200);
+        $info = InboundOrder::query()->where('trackingNumber', $responseData['trackingNumber'])->first();
+        $this->assertNotNull($info);
+        $this->assertEquals($info->trackingNumber, $responseData['trackingNumber']);
+        $this->assertEquals($info->remark, $responseData['remark']);
+        $this->assertEquals($info->entry_type, $responseData['entryType']);
+    }
+
+    public function testShow()
+    {
+        //查询详情错误的id
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-order/1');
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('入库单不存在', $message);
+        //创建一个入库单
+        $commodity = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
+        //查正确的
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-order/80000');
+        $response->assertStatus(200);
+        $data = $response->json('data');
+        $this->assertEquals($data['trackingNumber'], $commodity->trackingNumber);
+    }
+
+    /**
+     * 作废入库单
+     * /api/v3/inbound-order/{inboundOrderID}
+     * inboundOrderID
+     */
+    public function testDestroy()
+    {
+        //创建一个入库单
+        $commodity = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
+        //作废
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/inbound-order/' . $commodity->id);
+        $response->assertStatus(200);
+        $info = InboundOrder::query()->find($commodity->id);
+        $this->assertNull($info);
+    }
 }

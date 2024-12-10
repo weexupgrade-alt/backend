@@ -222,7 +222,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         # 更新tracking信息
         Route::post('outbound-orders/update-tracking', [OutboundOrdersController::class, 'updateTracking'])
             ->name('api.v3.outboundOrders.updateTracking');
-        # 获取物流信息 Todo
+        # 获取物流信息
         Route::post('outbound-orders/get-tracking-status', [OutboundOrdersController::class, 'getTrackStatus'])
             ->name('api.v3.outboundOrders.tracking');
     });
