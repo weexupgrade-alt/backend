@@ -8,6 +8,7 @@ use App\Http\Controllers\Traits\ControllerHelpers;
 use App\Http\Controllers\Traits\WarehouseEntriesController;
 use App\InboundOrder;
 use App\Services\InterfaceV3\InboundOrderService;
+use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -52,6 +53,7 @@ class InboundOrderController extends ApiController
             'customsFileFile'       => 'required_if:isOfficialShipper,true|string',
             'packingListFile'       => 'required_if:isOfficialShipper,true|string',
             'entryType'             => 'required',
+            'erpName' => 'required|string',
         ], [
             'isOfficialShipper.required'        => '是否至美通承运必填，请核对',
             'trackingNumber.required_if'        => '运单号/柜号必填，请核对',
@@ -59,6 +61,7 @@ class InboundOrderController extends ApiController
             'customsFileFile.required_if'       => 'Customs File必填',
             'packingListFile.required_if'       => 'Packing List必填',
             'entryType.required'                => '发货类型必填',
+            'erpName.required'                  => 'ERP名称必须填写',
         ]);
         $params = $request->all();
         $isOfficial = $request->input('isOfficialShipper', null);
@@ -69,6 +72,11 @@ class InboundOrderController extends ApiController
         $customsFileFile = $request->input('packingListFile');
         $isTransport = $request->input('isTransport', false);
         $remark = $request->input('remark', '');
+        $erpName = $request->input('erpName', '');
+        if (!User::isERPSupported($erpName)) {
+            throw new LogicException('不支持的ERP, 请联系客服');
+        }
+
         $boxes = $params['boxes'];
         //处理$isOfficial为字符串
         $isOfficial = $isOfficial == 'true';
@@ -155,9 +163,20 @@ class InboundOrderController extends ApiController
      * @return JsonResponse
      * 查询入库单详情
      * @throws LogicException
+     * @throws ValidationException
      */
-    public function show($id): JsonResponse
+    public function show($id, Request $request): JsonResponse
     {
+        $this->validate($request, [
+            'erpName'      => 'required|string',
+        ], [
+            'erpName.required'      => 'ERP名称必须填写',
+            'erpName.string'        => 'ERP名称必须是字符串',
+        ]);
+        $erpName = $request->input('erpName', '');
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
         $inboundOrderInfo = $this->inboundOrderService->show($id);
         return $this->response($inboundOrderInfo);
     }
@@ -167,11 +186,23 @@ class InboundOrderController extends ApiController
      * User: Yan
      * DateTime: 2024/12/8
      * @param $id
+     * @param Request $request
      * @return JsonResponse
      * @throws LogicException 删除入库单
+     * @throws ValidationException
      */
-    public function destroy($id): JsonResponse
+    public function destroy($id, Request $request): JsonResponse
     {
+        $this->validate($request, [
+            'erpName'      => 'required|string',
+        ], [
+            'erpName.required'      => 'ERP名称必须填写',
+            'erpName.string'        => 'ERP名称必须是字符串',
+        ]);
+        $erpName = $request->input('erpName', '');
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
         $this->inboundOrderService->destroy($id);
         return $this->response();
     }

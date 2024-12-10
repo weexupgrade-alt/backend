@@ -60,6 +60,7 @@ class InboundOrderControllerTest extends FeatureTestCase
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
         $responseData['customsFile'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
+        $responseData['erpName'] = User::ERP_MABANG;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-order', $responseData);
@@ -96,7 +97,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         //查询详情错误的id
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-order/1');
+        ])->json('GET', 'api/v3/inbound-order/1', ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(422);
         $message = $response->json('message');
         $this->assertStringContainsString('入库单不存在', $message);
@@ -104,7 +105,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-order/' . $inboundOrder->id);
+        ])->json('GET', 'api/v3/inbound-order/' . $inboundOrder->id, ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(200);
         $data = $response->json('data');
         $this->assertEquals($data['trackingNumber'], $inboundOrder->trackingNumber);

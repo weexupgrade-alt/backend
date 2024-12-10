@@ -63,6 +63,7 @@ class ShippingChannelsController extends ApiController
             'height'       => 'required',
             'width'        => 'required',
             'state'        => 'required',
+            'erpName'      => 'required|string',
         ], [
             'countryCode.required' => '未填写国家代码',
             'postalCode.required'  => '未填写目的地邮编',
@@ -71,9 +72,15 @@ class ShippingChannelsController extends ApiController
             'height.required'       => '未填写高',
             'width.required'        => '未填写宽',
             'state.required'        => '未填写目的地州',
+            'erpName.required'      => 'ERP名称必须填写',
+            'erpName.string'        => 'ERP名称必须是字符串',
         ]);
         $countryCode = $request->query('countryCode', $request['countryCode']);
         $warehouseId = $request->query('warehouseId', Commodity::currentWarehouse());
+        $erpName = $request->input('erpName', '');
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
 
 
         $channelPrice = $this->shippingChannelsService->shippingChargeCalculate(

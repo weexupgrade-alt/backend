@@ -69,7 +69,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 "api/v3/outbound-orders/get-tracking-status",
                 [
                     'shippingChannelKey' => $val,
-                    'trackId' => $trackId
+                    'trackId' => $trackId,
+                    'erpName' => User::ERP_MABANG
                 ]
             );
             $this->assertEquals(
@@ -217,6 +218,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shopName' => '店铺name',
             'remark' => '备注',
             'packageType' => 'custom',
+            'erpName' => User::ERP_MABANG,
         ];
 
         $this->withHeaders([
@@ -267,7 +269,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'deliveries' => [
                 'reference1' => '987654321'
             ],
-            'warehouseId' => 1
+            'warehouseId' => 1,
+            'erpName' => User::ERP_MABANG,
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -370,6 +373,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ]
             ],
             'warehouseId' => 1,
+            'erpName' => User::ERP_MABANG,
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -397,7 +401,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $orderIds = [$outboundOrder->id, $outboundOrder2->id];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(route('api.v3.outboundDirectOrders.cancel'), ['orderIds' => $orderIds]);
+        ])->postJson(
+            route('api.v3.outboundDirectOrders.cancel'),
+            ['orderIds' => $orderIds, 'erpName' => User::ERP_MABANG]
+        );
         $response->assertStatus(200);
         //查询出库单是否存在
         $selectCount = OutboundOrder::query()->whereIn('id', $orderIds)->count();
@@ -434,12 +441,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'shipping_channel_key' => 'FedEx_GRD'
         ]);
-        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)
+            ->create(['user_id' => $outboundOrder->user_id]);
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
         $S = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(route('api.v3.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->id]])
+        ])->postJson(route('api.v3.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->id], 'erpName' => User::ERP_MABANG])
             ->assertStatus(422) // 取消失败
             ->assertSee('\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
     }

@@ -65,7 +65,9 @@ class CommoditiesControllerTest extends FeatureTestCase
     {
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/warehouses');
+        ])->json('GET', 'api/v3/warehouses', [
+            'erpName' => User::ERP_MABANG
+        ]);
         $response->assertStatus(200);
     }
 
