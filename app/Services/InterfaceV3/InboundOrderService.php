@@ -99,12 +99,47 @@ class InboundOrderService
 
     /**
      * User: Yan
+     * DateTime: 2024/12/12
+     * @param $entryIds
+     * 查询入库单列表
+     */
+    public function index($entryIds)
+    {
+        $list = InboundOrder::query()->withTrashed()
+            ->with([
+                'boxes' => function ($q) {
+                    $q->doesntHave('order');
+                    $q->orderBy('id', 'asc');
+                },
+                'boxes.items'
+            ]);
+        if ($entryIds) {
+            $list->whereIn('entryId', $entryIds);
+        }
+        $list = $list->get();
+        $list->each(function ($inboundOrderInfo) {
+            $inboundOrderInfo->boxes->each(function ($box) {
+                $box->items->each->setAppends([
+                    'declareEnglishName',
+                    'declareChineseName',
+                    'SKU',
+                    'declareValue',
+                    'weight',
+                    'barCode',
+                ]);
+            });
+        });
+        return $list;
+    }
+
+    /**
+     * User: Yan
      * DateTime: 2024/12/8
-     * @param $id
-     * 查询入库单详情
+     * @param $entryId
+     * @return mixed
      * @throws LogicException
      */
-    public function show($id)
+    public function show($entryId)
     {
         $inboundOrderInfo = InboundOrder::query()->withTrashed()
             ->with([
@@ -114,7 +149,7 @@ class InboundOrderService
                 },
                 'boxes.items'
             ])
-            ->where(['id' => $id])
+            ->where(['entryId' => $entryId])
             ->first();
         if (!$inboundOrderInfo) {
             throw new LogicException('入库单不存在');
@@ -135,14 +170,14 @@ class InboundOrderService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param int $id
+     * @param int $entryId
      * @param $request
      * @return mixed
      * @throws LogicException 更新入库单
      */
-    public function update(int $id, $request): mixed
+    public function update(int $entryId, $request): mixed
     {
-        $inboundInfo = $this->findResourceById($id);
+        $inboundInfo = $this->findResourceById($entryId);
 
         if (!$inboundInfo) {
             throw new LogicException('订单不存在，请核对');
@@ -187,14 +222,14 @@ class InboundOrderService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param $id
+     * @param $entryId
      * 删除入库单
      * @return mixed
      * @throws LogicException
      */
-    public function destroy($id): mixed
+    public function destroy($entryId): mixed
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $this->findResourceById($entryId);
         if (!$warehouseEntry) {
             throw new LogicException('入库单不存在');
         }
@@ -202,7 +237,7 @@ class InboundOrderService
 
         $warehouseEntryModelName = $this->getResourceModelName();
         if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
-            $boxes = ReturnPlanEntryBox::query()->where('entry_id', $id)->get();
+            $boxes = ReturnPlanEntryBox::query()->where('entry_id', $entryId)->get();
             foreach ($boxes as $box) {
                 ReturnPlanEntryBoxItem::query()->where('box_id', $box->id)->delete();
                 $box->delete();

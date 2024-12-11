@@ -63,7 +63,7 @@ class OutboundOrdersService
             }
             $baseQuery->whereIn('orderId', collect($orderIds)->filter());
         }
-        return $baseQuery->simplePaginate($request->get('limit', 15))
+        return $baseQuery->simplePaginate($request->get('limit', 50))
             ->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray();
     }
 
@@ -85,7 +85,11 @@ class OutboundOrdersService
             ->where('user_id', Auth::user()->id);
         if ($erpOrderId) {
             $order = $order->where('erp_order_id', $erpOrderId)
-                ->where('erp_name', User::ERP_DIANXIAOMI);
+                ->where('erp_name', User::ERP_DIANXIAOMI)->first();
+            if (!$order) {
+                throw new LogicException('找不到订单');
+            }
+            return $order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray();
         } else {
             $order = $order->where('orderId', $orderId);
         }
@@ -101,7 +105,7 @@ class OutboundOrdersService
             return $order;
         } else {
             // 换成 BulkOutboundOrder
-            $order = BulkOutboundOrder::withTrashed()->find($orderId);
+            $order = BulkOutboundOrder::withTrashed()->where('orderId', $orderId)->first();
             $order->load([
                 'deliveries.items.newBarcodes',
                 'deliveries.items.commodity.storageItems.box.container',
@@ -282,7 +286,7 @@ class OutboundOrdersService
     {
         DB::transaction(function () use ($orderIds) {
             foreach ($orderIds as $orderId) {
-                $order = OutboundOrder::find($orderId);
+                $order = OutboundOrder::query()->where('orderId', $orderId)->first();
                 if (!$order) {
                     throw new LogicException('订单不存在: ' . $orderId);
                 }
@@ -290,9 +294,8 @@ class OutboundOrdersService
                 if ($order->isTemuOrder()) {
                     throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
                 }
-
                 $orderToDelete = $order->order_type ==
-                OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::find($orderId);
+                OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
                 if ($orderToDelete->canDelete()) {
                     $orderToDelete->delete();
                 } else {

@@ -189,17 +189,19 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         # 入库单
         Route::post('inbound-order', [InboundOrderController::class, 'store'])
             ->name('api.v3.inbound-order.store');
-        Route::get('inbound-order/{id}', [InboundOrderController::class, 'show'])
+        Route::get('inbound-order/{entryId}', [InboundOrderController::class, 'show'])
             ->name('api.v3.inbound-order.show');
+        Route::get('inbound-order', [InboundOrderController::class, 'index'])
+            ->name('api.v3.inbound-order.index');
         Route::post('inbound-order/update', [InboundOrderController::class, 'update'])
             ->name('api.v3.inbound-order.update');
-        Route::delete('inbound-order/{id}', [InboundOrderController::class, 'destroy'])
+        Route::delete('inbound-order/{entryId}', [InboundOrderController::class, 'destroy'])
             ->name('api.v3.inbound-order.destroy');
         # 查询出库单列表
         Route::get('outbound-orders', [OutboundOrdersController::class, 'index'])
             ->name('api.v3.outboundOrders.index');
         # 查询出库单详情
-        Route::get('outbound-orders/{id}', [OutboundOrdersController::class, 'show'])
+        Route::get('outbound-orders/{orderId}', [OutboundOrdersController::class, 'show'])
             ->name('api.v3.outboundOrders.show');
         # erpOrderId查询出库单详情
         Route::get('outbound-orders/erp/{erpOrderId}', [OutboundOrdersController::class, 'erpShow'])
@@ -217,7 +219,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         Route::post('outbound-orders/cancel-orders', [OutboundOrdersController::class, 'cancel'])
             ->name('api.v3.outboundDirectOrders.cancel');
         # 作废出库单
-        Route::delete('outbound-orders/{id}', [OutboundOrdersController::class, 'destroy'])
+        Route::delete('outbound-orders/{orderId}', [OutboundOrdersController::class, 'destroy'])
             ->name('api.v3.outboundDirectOrders.destroy');
         # 更新tracking信息
         Route::post('outbound-orders/update-tracking', [OutboundOrdersController::class, 'updateTracking'])

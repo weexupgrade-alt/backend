@@ -2,6 +2,7 @@
 
 namespace Tests\Api\V3;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseShippingChannel;
@@ -396,9 +397,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $outboundOrder2 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
-            'shipping_channel_key' => 'FedEx_GRD'
+            'shipping_channel_key' => 'FedEx_GRD',
         ]);
-        $orderIds = [$outboundOrder->id, $outboundOrder2->id];
+        $orderIds = [$outboundOrder->orderId, $outboundOrder2->orderId];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
@@ -407,7 +408,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         );
         $response->assertStatus(200);
         //查询出库单是否存在
-        $selectCount = OutboundOrder::query()->whereIn('id', $orderIds)->count();
+        $selectCount = OutboundOrder::query()->whereIn('orderId', $orderIds)->count();
         $this->assertEquals(0, $selectCount);
     }
 
@@ -445,9 +446,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ->create(['user_id' => $outboundOrder->user_id]);
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->save();
-        $S = $this->withHeaders([
+        $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(route('api.v3.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->id], 'erpName' => User::ERP_MABANG])
+        ])->postJson(route('api.v3.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->orderId], 'erpName' => User::ERP_MABANG])
             ->assertStatus(422) // 取消失败
             ->assertSee('\u8be5\u8ba2\u5355\u76ee\u5df2\u53d1\u9001\u81f3TEMU\uff0c\u8bf7\u5728TEMU\u4e2d\u64cd\u4f5c\u3002');
     }

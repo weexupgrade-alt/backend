@@ -73,7 +73,7 @@ class InboundOrderControllerTest extends FeatureTestCase
 
         //更新入库单
         $responseData['trackingNumber'] = $this->faker->randomNumber(8);
-        $responseData['inboundOrderID'] = $info->id;
+        $responseData['isTransport'] = false;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-order', $responseData);
@@ -105,27 +105,50 @@ class InboundOrderControllerTest extends FeatureTestCase
         $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-order/' . $inboundOrder->id, ['erpName' => User::ERP_MABANG]);
+        ])->json('GET', 'api/v3/inbound-order/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(200);
         $data = $response->json('data');
         $this->assertEquals($data['trackingNumber'], $inboundOrder->trackingNumber);
     }
 
     /**
+     * User: Yan
+     * DateTime: 2024/12/12
+     * 查询入库单列表
+     * @group v3
+     */
+    public function testIndex()
+    {
+        //创建一个入库单
+        $inboundOrder = factory(InboundOrder::class)->create(['user_id'=>80000]);
+        $inboundOrder2 = factory(InboundOrder::class)->create(['user_id'=>80000]);
+        $inboundOrder3 = factory(InboundOrder::class)->create(['user_id'=>80000]);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-order', [
+            'erpName'  => User::ERP_MABANG,
+            'entryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId"
+        ]);
+        $response->assertStatus(200);
+        $data = $response->json('data');
+        $this->assertEquals(count($data), 3);
+    }
+
+    /**
      * 作废入库单
-     * /api/v3/inbound-order/{inboundOrderID}
-     * inboundOrderID
+     * /api/v3/inbound-order/{entryId}
+     * entryId
      */
     public function testDestroy()
     {
         //创建一个入库单
-        $commodity = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
+        $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
         //作废
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('DELETE', 'api/v3/inbound-order/' . $commodity->id);
+        ])->json('DELETE', 'api/v3/inbound-order/' . $inboundOrder->entryId);
         $response->assertStatus(200);
-        $info = InboundOrder::query()->find($commodity->id);
+        $info = InboundOrder::query()->find($inboundOrder->entryId);
         $this->assertNull($info);
     }
 }

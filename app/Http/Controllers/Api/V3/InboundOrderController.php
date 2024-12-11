@@ -40,6 +40,40 @@ class InboundOrderController extends ApiController
     }
 
     /**
+     * User: Yan
+     * DateTime: 2024/12/12
+     * @param Request $request
+     * @return JsonResponse 头程入库单列表
+     * 头程入库单列表
+     * @throws ValidationException
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $this->validate($request, [
+            'erpName'  => 'required|string',
+            //逗号隔开的入库单ID 不能超过50个
+            'entryIds' => 'string',
+        ], [
+            'erpName.required' => 'ERP名称必须填写',
+            'erpName.string'   => 'ERP名称必须是字符串',
+            'entryIds.string'  => '入库单ID必须是字符串',
+        ]);
+        $entryIds = $request->input('entryIds', null);
+        if (isset($entryIds)) {
+            $entryIds = explode(',', $entryIds);
+            if (count($entryIds) > 50) {
+                throw new LogicException('入库单ID不能超过50个');
+            }
+        }
+        $erpName = $request->input('erpName', '');
+        if (!User::isERPSupported($erpName)) {
+            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+        }
+        $inboundOrderList = $this->inboundOrderService->index($entryIds);
+        return $this->response($inboundOrderList);
+    }
+
+    /**
      * @throws LogicException
      * @throws ValidationException
      * 参数校验，返回校验后的数据
@@ -53,7 +87,12 @@ class InboundOrderController extends ApiController
             'customsFileFile'       => 'required_if:isOfficialShipper,true|string',
             'packingListFile'       => 'required_if:isOfficialShipper,true|string',
             'entryType'             => 'required',
-            'erpName' => 'required|string',
+            'erpName'               => 'required|string',
+            'boxes'                 => 'required|array',
+            'boxes.*.boxId'         => 'required|integer',
+            'boxes.*.items'         => 'required|array',
+            'boxes.*.items.*.id'    => 'required|integer',
+            'boxes.*.items.*.count' => 'required|integer|min:1',
         ], [
             'isOfficialShipper.required'        => '是否至美通承运必填，请核对',
             'trackingNumber.required_if'        => '运单号/柜号必填，请核对',
@@ -62,6 +101,15 @@ class InboundOrderController extends ApiController
             'packingListFile.required_if'       => 'Packing List必填',
             'entryType.required'                => '发货类型必填',
             'erpName.required'                  => 'ERP名称必须填写',
+            'erpName.string'                    => 'ERP名称必须是字符串',
+            'boxes.required'                    => '箱子数据必填',
+            'boxes.*.boxId.required'            => '箱子ID必填',
+            'boxes.*.items.required'            => '箱子商品必填',
+            'boxes.*.items.*.id.required'       => '商品ID必填',
+            'boxes.*.items.*.count.required'    => '商品数量必填',
+            'boxes.*.items.*.id.integer'        => '商品ID必须是整数',
+            'boxes.*.items.*.count.integer'     => '商品数量必须是整数',
+            'boxes.*.items.*.count.min'         => '商品数量必须大于0',
         ]);
         $params = $request->all();
         $isOfficial = $request->input('isOfficialShipper', null);
@@ -147,25 +195,25 @@ class InboundOrderController extends ApiController
     {
         $requestData = $this->validateRequest($request);
         $validator = Validator::make($request->all(), [
-            'inboundOrderID' => 'required|integer',
+            'entryId' => 'required|integer',
         ]);
         if ($validator->fails()) {
             throw new LogicException($validator->errors()->first());
         }
-        $this->inboundOrderService->update($request['inboundOrderID'], $requestData);
+        $this->inboundOrderService->update($request['entryId'], $requestData);
         return $this->response();
     }
 
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param $id
+     * @param $entryId
      * @return JsonResponse
      * 查询入库单详情
      * @throws LogicException
      * @throws ValidationException
      */
-    public function show($id, Request $request): JsonResponse
+    public function show($entryId, Request $request): JsonResponse
     {
         $this->validate($request, [
             'erpName'      => 'required|string',
@@ -177,7 +225,7 @@ class InboundOrderController extends ApiController
         if (!User::isERPSupported($erpName)) {
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
-        $inboundOrderInfo = $this->inboundOrderService->show($id);
+        $inboundOrderInfo = $this->inboundOrderService->show($entryId);
         return $this->response($inboundOrderInfo);
     }
 
@@ -185,13 +233,13 @@ class InboundOrderController extends ApiController
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param $id
+     * @param $entryId
      * @param Request $request
      * @return JsonResponse
      * @throws LogicException 删除入库单
      * @throws ValidationException
      */
-    public function destroy($id, Request $request): JsonResponse
+    public function destroy($entryId, Request $request): JsonResponse
     {
         $this->validate($request, [
             'erpName'      => 'required|string',
@@ -203,7 +251,7 @@ class InboundOrderController extends ApiController
         if (!User::isERPSupported($erpName)) {
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
-        $this->inboundOrderService->destroy($id);
+        $this->inboundOrderService->destroy($entryId);
         return $this->response();
     }
 }

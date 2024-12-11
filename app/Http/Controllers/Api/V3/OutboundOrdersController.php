@@ -288,7 +288,7 @@ class OutboundOrdersController extends ApiController
      * @throws LogicException
      * @throws ValidationException 作废订单
      */
-    public function destroy($id, Request $request): JsonResponse
+    public function destroy($orderId, Request $request): JsonResponse
     {
         $this->validate($request, [
             'erpName'      => 'required|string',
@@ -300,7 +300,7 @@ class OutboundOrdersController extends ApiController
         if (!User::isERPSupported($erpName)) {
             return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
         }
-        $this->outboundOrdersService->cancel([$id]);
+        $this->outboundOrdersService->cancel([$orderId]);
         return $this->response();
     }
 
