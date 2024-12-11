@@ -408,7 +408,6 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 先切换数据类型
-            $targetContainer->data_type = 'commodity';
             $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             if ($targetContainer->maxcount == 0) {

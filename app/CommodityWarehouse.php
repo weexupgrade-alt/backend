@@ -25,7 +25,6 @@ class CommodityWarehouse extends AppModel implements Auditable
         'commodity_id',
         'warehouse_id',
         'sorting_count',
-        'data_type',
         'total_mounted_count',
         'storage_area',
     ];

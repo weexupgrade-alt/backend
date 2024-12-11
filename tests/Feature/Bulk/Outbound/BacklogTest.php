@@ -55,14 +55,11 @@ class BacklogTest extends FeatureTestCase
             'container_id' => $this->faker->randomNumber(),
             'storage_area' => $area,
             'commodity_id' => $bulkCommodity->id,
-            'data_type' => 'bulk_commodity',
             'maxcount' => 1000,
         ]);
         $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
-            'data_type' => 'bulk_commodity'
         ]);
-        $box->data_type = 'bulk_commodity';
         $box->save();
 
         $attributes = [

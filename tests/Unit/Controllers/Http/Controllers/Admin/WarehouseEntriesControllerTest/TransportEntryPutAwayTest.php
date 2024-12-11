@@ -194,7 +194,6 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'allow_type' => 'outbound',
-            'data_type' => null,
         ]);
         $requestData = [
             'id' => $entry->id,
@@ -619,7 +618,6 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($log->add_quantity, 2);
         $this->assertEquals($log->container, $storage->container_id);
         $this->assertEquals($log->storage_area, $storage->storage_area);
-        $this->assertEquals($log->data_type, 'commodity');
     }
 
     /**

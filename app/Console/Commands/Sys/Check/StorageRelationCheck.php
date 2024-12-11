@@ -158,7 +158,6 @@ class StorageRelationCheck extends Command
         $storageHistoriesTable = $this->tabels[self::TABLE_STORAGE_HISTORIES_NAME];
 
         //储位表和储位历史关联是否有异常
-        //大宗小包合并后需要把data_type字段去除
         $sql = "select *
             from {$warehousesStoragesTable} as s
                  left join {$storageHistoriesTable} as b on b.container_id = s.id and b.released_at is null
@@ -188,7 +187,6 @@ class StorageRelationCheck extends Command
     {
         $warehousesStoragesTable = $this->tabels[self::TABLE_WAREHOUSE_STORAGES_NAME];
         $storageBoxCommoditiesTable = $this->tabels[self::TABLE_STORAGE_BOX_COMMODITIES_NAME];
-        //大宗小包合并后需要把data_type字段去除
         $sql = "select *
             from {$storageBoxCommoditiesTable} as sbc
                 left join {$warehousesStoragesTable} as s
@@ -239,7 +237,6 @@ class StorageRelationCheck extends Command
         $storageBoxTable = $this->tabels[self::TABLE_STORAGE_BOX_NAME];
         $storageBoxCommoditiesTable = $this->tabels[self::TABLE_STORAGE_BOX_COMMODITIES_NAME];
         //-- 检查储位表和箱子表关联是否有异常
-        //大宗小包合并后需要把data_type字段去除
         $sql = "select *
             from {$warehousesStoragesTable} as s
                  left join {$storageBoxTable} as b on b.container_id = s.id and b.deleted_at is null

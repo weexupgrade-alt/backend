@@ -16,6 +16,5 @@ $factory->define(InboundOrderBox::class, function (Faker $faker) {
         'entry_id' => function () {
             return factory(InboundOrder::class)->create()->id;
         },
-        'data_type' => 'commodity',
     ];
 });

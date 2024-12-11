@@ -291,7 +291,6 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
         ]);
 
         $targetContaner = factory(WarehouseStorage::class)->create([
-            'data_type' => 'commodity',
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
@@ -321,7 +320,6 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
         $this->assertEquals(WarehouseStorageTask::STATUS_FINISHED, $task->refresh()->status);
-        $this->assertEquals('commodity', $targetContaner->refresh()->data_type);
     }
     /**
      * 大宗商品库内转移 - 同区域转移历史储位失败

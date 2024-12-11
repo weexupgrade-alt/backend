@@ -114,12 +114,6 @@ class WarehouseCommoditiesController extends BaseController
             return $this->response([], '最大容量不能小于当前库存:' . $currentMountedCount, 400);
         }
 
-        // 为了保证审计日志类型正确，如果是大宗储位，用大宗 model 重新查询一下
-        if ('bulk_commodity' == $container->data_type) {
-            $container = WarehouseStorage::query()
-                ->find($container->id);
-        }
-
         $container->update([
             'maxcount' => $maxCount,
             'is_full' => $currentMountedCount >= $maxCount

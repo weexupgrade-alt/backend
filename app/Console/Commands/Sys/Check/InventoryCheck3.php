@@ -161,36 +161,6 @@ class InventoryCheck3 extends Command
         }
     }
 
-    /**
-     * @param int $orderId
-     * @param int $commodityId
-     * @param int $count
-     * @return bool
-     */
-//    private function checkBulkOrder($orderId, $commodityId, $count)
-//    {
-//        $order = BulkOutboundOrder::find($orderId);
-//        if (!$order) {
-//            return false;
-//        }
-//        // 统计该订单的商品数量
-//        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
-//            if ($commodityId == $item->commodity_id) {
-//                return true;
-//            }
-//            /** @var Commodity $commodity*/
-//            $commodity = Commodity::withTrashed()->find($commodityId);
-//            if (
-//                $this->commodityForUnique[$commodity->unique_commodity_id] &&
-//                $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
-//            ) {
-//                return $item->commodity_id == $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
-//                        ->whereNull('deleted_at')->first()->id;
-//            }
-//            return false;
-//        })->sum('count');
-//        return $orderCount == $count;
-//    }
 
     private function checkBulkEntry($remark, $commodityId)
     {

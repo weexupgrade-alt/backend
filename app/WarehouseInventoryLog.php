@@ -38,7 +38,6 @@ class WarehouseInventoryLog extends InventoryLog
         'warehouse_id',
         'user_id',
         'request_id',
-        'data_type',
         'container_type',
         'event',
     ];

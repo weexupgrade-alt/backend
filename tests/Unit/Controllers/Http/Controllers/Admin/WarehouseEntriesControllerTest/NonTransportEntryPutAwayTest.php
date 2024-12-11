@@ -674,7 +674,6 @@ class NonTransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
         $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
         $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
-        $this->assertEquals('commodity', $box->data_type);
 
         // 查看批次数据是否写入
         $batch = PutawayWarehouseStorageBatch::query()->where([

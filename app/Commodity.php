@@ -879,7 +879,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 //                        'id',
 //                        'SKU',
 //                        'barCode',
-//                        'data_type',
 //                        'created_at',
 //                        'updated_at',
 //                        'deleted_at',

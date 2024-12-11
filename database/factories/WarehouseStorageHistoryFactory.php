@@ -16,6 +16,5 @@ $factory->define(WarehouseStorageHistory::class, function (Faker $faker) {
         'last_paid_at' => null,
         'next_paid_at' => Carbon::now(),
         'container_id' => factory(WarehouseStorage::class)->create()->id,
-        'data_type' => 'commodity',
     ];
 });

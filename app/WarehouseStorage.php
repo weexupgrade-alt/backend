@@ -95,7 +95,6 @@ class WarehouseStorage extends Storage implements Auditable
         'id',
         'container_id',
         'warehouse_id',
-        'data_type',
         'commodity_id',
         'user_id',
         'type',
@@ -456,7 +455,6 @@ class WarehouseStorage extends Storage implements Auditable
         $container->is_transport = $isTransport;
         $container->commodity_id = $commodityId;
         $container->user_id = $userId;
-        $container->data_type = 'commodity';
         $container->save();
 
         return [$container, $isNewStorage];
