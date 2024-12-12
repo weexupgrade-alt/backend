@@ -21,6 +21,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $type
  * @property string $source
  * @property string $currency
+ * @property User $user
+ * @property WarehouseStorage $container
  */
 class WarehouseStorageHistory extends Model implements Auditable
 {
@@ -221,5 +223,4 @@ class WarehouseStorageHistory extends Model implements Auditable
         self::currencyBoot();
         self::observe(UserDisableObserver::class);
     }
-
 }

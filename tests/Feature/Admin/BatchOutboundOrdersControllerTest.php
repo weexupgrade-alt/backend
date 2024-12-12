@@ -60,7 +60,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertJson([
             'message' => '分拣批次不存在',
         ]);
-
     }
 
     /**
@@ -216,11 +215,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store",
+            route(
+                "admin.batch-outbound-orders.store",
                 [
                     'ids' => [$order1->id, $order2->id],
                     'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
-                ])
+                ]
+            )
         )->assertStatus(422)->assertSeeText('PAC_SS \u81ea\u5b9a\u4e49\u6e20\u9053\u4e0d\u80fd\u548c\u5176\u5b83\u975e\u81ea\u5b9a\u4e49\u6e20\u9053\u8ba2\u5355\u4e00\u8d77\u5206\u62e3');
         // PAC_SS 自定义渠道不能和其它非自定义渠道订单一起分拣
     }
@@ -275,11 +276,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $this->adminSignIn()->post(
-            route("admin.batch-outbound-orders.store",
+            route(
+                "admin.batch-outbound-orders.store",
                 [
                     'ids' => [$order1->id, $order2->id],
                     'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER
-                ])
+                ]
+            )
         )->assertStatus(200);
     }
 
@@ -510,5 +513,4 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         );
         $response->assertStatus(200);
     }
-
 }

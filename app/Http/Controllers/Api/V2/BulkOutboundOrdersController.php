@@ -14,7 +14,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-
 class BulkOutboundOrdersController extends ApiController
 {
     protected $baseQuery;

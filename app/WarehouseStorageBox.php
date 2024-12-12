@@ -6,8 +6,15 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property WarehouseStorage $container
+ * @property string $tracking_no
+ * @property int|null $occupiedByOrder
+ * @property Collection $boxMap
+ */
 class WarehouseStorageBox extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -151,5 +158,4 @@ class WarehouseStorageBox extends Model implements Auditable
     {
         parent::boot();
     }
-
 }

@@ -237,7 +237,6 @@ class OrderItemsController extends Controller
                 $chargeManager = $order->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
                 $chargeManager->doCharge($chargeType);
-
             }
 
             if ($order->allMounted()) {

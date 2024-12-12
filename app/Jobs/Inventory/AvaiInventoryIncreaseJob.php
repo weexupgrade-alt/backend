@@ -165,7 +165,6 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                                 ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
                         });
                 });
-
             })->orderBy('confirm_at', 'asc')->get();
         $chunks = $orders->chunk(10);
         foreach ($chunks as $orders) {

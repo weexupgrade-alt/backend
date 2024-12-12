@@ -53,5 +53,4 @@ class OneToManyMergeTest extends UnitTestCase
             $this->assertEquals('已经有完成的合并计划了，请检查后再次尝试', $e->getMessage());
         }
     }
-
 }

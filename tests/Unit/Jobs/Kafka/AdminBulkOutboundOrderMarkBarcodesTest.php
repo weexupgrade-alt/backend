@@ -342,5 +342,4 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $this->assertEquals('订单 Label 打水印失败', $backendTaskDetails['failedDetails'][0]['error']);
         $this->assertEquals(1, $backendTaskDetails['failed_num']);
     }
-
 }

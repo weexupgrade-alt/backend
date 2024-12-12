@@ -68,8 +68,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
 
                 // 水印打好后，会标记 meta.watermarked 为 true，如果没有标记，说明还没有打水印
                 if (!$order->meta || $order->meta['watermarked'] !== true) {
-
-                    if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_DRAFT){
+                    if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_DRAFT) {
                         return -2;
                     }
 

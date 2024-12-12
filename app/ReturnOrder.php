@@ -282,7 +282,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
             // 获取Label
             $this->getLabel();
-
         });
     }
 

@@ -475,8 +475,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
-
-
     }
 
     /*public function testPrintSubBoxList()

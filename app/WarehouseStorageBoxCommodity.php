@@ -17,7 +17,10 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property WarehouseStorage $container
  * @property string $put_on_at
  * @property Commodity $commodity
- * @property WarehouseStorageBox|null $box
+ * @property User $user
+ * @property PutawayWarehouseStorageBatch $batch
+ * @property int $box_id
+ * @property-read WarehouseStorageBox $box
  */
 class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
 {
@@ -106,7 +109,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     public function currentContainer()
     {
         \App\Helper::deprecatedLog('WarehouseStorageBoxCommodity.currentContainer');
-        if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
+        if (!$this->box || !$this->box->container) {
             return null;
         }
         return $this->box->container->currentHistory();
@@ -123,7 +126,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     }
 
     /*
-    * 根据当前库龄，及货物类型，到价格表中查找当天单价
+    * 根据当前库龄，及货物类型，到���格表中查找当天单价
    */
     public function getCurrentPrice(array $priceTable, $getDayRange = false)
     {
@@ -311,5 +314,4 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             }
         });
     }
-
 }

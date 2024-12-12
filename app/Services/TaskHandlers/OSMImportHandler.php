@@ -9,7 +9,6 @@ use App\OutboundOrder;
 use App\WeightConverter;
 use Carbon\Carbon;
 
-
 /**
  * @deprecated
  * 没有被引用到，标记未废弃

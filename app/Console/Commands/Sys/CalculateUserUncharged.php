@@ -190,5 +190,4 @@ class CalculateUserUncharged extends Command
         }
         return $total;
     }
-
 }

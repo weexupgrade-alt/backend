@@ -21,5 +21,4 @@ class IndexController extends Controller
             'meta' => compact('user', 'messages')
         ]);
     }
-
 }

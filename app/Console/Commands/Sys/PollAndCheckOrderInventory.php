@@ -99,7 +99,7 @@ class PollAndCheckOrderInventory extends Command
             ->limit(100)
             ->cursor();
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             $this->deal($order);

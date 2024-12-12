@@ -111,7 +111,6 @@ class WarehouseInventoryLog extends InventoryLog
     public function getCommodityNameAttribute()
     {
         return $this->commodity ? $this->commodity->getDeclareNameAttribute() : null;
-        /** @phpstan-ignore-line */
     }
 
     /**
@@ -121,7 +120,6 @@ class WarehouseInventoryLog extends InventoryLog
     public function getCommodityBarcodeAttribute()
     {
         return $this->commodity ? $this->commodity->barCode : null;
-        /** @phpstan-ignore-line */
     }
 
 

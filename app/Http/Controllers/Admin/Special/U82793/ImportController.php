@@ -7,7 +7,6 @@ use App\Http\Controllers\Admin\BaseController;
 use App\Services\Notify\Feishu;
 use Illuminate\Http\Request;
 
-
 /**
  * @deprecated
  */

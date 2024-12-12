@@ -51,7 +51,7 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
         self::saved(function (OutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
             $delivery = $bulkOutboundOrderDeliveryItem->delivery;
-            if ($delivery && $delivery->order){
+            if ($delivery && $delivery->order) {
                 $order = $delivery->order;
                 $order->item_count = $order->getItemCount();
                 $order->save();

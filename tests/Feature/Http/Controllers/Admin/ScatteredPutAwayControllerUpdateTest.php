@@ -43,5 +43,4 @@ class ScatteredPutAwayControllerUpdateTest extends FeatureTestCase
             'quantity' => abs($mountedCount),
         ];
     }
-
 }

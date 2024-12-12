@@ -72,5 +72,4 @@ class CommodityWarehouse extends AppModel implements Auditable
     {
         parent::boot();
     }
-
 }

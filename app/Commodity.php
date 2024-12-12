@@ -41,6 +41,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $user_id
  * @property mixed $platformBarCodes
  * @property mixed $platformSKUs
+ * @property User $user
  * @package App
  */
 class Commodity extends AppModel implements PrintAble, Auditable

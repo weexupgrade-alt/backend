@@ -46,7 +46,7 @@ class InventoryCheck extends Command
         if (!$previous) {
             return true;
         }
-        if ($previous->after_quantity == 0){
+        if ($previous->after_quantity == 0) {
             return true;
         }
         /**

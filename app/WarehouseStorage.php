@@ -512,7 +512,7 @@ class WarehouseStorage extends Storage implements Auditable
         // 在这里释放储位对应箱子
         if (empty($this->storageBoxes)) {
             // 没拿到箱子说明是意外情况，记录！调查！查！
-            $content = '释放储位箱子不存在，储位信息：' . json_encode($this);
+            $content = '释放储位箱子不存在，储位信息：' . json_encode($this->toArray());
             Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                 Feishu::TAG_STORAGE,
             ]);
@@ -579,7 +579,7 @@ class WarehouseStorage extends Storage implements Auditable
             // 查找对应箱子
             $model = WarehouseStorageBox::query()->where('container_id', $this->id)->orderBy('id', 'desc')->first();
             if (empty($model)) {
-                $content = '小包上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this);
+                $content = '小包上架获取储位箱子出错！没找到箱子，储位数据为：' . json_encode($this->toArray());
                 Feishu::sendNotifyText(Helper::sendNorm($this, $content), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_STORAGE
                 ]);
@@ -657,7 +657,7 @@ class WarehouseStorage extends Storage implements Auditable
         self::observe(UserDisableObserver::class);
 
         self::updating(function (WarehouseStorage $container) {
-            if(!$container->is_transport) {
+            if (!$container->is_transport) {
                 // 转运储位不进行这个判断
                 if ($container->maxcount < $container->getTotalMountedCountAttribute()) {
                     $message = "储位：{$container->id},container_id: {$container->container_id} 库存大于最大容量,

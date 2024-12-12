@@ -236,6 +236,5 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(100, $log->before_quantity);
         $this->assertEquals(98, $log->after_quantity);
         $this->assertEquals($bulk->user_id, $log->user_id);
-
     }
 }

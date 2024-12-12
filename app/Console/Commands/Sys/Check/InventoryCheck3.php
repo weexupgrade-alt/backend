@@ -116,7 +116,7 @@ class InventoryCheck3 extends Command
             ->get();
         $bulkChangedCount = $warehouseInventoryLogs->reduce(function ($changeCount, $item) {
                 return $changeCount + $item->add_quantity - $item->deduce_quantity;
-            }, 0);
+        }, 0);
 
         $commodityChangeCount = WarehouseInventoryLog::where('request_id', $requestId)
             ->whereIn('change_method', [InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY, InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY])

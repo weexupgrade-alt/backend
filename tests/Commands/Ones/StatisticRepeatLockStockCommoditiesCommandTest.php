@@ -128,7 +128,6 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 
             $this->assertEquals($this->commodityWarehouse->warehouse_id, $jobWarehouseId);
             $this->assertEquals($this->commodityWarehouse->commodity_id, $jobCommodityId);
-
         }
     }
 

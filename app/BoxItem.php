@@ -20,7 +20,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $commodity_id
  * @property int $count
- * @property BulkWarehouseStorage|WarehouseStorage $container
  */
 class BoxItem extends Model
 {

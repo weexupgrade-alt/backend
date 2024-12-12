@@ -39,5 +39,4 @@ class PutawayWarehouseStorageBatch extends Model implements Auditable
         parent::boot();
         self::observe(UserDisableObserver::class);
     }
-
 }

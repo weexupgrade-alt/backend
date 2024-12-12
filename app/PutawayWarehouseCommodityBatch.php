@@ -100,5 +100,4 @@ class PutawayWarehouseCommodityBatch extends Model implements Auditable
         parent::boot();
         self::currencyBoot();
     }
-
 }

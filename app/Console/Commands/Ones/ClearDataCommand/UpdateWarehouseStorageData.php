@@ -40,14 +40,14 @@ class UpdateWarehouseStorageData extends Command
                     ->where('chargeable_type', $modelName);
 
                 $olcCount = $query->count();
-                $this->info('开始处理：charge_detail ' . $formatTime . ' for ' . $modelName.' count='.$olcCount);
+                $this->info('开始处理：charge_detail ' . $formatTime . ' for ' . $modelName . ' count=' . $olcCount);
                 $this->info('准备批量修改 charge_detail ' . $formatTime . ' 表，将其中的 ' . $modelName . ' 修改为：' . $toModelName);
                 $query->update([
                     'chargeable_type' => $toModelName
                 ]);
                 $newCount = $query->count();
                 //$this->info($query->toSql().'|'.json_encode($query->getBindings()));
-                $this->info('charge_detail ' . $formatTime . ' 表修改完毕 count='.$newCount);
+                $this->info('charge_detail ' . $formatTime . ' 表修改完毕 count=' . $newCount);
                 $this->info("----------------------");
             }
 

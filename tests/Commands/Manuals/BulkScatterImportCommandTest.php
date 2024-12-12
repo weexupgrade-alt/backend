@@ -88,7 +88,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
             'storage_area' => Warehouse::AREA_RACK,
-        ]);
+         ]);
         $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
@@ -367,7 +367,5 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'deduce_quantity' => 8,
             'after_quantity' => 2,
         ])->exists());
-
-
     }
 }

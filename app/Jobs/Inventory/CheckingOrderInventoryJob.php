@@ -69,7 +69,7 @@ class CheckingOrderInventoryJob implements ShouldQueue
         Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->order->id);
 
         $order = $this->order;
-        if ($order->isBulkOrder()){
+        if ($order->isBulkOrder()) {
             $order = BulkOutboundOrder::findOrFail($order->id);
         }
         Cache::lock(LockDefine::invOrderChecking($this->order->id), 50)->get(function () use ($order) {

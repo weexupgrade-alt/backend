@@ -130,7 +130,7 @@ class InventoryCheck2 extends Command
 
             // 今天之前的库存
             $beforeCount = $this->getLatestBeforeToday($item);
-            if ($beforeCount == 0){ // 兼容大宗小包合并记录
+            if ($beforeCount == 0) { // 兼容大宗小包合并记录
                 return ;
             }
 

@@ -185,7 +185,6 @@ class BulkScatterImportCommand extends Command
                     $this->line("产品总数量：" . $total . "，分拣占用数量：" . $lockCount . "，可用数量：" . $availableCount);
 
                     if ($count > $availableCount) {
-
                         $releaseCount = $count - $availableCount;
                         $this->line("条码为" . trim($item[2]) . "的商品需要下架数量为" . $count . "，但是可用数量为" . $availableCount . "，需要释放" . $releaseCount . "个库存");
                         $this->line("正在释放库存");
@@ -196,16 +195,15 @@ class BulkScatterImportCommand extends Command
                             return $query->where('commodity_id', $commodityId);
                         })
                         ->orderBy('created_at', 'asc')
-                        ->chunkById(1000, function ($orders) use ($commodityId, &$availableCount , $count) {
+                        ->chunkById(1000, function ($orders) use ($commodityId, &$availableCount, $count) {
                             foreach ($orders as $order) {
-
                                 foreach ($order->items as $item) {
                                     $commodity = $item->commodity;
                                     if (!$commodity) {
                                         continue;
                                     }
 
-                                    if($commodity->id != $commodityId){
+                                    if ($commodity->id != $commodityId) {
                                         continue;
                                     }
                                     $availableCount += $item->count;
@@ -221,13 +219,12 @@ class BulkScatterImportCommand extends Command
                             }
                         });
 
-                        if ( $availableCount < $count) {
+                        if ($availableCount < $count) {
                             $this->line("条码为" . trim($item[2]) . "的商品需要下架，总数量为:" . $count);
                             $this->line("订单释放以后，可用数量仅为" . $availableCount);
                             $this->warn("可下架数量不足");
                             continue;
                         }
-
                     }
 
 

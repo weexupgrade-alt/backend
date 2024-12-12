@@ -268,5 +268,4 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertStringContainsString("只有第一次清点，才能修改卡车属性", $response->json('message'));
     }
-
 }

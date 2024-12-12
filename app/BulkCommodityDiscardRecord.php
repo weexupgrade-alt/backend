@@ -48,5 +48,4 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
     }
-
 }

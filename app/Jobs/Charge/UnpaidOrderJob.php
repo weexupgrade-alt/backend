@@ -72,7 +72,7 @@ class UnpaidOrderJob implements ShouldQueue
 
         /** @var OutboundOrder $order */
         foreach ($this->ordersList as $order) {
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             $this->writeLog('orderId: ' . $order->orderId . ' start');

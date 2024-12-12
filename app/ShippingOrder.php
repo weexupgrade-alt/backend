@@ -30,6 +30,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string|null $charged_error
  * @property      string|null $charged_failed_at
  * @property      \Illuminate\Support\Carbon|null $deleted_at
+ * @property      string $package_type
+ * @property      string $shipping_channel_key
+ * @property boolean $is_transport
+ * @property User $user
+ * @method array chargeItems()
  * @package App
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable

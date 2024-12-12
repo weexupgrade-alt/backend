@@ -118,16 +118,18 @@ class WarehouseStorageTaskController extends BaseController
         foreach ($tasks as $task) {
             $task['backlogs'] = $task->backLogsGroupByContainer();
             // 订单补货，返回 item_id 给前端，方便继续处理
-            if (in_array($task->source_type, [
+            if (
+                in_array($task->source_type, [
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER
-            ])) {
+                ])
+            ) {
                 $order = OutboundOrder::withTrashed()->find($task->source_id);
                 if ($order->isSmallOrder()) {
                     $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
                 } else {
-                    $itemTable = (new OutboundOrderDeliveryItem)->getTable();
+                    $itemTable = (new OutboundOrderDeliveryItem())->getTable();
                     $deliveryTable = (new OutboundOrderDelivery())->getTable();
                     $orderItem = OutboundOrderDeliveryItem::query()
                         ->select("{$itemTable}.id")

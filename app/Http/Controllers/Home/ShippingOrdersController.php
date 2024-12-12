@@ -10,7 +10,6 @@ use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Auth;
 use Illuminate\Http\Request;
 
-
 class ShippingOrdersController extends BaseController
 {
     public function editOrderManually(EditOrderManuallyRequest $request, $id)

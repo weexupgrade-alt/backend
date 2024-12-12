@@ -185,5 +185,4 @@ class SmsController
 
         return $result;
     }
-
 }

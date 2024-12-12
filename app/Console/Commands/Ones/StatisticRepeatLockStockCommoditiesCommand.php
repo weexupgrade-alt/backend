@@ -145,8 +145,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 $releaseStock['is_released'] = 1;
 
                 // 对缺货订单进行重新锁库
-                BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id,
-                    $warehouseId, $commodityWarehouse->commodity_id, 0);
+                BusinessEventsInventory::availableIncreaseEvent(
+                    $commodityWarehouse->commodity->user_id,
+                    $warehouseId,
+                    $commodityWarehouse->commodity_id,
+                    0
+                );
             }
 
             if (!isset($this->needReleaseStock[$commodityWarehouse->commodity_id . '_' . $warehouseId])) {
@@ -183,7 +187,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             ->orderBy('confirm_at', 'asc')->get();
 
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             $orderItems = $order->items()->get();

@@ -516,7 +516,7 @@ class ShelvesManager
         }
 
         // 如果推荐的储位是新储位且is_full=true时，则把is_full=false返回
-        if ($returnData['isNewStorage'] && boolval($returnData['is_full']) === true){
+        if ($returnData['isNewStorage'] && boolval($returnData['is_full']) === true) {
             $returnData['is_full'] = false;
         }
         return $returnData;

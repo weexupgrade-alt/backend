@@ -29,6 +29,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property User $user
  * @property Collection|null $items
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
+ * @method static InboundOrder orderIdPrefix()
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -827,5 +828,4 @@ class InboundOrder extends AppModel implements Auditable
 
         self::observe(UserDisableObserver::class);
     }
-
 }

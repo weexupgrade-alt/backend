@@ -97,7 +97,7 @@ class ShelvesManagerTest extends FeatureTestCase
         ]);
         $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => $warehouseEntry->warehouse_id,
-            'commodity_id'=> $commodity->id,
+            'commodity_id' => $commodity->id,
         ]);
         $wsCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => $this->faker->numberBetween(1, 100),
@@ -147,7 +147,7 @@ class ShelvesManagerTest extends FeatureTestCase
         ]);
         $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => $warehouseEntry->warehouse_id,
-            'commodity_id'=> $commodity->id,
+            'commodity_id' => $commodity->id,
         ]);
         $availableCount = 0;
         for ($i = 0; $i < 3; $i++) {

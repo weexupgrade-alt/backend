@@ -20,5 +20,4 @@ class SettingsController extends BaseController
 
         return $this->response();
     }
-
 }

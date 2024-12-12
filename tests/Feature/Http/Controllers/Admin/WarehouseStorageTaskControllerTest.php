@@ -38,7 +38,6 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
         $user = User::query()->first();
         $this->user = $user;
         $this->mockMessageServer();
-
     }
 
     /**

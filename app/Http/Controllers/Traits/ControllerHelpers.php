@@ -44,5 +44,4 @@ trait ControllerHelpers
 
         return $query->find($id);
     }
-
 }

@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Validator;
 
 class OutboundOrderDeliveriesController extends Controller
 {
-
     public function batchUploadTracking($id, Request $request)
     {
         $delivery = OutboundOrderDelivery::find($id);

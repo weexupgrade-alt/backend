@@ -102,5 +102,4 @@ class ScatteredPutAwayController extends BaseController
 
         return $this->response($res);
     }
-
 }
