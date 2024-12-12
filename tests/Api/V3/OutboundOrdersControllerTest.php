@@ -16,7 +16,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
-class OutboundOrdersControllerTest extends FeatureTestCase
+class OutboundOrdersV3ControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
     use WithFaker;

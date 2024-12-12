@@ -34,7 +34,7 @@ class CommoditiesService
                     ->orWhere('declareEnglishName', $name);
             });
         }
-        return $commoditiesQuery->paginate(request('limit',50));
+        return $commoditiesQuery->paginate(request('limit', 50));
     }
 
     /**

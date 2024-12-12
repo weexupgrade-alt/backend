@@ -116,7 +116,7 @@ class InboundOrderService
         if ($entryIds) {
             $list->whereIn('entryId', $entryIds);
         }
-        $list = $list->paginate(request('limit',50));
+        $list = $list->paginate(request('limit', 50));
         $list->each(function ($inboundOrderInfo) {
             $inboundOrderInfo->boxes->each(function ($box) {
                 $box->items->each->setAppends([
