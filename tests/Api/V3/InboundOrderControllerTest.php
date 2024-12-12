@@ -138,6 +138,7 @@ class InboundOrderControllerTest extends FeatureTestCase
      * 作废入库单
      * /api/v3/inbound-order/{entryId}
      * entryId
+     * @group v3
      */
     public function testDestroy()
     {
@@ -146,7 +147,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         //作废
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('DELETE', 'api/v3/inbound-order/' . $inboundOrder->entryId);
+        ])->json('DELETE', 'api/v3/inbound-order/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(200);
         $info = InboundOrder::query()->find($inboundOrder->entryId);
         $this->assertNull($info);
