@@ -120,9 +120,9 @@ class InboundOrderControllerTest extends FeatureTestCase
     public function testIndex()
     {
         //创建一个入库单
-        $inboundOrder = factory(InboundOrder::class)->create(['user_id'=>80000]);
-        $inboundOrder2 = factory(InboundOrder::class)->create(['user_id'=>80000]);
-        $inboundOrder3 = factory(InboundOrder::class)->create(['user_id'=>80000]);
+        $inboundOrder = factory(InboundOrder::class)->create(['user_id' => 80000]);
+        $inboundOrder2 = factory(InboundOrder::class)->create(['user_id' => 80000]);
+        $inboundOrder3 = factory(InboundOrder::class)->create(['user_id' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/inbound-order', [
