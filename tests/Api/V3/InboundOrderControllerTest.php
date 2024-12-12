@@ -149,7 +149,7 @@ class InboundOrderControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('DELETE', 'api/v3/inbound-order/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(200);
-        $info = InboundOrder::query()->find($inboundOrder->entryId);
+        $info = InboundOrder::query()->where('entryId', $inboundOrder->entryId)->first();
         $this->assertNull($info);
     }
 }
