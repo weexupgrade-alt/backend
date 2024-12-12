@@ -116,7 +116,7 @@ class InboundOrderService
         if ($entryIds) {
             $list->whereIn('entryId', $entryIds);
         }
-        $list = $list->get();
+        $list = $list->paginate(request('limit',50));
         $list->each(function ($inboundOrderInfo) {
             $inboundOrderInfo->boxes->each(function ($box) {
                 $box->items->each->setAppends([
@@ -177,8 +177,7 @@ class InboundOrderService
      */
     public function update(int $entryId, $request): mixed
     {
-        $inboundInfo = $this->findResourceById($entryId);
-
+        $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inboundInfo) {
             throw new LogicException('订单不存在，请核对');
         }
@@ -229,11 +228,11 @@ class InboundOrderService
      */
     public function destroy($entryId): mixed
     {
-        $warehouseEntry = $this->findResourceById($entryId);
-        if (!$warehouseEntry) {
+        $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
+        if (!$inboundInfo) {
             throw new LogicException('入库单不存在');
         }
-        $warehouseEntry->delete();
+        $inboundInfo->delete();
 
         $warehouseEntryModelName = $this->getResourceModelName();
         if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
@@ -243,7 +242,7 @@ class InboundOrderService
                 $box->delete();
             }
         }
-        return $warehouseEntry;
+        return $inboundInfo;
     }
 
     /**

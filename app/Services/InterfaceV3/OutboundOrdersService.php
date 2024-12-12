@@ -85,11 +85,7 @@ class OutboundOrdersService
             ->where('user_id', Auth::user()->id);
         if ($erpOrderId) {
             $order = $order->where('erp_order_id', $erpOrderId)
-                ->where('erp_name', User::ERP_DIANXIAOMI)->first();
-            if (!$order) {
-                throw new LogicException('找不到订单');
-            }
-            return $order->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray();
+                ->where('erp_name', User::ERP_DIANXIAOMI);
         } else {
             $order = $order->where('orderId', $orderId);
         }
@@ -105,7 +101,7 @@ class OutboundOrdersService
             return $order;
         } else {
             // 换成 BulkOutboundOrder
-            $order = BulkOutboundOrder::withTrashed()->where('orderId', $orderId)->first();
+            $order = BulkOutboundOrder::withTrashed()->find($order->id);
             $order->load([
                 'deliveries.items.newBarcodes',
                 'deliveries.items.commodity.storageItems.box.container',

@@ -130,7 +130,7 @@ class InboundOrderControllerTest extends FeatureTestCase
             'entryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId"
         ]);
         $response->assertStatus(200);
-        $data = $response->json('data');
+        $data = $response->json('data.data');
         $this->assertEquals(count($data), 3);
     }
 
