@@ -553,7 +553,8 @@ return [
             [
                 'name' => 'Tracking上传箱唛',
                 'values' => [
-                    'home.outbound-order-deliveries.update-slip'
+                    'home.outbound-order-deliveries.update-slip',
+                    'home.delivery-item-new-barcodes.update-pdf'
                 ],
             ],
             [
