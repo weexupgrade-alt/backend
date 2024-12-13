@@ -6,7 +6,7 @@ use App\AdminUser;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -515,7 +515,7 @@ class CommodityTransferCommand extends Command
         // 如果已有任务，但和当前类型不一样，提示先完成之前的任务；
         if ($task && $task->source_type != $sourceType) {
             $commodityClass::releaseLock($lock, $commodityId, 'createCommodityTransferNeedFinishBefore');
-            throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehousesStorageCommoditiesBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
+            throw new LogicException("商品：{$task->commodity->barCode},已有" . WarehouseStorageCommodityBacklog::sourceToName($task->source_type) . "任务，请先完成或取消该任务");
         }
 
         // 跨区域转移，需要先完成前一个转移任务

@@ -26,6 +26,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $has_live_unloading_charge
  * @property string $status
  * @property ReturnPlanEntryBox $returnBox
+ * @property string $state
  */
 class InboundOrderStocktake extends Model implements Auditable
 {

@@ -12,8 +12,6 @@ class InventoryManager
     protected $bulkWarehouseManager = null;
     protected $inventoryOwner = null;
 
-    protected BulkWarehouseInventoryBuilder $loggerBuilder;
-
     protected $meta = [];
     protected $externalData = [];
 

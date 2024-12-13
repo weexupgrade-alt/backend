@@ -10,6 +10,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property string $pay_state
+ * @property User $user
  */
 class ChargeOrder extends Model implements Auditable
 {
@@ -39,6 +40,9 @@ class ChargeOrder extends Model implements Auditable
         'payment_amount_currency'
     ];
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -102,7 +106,6 @@ class ChargeOrder extends Model implements Auditable
      * 实际入账金额，为提交到用户面板的真实入账金额。=amount - amount * service_fee_rate
      * @param float $amount 入账金额
      * @param float $serviceFeeRate 服务费费率。paypal为5%，其它为0
-     * @return float
      */
     public function getActualDepositAmount($amount, $serviceFeeRate)
     {

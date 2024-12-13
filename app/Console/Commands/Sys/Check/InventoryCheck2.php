@@ -76,9 +76,9 @@ class InventoryCheck2 extends Command
         if (!$beforeLog) {
             return 0;
         }
-        if ($beforeLog && $beforeLog->total_quantity) {
+        if ($beforeLog->total_quantity) {
             return $beforeLog->total_quantity;
-        } elseif ($beforeLog && $beforeLog->after_quantity) {
+        } elseif ($beforeLog->after_quantity) {
             return $beforeLog->after_quantity;
         } else {
             return 0;

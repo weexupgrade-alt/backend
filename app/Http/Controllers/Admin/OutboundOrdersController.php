@@ -799,7 +799,6 @@ class OutboundOrdersController extends BaseController
         $order = $this->getOneOrder($id);
 
         if (!$order) {
-            /** @phpstan-ignore-line */
             throw new LogicException('订单已作废，不能完成分拣');
         }
 
@@ -1028,7 +1027,6 @@ class OutboundOrdersController extends BaseController
         }
 
         if (!$order) { /** @phpstan-ignore-line */
-            /** @phpstan-ignore-line */
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no ids found');
             return $this->response([], 'no order found', 400);
         }

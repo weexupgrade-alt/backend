@@ -9,6 +9,7 @@ use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryItem;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
@@ -193,6 +194,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             $orderItems = $order->items()->get();
             $isSufficiency = true;
             foreach ($orderItems as $item) {    // 获取总数
+                /** @var OrderItem|OutboundOrderDeliveryItem $item */
                 $itemTotalCount = $item->commodity->warehouseNotTransportMountedCountRealTime($order->warehouse_id);
                 $itemSortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id); // 获取锁定数
                 // 判断：现有库存 - sorting_count 占用后，还有没有足够库存

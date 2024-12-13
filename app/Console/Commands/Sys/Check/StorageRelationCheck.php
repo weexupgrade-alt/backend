@@ -149,7 +149,6 @@ class StorageRelationCheck extends Command
 
     /**
      * 储位表和储位历史关联是否有异常
-     * @param string $dataType
      * @return array
      */
     private function checkHistoryStorage()
@@ -180,7 +179,6 @@ class StorageRelationCheck extends Command
 
     /**
      * 非转运检查储位箱子物品表和储位表是否有异常
-     * @param string $dataType
      * @return array
      */
     private function checkStorageBoxCommoditiesNoTransport()

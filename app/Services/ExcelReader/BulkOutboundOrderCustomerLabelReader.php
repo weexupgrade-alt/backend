@@ -45,7 +45,6 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
     private $userId;
     private $excelReader;
     private $dataRedis;
-    private $deliveryIs;
 
     private array $map = [
         '运单号' => 'tracking_no',

@@ -98,6 +98,9 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function batch()
     {
         return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'storage_batch_id');
@@ -259,6 +262,9 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return null;
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function box()
     {
         return $this->belongsTo(WarehouseStorageBox::class, 'box_id');

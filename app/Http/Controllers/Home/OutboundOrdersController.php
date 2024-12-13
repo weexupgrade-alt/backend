@@ -45,6 +45,7 @@ use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -1362,7 +1363,7 @@ class OutboundOrdersController extends BaseController
             return $this->response(['total' => $query->count()]);
         }
 
-        /** @var Collection $orders */
+        /** @var Collection<OutboundOrder> $orders */
         $orders = $query->orderBy('created_at', 'desc')
             ->paginate(request('perPage', 50));
         if ($orders->isNotEmpty()) {

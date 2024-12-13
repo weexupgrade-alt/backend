@@ -41,6 +41,7 @@ use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use Ramsey\Collection\Collection;
 
 /**
  * App\OutboundOrder
@@ -51,7 +52,8 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property mixed|null $dhl_packing_request_id
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
- * @property MorphMany|HasManyThrough $deliveryItems
+ * @property Collection|MorphMany|HasManyThrough $deliveryItems
+ * @property Collection $items
  * @protected int $item_count
  * @property      string|null $scan_order_at
  * @package App
@@ -274,11 +276,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function deliveries()
     {
         return $this->hasMany(OutboundOrderDelivery::class, 'order_id')->orderBy('id');
     }
 
+    /**
+     * @return HasManyThrough
+     */
     public function boxes()
     {
         return $this->hasManyThrough(OutboundOrderDeliveryBox::class, OutboundOrderDelivery::class, 'order_id', 'delivery_id')->orderBy('id', 'asc');
@@ -753,7 +761,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ? $scanParams['weight']
                 : $this->weight;
 
-        if (is_null($this->shipping_channel_key)) {
+        if (empty($this->shipping_channel_key)) {
             throw new LogicException(__('exceptions.shipping-channel-required'));
         }
 

@@ -146,7 +146,7 @@ class WarehouseEntriesController extends BaseController
                             throw new LogicException('清点数据箱子数据为空');
                         }
 
-                        $manager = new TransportShelvesManager("", 0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
+                        $manager = new TransportShelvesManager(0, $entry->warehouse_id, $stockTakeBoxs->count(), $stockTake->source, $stockTake->source_id, $entry->user_id, $stockTake->is_transport);
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         $data['data'] += $shelvesStorageInfo;
                         $data['stock_take_boxes'] = $stockTakeBoxs;

@@ -9,6 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[]|null $items
+ * @property \App\InboundOrder $entry
  * @package App
  */
 class InboundOrderBox extends Model implements Auditable
@@ -50,6 +51,9 @@ class InboundOrderBox extends Model implements Auditable
         return $this->hasMany(InboundOrderBoxItem::class, 'box_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function entry()
     {
         return $this->belongsTo(InboundOrder::class, 'entry_id');

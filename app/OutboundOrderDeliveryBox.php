@@ -31,7 +31,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\OutboundOrderDelivery $delivery
- *
+ * @property \App\PackingMaterial $packingMaterial
  */
 class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {
@@ -157,6 +157,9 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->belongsTo(OutboundOrderDelivery::class, 'delivery_id');
     }
 
+    /**
+     * @return BelongsTo
+     */
     public function packingMaterial()
     {
         return $this->belongsTo(PackingMaterial::class, 'packing_material_id');
@@ -307,7 +310,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         foreach ($this->items as $item) {
             if (!$item->commodity) {
-                /** @phpstan-ignore-line */
                 throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;

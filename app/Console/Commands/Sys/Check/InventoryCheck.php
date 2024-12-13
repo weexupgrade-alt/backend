@@ -30,7 +30,7 @@ class InventoryCheck extends Command
     {
         $result = $log->before_quantity + $log->add_quantity - $log->deduce_quantity == $log->after_quantity;
         if (!$result) {
-            Helper::writeLog('inventory-check-1', 'current not equal' . json_encode($log->toArray()));
+            Helper::writeLog('inventory-check-1', 'current not equal' . json_encode($log->getAttributes()));
         }
         return $result;
     }
@@ -53,7 +53,7 @@ class InventoryCheck extends Command
          * @psalm-suppress UndefinedMagicPropertyFetch
          */
         if ($previous->total_quantity != $log->before_quantity && $previous->after_quantity != $log->before_quantity) {
-            Helper::writeLog('inventory-check-1', 'previous not equal' . json_encode($log->toArray()) . json_encode($previous->toArray()));
+            Helper::writeLog('inventory-check-1', 'previous not equal' . json_encode($log->getAttributes()) . json_encode($previous->getAttributes()));
             return false;
         }
         return true;
@@ -87,7 +87,7 @@ class InventoryCheck extends Command
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
 
-        list($commodityTotalCount, $commodityErrorCount) = $this->checkByType('commodity');
+        list($commodityTotalCount, $commodityErrorCount) = $this->checkByType();
         $yesterday = now()->subDay()->toDateString();
         $message = "$yesterday 出入库日志连续性检验：\n";
         $message .= "出入库日志，共：$commodityTotalCount 条, 其中不连续：$commodityErrorCount 条\n";

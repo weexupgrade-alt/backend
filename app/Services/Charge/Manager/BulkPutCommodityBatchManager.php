@@ -170,9 +170,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
         return [$originVolume, $volume, $totalVolume];
     }
 
-    /**
-     * @throws
-     */
     public function chargeItemsPeriodically()
     {
         return collect([
@@ -350,7 +347,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     /**
      * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
-     * @throws
      */
     public function extraCharge()
     {

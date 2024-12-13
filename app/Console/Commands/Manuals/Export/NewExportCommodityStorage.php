@@ -61,6 +61,7 @@ class NewExportCommodityStorage extends Command
 
         $this->logAndInfo('开始导出产品库存');
         $warehouseCode = null;
+        $warehouseId = null;
         do {
             $warehouseCode = $this->ask("请输入仓库名称，all 代表所有", 'IL1');
             if (!$this->validWarehouseCode($warehouseCode)) {

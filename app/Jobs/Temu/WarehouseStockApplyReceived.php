@@ -62,7 +62,6 @@ class WarehouseStockApplyReceived implements ShouldQueue
         // 查询回写的 real_count
         $commodity = InboundOrder::where(['id' => $this->data['id']])
             ->with([
-                /** @phpstan-ignore-line */
                 'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityId)->select(['real_count', 'box_id', 'commodity_id'])
             ])
             ->select(['id', 'trackingNumber', 'warehouse_id'])

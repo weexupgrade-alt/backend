@@ -43,6 +43,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $platformSKUs
  * @property User $user
  * @package App
+ * @property int|null $unique_commodity_id
  */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
@@ -386,7 +387,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->whereNull('new_barcode')
                 ->get();
 
-            if (!$entryErrors) {
+            if ($entryErrors->isEmpty()) {
                 return;
             }
 
@@ -1309,14 +1310,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $warehouse->total_mounted_count ?? 0;
     }
 
-    /**
-     * commodityPlan
-     * @return HasOne
-     */
-//    public function commodityPlan()
-//    {
-//        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
-//    }
+
     /**
      * 从占据储位的storageCommodity实时累加出来的库存总数
      */

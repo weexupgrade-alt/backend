@@ -10,6 +10,12 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property Commodity $commodity
+ * @property int $commodity_id
+ * @property InboundOrderBox $box
+ * @property InboundOrder $entry
+ */
 class InboundOrderBoxItem extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -32,11 +38,17 @@ class InboundOrderBoxItem extends Model implements Auditable
         return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasOneThrough
+     */
     public function entry()
     {
         return $this->hasOneThrough(InboundOrder::class, InboundOrderBox::class, 'id', 'id', 'box_id', 'entry_id')->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function box()
     {
         return $this->belongsTo(InboundOrderBox::class, 'box_id');

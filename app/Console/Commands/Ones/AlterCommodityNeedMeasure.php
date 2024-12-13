@@ -44,7 +44,7 @@ class AlterCommodityNeedMeasure extends Command
      */
     public function handle()
     {
-        $confirm = $this->option('confirm') == 1;
+        $confirm = $this->option('confirm') === 1;
         $count = 0;
         DB::transaction(function () use ($confirm, &$count) {
             Commodity::query()->where('need_measure', false)

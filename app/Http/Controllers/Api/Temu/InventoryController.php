@@ -120,7 +120,7 @@ class InventoryController extends TemuController
             $commodityId = Commodity::where(['SKU' => $cwSkuCode, 'user_id' => $userId])
                 ->select(['id', 'SKU'])
                 ->get()
-                ->pluck('id')/** @phpstan-ignore-line */
+                ->pluck('id')
                 ->toArray();
 
             // 查询字段

@@ -1044,7 +1044,7 @@ class UserPanelService
      *    因为：表和模型进行了改名，导致模型名变更。计费流水为了兼容旧数据，传递给用户面板的数据都使用旧模型名称
      *    identifier_type字段临时映射关系，保留传递到用户面板的参数还是使用旧值
      *    后续用户面板所有数据处理完成后，则此函数可以废弃
-     * @return void
+     * @return array
      */
     public static function identifierTypeOldToMapsRelation(array $queryData): array
     {

@@ -53,6 +53,9 @@ class WarehouseStorageBox extends Model implements Auditable
         $this->delete();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function items()
     {
         return $this->hasMany(WarehouseStorageBoxCommodity::class, 'box_id');
@@ -67,11 +70,17 @@ class WarehouseStorageBox extends Model implements Auditable
         return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 
+    /**
+     * @return BelongsTo
+     */
     public function entryBox()
     {
         return $this->belongsTo(ReturnPlanEntryBox::class, 'tracking_no', 'trackingNumber');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function boxMap()
     {
         return $this->hasMany(InboundOrderWarehouseStorageBoxMap::class, 'bulk_storage_box_id');

@@ -68,6 +68,9 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
         return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function delivery()
     {
         return $this->belongsTo(OutboundOrderDelivery::class);

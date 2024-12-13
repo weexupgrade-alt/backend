@@ -28,6 +28,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $created_at
  * @property User $user
  * @property Collection|null $items
+ * @property Warehouse $warehouse
+ * @property Carbon $created_at
+ * @property string $put_on_at
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
  * @method static InboundOrder orderIdPrefix()
  */
@@ -221,7 +224,10 @@ class InboundOrder extends AppModel implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
-    // 关联清点表
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * 关联清点表
+     */
     public function stockTake()
     {
         return $this->hasMany(InboundOrderStocktake::class, 'source_id', 'id')
@@ -272,6 +278,9 @@ class InboundOrder extends AppModel implements Auditable
         return $this->morphOne(InboundOrderReservation::class, 'reservable');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphOne
+     */
     public function temuEntry()
     {
         return $this->morphOne(TemuQueryEntries::class, 'entryable');

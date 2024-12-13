@@ -446,7 +446,6 @@ class BatchOutboundOrdersController extends BaseController
             ->find($id);
 
         if ($batchOrder) {
-            /** @phpstan-ignore-line */
             if (
                 $batchOrder->robot_job_created // 已创建拣货作业
                 && 0 != $batchOrder->robotOrderJobs() // 作业未全部删除

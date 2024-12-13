@@ -11,6 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $storage_area
  * @property int $warehouse_id
  * @property int $commodity_id
+ * @property Commodity $commodity
  */
 class CommodityWarehouse extends AppModel implements Auditable
 {
@@ -63,6 +64,9 @@ class CommodityWarehouse extends AppModel implements Auditable
         ];
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function commodity()
     {
         return $this->belongsTo(Commodity::class);

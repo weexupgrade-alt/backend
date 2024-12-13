@@ -58,6 +58,9 @@ class PutawayWarehouseCommodityBatch extends Model implements Auditable
         );
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function parentBatch()
     {
         return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'parent_batch_id');

@@ -13,6 +13,11 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @deprecated
  * @property int $count
+ * @property int $state
+ * @property int $user_id
+ * @property int $warehouse_id
+ * @property int $commodity_id
+ * @property Commodity $commodity
  */
 class BulkCommodityDiscard extends AppModel implements Auditable
 {

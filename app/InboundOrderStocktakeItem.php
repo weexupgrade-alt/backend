@@ -8,6 +8,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property Commodity $commodity
+ * @property ReturnPlanEntryBox $returnBox
  */
 class InboundOrderStocktakeItem extends Model implements Auditable
 {
@@ -29,6 +30,7 @@ class InboundOrderStocktakeItem extends Model implements Auditable
     }
 
     /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      * 读取到属于哪个退仓计划的箱子
      */
     public function returnBox()

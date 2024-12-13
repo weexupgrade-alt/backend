@@ -17,6 +17,7 @@ use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -36,6 +37,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property User $user
  * @method array chargeItems()
  * @package App
+ * @property Collection|null $deliveries
+ * @property Collection|null $boxes
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
@@ -838,6 +841,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $this->morphMany(OutboundOrderLogistics::class, 'order');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphOne
+     */
     public function shipTo()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');

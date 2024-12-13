@@ -182,9 +182,6 @@ class OrderFeeLogic
         $codeMapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
         $orders = $temuQueryBulkBatchOrder->bulkOrderList->load('bulkOutboundOrder');
         $returnData = self::getTemplate();
-        /**
-         * @var TemuQueryBulkBatchOrderList $order
-         */
         foreach ($orders as $order) {
             $dimensions                  = ShippingOrder::getDimensions($order->bulkOutboundOrder);
             $actualWeight                = ShippingOrder::itemsSumWeight($order->bulkOutboundOrder->items);  // 单个订单的实际重量
