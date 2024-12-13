@@ -62,6 +62,7 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         'total_items_count',
         'total_items_real_count',
         'show_state',
+        'actions',
     ];
 
     //由于父类里指定了$table，所以子类需要重写$table
@@ -149,6 +150,44 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // confirm 确认退仓计划
+        // delete 删除
+        // print 打印
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = ['print'];
+        if (empty($this->deleted_at)) {
+            $actions = array_merge($actions, ['delete']);
+        }
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = ['view'];
+
+        if ($this->isState(static::STATE_DRAFT)) {
+            $actions = array_merge($actions, ['confirm', 'delete']);
+        }
+
+        if ($this->isState(static::STATE_CONFIRMED)) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
+        return $actions;
     }
 
     public function boxes()

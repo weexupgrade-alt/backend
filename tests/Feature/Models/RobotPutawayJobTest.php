@@ -396,4 +396,17 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->expectExceptionMessage('补货任务不存在');
         $job->completeJob();
     }
+
+    public function testGetActions()
+    {
+        $defaultActions = ['view-tasks','view-logs'];
+        $job = factory(RobotPutawayJob::class)->create([
+            'state' => RobotPutawayJob::STATE_CREATED,
+        ]);
+        $this->assertEquals($defaultActions, $job->actions);
+        $job->state = RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED;
+        $this->assertContains('resend', $job->actions);
+        $job->state = RobotPutawayJob::STATE_ACCEPT;
+        $this->assertContains('cancel', $job->actions);
+    }
 }

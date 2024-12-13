@@ -100,7 +100,8 @@ class InboundOrder extends AppModel implements Auditable
         'total_items_mounted_count',
         'total_items_real_count',
         'total_items_put_count', // 以上架商品数量
-        'show_state'
+        'show_state',
+        'actions',
     ];
 
     public $arrivedTruckCount; // 卡车实到卡板数量
@@ -221,6 +222,83 @@ class InboundOrder extends AppModel implements Auditable
 
         $this->createMachine($states, $defaultState, $events);
     }
+
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // export 导出
+        // print 打印
+        // edit-transport 编辑(转运)
+        // reserve 预约
+        // cancel-reserved 取消预约
+        // accept 审核通过
+        // reject 拒绝通过审核
+        // delete 删除
+        // confirm 确认订单
+        // edit 编辑(头程单)
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = ['view','export','print'];
+
+        if (!empty($this->deleted_at)) {
+            // 已删除的情况下，跳过后续逻辑
+            return $actions;
+        }
+
+        if ($this->is_official_shipper && $this->state == static::STATE_CONFIRMED) {
+            $actions = array_merge($actions, ['accept','reject']);
+        }
+
+        if ($this->state == static::STATE_RESERVED) {
+            $actions = array_merge($actions, ['cancel-reserved']);
+        }
+
+        if ($this->state == static::STATE_DRAFT || $this->state == static::STATE_CONFIRMED) {
+            $actions = array_merge($actions, ['edit-transport']);
+        }
+
+        if ($this->entry_type != static::TYPE_EXPRESS && $this->state == static::STATE_SHIPPING) {
+            $actions = array_merge($actions, ['reserve']);
+        }
+
+        if (in_array($this->state, $this->adminCanDeleteStates())) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = ['view','export','print'];
+
+        if (!empty($this->deleted_at)) {
+            // 已删除的情况下，跳过后续逻辑
+            return $actions;
+        }
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit','confirm','delete']);
+        }
+
+        if ($this->state == static::STATE_SHIPPING) {
+            $actions = array_merge($actions, ['edit']);
+        }
+
+        if ($this->state == static::STATE_CONFIRMED) {
+            $actions = array_merge($actions, ['edit']);
+        }
+        return $actions;
+    }
+
 
     // 关联清点表
     public function stockTake()
@@ -834,5 +912,4 @@ class InboundOrder extends AppModel implements Auditable
         }
         self::observe(UserDisableObserver::class);
     }
-
 }
