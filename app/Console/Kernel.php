@@ -44,6 +44,7 @@ use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
@@ -271,6 +272,7 @@ class Kernel extends ConsoleKernel
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
         UpdateWarehouseStorageData::class,
         UpdateCommodityWarehousesStorageArea::class,
+        OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
     ];
 
     /**

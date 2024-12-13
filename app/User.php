@@ -218,6 +218,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         'default_warehouse',
         'state',
         'state_comment',
+        'support_tickets',
     ];
 
     /**
