@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -41,7 +42,6 @@ use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
-use Ramsey\Collection\Collection;
 
 /**
  * App\OutboundOrder
@@ -1547,7 +1547,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortDetail()
     {
         $skuStatus = []; //sku 的库存状态统计
-        /** @phpstan-ignore-next-line */
         $this->items = $this->items->map(function ($item) use (&$skuStatus) {
             $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
             if ($this->stock_sufficiency === false) {
