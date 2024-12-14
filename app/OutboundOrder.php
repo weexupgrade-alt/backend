@@ -484,14 +484,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     protected function getAdminActions()
     {
-        $actions = [];
+        $actions = ['view'];
         $backendTaskMark = $this->getBackendTaskMark();
 
-        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete') {
-            $actions = array_merge($actions, ['view', 'delete']);
-        } else {
-            $actions[] = 'view';
+        if ($this->deleted_at || $backendTaskMark['action'] === 'delete') {
+            return $actions;
         }
+
+        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete') {
+            $actions = array_merge($actions, ['delete']);
+        }
+
         if ($this->isState(static::STATE_WAITING_FOR_SUB_BOX)) {
             $actions[] = 'sub-box';
         }
