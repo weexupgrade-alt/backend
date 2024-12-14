@@ -613,6 +613,7 @@ class TransportShelvesStorageInfoTest extends TestCase
             } else {
                 $info->is_full = true;
             }
+            $info->is_transport = true;
             $info->save();
             factory(InboundOrderWarehouseStorageBoxMap::class)->create([
                 'bulk_storage_box_id' => $storageBoxMap[$info->id],
@@ -628,7 +629,7 @@ class TransportShelvesStorageInfoTest extends TestCase
         //推荐一个储位密集区
         $response->assertOk();
         $containers = $response->json('data.data');
-//        $this->assertCount(3, $containers);
+        $this->assertCount(3, $containers);
         foreach ($containers as $info) {
             $this->assertEquals($info['storage_area'], Warehouse::AREA_STACK);
         }
