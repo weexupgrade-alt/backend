@@ -11,6 +11,7 @@ namespace Tests\Unit\Jobs\Kafka;
 
 use App\Queues\Kafka\KafkaQueue;
 use Illuminate\Support\Facades\Queue;
+use stdClass;
 use Tests\TestCase;
 
 class KafkaQueueTest extends TestCase

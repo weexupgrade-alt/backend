@@ -5,6 +5,7 @@ namespace Tests\Unit\Jobs\Kafka;
 use App\BackendTask;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class AdminBulkOutboundOrderGetLabelsTest extends TestCase
