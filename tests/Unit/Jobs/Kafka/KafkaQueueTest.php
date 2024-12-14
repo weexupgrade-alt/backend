@@ -10,6 +10,7 @@ namespace Tests\Unit\Jobs\Kafka;
 !defined('RD_KAFKA_RESP_ERR__DEFAULT') && define('RD_KAFKA_RESP_ERR__DEFAULT', -177);
 
 use App\Queues\Kafka\KafkaQueue;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class KafkaQueueTest extends TestCase
