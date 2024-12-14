@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Unit\Jobs\Kafka;
+
 use App\BackendTask;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

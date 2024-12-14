@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Services\BackendTask;
+namespace Tests\Unit\Services\BackendTask;
 
 use App\AdminUser;
 use App\Commodity;

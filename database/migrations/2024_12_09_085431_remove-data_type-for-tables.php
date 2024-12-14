@@ -4,9 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * 去掉 表中的 data_type 字段
- */
+// 去掉 表中的 data_type 字段
 return new class extends Migration {
     public function up(): void
     {

@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Unit\Jobs\Kafka;
+
 use App\Queues\Kafka\KafkaConnector;
 use App\Queues\Kafka\KafkaQueue;
 use Tests\TestCase;

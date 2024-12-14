@@ -15,7 +15,7 @@ class AccountControllerTest extends FeatureTestCase
      * @group feature/unit-demo
      * 测试管理员成功修改密码
      */
-    public function it_admin_success_changePassword()
+    public function testAdminSuccessChangePassword()
     {
         $this->seed(AdminUserSeeder::class);
         $response = $this->adminSignIn()->patch('admin/change-password', [
@@ -33,7 +33,7 @@ class AccountControllerTest extends FeatureTestCase
      * @group feature/unit-demo
      * 测试管理员修改密码失败 新密码格式错误
      */
-    public function it_fail_new_password_format_error_changePassword()
+    public function testFailNewPasswordFormatErrorChangePassword()
     {
         $this->seed(AdminUserSeeder::class);
         $passwords = [
@@ -81,7 +81,7 @@ class AccountControllerTest extends FeatureTestCase
      * @group feature/unit-demo
      * 测试管理员修改密码失败 旧密码不正确
      */
-    public function it_fail_ods_password_error_changePassword()
+    public function testFailOdsPasswordErrorChangePassword()
     {
         $this->seed(AdminUserSeeder::class);
         $response = $this->adminSignIn()->patch('admin/change-password', [

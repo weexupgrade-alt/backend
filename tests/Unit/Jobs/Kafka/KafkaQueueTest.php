@@ -1,4 +1,7 @@
 <?php
+
+namespace Tests\Unit\Jobs\Kafka;
+
 // phpcs:ignoreFile
 !defined('RD_KAFKA_PARTITION_UA') && define('RD_KAFKA_PARTITION_UA', -1);
 !defined('RD_KAFKA_RESP_ERR_NO_ERROR') && define('RD_KAFKA_RESP_ERR_NO_ERROR', 0);

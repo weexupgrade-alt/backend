@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Unit\Services\BackendTask;
+
 use App\AdminUser;
 use App\BackendTask;
 use App\Exceptions\LogicException;
@@ -8,6 +10,7 @@ use Database\Seeders\AdminUserSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
+// phpcs:ignoreFile
 class BTaskAdminBatchOutboundOrderPrintLabelsTest extends TestCase
 {
     use DatabaseTransactions;
