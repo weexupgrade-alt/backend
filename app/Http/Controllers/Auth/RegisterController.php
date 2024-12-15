@@ -115,7 +115,8 @@ class RegisterController extends Controller
                 'mobile' => $data['mobile'],
                 'phone' => $data['phone'],
                 'email_verify_token' => md5(uniqid()),
-                'recommend_user_id' => $data['recommend_user_id']
+                'recommend_user_id' => $data['recommend_user_id'],
+                'support_tickets' => true,
             ]);
 
             if (!$user->id) {
