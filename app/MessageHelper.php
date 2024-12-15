@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\App;
 
 class MessageHelper
 {
-
     public static function createLowerThanStorageMessage($userId, $sku, $count, $warehouseId)
     {
         self::sendMessage(

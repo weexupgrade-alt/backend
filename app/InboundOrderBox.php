@@ -3,14 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrderBoxItem[]|null $items
+ * @property \App\InboundOrder $entry
  * @package App
  */
 class InboundOrderBox extends Model implements Auditable
@@ -30,11 +29,6 @@ class InboundOrderBox extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
-        //注意ReturnPlanEntryBox也继承此类。而ReturnPlanEntryBox是不需要注册DataTypeObserver的
-        if (in_array(get_called_class() ,[InboundOrderBox::class])) {
-            self::observe(CreateDataTypeObserver::class);
-        }
 
         self::updating(function (InboundOrderBox $model) {
             if ($model->getOriginal('state') === self::STATE_DISABLED) { //弃用的箱子一般不给update
@@ -57,6 +51,9 @@ class InboundOrderBox extends Model implements Auditable
         return $this->hasMany(InboundOrderBoxItem::class, 'box_id');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function entry()
     {
         return $this->belongsTo(InboundOrder::class, 'entry_id');

@@ -4,13 +4,11 @@ namespace Tests\Unit\Models;
 
 use App\EmailCode;
 use App\Services\Sender\SenderService;
-use App\User;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
 use Tests\TestCase;
-use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 
 class EmailCodeTest extends TestCase
 {

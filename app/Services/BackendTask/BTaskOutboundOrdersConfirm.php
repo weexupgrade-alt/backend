@@ -61,7 +61,7 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
             throw new LogicException('该订单已被删除。');
         } else {
             $order->setConfirmIn(OutboundOrder::CONFIRM_IN_BTASK);
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($orderId);
                 $order->confirm();
             } else {

@@ -3,9 +3,9 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\OutboundOrder;
+use App\Services\Charge\Manager\ReturnOrderClaimManager;
 use Mockery;
 use Tests\FeatureTestCase;
-use App\Services\Charge\Manager\ReturnOrderClaimManager;
 
 class ReturnOrderClaimManagerTest extends FeatureTestCase
 {

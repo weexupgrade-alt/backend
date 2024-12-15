@@ -8,7 +8,6 @@ use App\Exceptions\LogicException;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\Services\ExcelReader\OutboundOrderReader;
-use App\ShippingOrder;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;

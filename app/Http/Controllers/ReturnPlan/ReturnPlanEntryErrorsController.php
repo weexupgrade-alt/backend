@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\ReturnPlan;
 
+use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
-use App\Exceptions\ChargeException;
-use App\Helper;
+use App\Http\Controllers\Controller;
 use App\ReturnPlanEntryError;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 
 class ReturnPlanEntryErrorsController extends Controller
 {

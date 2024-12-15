@@ -3,11 +3,10 @@
 namespace Tests\Commands\Sys\Warehouse3;
 
 use App\Commodity;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\CommodityWarehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

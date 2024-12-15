@@ -3,8 +3,8 @@
 namespace Tests\Feature\Models;
 
 use App\Models\RobotTote;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
 
 class RobotToteTest extends FeatureTestCase
 {

@@ -3,15 +3,15 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
+use App\InboundOrderStocktake;
+use App\Models\WarehouseStorageRobotTask;
+use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Warehouse;
 use App\WarehouseStorage;
-use Tests\FeatureTestCase;
-use App\InboundOrderStocktake;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
-use App\Models\WarehouseStorageRobotTask;
 use Illuminate\Foundation\Testing\WithFaker;
-use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
+use Tests\FeatureTestCase;
 
 class RobotTransferStockTakeManagerTest extends FeatureTestCase
 {

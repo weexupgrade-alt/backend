@@ -93,7 +93,6 @@ class AddStackStorage1 extends Command
                     'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                     'allow_type' => 'all',
                     'is_transport' => false,
-                    'data_type' => 'commodity',
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];

@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
+use App\Services\Charge\Manager\TruckServiceManager;
 use Mockery;
 use Tests\FeatureTestCase;
-use App\Services\Charge\Manager\TruckServiceManager;
 
 class TruckServiceManagerTest extends FeatureTestCase
 {

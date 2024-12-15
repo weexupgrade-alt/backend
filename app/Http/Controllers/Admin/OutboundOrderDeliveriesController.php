@@ -2,18 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\OrderAddress;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class OutboundOrderDeliveriesController extends Controller
 {
-
     public function batchUploadTracking($id, Request $request)
     {
         $delivery = OutboundOrderDelivery::find($id);

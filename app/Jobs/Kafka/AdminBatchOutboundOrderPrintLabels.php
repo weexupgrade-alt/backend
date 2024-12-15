@@ -2,12 +2,11 @@
 
 namespace App\Jobs\Kafka;
 
-use App\Jobs\Kafka\KafkaJob;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 /**
  * Kafka异步任务-小包出库批量打印标签

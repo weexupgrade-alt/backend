@@ -2,19 +2,18 @@
 
 namespace Tests\Unit\Models;
 
-use App\OutboundOrderPickingBatch;
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryItem;
-use App\WarehouseStorageBox;
-use App\WarehouseStorage;
+use App\Commodity;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderPickingBatch;
 use App\Warehouse;
-use App\CommodityWarehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

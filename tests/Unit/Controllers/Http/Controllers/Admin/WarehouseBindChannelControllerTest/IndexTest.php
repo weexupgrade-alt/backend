@@ -3,7 +3,6 @@
 namespace Http\Controllers\Admin\WarehouseBindChannelControllerTest;
 
 use App\Models\WarehouseShippingChannel;
-use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

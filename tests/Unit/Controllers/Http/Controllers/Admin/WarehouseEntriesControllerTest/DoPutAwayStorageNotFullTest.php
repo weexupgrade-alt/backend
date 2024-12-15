@@ -3,15 +3,15 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\Warehouse;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
+use App\Warehouse;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
-use App\InboundOrder;
 
 class DoPutAwayStorageNotFullTest extends TestCase
 {

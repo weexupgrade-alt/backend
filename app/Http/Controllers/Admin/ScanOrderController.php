@@ -4,22 +4,21 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
+use App\Helper;
 use App\Http\Requests\Admin\ScanOrderController\UnchargedOrdersRequest;
+use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
-use App\Services\WeChatService;
-use App\ShippingChannel;
-use App\WxUser;
-use App\Helper;
-use Carbon\Carbon;
-use Illuminate\Http\Request;
-use App\Exceptions\UserStatementException;
-use App\Exceptions\LogicException;
-use App\Exceptions\ChargeException;
-use App\Models\RobotOrderJobTask;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Lock\SimpleRoughLock;
+use App\Services\WeChatService;
+use App\WxUser;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class ScanOrderController extends BaseController
 {

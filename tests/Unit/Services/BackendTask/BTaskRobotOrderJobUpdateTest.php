@@ -1,16 +1,16 @@
 <?php
 
-namespace Tests\Services\BackendTask;
+namespace Tests\Unit\Services\BackendTask;
 
 use App\AdminUser;
 use App\Models\RobotEventLog;
-use Tests\FeatureTestCase;
-use Mockery\MockInterface;
 use App\Models\RobotOrderJob;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
+use Mockery\MockInterface;
+use Tests\FeatureTestCase;
 
 class BTaskRobotOrderJobUpdateTest extends FeatureTestCase
 {

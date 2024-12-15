@@ -2,8 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -13,6 +11,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $storage_area
  * @property int $warehouse_id
  * @property int $commodity_id
+ * @property Commodity $commodity
  */
 class CommodityWarehouse extends AppModel implements Auditable
 {
@@ -27,7 +26,6 @@ class CommodityWarehouse extends AppModel implements Auditable
         'commodity_id',
         'warehouse_id',
         'sorting_count',
-        'data_type',
         'total_mounted_count',
         'storage_area',
     ];
@@ -66,6 +64,9 @@ class CommodityWarehouse extends AppModel implements Auditable
         ];
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function commodity()
     {
         return $this->belongsTo(Commodity::class);
@@ -74,8 +75,5 @@ class CommodityWarehouse extends AppModel implements Auditable
     public static function boot(): void
     {
         parent::boot();
-        // 注册观察者用来处理 创建数据时候的 data_type
-        self::observe(CreateDataTypeObserver::class);
     }
-
 }

@@ -9,8 +9,8 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
 
 class OutboundOrderDeliveryTempBox extends Model
 {

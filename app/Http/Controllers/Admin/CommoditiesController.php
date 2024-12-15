@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityDiscardRecord;
-use App\Helper;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;

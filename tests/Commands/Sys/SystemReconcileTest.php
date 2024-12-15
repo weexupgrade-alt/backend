@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Sys;
 
-use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\OutboundOrder;

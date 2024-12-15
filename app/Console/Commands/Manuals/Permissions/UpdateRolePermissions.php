@@ -5,7 +5,6 @@ namespace App\Console\Commands\Manuals\Permissions;
 use App\AdminRole;
 use App\Helper;
 use App\UserEmployee;
-use Exception;
 use Illuminate\Console\Command;
 
 class UpdateRolePermissions extends Command

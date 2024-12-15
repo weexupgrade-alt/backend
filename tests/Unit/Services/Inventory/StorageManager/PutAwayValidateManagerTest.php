@@ -5,11 +5,11 @@ namespace Tests\Unit\Services\Inventory\StorageManager;
 use App\AdminUser;
 use App\Services\Inventory\StorageManager\PutAwayValidateManager;
 use App\Warehouse;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;
+use Tests\FeatureTestCase;
 
 class PutAwayValidateManagerTest extends FeatureTestCase
 {

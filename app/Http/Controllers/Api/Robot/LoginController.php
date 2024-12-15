@@ -3,15 +3,14 @@
 namespace App\Http\Controllers\Api\Robot;
 
 use App\Helper;
-use App\Http\Controllers\Api\Robot\ApiController;
 use App\Models\RobotUser;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Spatie\ArrayToXml\ArrayToXml;
 use Tymon\JWTAuth\Facades\JWTAuth;
-use Illuminate\Http\Response;
-use Illuminate\Contracts\Routing\ResponseFactory;
-use Illuminate\Contracts\Container\BindingResolutionException;
 
 class LoginController extends ApiController
 {

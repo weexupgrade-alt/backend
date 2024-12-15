@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -13,12 +12,10 @@ use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\OutboundOrder;
-use App\WarehouseStocktakeRecommendStorageLog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -27,6 +24,7 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -395,7 +393,6 @@ class WarehouseStorageTask extends Model implements Auditable
         $commodityClass = Commodity::class;
         /** @var WarehouseStorage $fromContainer */
         $fromContainer = $storageClass::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->find($this->log->meta['from_container_id']);
         if ($fromContainer->storage_area == Warehouse::AREA_STACK && $targetContainer->storage_area == Warehouse::AREA_RACK) {
             //从密集区到流通区跨区转移时。要限制下如果部份库存转入的流通区和原流通区储位不一致就不能转移
@@ -411,7 +408,6 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 先切换数据类型
-            $targetContainer->data_type = 'commodity';
             $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             if ($targetContainer->maxcount == 0) {

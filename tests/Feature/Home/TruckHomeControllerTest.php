@@ -2,11 +2,11 @@
 
 namespace Tests\Http\Controllers\Home;
 
+use App\Models\TruckQueryOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
-use App\Models\TruckQueryOrder;
 
 class TruckHomeControllerTest extends FeatureTestCase
 {

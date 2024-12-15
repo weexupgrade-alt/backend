@@ -1,13 +1,16 @@
 <?php
 
-use App\BackendTask;
-use Tests\TestCase;
-use App\AdminUser;
-use App\Exceptions\LogicException;
-use Database\Seeders\AdminUserSeeder;
-use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+namespace Tests\Unit\Services\BackendTask;
 
+use App\AdminUser;
+use App\BackendTask;
+use App\Exceptions\LogicException;
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
+
+// phpcs:ignoreFile
 class BTaskAdminBulkOutboundOrderGetLabelsTest extends TestCase
 {
     use DatabaseTransactions;

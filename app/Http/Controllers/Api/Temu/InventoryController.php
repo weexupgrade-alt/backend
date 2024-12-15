@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Commodity;
 use App\Http\Requests\Temu\InventoryController\InventoryChangeListRequest;
 use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
+use App\InboundOrder;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Logic\InventoryLogic;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
-use App\InboundOrder;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -120,7 +120,7 @@ class InventoryController extends TemuController
             $commodityId = Commodity::where(['SKU' => $cwSkuCode, 'user_id' => $userId])
                 ->select(['id', 'SKU'])
                 ->get()
-                ->pluck('id')/** @phpstan-ignore-line */
+                ->pluck('id')
                 ->toArray();
 
             // 查询字段

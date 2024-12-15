@@ -5,7 +5,6 @@ namespace Tests\Feature\Service\Logistics;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Logistics\LogisticsService;
 use App\User;
 use App\WeightConverter;
 use Database\Seeders\TestingSeeder;

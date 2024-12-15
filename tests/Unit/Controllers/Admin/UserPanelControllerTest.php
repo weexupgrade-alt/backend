@@ -4,7 +4,6 @@ namespace Tests\Unit\Controllers\Admin;
 
 use App\Exceptions\LogicException;
 use App\Services\UserPanel\UserPanelService;
-use App\User;
 use App\Warehouse;
 use Database\Seeders\AdminUserSeeder;
 use GuzzleHttp\Client;
@@ -17,7 +16,6 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Auth;
 use Psr\Http\Message\RequestInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;

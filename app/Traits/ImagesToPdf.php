@@ -3,10 +3,10 @@
 namespace App\Traits;
 
 use App\Helper;
-use GuzzleHttp\Psr7\Request;
-use Log;
 use GuzzleHttp\Client;
 use GuzzleHttp\Pool;
+use GuzzleHttp\Psr7\Request;
+use Log;
 
 trait ImagesToPdf
 {

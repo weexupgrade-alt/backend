@@ -2,15 +2,15 @@
 
 namespace Tests\Feature\Home;
 
+use App\Models\TruckDeliveryOrder;
+use App\Models\TruckQueryOrder;
+use App\Services\Sender\SenderService;
 use App\User;
 use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
-use App\Models\TruckQueryOrder;
-use App\Models\TruckDeliveryOrder;
-use Database\Seeders\TestingSeeder;
-use App\Services\Sender\SenderService;
-use Illuminate\Foundation\Testing\WithFaker;
 
 class TruckDeliveryControllerTest extends FeatureTestCase
 {

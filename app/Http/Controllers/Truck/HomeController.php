@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\TruckQueryOrder;
 use App\Services\GoogleGeoService;
 use App\User;
-use App\Warehouse;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller

@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Temu;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;

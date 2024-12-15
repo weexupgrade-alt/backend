@@ -2,11 +2,8 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
-use App\Helper;
-use App\Jobs\ChargeScheduleCreateJob;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Notify\ChargeScheduleNotify;
 use Illuminate\Console\Command;
 
 class CommodityStoragesMakeSchedules extends Command

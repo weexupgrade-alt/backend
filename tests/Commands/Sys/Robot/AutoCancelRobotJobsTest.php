@@ -6,13 +6,13 @@ use App\Jobs\BackendTaskProcessJob;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use Carbon\Carbon;
-use Tests\TestCase;
 use App\Models\RobotPutawayJob;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
 
 class AutoCancelRobotJobsTest extends TestCase
 {

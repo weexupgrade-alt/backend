@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityDiscard;
-use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use Illuminate\Http\Request;
 
 class CommodityDiscardController extends BaseController
 {

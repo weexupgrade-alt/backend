@@ -10,7 +10,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\ShippingOrder;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {

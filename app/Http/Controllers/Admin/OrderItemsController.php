@@ -11,11 +11,11 @@ use App\Http\Requests\Admin\OrderItem\ShowRequest;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -237,7 +237,6 @@ class OrderItemsController extends Controller
                 $chargeManager = $order->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
                 $chargeManager->doCharge($chargeType);
-
             }
 
             if ($order->allMounted()) {

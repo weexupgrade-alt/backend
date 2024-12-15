@@ -2,18 +2,18 @@
 
 namespace Tests\Feature\Admin;
 
-use Database\Seeders\AdminUserSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\FeatureTestCase;
-use Illuminate\Support\Facades\Queue;
-use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\BackendTask;
 use App\BulkOutboundOrder;
+use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
+use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {

@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use Auth;
-use App\User;
-use Carbon\Carbon;
-use Illuminate\Http\Request;
-use App\Models\TruckQueryOrder;
-use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Traits\TruckQueryOrderTrait;
+use App\Models\TruckQueryOrder;
+use Auth;
+use Illuminate\Http\Request;
 
 class TruckQueryOrderController extends ApiController
 {

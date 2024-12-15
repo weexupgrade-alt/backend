@@ -3,9 +3,9 @@
 namespace App;
 
 use App\Services\Charge\ChargeItem;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**

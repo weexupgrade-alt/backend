@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\InboundOrder;
 use App\InboundOrderBoxItem;
 
 /**

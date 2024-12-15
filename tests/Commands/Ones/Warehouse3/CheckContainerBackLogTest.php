@@ -4,10 +4,10 @@ namespace Tests\Commands\Ones\Warehouse3;
 
 use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

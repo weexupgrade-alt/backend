@@ -4,16 +4,15 @@ namespace Tests\Unit\Services\Inventory\StorageManager;
 
 use App\AdminUser;
 use App\Commodity;
-use App\Exceptions\LogicException;
+use App\InboundOrder;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\InboundOrder;
 use App\WarehouseStorage;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class StorageManagerTest extends FeatureTestCase
 {

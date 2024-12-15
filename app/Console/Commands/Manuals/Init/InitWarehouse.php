@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Manuals\Init;
 
-use App\WarehouseStorage;
-use Illuminate\Console\Command;
-use App\Warehouse;
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Warehouse;
+use App\WarehouseStorage;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -43,7 +43,7 @@ class InitWarehouse extends Command
      */
     public function handle()
     {
-        if ($this->option('step') == 99) {
+        if ($this->option('step') === 99) {
             Warehouse::create([
                 'code' => 'TX2',
                 'country' => 'US',
@@ -69,7 +69,7 @@ class InitWarehouse extends Command
         }
 
         // 小包库存
-        if ($this->option('step') == 1) {
+        if ($this->option('step') === 1) {
             $commodityWarehouseCount = CommodityWarehouse::where('warehouse_id', $warehouseId)->count();
             $this->line('Commodity Warehouse ' . $warehouseId . ' Count: ' . $commodityWarehouseCount);
 
@@ -79,7 +79,7 @@ class InitWarehouse extends Command
                 if (!$item) {
                     $this->line('Commodity ' . $commodity->id . ' Warehouse ' . $warehouseId);
 
-                    if ($this->option('save') == 1) {
+                    if ($this->option('save') === 1) {
                         $commodity->warehouses()->create([
                             'warehouse_id' => $warehouseId,
                             'sorting_count' => 0,
@@ -90,11 +90,11 @@ class InitWarehouse extends Command
         }
 
         // 小包储位设置的储位个数
-        if ($this->option('step') == 2) {
+        if ($this->option('step') === 2) {
             $maxContainerId = 20000;
             for ($containerId = 1; $containerId <= $maxContainerId; $containerId++) {
                 $this->line("Create Warehouse Storage {$containerId}");
-                if ($this->option('save') == 1) {
+                if ($this->option('save') === 1) {
                     $exists = WarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
                     if ($exists) {
                         $this->line("小包储位已存在 {$containerId} Exists");
@@ -128,7 +128,7 @@ class InitWarehouse extends Command
 //        }
 
         // 大宗储位（每个仓库预设500个TRK卡车储位，预设普通储位AA1-AZ15）
-        if ($this->option('step') == 4) {
+        if ($this->option('step') === 4) {
             $maxContainers = 500;
             $startContainerId = $this->getLastBulkContainerId();
             $truckCount = WarehouseStorage::query()
@@ -146,7 +146,7 @@ class InitWarehouse extends Command
                 $letterContainerId = 'TRK' . $i;
                 $this->line("Create Bulk Warehouse Storage Truck {$containerId}");
 
-                if ($this->option('save') == 1) {
+                if ($this->option('save') === 1) {
                     $exists = WarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
                     if ($exists) {
                         $this->line("Bulk Warehouse Storage Truck {$containerId} Exists");
@@ -165,7 +165,7 @@ class InitWarehouse extends Command
 //            $this->noticeDispatchSyncStorage();
         }
 
-        if ($this->option('step') == 5) {
+        if ($this->option('step') === 5) {
             $maxContainers = 500;
             $startContainerId = $this->getLastBulkContainerId();
             $truckCount = WarehouseStorage::query()
@@ -183,7 +183,7 @@ class InitWarehouse extends Command
                 $letterContainerId = 'RLTRK' . $i;
                 $this->line("Create Bulk Warehouse Storage Transport Truck {$containerId}");
 
-                if ($this->option('save') == 1) {
+                if ($this->option('save') === 1) {
                     $exists = WarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
                     if ($exists) {
                         $this->line("Bulk Warehouse Storage Transport Truck {$containerId} Exists");
@@ -204,7 +204,7 @@ class InitWarehouse extends Command
 //            $this->noticeDispatchSyncStorage();
         }
 
-        if ($this->option('step') == 6) {
+        if ($this->option('step') === 6) {
             $startContainerId = $this->getLastBulkContainerId();
             $stickChar = 'A';
             $containerCount = 15;
@@ -220,7 +220,7 @@ class InitWarehouse extends Command
                         $numericContainerID .= ord($letterContainerId[$j]);
                     }
 
-                    if ($this->option('save') == 1) {
+                    if ($this->option('save') === 1) {
                         $exists = WarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
                         if ($exists) {
                             $this->line("Bulk Warehouse Storage Normal {$containerId} Exists");
@@ -241,7 +241,7 @@ class InitWarehouse extends Command
 //            $this->noticeDispatchSyncStorage();
         }
 
-        if ($this->option('step') == 7) {
+        if ($this->option('step') === 7) {
             $maxContainers = 500;
             $startContainerId = $this->getLastBulkContainerId();
             $truckCount = WarehouseStorage::query()
@@ -259,7 +259,7 @@ class InitWarehouse extends Command
                 $letterContainerId = 'RL' . $i;
                 $this->line("Create Bulk Warehouse Storage Transport Box {$containerId}");
 
-                if ($this->option('save') == 1) {
+                if ($this->option('save') === 1) {
                     $exists = WarehouseStorage::where('warehouse_id', $warehouseId)->where('container_id', $containerId)->first();
                     if ($exists) {
                         $this->line("Bulk Warehouse Storage Transport Box {$containerId} Exists");

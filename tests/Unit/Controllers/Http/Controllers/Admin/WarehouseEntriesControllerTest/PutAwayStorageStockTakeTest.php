@@ -3,10 +3,10 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\Warehouse;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
+use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;

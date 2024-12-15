@@ -4,10 +4,10 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Services\Inventory\WarehouseManager;
-use App\Warehouse;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
+use App\Services\Inventory\WarehouseManager;
+use App\Warehouse;
 use App\WarehouseStorage;
 
 class ReturnPlanEntryManager extends InventoryManager

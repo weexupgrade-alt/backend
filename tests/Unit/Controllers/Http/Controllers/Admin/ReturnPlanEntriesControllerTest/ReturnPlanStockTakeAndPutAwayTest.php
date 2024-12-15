@@ -3,10 +3,10 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\ReturnPlanEntriesControllerTest;
 
 use App\Commodity;
+use App\InboundOrderStocktake;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\User;
-use App\InboundOrderStocktake;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;

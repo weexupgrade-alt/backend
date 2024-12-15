@@ -3,10 +3,10 @@
 namespace Tests\Http\Controllers\Api\V1;
 
 use App\Commodity;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

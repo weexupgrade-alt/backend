@@ -2,9 +2,7 @@
 
 namespace App\Services\Sales;
 
-use App\Helper;
 use Carbon\Carbon;
-use Hashids\Hashids;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 

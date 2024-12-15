@@ -3,8 +3,8 @@
 namespace App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty;
 
 use App\InboundOrder;
-use App\Services\UserPanel\UserPanelService;
 use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager as WarehouseUnloadingFullManager;
+use App\Services\UserPanel\UserPanelService;
 
 /**
  * @deprecated

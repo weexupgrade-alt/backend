@@ -5,7 +5,6 @@ namespace Tests\Feature\Service\Phpstan\Rule;
 use App\AppModel;
 use App\ShippingChannel;
 use App\Warehouse;
-use OwenIt\Auditing\Contracts\Auditable;
 
 class ModelToArrayRule extends AppModel
 {

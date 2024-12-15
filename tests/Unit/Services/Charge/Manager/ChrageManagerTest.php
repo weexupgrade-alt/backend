@@ -3,9 +3,9 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Services\Charge\Manager\ChargeManager;
-use Tests\Unit\Services\UserPanelServiceTest;
 use App\ShippingOrder;
 use Mockery;
+use Tests\Unit\Services\UserPanelServiceTest;
 
 class ChrageManagerTest extends UserPanelServiceTest
 {

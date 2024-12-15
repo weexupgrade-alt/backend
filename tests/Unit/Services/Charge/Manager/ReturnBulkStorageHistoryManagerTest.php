@@ -3,16 +3,16 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Charge\Schedule\ScheduleReturnBulkStorageHistory;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
-use App\User;
-use App\Warehouse;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Charge\Schedule\ScheduleReturnBulkStorageHistory;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Config;

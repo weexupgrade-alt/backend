@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Traits\ImagesToPdf;
-use App;
+use Illuminate\Http\Request;
 
 class ImagesController extends Controller
 {

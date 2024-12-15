@@ -3,7 +3,6 @@
 namespace Feature\Models;
 
 use App\Commodity;
-use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;

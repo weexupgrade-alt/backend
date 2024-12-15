@@ -47,7 +47,7 @@ class OrderLockJob implements ShouldQueue
         foreach ($this->orderIds as $orderId) {
             /** @var OutboundOrder|BulkOutboundOrder $order */
             $order = OutboundOrder::findOrFail($orderId);
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::findOrFail($orderId);
             }
 
