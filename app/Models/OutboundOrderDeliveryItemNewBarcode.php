@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable;
 
 /**
@@ -16,6 +17,7 @@ class OutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Audit
 {
     use HasSnowflakePrimary;
     use Auditable;
+    use SoftDeletes;
 
     protected $fillable = [
         'item_id',

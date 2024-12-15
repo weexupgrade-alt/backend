@@ -9,6 +9,7 @@ use App\Traits\OrderMaterial;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
@@ -38,6 +39,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use OrderMaterial;
+    use SoftDeletes;
 
     public const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 

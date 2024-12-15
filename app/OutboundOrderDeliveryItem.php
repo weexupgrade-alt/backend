@@ -5,6 +5,7 @@ namespace App;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -16,7 +17,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
-
+    use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
 
 

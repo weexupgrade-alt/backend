@@ -11,6 +11,7 @@ use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -27,7 +28,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 class WarehouseStorageHistory extends Model implements Auditable
 {
     use HasSnowflakePrimary;
-
+    use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
     use CurrencyStorage;
 

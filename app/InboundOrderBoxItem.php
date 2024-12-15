@@ -8,6 +8,7 @@ use App\Services\SingletonPool\PoolIsFirstEntry;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -20,6 +21,7 @@ class InboundOrderBoxItem extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
 
     protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
     protected $appends = [];

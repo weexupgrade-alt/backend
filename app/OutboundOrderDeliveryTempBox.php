@@ -10,11 +10,13 @@
 namespace App;
 
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 
 class OutboundOrderDeliveryTempBox extends Model
 {
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'delivery_id',
