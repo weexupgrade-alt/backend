@@ -195,7 +195,7 @@ class InboundOrderController extends ApiController
     {
         $requestData = $this->validateRequest($request);
         $validator = Validator::make($request->all(), [
-            'entryId' => 'required|integer',
+            'entryId' => 'required|string',
         ]);
         if ($validator->fails()) {
             throw new LogicException($validator->errors()->first());

@@ -170,12 +170,12 @@ class InboundOrderService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param int $entryId
+     * @param $entryId
      * @param $request
      * @return mixed
      * @throws LogicException 更新入库单
      */
-    public function update(int $entryId, $request): mixed
+    public function update($entryId, $request): mixed
     {
         $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inboundInfo) {

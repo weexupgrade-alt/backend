@@ -241,10 +241,10 @@ class OutboundOrdersController extends ApiController
     {
         $items = [];
         foreach ($boxArr as $item) {
-            if (isset($boxArr[$item['id']])) {
-                $boxArr[$item['id']]['count'] += $item['count'];
+            if (isset($items[$item['id']])) {
+                $items[$item['id']]['count'] += $item['count'];
             } else {
-                $boxArr[$item['id']] = $item;
+                $items[$item['id']] = $item;
             }
         }
         return array_values($items);
