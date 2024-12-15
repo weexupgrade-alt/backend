@@ -1,16 +1,15 @@
 <?php
 
-namespace Tests\Services\BackendTask;
+namespace Tests\Unit\Services\BackendTask;
 
 use App\Commodity;
 use App\CommodityDiscard;
-use App\CommodityWarehouse;
-use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
+use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
 class BTaskCommodityDiscardConfirmTest extends FeatureTestCase

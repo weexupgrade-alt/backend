@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class Robot extends Model implements Auditable
 {

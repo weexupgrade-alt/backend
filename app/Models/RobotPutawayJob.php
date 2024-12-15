@@ -2,23 +2,23 @@
 
 namespace App\Models;
 
-use App\Helper;
 use App\AdminUser;
-use App\Warehouse;
-use App\InboundOrder;
-use App\WarehouseStorage;
-use App\Traits\StateMachine;
-use App\InboundOrderStocktake;
-use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
-use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Robot\RobotPutawayService;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Auditable as AuditableTrait;
+use App\Helper;
+use App\InboundOrder;
+use App\InboundOrderStocktake;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Robot\RobotPutawayService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\Warehouse;
+use App\WarehouseStorage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class RobotPutawayJob extends Model implements Auditable
 {
@@ -201,7 +201,7 @@ class RobotPutawayJob extends Model implements Auditable
             $actions = array_merge($actions, ['resend']);
         }
 
-        if ($this->state == static::STATE_ACCEPT || $this->sate == static::STATE_PROCESSING) {
+        if ($this->state == static::STATE_ACCEPT || $this->state == static::STATE_PROCESSING) {
             $actions = array_merge($actions, ['cancel']);
         }
 

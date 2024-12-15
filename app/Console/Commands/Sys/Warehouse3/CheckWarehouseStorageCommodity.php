@@ -3,14 +3,12 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use OSS\Model\Tag;
 
 class CheckWarehouseStorageCommodity extends Command
 {
@@ -49,7 +47,6 @@ class CheckWarehouseStorageCommodity extends Command
         $warehousesStorageTable = (new WarehouseStorage())->getTable();
         $warehousesStorageBoxCommoditiesTable = (new WarehouseStorageBoxCommodity())->getTable();
         $data = WarehouseStorage::query()
-            ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
             ->selectRaw(
                 "distinct {$warehousesStorageTable}.commodity_id,{$warehousesStorageTable}.container_id,{$warehousesStorageTable}.warehouse_id,{$warehousesStorageTable}.storage_area"
             )
@@ -73,7 +70,6 @@ class CheckWarehouseStorageCommodity extends Command
             $num = 1;
             foreach ($data as $val) {
                 $checkCommodity = WarehouseStorageBoxCommodity::query()
-                    ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
                     ->select('commodity_id')
                     ->where("container_id", $val->container_id)
                     ->where("warehouse_id", $val->warehouse_id)

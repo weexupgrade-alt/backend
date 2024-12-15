@@ -2,13 +2,12 @@
 
 namespace App\Services\Logistics;
 
-use App\ShippingOrderInterface;
-use GuzzleHttp\Client;
-use Psr\Http\Message\ResponseInterface;
 use App\Exceptions\LogicException;
 use App\Helper;
-use DB;
+use App\ShippingOrderInterface;
+use GuzzleHttp\Client;
 use Log;
+use Psr\Http\Message\ResponseInterface;
 
 abstract class Carrier
 {

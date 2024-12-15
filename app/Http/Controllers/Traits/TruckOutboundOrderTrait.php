@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Traits;
 
-use Carbon\Carbon;
-use App\OrderAddress;
-use Illuminate\Http\Request;
+use App\Exceptions\LogicException;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
-use App\Exceptions\LogicException;
+use App\OrderAddress;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 trait TruckOutboundOrderTrait

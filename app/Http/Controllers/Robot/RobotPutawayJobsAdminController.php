@@ -2,40 +2,40 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\Warehouse;
-use App\OrderItem;
-use App\OutboundOrder;
-use App\InboundOrder;
-use App\WarehouseStorage;
-use App\Scopes\DataAccessScope;
-use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
-use App\InboundOrderStocktake;
-use Illuminate\Support\Facades\DB;
-use App\Models\RobotPutawayJobTask;
 use App\Http\Controllers\Controller;
-use App\Models\WarehouseStorageRobotTask;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
-use App\Http\Requests\Admin\Robot\RobotDoPutAwayRequest;
-use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
-use App\Http\Requests\Admin\Robot\RobotRetryPutAwayRequest;
-use App\Http\Requests\Admin\Robot\RobotCreateTransferRequest;
-use App\Http\Requests\Admin\Robot\RobotPutawayJobTaskRequest;
-use App\Http\Requests\Admin\Robot\RobotTransferStocktakeRequest;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Http\Requests\Admin\Robot\RobotCreateOrderTransferRequest;
-use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
+use App\Http\Requests\Admin\Robot\RobotCreateTransferRequest;
+use App\Http\Requests\Admin\Robot\RobotDoPutAwayRequest;
+use App\Http\Requests\Admin\Robot\RobotPutawayJobRequest;
+use App\Http\Requests\Admin\Robot\RobotPutawayJobTaskRequest;
+use App\Http\Requests\Admin\Robot\RobotRetryPutAwayRequest;
+use App\Http\Requests\Admin\Robot\RobotTransferStocktakeRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntrySearchRequest;
 use App\Http\Requests\Admin\Robot\RobotWarehouseEntryStocktakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
+use App\InboundOrder;
+use App\InboundOrderStocktake;
+use App\Models\RobotPutawayJob;
+use App\Models\RobotPutawayJobTask;
+use App\Models\WarehouseStorageRobotTask;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\Scopes\DataAccessScope;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 use App\Services\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Warehouse;
+use App\WarehouseStorage;
+use Illuminate\Support\Facades\DB;
 
 class RobotPutawayJobsAdminController extends Controller
 {

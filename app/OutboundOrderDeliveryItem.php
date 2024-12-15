@@ -3,9 +3,7 @@
 namespace App;
 
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
-use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -53,7 +51,7 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
 
         self::saved(function (OutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
             $delivery = $bulkOutboundOrderDeliveryItem->delivery;
-            if ($delivery && $delivery->order){
+            if ($delivery && $delivery->order) {
                 $order = $delivery->order;
                 $order->item_count = $order->getItemCount();
                 $order->save();
@@ -70,6 +68,9 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
         return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function delivery()
     {
         return $this->belongsTo(OutboundOrderDelivery::class);

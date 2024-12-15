@@ -5,11 +5,9 @@ namespace App\Services\Charge\Manager;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
-use App\Services\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
-use Illuminate\Support\Str;
 
 class CommodityStorageManager extends ChargeManager
 {
@@ -189,7 +187,6 @@ class CommodityStorageManager extends ChargeManager
     /**
      * 旺季附加费
      * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
-     * @return void
      */
     public function extraCharge()
     {

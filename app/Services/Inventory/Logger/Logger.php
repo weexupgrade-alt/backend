@@ -2,9 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\Exceptions\LogicException;
-use App\Helper;
-use App\InventoryLog;
 use App\Services\SnowflakeService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Redis;

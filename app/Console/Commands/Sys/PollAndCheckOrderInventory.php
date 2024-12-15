@@ -6,14 +6,14 @@ use App\BulkOutboundOrder;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\LockableOrder;
 use App\OutboundOrder;
 use App\Services\Lock\LockDefine;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\LockableOrder;
 use Carbon\Carbon;
-use Illuminate\Database\QueryException;
 use Illuminate\Console\Command;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 
 class PollAndCheckOrderInventory extends Command
@@ -99,7 +99,7 @@ class PollAndCheckOrderInventory extends Command
             ->limit(100)
             ->cursor();
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             $this->deal($order);

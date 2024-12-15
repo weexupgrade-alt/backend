@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\OutboundOrderPickingBatch;
 use App\Models\RobotOrderJob;
+use App\OutboundOrderPickingBatch;
 
 class ResendRobotSortTest extends RobotTestCase
 {

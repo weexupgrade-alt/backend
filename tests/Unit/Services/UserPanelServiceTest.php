@@ -2,31 +2,30 @@
 
 namespace Tests\Unit\Services;
 
-use App\User;
-use App\Warehouse;
-use Carbon\Carbon;
-use Database\Seeders\AdminUserSeeder;
-use Database\Seeders\TestingSeeder;
-use Tests\TestCase;
-use App\Commodity;
 use App\BulkOutboundOrder;
-use GuzzleHttp\Client;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Psr7\Response;
+use App\Commodity;
 use App\Exceptions\LogicException;
-use App\OutboundOrder;
-use App\ReturnOrder;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\Exception\ConnectException;
-use App\Services\UserPanel\UserPanelService;
-use App\WarehouseStorageHistory;
 use App\InboundOrder;
+use App\OutboundOrder;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
+use App\ReturnOrder;
+use App\Services\UserPanel\UserPanelService;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
-use Illuminate\Foundation\Testing\WithFaker;
+use App\WarehouseStorageHistory;
+use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
+use Tests\TestCase;
 use Tests\Traits\MockData;
 
 class UserPanelServiceTest extends TestCase

@@ -2,10 +2,10 @@
 
 namespace Tests\Unit\Helpers;
 
-use Tests\TestCase;
 use App\Helper;
 use App\OutboundOrderDelivery;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
 
 /**
  * 尺寸取整单元测试

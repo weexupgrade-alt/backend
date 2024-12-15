@@ -128,6 +128,9 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         return $this->hasMany(OutboundOrderDeliveryItem::class, 'delivery_id');
     }
 
+    /**
+     * @return HasMany
+     */
     public function boxes()
     {
         return $this->hasMany(OutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');

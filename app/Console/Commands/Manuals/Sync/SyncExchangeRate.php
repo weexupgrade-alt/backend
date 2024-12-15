@@ -3,8 +3,8 @@
 namespace App\Console\Commands\Manuals\Sync;
 
 use App\Helper;
-use Illuminate\Console\Command;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class SyncExchangeRate extends Command
 {

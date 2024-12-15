@@ -2,25 +2,22 @@
 
 namespace Tests\Feature\Models;
 
-use App\BackendTask;
-use App\OutboundOrderPickingBatch;
-use App\Commodity;
-use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\InventoryLog;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryItem;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageBoxCommodity;
-use App\WarehouseInventoryLog;
-use App\WarehouseStorage;
-use App\InventoryLog;
-use App\Jobs\BackendTaskProcessJob;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobTask;
+use App\OutboundOrderPickingBatch;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -239,6 +236,5 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(100, $log->before_quantity);
         $this->assertEquals(98, $log->after_quantity);
         $this->assertEquals($bulk->user_id, $log->user_id);
-
     }
 }

@@ -2,16 +2,16 @@
 
 namespace App\Http\Controllers\Traits;
 
-use Carbon\Carbon;
-use App\Warehouse;
-use App\OrderAddress;
-use Illuminate\Http\Request;
+use App\Exceptions\LogicException;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
-use App\Exceptions\LogicException;
+use App\OrderAddress;
+use App\Services\ExcelReader\TruckInboundOrderReader;
+use App\Warehouse;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Services\ExcelReader\TruckInboundOrderReader;
 
 trait TruckInboundOrderTrait
 {

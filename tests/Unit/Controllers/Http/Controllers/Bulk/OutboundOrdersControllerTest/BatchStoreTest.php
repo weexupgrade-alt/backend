@@ -3,8 +3,8 @@
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
 use App\BackendTask;
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

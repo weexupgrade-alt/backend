@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
-use Auth;
-use JWTAuth;
 use App\Http\Controllers\Controller;
+use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Tymon\JWTAuth\Exceptions\JWTException;
 
 class LoginController extends Controller
 {

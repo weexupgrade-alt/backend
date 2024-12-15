@@ -4,7 +4,6 @@ namespace App\Console\Commands\Manuals\CommodityMerge;
 
 use App\Services\CommodityMerge\CheckBuCommodityStatus;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Redis;
 
 class CheckBuCommodityStateCommand extends Command
 {

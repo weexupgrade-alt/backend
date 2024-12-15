@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\AdminUser;
-use App\Http\Controllers\Admin\MessagesController;
 use App\Message;
 use App\MessageHelper;
 use Database\Seeders\TestingSeeder;

@@ -4,8 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;

@@ -2,19 +2,16 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Models\WarehouseShippingChannel;
-use App\Warehouse;
-use Auth;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
-use Illuminate\Broadcasting\Channel;
+use App\Warehouse;
+use Auth;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
-use GuzzleHttp\Promise;
 
 class ShippingChargeCalculateController extends BaseController
 {

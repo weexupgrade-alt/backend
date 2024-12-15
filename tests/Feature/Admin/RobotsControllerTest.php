@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Warehouse;
 use App\Models\Robot;
-use Tests\FeatureTestCase;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class RobotsControllerTest extends FeatureTestCase
 {

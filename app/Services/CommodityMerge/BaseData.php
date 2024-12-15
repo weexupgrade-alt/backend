@@ -2,21 +2,18 @@
 
 namespace App\Services\CommodityMerge;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\Exceptions\LogicException;
+use App\Commodity;
 use App\Exceptions\PublishCancelException;
 use App\Helper;
+use App\InboundOrder;
+use App\InboundOrderStocktake;
 use App\Jobs\CommodityMerge\QueryBuCommodityBatchJob;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
-use App\InboundOrderStocktake;
-use App\InboundOrder;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 
 /**

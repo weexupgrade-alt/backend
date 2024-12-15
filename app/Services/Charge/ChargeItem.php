@@ -3,7 +3,6 @@
 namespace App\Services\Charge;
 
 use App\Exceptions\LogicException;
-use App\Services\Charge\Manager\ChargeManager;
 
 class ChargeItem
 {

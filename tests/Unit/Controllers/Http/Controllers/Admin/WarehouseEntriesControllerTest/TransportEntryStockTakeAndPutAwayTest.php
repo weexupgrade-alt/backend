@@ -3,14 +3,13 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
-use App\User;
-use App\Warehouse;
-use App\InboundOrderStocktake;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingPartlyManager;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

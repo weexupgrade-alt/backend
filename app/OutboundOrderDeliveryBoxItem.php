@@ -2,8 +2,8 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -15,6 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property \App\Commodity $commodity
  * @method   \App\OutboundOrderDelivery delivery()
  * @method   \App\OutboundOrderDeliveryBoxItem items()
+ * @property OutboundOrderDeliveryBox $box
  *
  */
 class OutboundOrderDeliveryBoxItem extends Model implements Auditable
@@ -35,6 +36,9 @@ class OutboundOrderDeliveryBoxItem extends Model implements Auditable
         )->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function box()
     {
         return $this->belongsTo(OutboundOrderDeliveryBox::class, 'box_id');

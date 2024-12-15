@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Models;
 
+use App\Models\RobotOrderJob;
 use App\Warehouse;
 use Carbon\Carbon;
-use Tests\FeatureTestCase;
-use App\Models\RobotOrderJob;
 use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
 
 class RobotOrderJobTest extends FeatureTestCase
 {

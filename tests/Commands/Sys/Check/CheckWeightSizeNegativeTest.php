@@ -3,14 +3,14 @@
 namespace Tests\Commands\Sys\Check;
 
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\InboundOrderBox;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\Commodity;
-use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\Notify\Feishu;
 use App\User;
-use App\InboundOrderBox;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

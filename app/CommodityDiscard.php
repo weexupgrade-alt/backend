@@ -2,18 +2,14 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\CommodityDiscardRecord;
-use Illuminate\Support\Facades\DB;
-use App\Commodity;
 use App\Exceptions\LogicException;
-use App\MessageHelper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
-use App\Warehouse;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int $id

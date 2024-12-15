@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin\Auth;
 
 use App\AdminUser;
-use App\Models\AdminLogin;
-use Auth;
-use App\User;
 use App\Http\Controllers\Controller;
+use App\Models\AdminLogin;
+use App\User;
+use Auth;
 use Illuminate\Http\Request;
 
 class LoginController extends Controller

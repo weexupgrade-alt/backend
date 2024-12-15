@@ -2,9 +2,6 @@
 
 namespace App\Services\SingletonPool;
 
-use App\Helper;
-use Exception;
-
 final class SingletonPoolService
 {
     public $sid;

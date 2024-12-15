@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
-use Tests\TestCase;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
 
 class OutboundOrderLabelImageToPdfTest extends TestCase
 {

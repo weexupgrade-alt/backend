@@ -2,17 +2,17 @@
 
 namespace App\Jobs\Robot\PutawayJob;
 
-use Throwable;
-use Exception;
 use App\Helper;
-use Illuminate\Bus\Queueable;
 use App\Models\RobotPutawayJob;
-use Psr\Log\InvalidArgumentException;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
+use Exception;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Psr\Log\InvalidArgumentException;
+use Throwable;
 
 class RobotPutawayJobCallbackJob implements ShouldQueue
 {

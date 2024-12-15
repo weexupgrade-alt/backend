@@ -2,10 +2,8 @@
 
 namespace Tests\Commands\Ones;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
+use App\Commodity;
 use App\CommodityWarehouse;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
@@ -14,14 +12,15 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Queue\Jobs\Job;
 use Illuminate\Support\Facades\Bus;
 use ReflectionClass;
 use Tests\FeatureTestCase;
@@ -129,7 +128,6 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
 
             $this->assertEquals($this->commodityWarehouse->warehouse_id, $jobWarehouseId);
             $this->assertEquals($this->commodityWarehouse->commodity_id, $jobCommodityId);
-
         }
     }
 

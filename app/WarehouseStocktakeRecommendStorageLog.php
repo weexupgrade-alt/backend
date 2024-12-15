@@ -20,7 +20,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class WarehouseStocktakeRecommendStorageLog extends Model
 {
     //protected $table = 'recommend_warehouses_storage';
-
     use SoftDeletes;
 
     public const SOURCE_TYPE_TRANSFER = 'commodity_transfer';

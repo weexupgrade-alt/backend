@@ -2,9 +2,9 @@
 
 namespace App\Services\Inventory\Manager;
 
+use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
-use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
 
 class OutboundOrderManager extends InventoryManager

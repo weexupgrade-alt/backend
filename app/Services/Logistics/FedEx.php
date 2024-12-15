@@ -2,13 +2,9 @@
 
 namespace App\Services\Logistics;
 
-use App\WeightConverter;
-use App\Helper;
-use App\ReturnOrder;
 use App\ShippingChannel;
-use Cache;
+use App\WeightConverter;
 use Carbon\Carbon;
-use LogicException;
 
 class FedEx extends LogisticsService
 {

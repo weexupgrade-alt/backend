@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\External;
 
-use App\Http\Controllers\Controller;
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Controller;
 use App\Models\ExternalShortLink;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Redirector;

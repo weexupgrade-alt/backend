@@ -2,10 +2,14 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
 
+/**
+ * @property string $event
+ * @property array $meta
+ */
 class EventLog extends Model
 {
     use HasSnowflakePrimary;

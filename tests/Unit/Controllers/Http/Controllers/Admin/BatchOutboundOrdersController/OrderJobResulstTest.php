@@ -4,7 +4,6 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 
 use App\Models\Robot;
 use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotToteBin;
 use App\OutboundOrder;

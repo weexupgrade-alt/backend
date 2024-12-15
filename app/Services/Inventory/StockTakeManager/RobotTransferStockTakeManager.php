@@ -2,17 +2,17 @@
 
 namespace App\Services\Inventory\StockTakeManager;
 
-use App\Warehouse;
-use Carbon\Carbon;
-use App\OutboundOrder;
-use App\Models\RobotTote;
-use App\WarehouseStorage;
-use App\Models\RobotToteBin;
-use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
-use App\Models\RobotPutawayJobTask;
 use App\InboundOrderStocktakeItem;
+use App\Models\RobotPutawayJob;
+use App\Models\RobotPutawayJobTask;
+use App\Models\RobotTote;
+use App\Models\RobotToteBin;
 use App\Models\WarehouseStorageRobotTask;
+use App\OutboundOrder;
+use App\Warehouse;
+use App\WarehouseStorage;
+use Carbon\Carbon;
 
 class RobotTransferStockTakeManager extends StockTakeManager
 {

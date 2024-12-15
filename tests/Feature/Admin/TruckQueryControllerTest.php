@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
-use Carbon\Carbon;
-use Tests\FeatureTestCase;
-use App\Models\TruckQueryOrder;
 use App\Models\TruckDeliveryOrder;
+use App\Models\TruckQueryOrder;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class TruckQueryControllerTest extends FeatureTestCase
 {

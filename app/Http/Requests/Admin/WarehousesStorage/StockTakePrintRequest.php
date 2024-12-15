@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
-use App\InboundOrderStocktake;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StockTakePrintRequest extends FormRequest
 {

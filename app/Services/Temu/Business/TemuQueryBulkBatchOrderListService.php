@@ -2,8 +2,8 @@
 
 namespace App\Services\Temu\Business;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Api\Temu\TemuController;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;

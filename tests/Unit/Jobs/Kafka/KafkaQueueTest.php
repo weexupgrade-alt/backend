@@ -1,4 +1,7 @@
 <?php
+
+namespace Tests\Unit\Jobs\Kafka;
+
 // phpcs:ignoreFile
 !defined('RD_KAFKA_PARTITION_UA') && define('RD_KAFKA_PARTITION_UA', -1);
 !defined('RD_KAFKA_RESP_ERR_NO_ERROR') && define('RD_KAFKA_RESP_ERR_NO_ERROR', 0);
@@ -6,8 +9,10 @@
 !defined('RD_KAFKA_RESP_ERR__TIMED_OUT') && define('RD_KAFKA_RESP_ERR__TIMED_OUT', -185);
 !defined('RD_KAFKA_RESP_ERR__DEFAULT') && define('RD_KAFKA_RESP_ERR__DEFAULT', -177);
 
-use Tests\TestCase;
 use App\Queues\Kafka\KafkaQueue;
+use Illuminate\Support\Facades\Queue;
+use stdClass;
+use Tests\TestCase;
 
 class KafkaQueueTest extends TestCase
 {

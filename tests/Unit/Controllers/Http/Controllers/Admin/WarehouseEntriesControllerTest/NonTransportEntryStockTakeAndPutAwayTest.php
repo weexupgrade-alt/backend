@@ -6,10 +6,8 @@ use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\User;
-use App\Warehouse;
 use App\InboundOrderStocktake;
-use App\WarehouseStorage;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -270,5 +268,4 @@ class NonTransportEntryStockTakeAndPutAwayTest extends FeatureTestCase
         $response->assertStatus(422);
         $this->assertStringContainsString("只有第一次清点，才能修改卡车属性", $response->json('message'));
     }
-
 }

@@ -3,13 +3,10 @@
 namespace App\Http\Controllers\Truck;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Exceptions\LogicException;
-use App\Models\TruckDeliveryOrder;
-use App\Models\TruckQueryOrder;
-use Auth;
-use Carbon\Carbon;
 use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
+use App\Models\TruckDeliveryOrder;
+use Auth;
+use Illuminate\Http\Request;
 
 class DeliveryOrdersAdminController extends Controller
 {

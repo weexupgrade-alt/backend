@@ -3,9 +3,9 @@
 namespace Http\Controllers\Admin\ReturnOrdersController;
 
 use App\Commodity;
-use App\ReturnOrder;
 use App\InboundOrderStocktake;
 use App\OrderItem;
+use App\ReturnOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

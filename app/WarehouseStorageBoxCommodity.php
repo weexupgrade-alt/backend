@@ -3,20 +3,13 @@
 namespace App;
 
 use App\Exceptions\InventoryException;
-use App\Exceptions\LogicException;
-use App\Models\WarehouseStorageCommodityBacklog;
 use App\Observers\UserDisableObserver;
-use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -24,7 +17,10 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property WarehouseStorage $container
  * @property string $put_on_at
  * @property Commodity $commodity
- * @property WarehouseStorageBox|null $box
+ * @property User $user
+ * @property PutawayWarehouseStorageBatch $batch
+ * @property int $box_id
+ * @property-read WarehouseStorageBox $box
  */
 class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
 {
@@ -102,6 +98,9 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function batch()
     {
         return $this->belongsTo(PutawayWarehouseStorageBatch::class, 'storage_batch_id');
@@ -113,7 +112,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     public function currentContainer()
     {
         \App\Helper::deprecatedLog('WarehouseStorageBoxCommodity.currentContainer');
-        if (!$this->box || !$this->box->container) { /** @phpstan-ignore-line */
+        if (!$this->box || !$this->box->container) {
             return null;
         }
         return $this->box->container->currentHistory();
@@ -130,7 +129,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     }
 
     /*
-    * 根据当前库龄，及货物类型，到价格表中查找当天单价
+    * 根据当前库龄，及货物类型，到���格表中查找当天单价
    */
     public function getCurrentPrice(array $priceTable, $getDayRange = false)
     {
@@ -263,6 +262,9 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         return null;
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function box()
     {
         return $this->belongsTo(WarehouseStorageBox::class, 'box_id');
@@ -292,7 +294,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     {
         parent::boot();
         self::currencyBoot();
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
 
         self::saved(function ($batch) {
@@ -319,5 +320,4 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             }
         });
     }
-
 }

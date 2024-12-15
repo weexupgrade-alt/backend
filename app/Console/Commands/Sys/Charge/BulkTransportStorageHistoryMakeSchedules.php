@@ -2,16 +2,9 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
-use App\Exceptions\ChargeSchedules\ScheduleExistsException;
-use App\Helper;
-use App\Jobs\ChargeScheduleCreateJob;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Charge\Schedule\ScheduleServer;
-use App\Services\Lock\SimpleRoughLock;
-use App\Services\Notify\ChargeScheduleNotify;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Queue\Jobs\Job;
 
 class BulkTransportStorageHistoryMakeSchedules extends Command
 {

@@ -7,14 +7,12 @@ use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\CurrencyStorage;
-use App\Traits\StateMachine;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -284,7 +282,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
             // 获取Label
             $this->getLabel();
-
         });
     }
 

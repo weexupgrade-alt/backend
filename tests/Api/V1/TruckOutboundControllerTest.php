@@ -2,14 +2,11 @@
 
 namespace Tests\Http\Controllers\Api\V1;
 
-use App\User;
-use Carbon\Carbon;
-use App\Warehouse;
-use Tests\FeatureTestCase;
-use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class TruckOutboundControllerTest extends FeatureTestCase
 {

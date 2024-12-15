@@ -6,7 +6,6 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
-use App\Services\AliLog;
 use App\Services\DispatchService;
 use App\Services\Robot\RobotService;
 use App\Services\SingletonPool\SingletonPoolService;

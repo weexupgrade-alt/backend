@@ -9,7 +9,6 @@ use GuzzleHttp\Psr7\Response;
 use Mockery;
 use Tests\TestCase;
 use Zipto\AliyunLogSdk\Client;
-use Zipto\AliyunLogSdk\ProtoBuf\Log;
 
 class AliLogTest extends TestCase
 {

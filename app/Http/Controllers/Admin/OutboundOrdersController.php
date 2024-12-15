@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -16,12 +14,12 @@ use App\Http\Requests\Admin\BulkOutboundOrders\GetLastPrintedAtRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\ParcelImgArchiveRequest as BulkOutboundOrdersParcelImgArchiveRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BulkOutboundOrders\PrintSubBoxListRequest;
+use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ChangeShippingChannelRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SearchRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\ShowRequest;
-use App\Http\Requests\Admin\OutboundOrders\ParcelImgArchiveRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\Temu\BulkOrderDeleteStatus;
@@ -30,9 +28,10 @@ use App\MessageHelper;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
@@ -47,9 +46,9 @@ use App\Warehouse;
 use App\WxUser;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -800,7 +799,6 @@ class OutboundOrdersController extends BaseController
         $order = $this->getOneOrder($id);
 
         if (!$order) {
-            /** @phpstan-ignore-line */
             throw new LogicException('订单已作废，不能完成分拣');
         }
 
@@ -1029,7 +1027,6 @@ class OutboundOrdersController extends BaseController
         }
 
         if (!$order) { /** @phpstan-ignore-line */
-            /** @phpstan-ignore-line */
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task exited with an error : no ids found');
             return $this->response([], 'no order found', 400);
         }

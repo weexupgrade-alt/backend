@@ -2,11 +2,11 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use Mockery;
 use App\InboundOrder;
-use Tests\FeatureTestCase;
 use App\InboundOrderBoxItem;
 use App\Services\Charge\Manager\BulkWarehouseEntry\CountingManager;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class BulkCountingManagerTest extends FeatureTestCase
 {

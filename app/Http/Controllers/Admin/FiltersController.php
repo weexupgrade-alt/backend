@@ -3,13 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkCommodityDiscard;
-use App\CommodityWarehouse;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderBatch;
 use App\Commodity;
 use App\CommodityDiscard;
+use App\CommodityWarehouse;
+use App\DeprecatedUserStatement;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\FiltersRequest;
+use App\InboundOrder;
 use App\Message;
 use App\OutboundOrder;
 use App\OutboundOrderBatch;
@@ -19,8 +21,6 @@ use App\ReturnPlanEntryError;
 use App\ScanOutboundOrder;
 use App\SupportTicket;
 use App\User;
-use App\DeprecatedUserStatement;
-use App\InboundOrder;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorageBoxCommodity;
 

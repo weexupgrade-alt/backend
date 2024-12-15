@@ -2,16 +2,14 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Commodity;
 use App\Http\Requests\Home\ShippingChannelsController\AllRequest;
 use App\Models\WarehouseShippingChannel;
-use App\Warehouse;
-use DB;
-use Auth;
-use App\Commodity;
 use App\ShippingChannel;
 use App\ShippingOrder;
+use App\Warehouse;
+use Auth;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use stdClass;
 
 class ShippingChannelsController extends BaseController

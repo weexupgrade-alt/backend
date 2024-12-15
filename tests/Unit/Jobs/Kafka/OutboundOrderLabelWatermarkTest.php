@@ -2,16 +2,16 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
-use Tests\TestCase;
-use Mockery;
-use Mockery\MockInterface;
-use App\OutboundOrder;
-use App\OrderAddress;
-use App\ShippingChannel;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\OrderAddress;
+use App\OutboundOrder;
+use App\ShippingChannel;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
+use Mockery;
+use Mockery\MockInterface;
+use Tests\TestCase;
 
 class OutboundOrderLabelWatermarkTest extends TestCase
 {

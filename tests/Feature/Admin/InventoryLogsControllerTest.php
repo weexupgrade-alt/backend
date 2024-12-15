@@ -7,10 +7,10 @@ use App\InventoryLog;
 use App\User;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class InventoryLogsControllerTest extends FeatureTestCase
 {

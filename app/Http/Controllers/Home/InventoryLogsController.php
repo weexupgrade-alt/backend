@@ -17,8 +17,8 @@ use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 use LogicException;
 
 class InventoryLogsController extends BaseController

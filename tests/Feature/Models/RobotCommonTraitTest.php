@@ -3,11 +3,11 @@
 namespace Tests\Feature\Models;
 
 use App\Commodity;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class RobotCommonTraitTest extends FeatureTestCase
 {

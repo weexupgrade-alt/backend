@@ -3,62 +3,45 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
 use App\Interfaces\PrintAble;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
+use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
+use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\Charge\IChargeable;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationTrait;
-use App\Services\Inventory\AssignWarehouse;
 use App\Services\Lock\LockDefine;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
-use App\Traits\CurrencyStorage;
-use App\Traits\HasSnowflakePrimary;
-use App\Traits\OrderMaterial;
-use App\Traits\StateMachine;
 use Carbon\Carbon;
 use DNS1D;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Mockery\Exception;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobTask;
-use App\Services\BackendTask\BTaskRobotOrderJobCancel;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Traits\HasPriceTable;
-use App\Traits\HasStateTable;
-use App\Traits\ImagesToPdf;
-use Illuminate\Contracts\Container\BindingResolutionException;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Support\Facades\Route;
-use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * App\OutboundOrder
@@ -69,7 +52,8 @@ use Psr\Container\ContainerExceptionInterface;
  * @property mixed|null $dhl_packing_request_id
  * @property string $sufficiency
  * @property \App\Warehouse $warehouse
- * @property MorphMany|HasManyThrough $deliveryItems
+ * @property Collection|MorphMany|HasManyThrough $deliveryItems
+ * @property Collection $items
  * @protected int $item_count
  * @property      string|null $scan_order_at
  * @package App
@@ -292,11 +276,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function deliveries()
     {
         return $this->hasMany(OutboundOrderDelivery::class, 'order_id')->orderBy('id');
     }
 
+    /**
+     * @return HasManyThrough
+     */
     public function boxes()
     {
         return $this->hasManyThrough(OutboundOrderDeliveryBox::class, OutboundOrderDelivery::class, 'order_id', 'delivery_id')->orderBy('id', 'asc');
@@ -774,7 +764,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ? $scanParams['weight']
                 : $this->weight;
 
-        if (is_null($this->shipping_channel_key)) {
+        if (empty($this->shipping_channel_key)) {
             throw new LogicException(__('exceptions.shipping-channel-required'));
         }
 
@@ -1560,7 +1550,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function getSortDetail()
     {
         $skuStatus = []; //sku 的库存状态统计
-        /** @phpstan-ignore-next-line */
         $this->items = $this->items->map(function ($item) use (&$skuStatus) {
             $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
             if ($this->stock_sufficiency === false) {

@@ -4,8 +4,6 @@ namespace App\Http\Requests\Admin\WarehouseEntries;
 
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
