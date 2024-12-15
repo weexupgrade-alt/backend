@@ -2,14 +2,14 @@
 
 namespace Tests\Unit\Models;
 
-use Carbon\Carbon;
-use Tests\TestCase;
-use Mockery\MockInterface;
-use Tests\Traits\MockData;
 use App\Exceptions\LogicException;
 use App\Models\TruckDeliveryOrder;
 use App\Services\Sender\SenderService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\WithFaker;
+use Mockery\MockInterface;
+use Tests\TestCase;
+use Tests\Traits\MockData;
 
 class TruckDeliveryOrderTest extends TestCase
 {

@@ -5,9 +5,9 @@ namespace Tests\Feature\Home;
 use App\BackendTask;
 use App\User;
 use App\Warehouse;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class UserStatementsControllerTest extends FeatureTestCase
 {

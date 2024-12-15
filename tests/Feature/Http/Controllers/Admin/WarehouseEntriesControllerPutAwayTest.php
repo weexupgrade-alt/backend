@@ -3,16 +3,14 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Warehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\WarehouseInventoryLog;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Warehouse;
 use App\WarehouseStorage;
-use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

@@ -2,19 +2,13 @@
 
 namespace Tests\Feature\Bulk;
 
-use App\BackendTask;
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\WarehouseStorageBox;
-use App\WarehouseStorage;
-use App\InventoryLog;
 use App\ReturnPlanEntryError;
 use App\User;
-use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;

@@ -3,15 +3,15 @@
 namespace Tests\Commands\Manuals;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Console\Commands\Manuals\CommodityTransferCommand;
 use App\InventoryLog;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
-use App\CommodityWarehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

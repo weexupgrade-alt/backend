@@ -3,16 +3,16 @@
 namespace Http\Controllers\Admin\ScatteredPutAwayController;
 
 use App\Commodity;
-use App\InventoryLog;
-use App\WarehouseStorageBox;
-use App\Warehouse;
 use App\CommodityWarehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\WarehouseInventoryLog;
+use App\InventoryLog;
 use App\PutawayWarehouseStorageBatch;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -132,7 +132,6 @@ class ShelvesTest extends TestCase
         $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
         $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
         $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
-        $this->assertEquals('commodity', $box->data_type);
 
         // 查看批次数据是否写入
         $batch = PutawayWarehouseStorageBatch::query()->where([

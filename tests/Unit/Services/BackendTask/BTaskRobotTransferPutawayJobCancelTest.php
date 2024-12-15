@@ -1,18 +1,18 @@
 <?php
 
-namespace Tests\Services\BackendTask;
+namespace Tests\Unit\Services\BackendTask;
 
 use App\AdminUser;
-use Tests\FeatureTestCase;
-use Mockery\MockInterface;
-use GuzzleHttp\Psr7\Request;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
+use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Exception\ConnectException;
-use Illuminate\Foundation\Testing\WithFaker;
+use GuzzleHttp\Psr7\Request;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
+use Illuminate\Foundation\Testing\WithFaker;
+use Mockery\MockInterface;
+use Tests\FeatureTestCase;
 
 class BTaskRobotTransferPutawayJobCancelTest extends FeatureTestCase
 {

@@ -2,11 +2,8 @@
 
 namespace Tests\Feature\Models;
 
-use App\WarehouseStorageHistory;
 use App\WarehouseStorage;
-use App\Helper;
-use App\RangeMatcher;
-use App\Warehouse;
+use App\WarehouseStorageHistory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 

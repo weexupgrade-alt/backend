@@ -3,17 +3,14 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Helper;
-use App\Services\Notify\Feishu;
-use App\ShippingChannel;
-use App\SmsCode;
-use Auth;
-use App\User;
 use App\Http\Controllers\Controller;
+use App\SmsCode;
+use App\User;
+use Auth;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class RegisterController extends Controller
 {

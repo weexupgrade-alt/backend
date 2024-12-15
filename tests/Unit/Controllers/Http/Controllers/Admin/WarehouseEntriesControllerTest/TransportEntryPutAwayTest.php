@@ -2,22 +2,22 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\InboundOrderWarehouseStorageBoxMap;
 use App\Commodity;
-use App\InventoryLog;
-use App\Models\InboundOrderStocktakeBox;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
-use App\Warehouse;
-use App\InboundOrderStocktake;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\WarehouseInventoryLog;
+use App\InboundOrderStocktake;
+use App\InboundOrderWarehouseStorageBoxMap;
+use App\InventoryLog;
+use App\Models\InboundOrderStocktakeBox;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\Assert;
@@ -194,7 +194,6 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'allow_type' => 'outbound',
-            'data_type' => null,
         ]);
         $requestData = [
             'id' => $entry->id,
@@ -619,7 +618,6 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($log->add_quantity, 2);
         $this->assertEquals($log->container, $storage->container_id);
         $this->assertEquals($log->storage_area, $storage->storage_area);
-        $this->assertEquals($log->data_type, 'commodity');
     }
 
     /**

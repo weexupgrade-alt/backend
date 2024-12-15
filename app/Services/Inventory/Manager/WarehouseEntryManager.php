@@ -4,16 +4,15 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Warehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
 use App\Services\Inventory\WarehouseManager;
+use App\Warehouse;
 use Illuminate\Database\QueryException;
-use Illuminate\Support\Facades\DB;
 
 class WarehouseEntryManager extends InventoryManager
 {

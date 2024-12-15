@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Truck;
 
-use Illuminate\Http\Request;
-use App\Models\TruckInboundOrder;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\TruckInboundOrderTrait;
+use App\Models\TruckInboundOrder;
+use Illuminate\Http\Request;
 
 class InboundOrdersAdminController extends Controller
 {

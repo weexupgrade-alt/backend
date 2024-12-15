@@ -4,18 +4,15 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
+use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\IChargeable;
-use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use Carbon\Carbon;
 
 /**
  * App\WarehouseStorageHistory
@@ -25,6 +22,8 @@ use Carbon\Carbon;
  * @property string $type
  * @property string $source
  * @property string $currency
+ * @property User $user
+ * @property WarehouseStorage $container
  */
 class WarehouseStorageHistory extends Model implements Auditable
 {
@@ -223,8 +222,6 @@ class WarehouseStorageHistory extends Model implements Auditable
     {
         parent::boot();
         self::currencyBoot();
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
-
 }

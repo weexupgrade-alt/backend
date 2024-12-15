@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Models;
 
-use Tests\FeatureTestCase;
 use App\Models\RobotToteBin;
 use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
 
 class RobotToteBinTest extends FeatureTestCase
 {

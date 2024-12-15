@@ -3,14 +3,13 @@
 namespace Tests\Feature\Bulk\Outbound;
 
 use App\Commodity;
-use App\WarehouseStorageBoxCommodity;
-use App\WarehouseStorage;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\CommodityWarehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -56,14 +55,11 @@ class BacklogTest extends FeatureTestCase
             'container_id' => $this->faker->randomNumber(),
             'storage_area' => $area,
             'commodity_id' => $bulkCommodity->id,
-            'data_type' => 'bulk_commodity',
             'maxcount' => 1000,
         ]);
         $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
-            'data_type' => 'bulk_commodity'
         ]);
-        $box->data_type = 'bulk_commodity';
         $box->save();
 
         $attributes = [

@@ -2,9 +2,9 @@
 
 namespace App\Queues\Kafka;
 
-use Illuminate\Queue\Queue;
-use Illuminate\Contracts\Queue\Queue as QueueContract;
 use App\Jobs\Kafka\KafkaJob;
+use Illuminate\Contracts\Queue\Queue as QueueContract;
+use Illuminate\Queue\Queue;
 
 class KafkaQueue extends Queue implements QueueContract
 {

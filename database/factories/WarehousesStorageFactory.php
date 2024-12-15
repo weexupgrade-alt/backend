@@ -8,7 +8,6 @@ use Illuminate\Support\Carbon;
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(WarehouseStorage::class, function (Faker $faker) {
     return [
-        'data_type' => 'commodity',
         'type' => $faker->randomElement(['box','truck','transport_box','transport_truck']),
         'source' => $faker->randomElement(['from_commodity','return_plan_entry','bulk_warehouse_entry']),
         'container_id' => $faker->randomNumber(6),

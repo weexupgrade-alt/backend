@@ -2,8 +2,8 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\Helper;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Charge\ChargeItem;
 
 class TruckServiceManager extends ChargeManager

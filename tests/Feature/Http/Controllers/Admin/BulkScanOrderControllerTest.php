@@ -2,13 +2,12 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\CommodityPlan;
-use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;

@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;

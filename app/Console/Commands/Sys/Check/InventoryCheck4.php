@@ -23,19 +23,10 @@ class InventoryCheck4 extends Command
 
     protected $description = '库存对账检查4';
 
-    private $commodityForUnique;
-
     public function handle(): void
     {
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
-
-        $commodity = Commodity::query()
-            ->withoutGlobalScopes()
-            ->withTrashed()
-            ->setEagerLoads([]) // 什么都不加载，节约性能
-            ->get();
-        $this->commodityForUnique = $commodity->groupBy('unique_commodity_id');
 
         list($totalCount, $errCount) = $this->checkOrders();
 
@@ -140,30 +131,6 @@ class InventoryCheck4 extends Command
         return false;
     }
 
-
-    public function checkBulkOrders()
-    {
-        $totalCount = 0;
-        $errCount = 0;
-
-        BulkOutboundOrder::with('items')
-            ->where('created_at', '>=', now()->subMonth()->startOfDay())
-            ->where('updated_at', '>=', now()->subDay()->startOfDay())
-            ->where('state', BulkOutboundOrder::STATE_FINISHED)
-            ->orderBy('id')
-            ->chunkById(100, function ($orders) use (&$totalCount, &$errCount) {
-                $totalCount += count($orders);
-                $this->info($totalCount);
-                foreach ($orders as $order) {
-                    gc_collect_cycles();
-                    $result = $this->checkOneBulkOrder($order);
-                    if (!$result) {
-                        $errCount++;
-                    }
-                }
-            });
-        return array($totalCount, $errCount);
-    }
 
     /**
      * @param BulkOutboundOrder $order

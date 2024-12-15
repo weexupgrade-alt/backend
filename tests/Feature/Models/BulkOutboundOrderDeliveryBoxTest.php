@@ -2,12 +2,11 @@
 
 namespace Tests\Feature\Models;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\PackingMaterial;
 use App\User;
 use Database\Seeders\TestingSeeder;

@@ -6,12 +6,9 @@ use App\Console\Commands\Sys\Temu\Statistics\RoughStatistics;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;
-use Illuminate\Console\OutputStyle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionException;
 use ReflectionMethod;
-use Symfony\Component\Console\Input\StringInput;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Unit\UnitTestCase;
 
 class RoughStatisticsTest extends UnitTestCase

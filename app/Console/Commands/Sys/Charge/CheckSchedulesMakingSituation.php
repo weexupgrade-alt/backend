@@ -3,9 +3,7 @@
 namespace App\Console\Commands\Sys\Charge;
 
 use App\BackendTask;
-use App\ChargeSchedules;
 use App\Helper;
-use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
@@ -14,7 +12,6 @@ use App\Services\Charge\Schedule\ScheduleServer;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\ChargeScheduleNotify;
 use App\Services\Notify\Feishu;
-use App\Services\Notify\NotifyServer;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;

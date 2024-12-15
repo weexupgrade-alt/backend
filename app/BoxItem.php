@@ -2,11 +2,9 @@
 
 namespace App;
 
-use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
@@ -22,7 +20,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $commodity_id
  * @property int $count
- * @property BulkWarehouseStorage|WarehouseStorage $container
  */
 class BoxItem extends Model
 {

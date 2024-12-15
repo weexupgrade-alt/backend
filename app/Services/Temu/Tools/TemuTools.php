@@ -2,10 +2,9 @@
 
 namespace App\Services\Temu\Tools;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\Temu\TemuController;
-use Illuminate\Http\Request;
-use App\Exceptions\LogicException;
 use App\User;
 use App\Warehouse;
 use DomainException;
@@ -15,6 +14,7 @@ use Firebase\JWT\ExpiredException;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use Firebase\JWT\SignatureInvalidException;
+use Illuminate\Http\Request;
 use InvalidArgumentException;
 use UnexpectedValueException;
 

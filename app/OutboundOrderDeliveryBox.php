@@ -4,19 +4,16 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Contracts\Container\BindingResolutionException;
 use App\Traits\OrderMaterial;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
-use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * Class BulkOutboundOrderDeliveryBox
@@ -35,7 +32,7 @@ use Psr\Container\ContainerExceptionInterface;
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\OutboundOrderDelivery $delivery
- *
+ * @property \App\PackingMaterial $packingMaterial
  */
 class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {
@@ -162,6 +159,9 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->belongsTo(OutboundOrderDelivery::class, 'delivery_id');
     }
 
+    /**
+     * @return BelongsTo
+     */
     public function packingMaterial()
     {
         return $this->belongsTo(PackingMaterial::class, 'packing_material_id');
@@ -312,7 +312,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         foreach ($this->items as $item) {
             if (!$item->commodity) {
-                /** @phpstan-ignore-line */
                 throw new LogicException(__("exceptions.commodity-not-found", ['commodityId' => $item->commodity_id]));
             }
             $volume += $item->commodity->width * $item->commodity->height * $item->commodity->length * $item->count;

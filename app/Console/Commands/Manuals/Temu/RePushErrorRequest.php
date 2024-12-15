@@ -3,6 +3,7 @@
 namespace App\Console\Commands\Manuals\Temu;
 
 use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryPushErrorLog;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Console\Command;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Http;
 class RePushErrorRequest extends Command
 {
     use TemuHttp;
+    use LogService;
 
     protected $signature = 'manuals:temu:re-push-error-request {--pushId=}';
 

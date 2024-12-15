@@ -13,8 +13,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 class UnpaidOrderJob implements ShouldQueue
 {
@@ -72,7 +72,7 @@ class UnpaidOrderJob implements ShouldQueue
 
         /** @var OutboundOrder $order */
         foreach ($this->ordersList as $order) {
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             $this->writeLog('orderId: ' . $order->orderId . ' start');

@@ -7,8 +7,8 @@ use App\OutboundOrder;
 use App\Services\EBay\EBayService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithColumnLimit;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 
 class SyncEbayOrderExcelReader implements WithColumnLimit, ToCollection, WithHeadingRow

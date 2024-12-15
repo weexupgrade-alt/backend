@@ -3,13 +3,13 @@
 namespace Http\Controllers\Admin\DailyOrdersControllerTest;
 
 use App\Commodity;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Support\Facades\DB;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
-use App\OrderItem;
 
 class IndexTest extends UnitTestCase
 {

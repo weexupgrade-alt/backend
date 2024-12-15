@@ -108,7 +108,7 @@ class SystemReconcile extends Command
                 //                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
                     $classIn = [$class];
-                    if ($class == OutboundOrder::class){
+                    if ($class == OutboundOrder::class) {
                         $classIn = [$class, BulkOutboundOrder::class];
                     }
                     $query = ChargeDetail::query()->whereIn('chargeable_type', $classIn)

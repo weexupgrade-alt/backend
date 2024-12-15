@@ -2,12 +2,7 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Lock\SimpleRoughLock;
-use Illuminate\Database\Eloquent\Collection;
 
 /**
  * 储位类

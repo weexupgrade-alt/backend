@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Home;
 
-use App\User;
-use Carbon\Carbon;
-use App\Warehouse;
-use Tests\FeatureTestCase;
-use Illuminate\Http\UploadedFile;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\OrderAddress;
+use App\User;
+use App\Warehouse;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Http\UploadedFile;
+use Tests\FeatureTestCase;
 
 class TruckInboundControllerTest extends FeatureTestCase
 {

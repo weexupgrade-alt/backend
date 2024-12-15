@@ -4,12 +4,12 @@ namespace App\Services\Temu\Business;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
 use App\Models\Temu\TemuQueryEntries;
 use App\Models\Temu\TemuQueryEntryItems;
 use App\Services\Internal\Abstract\InternalService;
 use App\Services\Temu\Abstract\TemuService;
 use App\Services\Temu\Tools\TemuTools;
-use App\InboundOrder;
 
 class TemuQueryEntryService extends TemuService
 {

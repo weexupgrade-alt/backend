@@ -2,10 +2,10 @@
 
 namespace App\Services\BackendTask;
 
+use App\AdminUser;
 use App\CommodityDiscard;
 use App\Exceptions\LogicException;
 use Illuminate\Database\Eloquent\Builder;
-use App\AdminUser;
 
 class BTaskAdminCommodityDiscardCancel extends BackendTaskService
 {

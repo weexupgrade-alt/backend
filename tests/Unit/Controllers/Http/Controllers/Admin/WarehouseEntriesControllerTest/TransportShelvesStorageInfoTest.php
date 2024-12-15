@@ -3,20 +3,19 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\AdminUser;
-use App\InboundOrderWarehouseStorageBoxMap;
 use App\Commodity;
-use App\Models\InboundOrderStocktakeBox;
-use App\WarehouseStocktakeRecommendStorageLog;
-use App\Services\Inventory\StorageManager\ShelvesManager;
-use App\WarehouseStorageBox;
-use App\Warehouse;
-use App\CommodityWarehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrderWarehouseStorageBoxMap;
+use App\Models\InboundOrderStocktakeBox;
+use App\Services\Inventory\StorageManager\ShelvesManager;
+use App\Warehouse;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -170,12 +169,12 @@ class TransportShelvesStorageInfoTest extends TestCase
 
         for ($i = 1; $i < 30; $i++) {
             WarehouseStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $b = WarehouseStorage::create(['data_type' => 'commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+                $b = WarehouseStorage::create(['container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
                 $b->storage_area = Warehouse::AREA_RACK;
                 $b->save();
             });
             WarehouseStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $a = WarehouseStorage::create(['data_type' => 'commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+                $a = WarehouseStorage::create(['container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
                 $a->storage_area = Warehouse::AREA_STACK;
                 $a->save();
             });
@@ -452,7 +451,6 @@ class TransportShelvesStorageInfoTest extends TestCase
         $warehouseStorage = WarehouseStorage::query()
             ->whereNull('commodity_id')
             ->first();
-        $warehouseStorage->data_type = 'commodity';
         $warehouseStorage->commodity_id = $commodity2->id;
         $warehouseStorage->maxcount = 10;
         $warehouseStorage->save();
@@ -615,7 +613,6 @@ class TransportShelvesStorageInfoTest extends TestCase
             } else {
                 $info->is_full = true;
             }
-            $info->data_type = 'commodity';
             $info->is_transport = true;
             $info->save();
             factory(InboundOrderWarehouseStorageBoxMap::class)->create([

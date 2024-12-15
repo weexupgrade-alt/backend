@@ -9,10 +9,9 @@ use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 

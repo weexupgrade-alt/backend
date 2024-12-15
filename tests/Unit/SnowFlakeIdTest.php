@@ -2,19 +2,17 @@
 
 namespace Tests\Unit;
 
-use App\ChargeOrder;
-use App\Address;
-use App\OutboundOrderPickingBatch;
-use App\Commodity;
 use App\BulkCommodityDiscardRecord;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryTempBox;
-use App\OutboundOrderDeliveryTempItem;
 use App\BulkPackingMaterial;
+use App\ChargeOrder;
+use App\DeprecatedUserManagerProfit;
+use App\DeprecatedUserStatement;
 use App\EventLog;
-use App\Http\Controllers\Home\UserEmployeeRolesController;
 use App\InventoryCheck;
 use App\Manifest;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
+use App\OutboundOrderPickingBatch;
 use App\ProfitRecord;
 use App\ReconcileLog;
 use App\ReturnPlanEntryError;
@@ -24,8 +22,6 @@ use App\UserArrearageNotice;
 use App\UserBill;
 use App\UserEmployee;
 use App\UserEmployeeRole;
-use App\DeprecatedUserManagerProfit;
-use App\DeprecatedUserStatement;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;

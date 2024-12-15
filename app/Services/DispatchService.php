@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Exceptions\InventoryException;
-use Helper;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
+use Helper;
 use Illuminate\Support\Arr;
 
 /**

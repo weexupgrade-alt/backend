@@ -7,7 +7,6 @@ use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
-use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
 
 class ShippingChannel

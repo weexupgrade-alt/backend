@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Admin\BulkOutboundOrdersControllerTest;
 
-use App\BulkOutboundOrder;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 

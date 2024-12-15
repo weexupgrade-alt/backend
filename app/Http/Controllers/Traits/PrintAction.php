@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Http\Requests\Traits\PrintAction\PrintRequest;
-use Illuminate\Http\Request;
 
 trait PrintAction
 {

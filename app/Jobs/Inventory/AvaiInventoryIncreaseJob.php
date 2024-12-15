@@ -5,16 +5,16 @@ namespace App\Jobs\Inventory;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
+use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\LockableOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProcessing
 {
@@ -151,21 +151,20 @@ class AvaiInventoryIncreaseJob implements ShouldQueue, ShouldBeUniqueUntilProces
                 BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
             ])
             ->where('stock_sufficiency', true) // 必须要订单所有 sku 都库存充足。如果是增加库存的操作，如上架/撤回订单，该脚本的前面的逻辑会将订单置为库存充足
-            ->where(function ($query) use ($commodity, $availableCount) {
-                $query->whereHas('items', function ($query) use ($commodity, $availableCount) {
+            ->where(function ($query) use ($commodity) {
+                $query->whereHas('items', function ($query) use ($commodity) {
                     $query->where('commodity_id', $commodity->id)
                         ->where(function ($query) {
                             $query->whereNull('lock_status')
                                 ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
                         });
-                })->orWhereHas('deliveryItems', function ($query) use ($commodity, $availableCount) {
+                })->orWhereHas('deliveryItems', function ($query) use ($commodity) {
                     $query->where('commodity_id', $commodity->id)
                         ->where(function ($query) {
                             $query->whereNull('lock_status')
                                 ->orWhere('lock_status', '!=', OrderItem::SKU_SUFFINCIENCY);
                         });
                 });
-
             })->orderBy('confirm_at', 'asc')->get();
         $chunks = $orders->chunk(10);
         foreach ($chunks as $orders) {

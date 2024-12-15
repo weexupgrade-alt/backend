@@ -4,10 +4,10 @@ namespace App\Services;
 
 use App\Helper;
 use App\Warehouse;
-use DOMDocument;
-use GuzzleHttp\Client;
 use DiDom\Document;
+use DOMDocument;
 use Exception;
+use GuzzleHttp\Client;
 
 class ExchangeRate
 {

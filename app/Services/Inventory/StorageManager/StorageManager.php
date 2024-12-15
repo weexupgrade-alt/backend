@@ -2,17 +2,16 @@
 
 namespace App\Services\Inventory\StorageManager;
 
-use App\InboundOrderWarehouseStorageBoxMap;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderStocktake;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\Models\WarehouseStoragePutawayHoldLog;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\SortedSetTimeService;
 use App\Warehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrder;
-use App\InboundOrderBox;
 use App\WarehouseStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -207,7 +206,6 @@ class StorageManager
 
             // 开始判断3
             InboundOrderBox::query()
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->whereIn('id', $shelvesBoxList)
                 ->each(function ($box) {
                     if ($box->state == InboundOrderBox::STATE_CHECKED) {
@@ -297,7 +295,7 @@ class StorageManager
             'count' => 0,  // 总占据的数量
         ];
         // 根据商品id 去查询储位
-        $warehouseStorage = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)
+        $warehouseStorage = WarehouseStorage::query()
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)
             ->whereIn('allow_type', ['all', 'putaway'])
@@ -306,7 +304,7 @@ class StorageManager
             $returnData['storageInfo'][] = $storage;
             $returnData['count'] += $storage->total_mounted_count; // 记录每个储位的所有批次现在已占用的数量
         }
-        $warehouseStorageCount = WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)
+        $warehouseStorageCount = WarehouseStorage::query()
             ->where('commodity_id', $commodityId)
             ->where('warehouse_id', $warehouseId)->count();
         if ($warehouseStorageCount > 0) {
@@ -372,7 +370,7 @@ class StorageManager
      */
     public function getStorageInfo(int $containerId, string $storageArea, int $warehouseId)
     {
-        return WarehouseStorage::query()->withoutGlobalScope(DataTypeScope::class)
+        return WarehouseStorage::query()
             ->where('container_id', $containerId)
             ->where('storage_area', $storageArea)
             ->where('warehouse_id', $warehouseId)

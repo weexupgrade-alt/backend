@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Traits;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\User;
 use Database\Seeders\TestingSeeder;

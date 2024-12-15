@@ -10,14 +10,14 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Inventory\Logger\WarehouseOutboundLogBuilder;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
-use App\WarehouseStorageHistory;
-use App\PutawayWarehouseCommodityBatch;
 use App\WarehouseStorage;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -261,7 +261,7 @@ class WarehouseManager
             $log->setBeforeQuantity($beforeQuantity);
             $log->setAddQuantity($count);
             $log->setRemark($remark);
-            $log->setBeforeMaxCount($beforeMaxCount ?? 0);
+            $log->setBeforeMaxCount($beforeMaxCount ?: 0);
             $log->setAfterMaxCount($afterMaxCount);
             $log->setContainerType($containerType);
             $log->setEvent(InventoryLog::EVENT_COMMODITY_STORAGE_CHANGE);
@@ -359,7 +359,7 @@ class WarehouseManager
                 //注意箱子在container->tryRelease()同时会释放掉箱子。所以此处不需要提前释放
                 //因为流通区储位释放时如果是存在密集区储位则不会释放流通区的
                 //$batch->box->tryRelease();
-                if (!$batch->container){
+                if (!$batch->container) {
                     dd($batch->toArray(), $backLog->container->toArray(), WarehouseStorage::find($backLog->warehouses_storages_id)->toArray());
                 }
                 $batch->container->tryRelease();
@@ -392,7 +392,6 @@ class WarehouseManager
     {
         $container = $box->container;
         foreach ($box->items as $item) {
-
             // 如果已经没有库存了， 跳过
             if ($item->mounted_count == 0) {
                 continue;

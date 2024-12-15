@@ -5,11 +5,11 @@ namespace Tests\Feature\Admin;
 use App\AdminRole;
 use App\AdminRolePermission;
 use App\Warehouse;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Lauthz\Models\Rule;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class AdminRolesControllerTest extends FeatureTestCase
 {

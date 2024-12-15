@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -10,6 +9,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property Commodity $commodity
+ * @property ReturnPlanEntryBox $returnBox
  */
 class InboundOrderStocktakeItem extends Model implements Auditable
 {
@@ -23,15 +23,16 @@ class InboundOrderStocktakeItem extends Model implements Auditable
 
     public function commodity()
     {
-        return $this->belongsTo(Commodity::class)->withoutGlobalScope(DataTypeScope::class);
+        return $this->belongsTo(Commodity::class);
     }
 
     public function bulkCommodity()
     {
-        return $this->belongsTo(Commodity::class, 'commodity_id')->withoutGlobalScope(DataTypeScope::class);
+        return $this->belongsTo(Commodity::class, 'commodity_id');
     }
 
     /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
      * 读取到属于哪个退仓计划的箱子
      */
     public function returnBox()

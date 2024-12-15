@@ -3,10 +3,9 @@
 namespace Tests\Feature\Admin;
 
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

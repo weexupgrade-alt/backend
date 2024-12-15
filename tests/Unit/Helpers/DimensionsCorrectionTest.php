@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Helpers;
 
-use Tests\TestCase;
 use App\Helper;
+use Tests\TestCase;
 
 /**
  *
@@ -19,7 +19,7 @@ class DimensionsCorrectionTest extends TestCase
      * @group Unit/Helpers
      * @return void
      */
-    public function it_should_return_true_when_the_dimensions_are_correct()
+    public function testShouldReturnTrueWhenTheDimensionsAreCorrect()
     {
         $result = Helper::isDimensionsCorrect(3, 2, 1);
         $this->assertTrue($result);
@@ -31,7 +31,7 @@ class DimensionsCorrectionTest extends TestCase
      * @group Unit/Helpers
      * @return void
      */
-    public function it_should_return_false_when_the_dimensions_are_incorrect()
+    public function testShouldReturnFalseWhenTheDimensionsAreIncorrect()
     {
         $result = Helper::isDimensionsCorrect(1, 2, 3);
         $this->assertFalse($result);
@@ -43,7 +43,7 @@ class DimensionsCorrectionTest extends TestCase
      * @group Unit/Helpers
      * @return void
      */
-    public function it_should_return_the_dimensions_in_the_correct_order()
+    public function testShouldReturnTheDimensionsInTheCorrectOrder()
     {
         $result = Helper::dimensionsCorrect(1, 2, 3);
         $this->assertEquals([3,2,1], $result);

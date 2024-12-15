@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\OutboundOrder;
-use Illuminate\Http\Request;
-
 trait ResponseJSON
 {
     protected function response($input = [], $msg = '操作成功', $code = 200)

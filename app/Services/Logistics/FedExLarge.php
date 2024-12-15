@@ -3,7 +3,6 @@
 namespace App\Services\Logistics;
 
 use App\ShippingChannel;
-use App\ShippingOrder;
 
 class FedExLarge extends FedEx
 {
