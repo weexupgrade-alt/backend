@@ -90,7 +90,8 @@ class WarehouseStorageTask extends Model implements Auditable
         'order_area', // 带出商品的发货区域,有些场景下需要
         'area_must_rack', //发货区域是否必须改为流通区
         'area_can_stack', //发货区域能否改为密集区
-        'can_cancel' // 是否能取消
+        'can_cancel', // 是否能取消
+        'actions',
     ];
 
     /**
@@ -236,6 +237,51 @@ class WarehouseStorageTask extends Model implements Auditable
 
         $defaultState = static::STATUS_DRAFT;
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function getActionsAttribute()
+    {
+        // cancel 取消
+        // transfer-same-area 同区转移
+        // transfer-cross-area 跨区转移
+        // scattered-put-away 零星下架
+        // manual-restock 手动补货
+        // outbound-restock 出库补货
+
+         return $this->getAdminActions();
+    }
+
+    public function getAdminActions()
+    {
+
+        $actions = [];
+
+        if ($this->can_cancel) {
+            $actions = array_merge($actions, ['cancel']);
+        }
+
+        if ($this->status == static::STATUS_DRAFT || $this->status == static::STATUS_STARTING) {
+            switch ($this->source_type) {
+                case static::SOURCE_COMMODITY_TRANSFER:
+                    $actions = array_merge($actions, ['transfer-same-area']);
+                    break;
+                case static::SOURCE_COMMODITY_CROSS_AREA_TRANSFER:
+                    $actions = array_merge($actions, ['transfer-cross-area']);
+                    break;
+                case static::SOURCE_SCATTERED_PUT_AWAY:
+                    $actions = array_merge($actions, ['scattered-put-away']);
+                    break;
+                case static::SOURCE_RACK_COMMODITIES_TRANSFER:
+                    $actions = array_merge($actions, ['manual-restock']);
+                    break;
+                case static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER:
+                    $actions = array_merge($actions, ['outbound-restock']);
+                    break;
+                default:
+                    break;
+            }
+        }
+        return $actions;
     }
 
     /**

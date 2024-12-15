@@ -63,6 +63,7 @@ class RobotPutawayJob extends Model implements Auditable
         'item_barcode',
         'last_request_event',
         'last_callback_event',
+        'actions',
     ];
 
     protected $fillable = [
@@ -173,6 +174,40 @@ class RobotPutawayJob extends Model implements Auditable
             $this->robot_id = $robot->id;
         }
     }
+
+    /**
+     * 获取作业的 actions
+     * @return array
+     */
+    public function getActionsAttribute(): array
+    {
+        // view-tasks 查看子任务
+        // view-logs 查看作业日志
+        // resend 重新推送
+        // cancel 终止拣货
+
+        return $this->getAdminActions();
+    }
+
+    /**
+     * 获取作业的 admin actions
+     * @return array
+     */
+    protected function getAdminActions(): array
+    {
+        $actions = ['view-tasks', 'view-logs'];
+
+        if ($this->state == static::STATE_SYSTEM_PUTAWAY_FAILED) {
+            $actions = array_merge($actions, ['resend']);
+        }
+
+        if ($this->state == static::STATE_ACCEPT || $this->state == static::STATE_PROCESSING) {
+            $actions = array_merge($actions, ['cancel']);
+        }
+
+        return $actions;
+    }
+
     public static function getSourceLists()
     {
         return [

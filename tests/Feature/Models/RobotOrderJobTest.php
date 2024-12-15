@@ -31,4 +31,29 @@ class RobotOrderJobTest extends FeatureTestCase
             'job_data' => Carbon::now()
         ]);
     }
+
+    public function testGetActions()
+    {
+        $defaultActions = ['view-tasks','view-logs'];
+        $job = factory(RobotOrderJob::class)->create(
+            ['state' => RobotOrderJob::STATE_CREATED]
+        );
+        $this->assertEquals($defaultActions, $job->actions);
+        $job->state = RobotOrderJob::STATE_SENDING;
+        $this->assertContains('resend', $job->actions);
+        $job->state = RobotOrderJob::STATE_PROCESSING;
+        $this->assertContains('hold', $job->actions);
+        $job->state = RobotOrderJob::STATE_HOLD;
+        $this->assertContains('release', $job->actions);
+        $job->state = RobotOrderJob::STATE_ACCEPT;
+        $this->assertEquals(true, $job->can_cancel);
+        $this->assertContains('cancel', $job->actions);
+        // 拣货失败
+        $job->state = RobotOrderJob::STATE_FAILED;
+        $this->assertEquals(true, $job->isJobPickFailed());
+        $this->assertContains('finish', $job->actions);
+        $this->assertContains('destory', $job->actions);
+        $job->state = RobotOrderJob::STATE_DESTROYED;
+        $this->assertNotContains('destory', $job->actions);
+    }
 }

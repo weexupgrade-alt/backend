@@ -64,7 +64,68 @@ class ReturnPlanEntryError extends Model implements Auditable
             AppModel::filterDate(),
         ];
     }
-    protected $appends = ['currency'];
+    protected $appends = [
+        'currency',
+        'actions',
+    ];
+
+    public function getActionsAttribute()
+    {
+        // discard 弃置
+        // change-barcode 换标
+        // take-photo 拍照
+
+        // claim 认领上架
+        // change-barcode 换标上架
+        // upload-photo 拍照上传
+        // discard 弃置
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = [];
+        if ($this->state == static::STATE_WAITING_FOR_BARCODE_CHANGE) {
+            $actions = array_merge($actions, ['change-barcode']);
+        }
+
+        if ($this->state != static::STATE_DISCARDED && $this->state != static::STATE_WAITING_FOR_BARCODE_CHANGE) {
+            $actions = array_merge($actions, ['discard']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_TAKE_PHOTO) {
+            $actions = array_merge($actions, ['upload-photo']);
+        }
+
+        if ($this->claim_state == static::CLAIM_STATE_NEW_CLAIM) {
+            $actions = array_merge($actions, ['claim']);
+        }
+
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = [];
+
+        if (
+            in_array($this->state, [
+                static::STATE_WAITING_FOR_PROCESS,
+                static::STATE_WAITING_FOR_TAKE_PHOTO,
+                static::STATE_PHOTO_TAKEN,
+                static::STATE_WAITING_FOR_BARCODE_CHANGE,
+            ])
+        ) {
+            $actions = array_merge($actions, ['discard', 'change-barcode','take-photo']);
+        }
+        return $actions;
+    }
+
 
     public function getCurrencyAttribute()
     {

@@ -57,7 +57,50 @@ class CommodityDiscard extends AppModel implements Auditable
         ];
     }
 
-    protected $appends = ['show_state'];
+    protected $appends = [
+        'show_state',
+        'actions',
+    ];
+
+    public function getActionsAttribute()
+    {
+        // edit 修改
+        // confirm 确认订单
+        // delete 作废
+        // finish 完成弃置
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = [];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
+        if ($this->state == static::STATE_CONFIRM) {
+            $actions = array_merge($actions, ['finish','delete']);
+        }
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = [];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit','confirm', 'delete']);
+        }
+
+        return $actions;
+    }
+
 
     public function finish($adminUserId)
     {
