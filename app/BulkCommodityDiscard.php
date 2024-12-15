@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @deprecated
+ * @deprecated 已作废，bulk_commodity_discards表已删除
  * @property int $count
  * @property int $state
  * @property int $user_id
