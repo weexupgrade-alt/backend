@@ -22,7 +22,7 @@ jobs:
         testsuite: [ Api, Feature, Feature-Http, Commands, Unit-Models-Default, Unit-Models-HttpControllers-Default, Unit-Models-HttpControllers-Admin, Unit-Services ]
 
     name: "Zipto Unit Test"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-20.04
 
     # postgres,redis install
     services:
