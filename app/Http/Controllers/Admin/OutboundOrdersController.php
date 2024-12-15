@@ -53,6 +53,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use function now;
 
 class OutboundOrdersController extends BaseController
 {
@@ -539,7 +540,7 @@ class OutboundOrdersController extends BaseController
             }
             //默认三个月
             if (!$removeTime) {
-                $to = \now()->endOfDay();
+                $to = now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $ordersQuery->whereBetween('created_at', [$from, $to]);
             }

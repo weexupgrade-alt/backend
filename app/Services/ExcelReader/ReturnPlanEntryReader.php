@@ -25,15 +25,12 @@ use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class ReturnPlanEntryReader extends DefaultValueBinder implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $returnPlanEntry = null;
     private $truckTrackingCount = 0;
     private $isCheckRepair = false;
     private $rowsCount = 0;
-    private $userId;
-    private $excelReader;
-    private $dataRedis;
     private array $map = [
         '仓库代码' => 'warehouse_id',
         '是否为卡车发货' => 'is_truck',
@@ -49,18 +46,16 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements WithColumnLimi
         '数量' => 'count',
     ];
 
-    public function __construct($userId)
+    public function __construct()
     {
-        $this->userId = $userId;
-        $this->excelReader = ReturnPlanEntryExcelReader::class;
-        $this->dataRedis = new class {
-            public array $list;
-            public int $user_id;
-            public int $id;
-        };
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
+    }
+
+    protected function excelReaderClass(): string
+    {
+        return ReturnPlanEntryExcelReader::class;
     }
 
     /**
@@ -266,44 +261,5 @@ class ReturnPlanEntryReader extends DefaultValueBinder implements WithColumnLimi
             }
         }
         return $ordersData;
-    }
-    /**
-     * @throws Exception
-     */
-    public function getCollection($file): array
-    {
-        try {
-            $sheetsReader = new MutipleSheetReader($this);
-            Excel::import($sheetsReader, $file);
-            $count = $this->getRowCount();
-            $this->dataRedis->list = $this->structureData(Excel::toCollection($sheetsReader, $file)['实际填写上传页']);
-            $arrOrderNo = array_column($this->dataRedis->list, 'identifier');
-            /** @psalm-suppress NoInterfaceProperties */
-            $taskHash = [
-                'type'    => $this->excelReader::TYPE,
-                'user_id' => $this->userId,
-            ];
-            $makeData = $this->excelReader::makeNew(
-                $arrOrderNo,
-                Auth::user(),
-                [
-                    $taskHash,
-                    'concurrency' => $this->excelReader::$concurrency
-                ],
-                date('Y-m-d H:i:s', time())
-            );
-            $this->dataRedis->id = $makeData->getModelId();
-            $this->dataRedis->user_id = $this->userId;
-            $res = (new AsyncTaskService())
-                ->redisLPush($this->excelReader::TYPE, $this->dataRedis);
-            return [
-                'res'       => $res,
-                'taskCount' => $count,
-                'taskName'  => $this->excelReader::$name,
-                'id'        => $this->dataRedis->id
-            ];
-        } catch (Exception $e) {
-            throw new Exception($e->getMessage());
-        }
     }
 }

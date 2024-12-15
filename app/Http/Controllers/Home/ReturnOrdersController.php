@@ -250,9 +250,9 @@ class ReturnOrdersController extends BaseController
     {
         /** @var User|null $user */
         $user = \Auth::user();
-        $reader = new ReturnOrderReader($user->id);
+        $reader = new ReturnOrderReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
