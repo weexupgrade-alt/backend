@@ -23,19 +23,14 @@ use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $order = null;
-    private $userId;
-    private $excelReader;
-    private $rowsCount = 0;
-    private $dataRedis;
     private string $orderType;
 
-    private $map = [
+    private array $map = [
         '订单号' => 'ref_no',
         '仓库代码' => 'warehouse_id',
         '产品SKU' => 'SKU',
@@ -55,21 +50,24 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
         '是否需要签名' => 'is_sigcon',
     ];
 
-    public function __construct($userId)
+    public function __construct()
     {
         $this->orderType = 'outbound_order';
-        $this->userId = $userId;
         $this->excelReader = OutboundOrdersExcelReader::class;
-        $this->dataRedis = new class {
-            public Collection $list;
-            public int $user_id;
-            public int $id;
-        };
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
     }
 
+    public function header(): array
+    {
+        return $this->map;
+    }
+
+    protected function excelReaderClass(): string
+    {
+        return OutboundOrdersExcelReader::class;
+    }
     /**
      * 限制读取的最大列，优化导入速度
      * @link https://github.com/zipto/backend-app/issues/2853
@@ -90,11 +88,6 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
         return Commodity::query();
     }
 
-    protected function hasItems()
-    {
-        return true;
-    }
-
     public function bindValue(Cell $cell, $value)
     {
         return parent::bindValue($cell, $value);
@@ -105,148 +98,6 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
      */
     public function onRow(Row $row)
     {
-        ++$this->rowsCount;
-        $rowIndex = $row->getIndex();
-        $originalRow = $row->toArray(null, false, true, $this->endColumn());
-        $row = [];
-        array_walk($originalRow, function ($value, $key) use (&$row) {
-            $indexes = array_values($this->map);
-            if (in_array($key, $indexes)) {
-                $row[$key] = $value;
-            }
-        });
-        Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
-        /** @var User|null $user */
-        $user = \Auth::user();
-        $userId = $user->id;
-        /** @psalm-suppress NoInterfaceProperties */
-        $warehouseId = $user->default_warehouse;
-        if (!isset($row['SKU'])) {
-            throw new LogicException("Line: $rowIndex 产品SKU必填");
-        }
-        if (!isset($row['count'])) {
-            throw new LogicException("Line: $rowIndex 数量必填");
-        }
-        if (!is_numeric($row['count'])) {
-            throw new LogicException("Line: $rowIndex 数量必须是数字");
-        }
-        //第二行必须填写street1
-        if ($rowIndex == 2 && empty($row['street1'])) {
-            throw new LogicException("Line: $rowIndex 必须填写收货地址1");
-        }
-        if (!empty($row['street1'])) {
-            if (!isset($row['warehouse_id'])) {
-                throw new LogicException("Line: $rowIndex 仓库编号必填，如IL1");
-            }
-            if (!Warehouse::byCode($row['warehouse_id'])) {
-                throw new LogicException("Line: $rowIndex 代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
-            }
-            if (!isset($row['country'])) {
-                throw new LogicException("Line: $rowIndex 收货国家代码必填，如US");
-            }
-
-            $row = $this->setPackageType($row, $rowIndex);
-
-            if (!empty($row['shipping_channel_key'])) {
-                $shippingChannel = ShippingChannel::get(
-                    $row['shipping_channel_key'],
-                    $userId,
-                    $warehouseId,
-                    true
-                );
-
-                if (
-                    !$shippingChannel ||
-                    !WarehouseShippingChannel::checkWarehouseBindChannelValid(
-                        $warehouseId,
-                        $shippingChannel->getAttribute('key'),
-                        true
-                    )
-                ) {
-                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $rowIndex]));
-                }
-
-                // 如果渠道没有配置签收费，是否签收填了是也会被忽略
-                if ($shippingChannel->getSigconPrice() == null) {
-                    unset($row['is_sigcon']);
-                } else {
-                    if (isset($row['is_sigcon']) && $row['is_sigcon'] == '是') {
-                        $row['is_sigcon'] = true;
-                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_SIGCON];
-                    } else {
-                        $row['is_sigcon'] = false;
-                        $row['shipping_channel_meta'] = ['service' => ShippingChannel::SERVICE_DELCON];
-                    }
-                }
-            }
-
-            $row['user_id'] = $userId;
-            if (isset($row['is_package']) && $row['is_package'] == '是') {
-                $row['is_package'] = true;
-            } else {
-                $row['is_package'] = false;
-            }
-//start 添加数据库操作
-//            $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
-//
-//            $modelName = $this->newOrder();
-//
-//            $this->order = new $modelName($row);
-//            $this->order->save();
-//
-//            $this->order->shipTo()->create([
-//                'street1' => $row['street1'],
-//                'street2' => $row['street2'] ?: null,
-//                'street3' => $row['street3'] ?: null,
-//                'country' => $row['country'],
-//                'postal_code' => $row['postal_code'],
-//                'state' => $row['state'],
-//                'city' => $row['city'],
-//                'phone' => $row['phone'] ?: null,
-//                'contact_name' => $row['contact_name'],
-//            ]);
-//end
-            // $errors = $shippingChannel->available(
-            //     $this->order->weight,
-            //     $this->order->length,
-            //     $this->order->width,
-            //     $this->order->height
-            // );
-
-            // if (count($errors) > 0) {
-            //     throw new LogicException("Line: " . ($rowIndex) . " 物流渠道" . $row['shipping_channel_key'] . "限制：\n" . $this->order->shippingChannelErrorsToString($errors));
-            // }
-        }
-
-        if (!$this->hasItems()) {
-            return;
-        }
-
-        if (!isset($row['SKU'])) {
-            throw new LogicException("Line: $rowIndex 产品SKU必填");
-        }
-
-        /** @psalm-suppress NoInterfaceProperties */
-        $commodity = $this->commodityQuery()
-            ->withoutDisabled()
-            ->where('SKU', $row['SKU'])
-            ->where('user_id', $user->id)
-            ->first();
-
-        if (!$commodity) {
-            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
-        }
-
-        $itemCount = intval($row['count']);
-
-        if ($itemCount < 1) {
-            throw new LogicException("Line: $rowIndex SKU为「" . $row['SKU'] . "」的数量无效, 请检查后重新上传");
-        }
-
-//        $this->order->items()->create([
-//            'commodity_id' => $commodity->id,
-//            'count' => $row['count']
-//        ]);
     }
     /**
      * User: Yan
@@ -268,7 +119,10 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
                     $row[$key] = $value;
                 }
             });
-
+            $warehouse = Warehouse::byCode($row['warehouse_id']);
+            if (!$warehouse) {
+                throw new LogicException("仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+            }
             $row['warehouse_id'] = Warehouse::byCode($row['warehouse_id'])->id;
             $row['user_id'] = $userId;
             $row['order_type'] = $this->orderType;
@@ -280,6 +134,16 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
                     $row['warehouse_id'],
                     true
                 );
+                if (
+                    !$shippingChannel ||
+                    !WarehouseShippingChannel::checkWarehouseBindChannelValid(
+                        $row['warehouse_id'],
+                        $shippingChannel->getAttribute('key'),
+                        true
+                    )
+                ) {
+                    throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $data['identifier']]));
+                }
                 // 如果渠道没有配置签收费，是否签收填了是也会被忽略
                 if ($shippingChannel->getSigconPrice() == null) {
                     unset($row['is_sigcon']);
@@ -318,6 +182,10 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
                     ->where('SKU', $row['SKU'])
                     ->where('user_id', $userId)
                     ->first();
+                if (!$commodity) {
+                    throw new LogicException("SKU为「" . $row['SKU'] . "」的产品不存在, 请检查后重新上传");
+                }
+
                 $this->order->items()->create([
                     'commodity_id' => $commodity->id,
                     'count'        => $row['count']
@@ -341,10 +209,6 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
             DB::rollBack();
             throw new Exception($e->getMessage());
         }
-    }
-    public function getRowCount(): int
-    {
-        return $this->rowsCount;
     }
 
     /**
@@ -377,71 +241,5 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
             $row['is_package'] = false;
         }
         return $row;
-    }
-    /**
-     * User: Yan
-     * DateTime: 2024/9/27
-     * @param Collection $collection
-     * @return Collection
-     */
-    public function structureData(Collection $collection): Collection
-    {
-        $ordersData = [];
-        foreach ($collection as $k => $v) {
-            $v = $v->toArray();
-            if ($v['street1']) {
-                $v = $this->setPackageType($v, $k + 2);
-                $v['identifier'] = (int)$k + 2;
-                $ordersData[] = $v;
-            }
-            if ($v['SKU']) {
-                $ordersData[\array_key_last($ordersData)]['commodities'][] = [
-                    'SKU'    => $v['SKU'],
-                    'count'  => $v['count'],
-                ];
-            }
-        }
-        return collect($ordersData);
-    }
-    /**
-     * @throws Exception
-     */
-    public function getCollection($file): array
-    {
-        try {
-            $sheetsReader = new MutipleSheetReader($this);
-            Excel::import($sheetsReader, $file);
-            $count = $this->getRowCount();
-            $this->dataRedis->list = $this->structureData(Excel::toCollection($sheetsReader, $file)['实际填写上传页']);
-            $arrOrderNo = $this->dataRedis->list->pluck('identifier')->toArray();
-            /** @psalm-suppress NoInterfaceProperties */
-            $taskHash = [
-                'type'    => $this->excelReader::TYPE,
-                'user_id' => $this->userId,
-            ];
-            /** @var User|null $user */
-            $user = \Auth::user();
-            $makeData = $this->excelReader::makeNew(
-                $arrOrderNo,
-                $user,
-                [
-                    $taskHash,
-                    'concurrency' => $this->excelReader::$concurrency
-                ],
-                date('Y-m-d H:i:s', time())
-            );
-            $this->dataRedis->id = $makeData->getModelId();
-            $this->dataRedis->user_id = $this->userId;
-            $res = (new AsyncTaskService())
-                ->redisLPush($this->excelReader::TYPE, $this->dataRedis);
-            return [
-                'res'       => $res,
-                'taskCount' => $count,
-                'taskName'  => $this->excelReader::$name,
-                'id'        => $this->dataRedis->id
-            ];
-        } catch (Exception $e) {
-            throw new Exception($e->getMessage());
-        }
     }
 }

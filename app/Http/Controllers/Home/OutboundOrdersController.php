@@ -1181,7 +1181,7 @@ class OutboundOrdersController extends BaseController
         $user = \Auth::user();
         $orderType = $request->post('type');
         if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
-            $orderReader = new OutboundOrderReader($user->id);
+            $orderReader = new OutboundOrderReader();
         } else {
             if ($orderType == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {// 三方上传
                 $orderReader = new BulkOutboundOrderCustomerLabelReader();
