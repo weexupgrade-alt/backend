@@ -24,13 +24,18 @@ class ExcelReader extends DefaultValueBinder
      */
     public function pushAsyncTask($file): array
     {
-        //检查文件格式 且限制文件最大10MB
         $validator = Validator::make(
             ['file' => $file],
-            ['file' => 'required|file|max:10240']
+            //判断后缀名
+            ['file' => 'required|file|max:10240'],
         );
         if ($validator->fails()) {
             throw new LogicException($validator->errors()->first());
+        }
+        $originalName = $file->getClientOriginalName();
+        //检查后缀名是否是xlsx
+        if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {
+            throw new LogicException('上传文件格式不正确，请上传xlsx文件');
         }
         $sheetsReader = new MutipleSheetReader($file);
         //检查excel 实际填写上传页 检查是否存在
@@ -41,11 +46,12 @@ class ExcelReader extends DefaultValueBinder
         if ($excelData->count() <= 1) {
             throw new LogicException('上传文件格式不正确，实际填写上传页为空，请检查');
         }
-        //检查excel模板是否错误
-        $validator = Validator::make(
-            $excelData->first()->toArray(),
-            $this->rules(Auth::id())
-        );
+        //取出表头 判断是否上传正确的excel
+        $header = $excelData->first();
+        $diff = array_diff(array_keys($this->header()), $header->toArray());
+        if ($diff) {
+            throw new LogicException('上传文件格式不正确，表头不匹配，请检查');
+        }
         //不算表头 从第二行开始 给他一个默认序号
         $taskIds = array_keys($excelData->slice(1)->toArray());
         $fileKey = sprintf(
@@ -109,5 +115,10 @@ class ExcelReader extends DefaultValueBinder
     protected function excelReaderClass(): string
     {
         return '';
+    }
+
+    protected function header(): array
+    {
+        return [];
     }
 }

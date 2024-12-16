@@ -1184,7 +1184,7 @@ class OutboundOrdersController extends BaseController
             $orderReader = new OutboundOrderReader($user->id);
         } else {
             if ($orderType == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {// 三方上传
-                $orderReader = new BulkOutboundOrderCustomerLabelReader($user->id);
+                $orderReader = new BulkOutboundOrderCustomerLabelReader();
             } elseif ($orderType == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {// 三方直连
                 $orderReader = new BulkOutboundOrderBillToThirdReader($user->id);
             } else {// 批量中转
@@ -1192,7 +1192,7 @@ class OutboundOrdersController extends BaseController
             }
         }
         try {
-            $response = $orderReader->getCollection($request->file('file'));
+            $response = $orderReader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();

@@ -31,6 +31,7 @@ use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -256,7 +257,7 @@ trait WarehouseEntriesController
     /**
      * @param Request $request
      * @param $serviceClass
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     protected function spreadBatchCommonDeal(Request $request, $state, $serviceClass)
     {
@@ -335,23 +336,19 @@ trait WarehouseEntriesController
 
     /**
      * @throws LogicException
+     * 头程单异步导入
      */
-    public function batchStore(Request $request)
+    public function batchStore(Request $request): JsonResponse
     {
-        /** @psalm-suppress NoInterfaceProperties */
-        $asyncReader = WarehouseEntryExcelReader::class;
-        /** @var User|null $user */
-        $user = \Auth::user();
-        $reader = new WarehouseEntryReader($user->id, $asyncReader);
+        $reader = new WarehouseEntryReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
             throw new LogicException($message);
         } catch (Exception $e) {
             $message = $e->getMessage();
-            $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_reader_log', $message);
             throw new LogicException($message);
         }

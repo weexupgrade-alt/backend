@@ -52,6 +52,11 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
         return parent::bindValue($cell, $value);
     }
 
+    public function header(): array
+    {
+        return $this->map;
+    }
+
     /**
      * User: Yan
      * @return array

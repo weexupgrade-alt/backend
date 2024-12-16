@@ -8,6 +8,7 @@ use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\ReturnPlanEntryExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Notify\Feishu;
+use App\User;
 use App\Warehouse;
 use App\ReturnPlanEntry;
 use App\Exceptions\LogicException;
@@ -28,9 +29,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Cell;
 class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $returnPlanEntry = null;
-    private $truckTrackingCount = 0;
     private $isCheckRepair = false;
-    private $rowsCount = 0;
     private array $map = [
         '仓库代码' => 'warehouse_id',
         '是否为卡车发货' => 'is_truck',
@@ -51,6 +50,11 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
+    }
+
+    public function header(): array
+    {
+        return $this->map;
     }
 
     protected function excelReaderClass(): string
@@ -86,69 +90,6 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
 
     public function onRow(Row $row)
     {
-        ++$this->rowsCount;
-
-        $rowIndex = $row->getIndex();
-        $row = $row->toArray(null, false, true, $this->endColumn());
-
-        \App\Helper::WriteLog('zipto_reader', json_encode(["class" => static::class, "index" => $rowIndex, "row" => $row]));
-
-        if (!empty($row['is_truck']) && !empty($row['is_check_repair'])) {
-            $row['is_truck'] = $row['is_truck'] == '是';
-            $this->isCheckRepair = $row['is_check_repair'] == '是';
-
-            if ($this->isCheckRepair && !\Auth::user()->can_use_check_repair) {
-                throw new LogicException("Line: $rowIndex 无维修检测业务权限，请联系客服开通");
-            }
-
-//            $modelName = $this->newEntry();
-//            $this->returnPlanEntry = new $modelName($row);
-//            $this->returnPlanEntry->save();
-        }
-
-        if ($row['is_truck'] == '是') {
-            $this->truckTrackingCount++;
-            if ($this->truckTrackingCount > 1) {
-                throw new LogicException("Line: $rowIndex 卡车退仓计划仅能包含一个运单号");
-            }
-        }
-
-//        $boxData = [
-//            'boxId' => $rowIndex,
-//            'trackingNumber' => Helper::removeBlank($row['trackingNumber']),
-//        ];
-
-//        $validate = Validator::make($boxData, ReturnPlanEntryBox::$rules);
-//        if ($validate->fails()) {
-//            throw new LogicException("运单号：{$boxData['trackingNumber']}重复，请检查");
-//        }
-//        $box = $this->returnPlanEntry->boxes()->create($boxData);
-
-        $commodity = $this->commodityQuery()
-            ->withoutDisabled()
-            ->where('barCode', $row['barCode'])
-            /** @phpstan-ignore-next-line */
-            ->where('user_id', \Auth::user()->id)
-            ->first();
-
-        if (!$commodity) {
-            throw new LogicException("Line: $rowIndex 条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
-        }
-
-        // throw new LogicException('维修检测退仓计划每箱货物有且只能有一种SKU');
-        if ($this->isCheckRepair && !$commodity->image) {
-            throw new LogicException("Line: $rowIndex 维修检测退仓计划每箱货物都必须包含图片，请补充条码 {$row['barCode']} 的图片");
-        }
-
-//        $box->items()->create([
-//            'commodity_id' => $commodity->id,
-//            'count' => $row['count']
-//        ]);
-    }
-
-    public function getRowCount(): int
-    {
-        return $this->rowsCount;
     }
     /**
      * User: Yan
@@ -172,9 +113,24 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                         $returnPlanEntryAdd[$key] = $value;
                     }
                 });
+                $this->isCheckRepair = $orderData['is_check_repair'] == '是';
                 $returnPlanEntryAdd['user_id'] = $userId;
+                //检查$returnPlanEntryAdd['warehouse_id']是否存在
+                if (!Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])) {
+                    throw new LogicException(
+                        "Line: " . $orderData['identifier'] . " 代码为「" . $orderData['warehouse_id'] . "」的仓库不存在, 请检查后重新上传"
+                    );
+                }
                 $returnPlanEntryAdd['warehouse_id'] = Warehouse::byCode($returnPlanEntryAdd['warehouse_id'])->id;
                 $returnPlanEntryAdd['is_truck'] = $returnPlanEntryAdd['is_truck'] == '是';
+                if (!empty($returnPlanEntryAdd['is_truck']) && !empty($returnPlanEntryAdd['is_check_repair'])) {
+                    $row['is_truck'] = $returnPlanEntryAdd['is_truck'] == '是';
+                    $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] == '是';
+                    $user = User::query()->where('id', $userId)->first();
+                    if ($this->isCheckRepair && !$user->can_use_check_repair) {
+                        throw new LogicException("无维修检测业务权限，请联系客服开通");
+                    }
+                }
                 $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] =
                     $returnPlanEntryAdd['is_check_repair'] == '是';
                 $this->returnPlanEntry = new $modelName($returnPlanEntryAdd);
@@ -182,18 +138,23 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
             }
 
             foreach ($orderData['commodities'] as $row) {
+                $commodity = $this->commodityQuery()
+                    ->withoutDisabled()
+                    ->where('barCode', $row['barCode'])
+                    ->where('user_id', $userId)
+                    ->first();
+                if (!$commodity) {
+                    throw new LogicException("条码为「" . $row['barCode'] . "」的产品不存在, 请检查后重新上传");
+                }
+                if ($this->isCheckRepair && !$commodity->image) {
+                    throw new LogicException("维修检测退仓计划每箱货物都必须包含图片，请补充条码 {$row['barCode']} 的图片");
+                }
                 $boxData = [
                     'boxId' => $orderData['identifier'],
                     'trackingNumber' => Helper::removeBlank($row['trackingNumber']),
                 ];
 
                 $box = $this->returnPlanEntry->boxes()->create($boxData);
-
-                $commodity = $this->commodityQuery()
-                    ->withoutDisabled()
-                    ->where('barCode', $row['barCode'])
-                    ->where('user_id', $userId)
-                    ->first();
                 $box->items()->create([
                     'commodity_id' => $commodity->id,
                     'count' => $row['count']
@@ -221,45 +182,5 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
             DB::rollBack();
             throw new Exception($e->getMessage());
         }
-    }
-    /**
-     * User: Yan
-     * DateTime: 2024/9/3
-     * @param Collection $collection
-     * @return array
-     * 构造分组
-     */
-    public function structureData(Collection $collection): array
-    {
-        // 构造订单数据
-        $ordersData = [];
-        foreach ($collection as $k => $v) {
-            if ($v['warehouse_id']) {
-                $ordersData[] = [
-                    'warehouse_id'    => $v['warehouse_id'],
-                    'is_truck'        => $v['is_truck'],
-                    'is_check_repair' => $v['is_check_repair'],
-                    'remark'          => $v['remark'],
-                    'boxes_count'     => $v['boxes_count'],
-                    'sender'          => $v['sender'],
-                    'address'         => $v['address'],
-                    'zipCode'         => $v['zipCode'],
-                    'contact'         => $v['contact'],
-                    'trackingNumber'  => $v['trackingNumber'],
-                    'barCode'         => $v['barCode'],
-                    'count'           => $v['count'],
-                    'identifier'      => (int)$k + 2,
-                ];
-            }
-
-            if ($v['barCode']) {
-                $ordersData[\array_key_last($ordersData)]['commodities'][] = [
-                    'trackingNumber' => $v['trackingNumber'],
-                    'barCode'        => $v['barCode'],
-                    'count'          => $v['count'],
-                ];
-            }
-        }
-        return $ordersData;
     }
 }

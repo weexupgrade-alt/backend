@@ -68,6 +68,10 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
         return CommoditiesExcelReader::class;# 返回异步服务类
     }
 
+    public function header(): array
+    {
+        return $this->map;
+    }
     public function onRow(Row $row)
     {
     }
