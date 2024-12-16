@@ -304,18 +304,18 @@ class OutboundOrdersService
     /**
      * User: Yan
      * DateTime: 2024/12/9
+     * @param $trackingNo
      * @param $params
      * @return void
-     * @throws LogicException
-     * 更新Tracking
+     * @throws LogicException 更新Tracking
      */
-    public function updateTracking($params)
+    public function updateTracking($trackingNo, $params)
     {
         $box = OutboundOrderDeliveryBox::query()
             ->whereHas('delivery.order', function ($query) {
                 $query->where('user_id', \auth()->id());
             })
-            ->where('tracking_no', $params['trackingNo'])
+            ->where('tracking_no', $trackingNo)
             ->first();
 
         if (!$box) {

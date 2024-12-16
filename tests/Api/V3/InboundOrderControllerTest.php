@@ -63,7 +63,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $responseData['erpName'] = User::ERP_MABANG;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('POST', 'api/v3/inbound-order', $responseData);
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
         $response->assertStatus(200);
         $info = InboundOrder::query()->where('trackingNumber', $responseData['trackingNumber'])->first();
         $this->assertNotNull($info);
@@ -76,7 +76,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $responseData['isTransport'] = false;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('POST', 'api/v3/inbound-order', $responseData);
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
         $response->assertStatus(200);
         $info = InboundOrder::query()->where('trackingNumber', $responseData['trackingNumber'])->first();
         $this->assertNotNull($info);
@@ -87,7 +87,7 @@ class InboundOrderControllerTest extends FeatureTestCase
 
     /**
      * 查询入库单列表
-     * /api/v3/inbound-order
+     * /api/v3/inbound-orders
      * - GET
      * - query
      * @group v3
@@ -97,7 +97,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         //查询详情错误的id
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-order/1', ['erpName' => User::ERP_MABANG]);
+        ])->json('GET', 'api/v3/inbound-orders/1', ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(422);
         $message = $response->json('message');
         $this->assertStringContainsString('入库单不存在', $message);
@@ -105,7 +105,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-order/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
+        ])->json('GET', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(200);
         $data = $response->json('data');
         $this->assertEquals($data['trackingNumber'], $inboundOrder->trackingNumber);
@@ -125,7 +125,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $inboundOrder3 = factory(InboundOrder::class)->create(['user_id' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-order', [
+        ])->json('GET', 'api/v3/inbound-orders', [
             'erpName'  => User::ERP_MABANG,
             'entryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId"
         ]);
@@ -136,7 +136,7 @@ class InboundOrderControllerTest extends FeatureTestCase
 
     /**
      * 作废入库单
-     * /api/v3/inbound-order/{entryId}
+     * /api/v3/inbound-orders/{entryId}
      * entryId
      * @group v3
      */
@@ -147,7 +147,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         //作废
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('DELETE', 'api/v3/inbound-order/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
+        ])->json('DELETE', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => User::ERP_MABANG]);
         $response->assertStatus(200);
         $info = InboundOrder::query()->where('entryId', $inboundOrder->entryId)->first();
         $this->assertNull($info);

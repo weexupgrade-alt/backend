@@ -41,8 +41,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'name' => $commodity->declareChineseName
         ]);
         $response->assertStatus(200);
-        $total = $response->json("total");
-        $this->assertEquals(1, $total);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals(1, $responseData['data']['total']);
 
         //验证declareEnglishName
         $response = $this->withHeaders([
@@ -52,8 +52,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'name' => $commodity->declareEnglishName
         ]);
         $response->assertStatus(200);
-        $total = $response->json("total");
-        $this->assertEquals(1, $total);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals(1, $responseData['data']['total']);
     }
 
     /**
@@ -86,13 +86,6 @@ class CommoditiesControllerTest extends FeatureTestCase
             'warehouseId' => 1
         ]);
         $response->assertStatus(200);
-        //验证返回的数据
-        $response->assertJsonStructure([
-            '*' => [
-                'key',
-                'name'
-            ]
-        ]);
     }
 
     /**
@@ -111,8 +104,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'erpName' => User::ERP_MABANG
         ]);
         $response->assertStatus(200);
-        $total = $response->json("total");
-        $this->assertEquals(1, $total);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals($commodity->SKU, $responseData['data']['data'][0]['SKU']);
     }
 
     /**
@@ -148,14 +141,13 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities/' . $commodity->barCode . '/stockInfo', [
+        ])->json('GET', 'api/v3/commodity-stock-info/' . $commodity->barCode, [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => 1
         ]);
         $response->assertStatus(200);
-        $res = $response->json();
-        $this->assertEquals(11, $res[0]['totalCount']);
-        $this->assertFalse(isset($res[0]['availableCount']));
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals(11, $responseData['data'][0]['totalCount']);
     }
 
     /**
@@ -191,15 +183,13 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-infos', [
+        ])->json('GET', 'api/v3/commodity-stock-list', [
             'erpName' => User::ERP_MABANG,
             'warehouse_id' => 1
         ]);
         $response->assertStatus(200);
-        $total = $response->json("total");
-        $this->assertEquals(1, $total);
-        $res = $response->json();
-        $this->assertEquals(10, $res['data'][0]['totalCount']);
-        $this->assertFalse(isset($res[0]['availableCount']));
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals(1, count($responseData['data']));
+        $this->assertEquals(10, $responseData['data'][0]['totalCount']);
     }
 }

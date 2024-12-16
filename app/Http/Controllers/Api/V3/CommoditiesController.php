@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Services\InterfaceV3\CommoditiesService;
 use App\User;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,7 @@ class CommoditiesController extends ApiController
      * @param Request $request
      * @return JsonResponse
      * 获取产品列表
-     * @throws ValidationException
+     * @throws ValidationException|LogicException
      */
     public function index(Request $request): JsonResponse
     {
@@ -45,23 +46,24 @@ class CommoditiesController extends ApiController
         $name = $request->input('name', '');
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $commodities = $this->commoditiesService->index($barCode, $SKU, $name);
 
-        return response()->json($commodities);
+        return $this->response($commodities);
     }
 
     /**
      * User: Yan
      * DateTime: 2024/12/7
-     * @param $key
+     * @param $barCodeOrSKU
      * @param Request $request
      * @return JsonResponse
      * 获取产品列表详情
      * @throws ValidationException
+     * @throws LogicException
      */
-    public function show($key, Request $request): JsonResponse
+    public function show($barCodeOrSKU, Request $request): JsonResponse
     {
 
         $this->validate($request, [
@@ -72,10 +74,13 @@ class CommoditiesController extends ApiController
         ]);
         $erpName = request('erpName');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
-        $commodity = $this->commoditiesService->show($key);
-        return response()->json($commodity);
+        if (!$barCodeOrSKU) {
+            throw new LogicException('产品条形码或SKU不能为空');
+        }
+        $commodity = $this->commoditiesService->show($barCodeOrSKU);
+        return $this->response($commodity);
     }
 
     /**
@@ -84,6 +89,7 @@ class CommoditiesController extends ApiController
      * @param Request $request
      * @return JsonResponse
      * @throws ValidationException
+     * @throws LogicException
      * 查询库存产品列表
      */
     public function stockInfoList(Request $request): JsonResponse
@@ -97,22 +103,22 @@ class CommoditiesController extends ApiController
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         $erpName = request('erpName');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $commodities = $this->commoditiesService->stockInfoList($warehouseId);
-        return response()->json($commodities);
+        return $this->response($commodities);
     }
 
     /**
      * User: Yan
      * DateTime: 2024/12/7
-     * @param $key
+     * @param $barCodeOrSKU
      * @param Request $request
      * @return JsonResponse
-     * @throws ValidationException
-     * 查询库存产品详情
+     * @throws ValidationException 查询库存产品详情
+     * @throws LogicException
      */
-    public function stockInfo($key, Request $request): JsonResponse
+    public function stockInfo($barCodeOrSKU, Request $request): JsonResponse
     {
         $this->validate($request, [
             'erpName'     => 'required|string',
@@ -124,10 +130,10 @@ class CommoditiesController extends ApiController
         $erpName = request('erpName');
 
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
 
-        $commodityList = $this->commoditiesService->stockInfo($key, $warehouseId);
-        return response()->json($commodityList);
+        $commodityList = $this->commoditiesService->stockInfo($barCodeOrSKU, $warehouseId);
+        return $this->response($commodityList);
     }
 }

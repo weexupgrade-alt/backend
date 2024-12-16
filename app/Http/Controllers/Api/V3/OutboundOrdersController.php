@@ -73,7 +73,7 @@ class OutboundOrdersController extends ApiController
             $request
         );
 
-        return response()->json($data);
+        return $this->response($data);
     }
 
     /**
@@ -96,11 +96,11 @@ class OutboundOrdersController extends ApiController
             'erpName.string'   => 'ERP名称必须是字符串',
         ]);
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $data = $this->outboundOrdersService->show($orderId, null);
 
-        return response()->json($data);
+        return $this->response($data);
     }
 
     /**
@@ -113,7 +113,7 @@ class OutboundOrdersController extends ApiController
     {
         // 只支持店小秘的订单查询
         $data = $this->outboundOrdersService->show(null, $erpOrderId);
-        return response()->json($data);
+        return $this->response($data);
     }
 
 
@@ -138,7 +138,7 @@ class OutboundOrdersController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         //items 数组下的商品id 重复的 叠加数量
         $requestData['items'] = $this->mergeBoxItems($requestData['items']);
@@ -166,7 +166,7 @@ class OutboundOrdersController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         //字段格式转换
         foreach ($requestData['boxes'] as &$box) {
@@ -201,7 +201,7 @@ class OutboundOrdersController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         // 字段格式转换
         foreach ($requestData['deliveries'] as &$deliveriesInfo) {
@@ -253,36 +253,7 @@ class OutboundOrdersController extends ApiController
     /**
      * User: Yan
      * DateTime: 2024/12/9
-     * @param Request $request
-     * @return JsonResponse
-     * @throws LogicException
-     * @throws ValidationException
-     * 取消出库单
-     */
-    public function cancel(Request $request): JsonResponse
-    {
-        $this->validate($request, [
-            'orderIds' => 'required|array',
-            'erpName' => 'required|string',
-        ], [
-            'orderIds.required' => '订单ID必须填写',
-            'orderIds.array'    => '订单ID必须是数组',
-            'erpName.required'  => 'ERP名称必须填写',
-            'erpName.string'   => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
-        }
-        $orderIds = $request->input('orderIds');
-        $this->outboundOrdersService->cancel($orderIds);
-        return $this->response();
-    }
-
-    /**
-     * User: Yan
-     * DateTime: 2024/12/9
-     * @param $id
+     * @param $orderId
      * @param Request $request
      * @return JsonResponse
      * @throws LogicException
@@ -298,7 +269,7 @@ class OutboundOrdersController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $this->outboundOrdersService->cancel([$orderId]);
         return $this->response();
@@ -307,13 +278,14 @@ class OutboundOrdersController extends ApiController
     /**
      * User: Yan
      * DateTime: 2024/12/9
+     * @param $trackingNo
      * @param Request $request
      * @return JsonResponse
      * 更新Tracking
      * @throws LogicException
      * @throws ValidationException
      */
-    public function updateTracking(Request $request): JsonResponse
+    public function updateTracking($trackingNo, Request $request): JsonResponse
     {
         \App\Helper::deprecatedLog('v3.updateTracking');
         // 验证下箱子里面的tracking_no参数是否合法
@@ -329,10 +301,10 @@ class OutboundOrdersController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
-        $this->outboundOrdersService->updateTracking($request->all());
-        return response()->json();
+        $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
+        return $this->response();
     }
 
 
@@ -361,7 +333,7 @@ class OutboundOrdersController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $shippingChannelKey = $request->json('shippingChannelKey');
         $trackId = $request->json('trackId');
@@ -402,7 +374,7 @@ class OutboundOrdersController extends ApiController
             $res = array_reverse($res);
             $data['delivery_description'] = $res[0];
             $data['delivery_status'] = $res[0];
-            return response()->json($data, 200);
+            return $this->response($data, 200);
         }
 
         if (in_array($shippingChannelKey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
@@ -414,7 +386,7 @@ class OutboundOrdersController extends ApiController
                 $data['delivery_description'] = $result[0]['event_time'];
                 $data['delivery_status'] = $result[0]['event_cn_description'];
             }
-            return response()->json($data, 200);
+            return $this->response($data, 200);
         }
 
         throw new LogicException('渠道不可用 请选择其他渠道');

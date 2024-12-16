@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\LogicException;
 use App\User;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,7 @@ class WarehousesController extends ApiController
      * DateTime: 2024/12/7
      * @return JsonResponse
      * 获取仓库列表
-     * @throws ValidationException
+     * @throws ValidationException|LogicException
      */
     public function index(Request $request): JsonResponse
     {
@@ -27,9 +28,9 @@ class WarehousesController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $warehouses = Warehouse::getActiveWarehouses();
-        return response()->json($warehouses);
+        return $this->response($warehouses);
     }
 }

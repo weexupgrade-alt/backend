@@ -18,6 +18,7 @@ class ShippingChannelsController extends ApiController
     {
         $this->shippingChannelsService = $shippingChannelsService;
     }
+
     /**
      * User: Yan
      * DateTime: 2024/12/6
@@ -26,22 +27,23 @@ class ShippingChannelsController extends ApiController
      * 若不提供，则返回所有渠道信息。
      * 运输渠道查询
      * path: /api/v3/shipping-channels
+     * @throws LogicException
      */
     public function index(): JsonResponse
     {
         $key = request('key', '');
         $erpName = request('erpName');
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
+        $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         if (!$erpName) {
-            return response()->json(['message' => 'ERP名称必须填写'], 400);
+            throw new LogicException('ERP名称必须填写');
         }
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
 
         $channels = $this->shippingChannelsService->channelsList($key, $warehouseId);
 
-        return response()->json($channels);
+        return $this->response($channels);
     }
 
     /**
@@ -79,7 +81,7 @@ class ShippingChannelsController extends ApiController
         $warehouseId = $request->query('warehouseId', Commodity::currentWarehouse());
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
 
 
@@ -93,6 +95,6 @@ class ShippingChannelsController extends ApiController
             $request->query('state', $request['state']),
             $warehouseId,
         );
-        return response()->json($channelPrice);
+        return $this->response($channelPrice);
     }
 }

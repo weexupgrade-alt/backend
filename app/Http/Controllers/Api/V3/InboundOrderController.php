@@ -45,7 +45,7 @@ class InboundOrderController extends ApiController
      * @param Request $request
      * @return JsonResponse 头程入库单列表
      * 头程入库单列表
-     * @throws ValidationException
+     * @throws ValidationException|LogicException
      */
     public function index(Request $request): JsonResponse
     {
@@ -67,7 +67,7 @@ class InboundOrderController extends ApiController
         }
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $inboundOrderList = $this->inboundOrderService->index($entryIds);
         return $this->response($inboundOrderList);
@@ -186,21 +186,16 @@ class InboundOrderController extends ApiController
     /**
      * User: Yan
      * DateTime: 2024/12/8
+     * @param $entryId
      * @param Request $request
      * @return JsonResponse
      * @throws LogicException
      * @throws ValidationException 更新入库单
      */
-    public function update(Request $request): JsonResponse
+    public function update($entryId, Request $request): JsonResponse
     {
         $requestData = $this->validateRequest($request);
-        $validator = Validator::make($request->all(), [
-            'entryId' => 'required|string',
-        ]);
-        if ($validator->fails()) {
-            throw new LogicException($validator->errors()->first());
-        }
-        $this->inboundOrderService->update($request['entryId'], $requestData);
+        $this->inboundOrderService->update($entryId, $requestData);
         return $this->response();
     }
 
@@ -208,6 +203,7 @@ class InboundOrderController extends ApiController
      * User: Yan
      * DateTime: 2024/12/8
      * @param $entryId
+     * @param Request $request
      * @return JsonResponse
      * 查询入库单详情
      * @throws LogicException
@@ -223,7 +219,7 @@ class InboundOrderController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $inboundOrderInfo = $this->inboundOrderService->show($entryId);
         return $this->response($inboundOrderInfo);
@@ -249,7 +245,7 @@ class InboundOrderController extends ApiController
         ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
-            return response()->json(['message' => '不支持的ERP, 请联系客服'], 400);
+            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $this->inboundOrderService->destroy($entryId);
         return $this->response();

@@ -40,16 +40,16 @@ class CommoditiesService
     /**
      * User: Yan
      * DateTime: 2024/12/7
-     * @param $key
+     * @param $barCodeOrSKU
      * @return object 获取产品列表详情
      * 获取产品列表详情
      */
-    public function show($key): object
+    public function show($barCodeOrSKU): object
     {
         return Commodity::query()->where('user_id', Auth::user()->id)
-            ->where(function ($query) use ($key) {
-                $query->where('barCode', $key)
-                    ->orWhere('SKU', $key);
+            ->where(function ($query) use ($barCodeOrSKU) {
+                $query->where('barCode', $barCodeOrSKU)
+                    ->orWhere('SKU', $barCodeOrSKU);
             })->first();
     }
 
@@ -76,7 +76,6 @@ class CommoditiesService
             $query = $query->where('warehouse_id', $warehouseId);
         }
         $commodities = $query->paginate(50);
-
         if (!$commodities) {
             return [];
         }
@@ -96,12 +95,12 @@ class CommoditiesService
     /**
      * User: Yan
      * DateTime: 2024/12/7
-     * @param string $key
+     * @param string $barCodeOrSKU
      * @param string $warehouseId
      * @return array
      * 查询库存产品详情
      */
-    public function stockInfo(string $key, string $warehouseId): array
+    public function stockInfo(string $barCodeOrSKU, string $warehouseId): array
     {
         $query = CommodityWarehouse::query()->select(
             [
@@ -109,11 +108,11 @@ class CommoditiesService
             ]
         )
             ->with('commodity')
-            ->whereHas('commodity', function ($q) use ($key) {
+            ->whereHas('commodity', function ($q) use ($barCodeOrSKU) {
                 $q->where('user_id', Auth::user()->id)
-                    ->where(function ($query) use ($key) {
-                        $query->where('barCode', 'like', "%$key%")
-                            ->orWhere('SKU', 'like', "%$key%");
+                    ->where(function ($query) use ($barCodeOrSKU) {
+                        $query->where('barCode', 'like', "%$barCodeOrSKU%")
+                            ->orWhere('SKU', 'like', "%$barCodeOrSKU%");
                     });
             });
         if ($warehouseId) {

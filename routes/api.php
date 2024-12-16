@@ -178,24 +178,24 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         Route::get('commodities', [CommoditiesController::class, 'index'])
             ->name('api.v3.commodities.index');
         # 获取产品详情
-        Route::get('commodities/{key}', [CommoditiesController::class, 'show'])
+        Route::get('commodities/{barCodeOrSKU}', [CommoditiesController::class, 'show'])
             ->name('api.v3.commodities.show');
         # 查询库存产品详情
-        Route::get('commodities/{key}/stockInfo', [CommoditiesController::class, 'stockInfo'])
+        Route::get('commodity-stock-info/{barCodeOrSKU}', [CommoditiesController::class, 'stockInfo'])
             ->name('api.v3.commodities.stockInfo');
         # 查询库存产品列表
-        Route::get('commodity-stock-infos', [CommoditiesController::class, 'stockInfoList'])
+        Route::get('commodity-stock-list', [CommoditiesController::class, 'stockInfoList'])
             ->name('api.v3.commodities.stockInfoList');
         # 入库单
-        Route::post('inbound-order', [InboundOrderController::class, 'store'])
+        Route::post('inbound-orders', [InboundOrderController::class, 'store'])
             ->name('api.v3.inbound-order.store');
-        Route::get('inbound-order/{entryId}', [InboundOrderController::class, 'show'])
+        Route::get('inbound-orders/{entryId}', [InboundOrderController::class, 'show'])
             ->name('api.v3.inbound-order.show');
-        Route::get('inbound-order', [InboundOrderController::class, 'index'])
+        Route::get('inbound-orders', [InboundOrderController::class, 'index'])
             ->name('api.v3.inbound-order.index');
-        Route::post('inbound-order/update', [InboundOrderController::class, 'update'])
+        Route::put('inbound-orders/{entryId}', [InboundOrderController::class, 'update'])
             ->name('api.v3.inbound-order.update');
-        Route::delete('inbound-order/{entryId}', [InboundOrderController::class, 'destroy'])
+        Route::delete('inbound-orders/{entryId}', [InboundOrderController::class, 'destroy'])
             ->name('api.v3.inbound-order.destroy');
         # 查询出库单列表
         Route::get('outbound-orders', [OutboundOrdersController::class, 'index'])
@@ -215,17 +215,14 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         # 创建平台自提（直连）出库单
         Route::post('outbound-orders/bill-to-third', [OutboundOrdersController::class, 'storeBillToThird'])
             ->name('api.v3.outboundOrders.storeBillToThird');
-        # 取消出库单
-        Route::post('outbound-orders/cancel-orders', [OutboundOrdersController::class, 'cancel'])
-            ->name('api.v3.outboundDirectOrders.cancel');
         # 作废出库单
         Route::delete('outbound-orders/{orderId}', [OutboundOrdersController::class, 'destroy'])
             ->name('api.v3.outboundDirectOrders.destroy');
         # 更新tracking信息
-        Route::post('outbound-orders/update-tracking', [OutboundOrdersController::class, 'updateTracking'])
+        Route::put('outbound-orders/update-tracking/{trackingNo}', [OutboundOrdersController::class, 'updateTracking'])
             ->name('api.v3.outboundOrders.updateTracking');
         # 获取物流信息
-        Route::post('outbound-orders/get-tracking-status', [OutboundOrdersController::class, 'getTrackStatus'])
+        Route::get('outbound-orders/tracking/info', [OutboundOrdersController::class, 'getTrackStatus'])
             ->name('api.v3.outboundOrders.tracking');
     });
 });
