@@ -15,21 +15,10 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public $width;
     public $height;
     public $length;
-    /**
-     * @var
-     */
     public $countryCode;
-
     public $postalCode;
-    /**
-     * @var
-     */
     public $channel;
-    /**
-     * @var
-     */
     private $state;
-
     public $user_id;
     public $warehouseId;
     public $total_volume;

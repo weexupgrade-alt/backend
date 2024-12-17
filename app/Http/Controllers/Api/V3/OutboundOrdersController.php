@@ -138,7 +138,6 @@ class OutboundOrdersController extends ApiController
                     $box['label_image_base64'] = $box['labelImageFile'];
                     $box['tracking_no'] = $box['trackingNo'];
                     $box['package_type'] = $box['packageType'];
-                    unset($box['labelImageFile'], $box['trackingNo'], $box['packageType']);
                 }
                 $requestData['deliveries']['reference_1'] = $requestData['deliveries']['reference1'] ?? '';
                 unset($requestData['deliveries']['reference1']);

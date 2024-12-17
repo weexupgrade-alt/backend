@@ -176,7 +176,7 @@ class InboundOrderController extends ApiController
             'customs_file_url'       => $customsFileFile,
             'boxes'                  => $boxes,
             'remark'                 => $remark,
-            'is_transport'           => !!$isTransport
+            'is_transport'           => (bool)$isTransport
         ];
     }
 

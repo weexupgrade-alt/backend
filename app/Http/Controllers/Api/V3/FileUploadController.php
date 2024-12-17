@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\User;
 use Auth;
 use Carbon\Carbon;
 
@@ -43,6 +44,7 @@ class FileUploadController extends ApiController
         $savePath = sprintf("%s/%s/", $filePath, date('Y/m'));
         $fileName = sprintf(
             "%d-%d-%s",
+            /** @var User|null $user */
             Auth::user()->id,
             Carbon::now()->getTimestampMs(),
             $file->getClientOriginalName()

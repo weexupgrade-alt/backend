@@ -15,10 +15,9 @@ class CommoditiesService
      * @param string $barCode
      * @param string $SKU
      * @param string $name
-     * @return LengthAwarePaginator 获取产品列表
      * 获取产品列表
      */
-    public function index(string $barCode, string $SKU, string $name): LengthAwarePaginator
+    public function index(string $barCode, string $SKU, string $name)
     {
         $commoditiesQuery = Commodity::query()->where('user_id', Auth::user()->id)
             ->orderBy('id');
@@ -76,7 +75,7 @@ class CommoditiesService
             $query = $query->where('warehouse_id', $warehouseId);
         }
         $commodities = $query->paginate(50);
-        if (!$commodities) {
+        if ($commodities->isEmpty()) {
             return [];
         }
         $commodityList = [];
@@ -119,7 +118,7 @@ class CommoditiesService
             $query = $query->where('warehouse_id', $warehouseId);
         }
         $commodities = $query->get();
-        if (!$commodities) {
+        if ($commodities->isEmpty()) {
             return [];
         }
         $commodityList = [];

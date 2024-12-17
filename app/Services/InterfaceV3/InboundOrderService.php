@@ -42,15 +42,15 @@ class InboundOrderService
      * User: Yan
      * DateTime: 2024/12/8
      * @param $request
-     * @param //data.is_official_shipper 是否至美通承运
-     * @param //data.entry_type 发货类型
-     * @param //data.trackingNumber 运单号
-     * @param //data.commercial_invoice_url //Commercial Invoice
-     * @param //data.packing_list_url //Packing List
-     * @param //data.customs_file_url //Custom File
-     * @param //data.boxes //箱子数据
-     * @param //data.remark //备注
-     * @param //data.is_transport //是否运输 作用于entry_type确定的
+     * //data.is_official_shipper 是否至美通承运
+     * //data.entry_type 发货类型
+     * //data.trackingNumber 运单号
+     * //data.commercial_invoice_url //Commercial Invoice
+     * //data.packing_list_url //Packing List
+     * //data.customs_file_url //Custom File
+     * //data.boxes //箱子数据
+     * //data.remark //备注
+     * //data.is_transport //是否运输 作用于entry_type确定的
      * 创建入库单
      * @throws LogicException
      */
