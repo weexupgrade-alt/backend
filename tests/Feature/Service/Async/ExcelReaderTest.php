@@ -29,13 +29,15 @@ class ExcelReaderTest extends FeatureTestCase
      * @return void
      * @throws \Exception
      * @throws \Throwable
-     * @group v11
+     * @group v2excel
+     * 测试公共导入excel校验方法
      */
     public function testVerifyAndUploadFile()
     {
         $header = [
             'SKU',
             '分类(必选)',
+            '条码',
             '申报中文名称',
             '申报英文名称',
             '描述',
@@ -75,8 +77,13 @@ class ExcelReaderTest extends FeatureTestCase
             null,
             true
         );
-        $reader = new CommodityReader(Auth::user()->id);
+        $reader = new CommodityReader();
         $response = $reader->pushAsyncTask($file);
-        dd($response);
+        //$responses 数组
+        $this->assertIsArray($response);
+        //id 是有值的
+        $this->assertArrayHasKey('id', $response);
+        //查询backend_task表
+        $this->assertDatabaseHas('backend_task', ['id' => $response['id']]);
     }
 }
