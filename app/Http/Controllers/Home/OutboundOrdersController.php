@@ -1177,8 +1177,6 @@ class OutboundOrdersController extends BaseController
         if (!$request->hasFile('file')) {
             throw new LogicException("文件上传错误", 422);
         }
-        /** @var User|null $user */
-        $user = \Auth::user();
         $orderType = $request->post('type');
         if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
             $orderReader = new OutboundOrderReader();
@@ -1186,9 +1184,9 @@ class OutboundOrdersController extends BaseController
             if ($orderType == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {// 三方上传
                 $orderReader = new BulkOutboundOrderCustomerLabelReader();
             } elseif ($orderType == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {// 三方直连
-                $orderReader = new BulkOutboundOrderBillToThirdReader($user->id);
+                $orderReader = new BulkOutboundOrderBillToThirdReader();
             } else {// 批量中转
-                $orderReader = new BulkOutboundOrderTransferReader($user->id);
+                $orderReader = new BulkOutboundOrderTransferReader();
             }
         }
         try {

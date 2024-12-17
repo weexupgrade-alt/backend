@@ -164,8 +164,6 @@ class BulkOutboundOrderCustomerLabelReader extends ExcelReader implements WithCo
                 $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
                 $this->box->package_type = $this->setPackageType($row, $data['identifier']);
 
-                $this->delivery->boxes()->save($this->box);
-
                 // 每次创建新订单， 清空订单商品数据
                 $this->commodity = [];
             }

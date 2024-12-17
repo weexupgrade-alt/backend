@@ -4,7 +4,6 @@ namespace App\Services\ExcelReader;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
@@ -14,9 +13,7 @@ use App\ShippingChannel;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseShippingChannel;
 use Exception;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -53,7 +50,6 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
     public function __construct()
     {
         $this->orderType = 'outbound_order';
-        $this->excelReader = OutboundOrdersExcelReader::class;
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });

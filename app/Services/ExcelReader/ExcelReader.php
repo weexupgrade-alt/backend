@@ -52,8 +52,12 @@ class ExcelReader extends DefaultValueBinder
         if ($diff) {
             throw new LogicException('上传文件格式不正确，表头不匹配，请检查');
         }
-        //不算表头 从第二行开始 给他一个默认序号
-        $taskIds = array_keys($excelData->slice(1)->toArray());
+        //不算表头 从第二行开始 第一列有值的行数，给他对应的行数
+        $taskIds = $excelData->slice(1)->filter(function ($row) {
+            return $row->first();
+        })->keys()->map(function ($key) {
+            return $key + 1;
+        })->toArray();
         $fileKey = sprintf(
             "asyncExcel/%s/%s/%s.%s",
             date('Y'),
