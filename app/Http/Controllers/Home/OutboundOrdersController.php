@@ -1178,17 +1178,13 @@ class OutboundOrdersController extends BaseController
             throw new LogicException("文件上传错误", 422);
         }
         $orderType = $request->post('type');
-        if (ShippingOrder::getModelByType($orderType) == OutboundOrder::class) {
-            $orderReader = new OutboundOrderReader();
-        } else {
-            if ($orderType == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {// 三方上传
-                $orderReader = new BulkOutboundOrderCustomerLabelReader();
-            } elseif ($orderType == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {// 三方直连
-                $orderReader = new BulkOutboundOrderBillToThirdReader();
-            } else {// 批量中转
-                $orderReader = new BulkOutboundOrderTransferReader();
-            }
-        }
+        $orderReader = match ($orderType) {
+            OutboundOrder::TYPE_OUTBOUND_ORDER => new OutboundOrderReader(),# 一件代发
+            BulkOutboundOrder::TYPE_CUSTOMER_LABEL => new BulkOutboundOrderCustomerLabelReader(),# 三方（上传）
+            BulkOutboundOrder::TYPE_BILL_TO_THIRD => new BulkOutboundOrderBillToThirdReader(),# 三方（直连）
+            BulkOutboundOrder::TYPE_TRANSFER => new BulkOutboundOrderTransferReader(),# 批量中转
+            default => throw new LogicException("未知订单类型", 422),
+        };
         try {
             $response = $orderReader->pushAsyncTask($request->file('file'));
             return $this->response($response);
