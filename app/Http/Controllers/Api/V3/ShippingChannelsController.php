@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V3;
 
-use AlibabaCloud\Cassandra\V20190101\DeleteDataCenter;
 use App\Commodity;
 use App\Services\InterfaceV3\ShippingChannelsService;
 use Illuminate\Http\JsonResponse;

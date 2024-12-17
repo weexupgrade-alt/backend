@@ -204,7 +204,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ])->json('GET', 'api/v3/commodity-stock-info/' . $commodity->barCode, [
             'warehouseId' => 1
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -275,6 +275,5 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
-
     }
 }

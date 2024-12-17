@@ -16,20 +16,19 @@ class OutboundOrderRequest extends FormRequest
     {
         return match ($this->input('orderType')) {
             'outbound_order' => $this->outboundOrderRules(),
-            'customer_label' => (new OutboundOrderCustomerLabelRequest)->rules(),
-            'bill_to_third' => (new OutboundOrderBillToThirdRequest)->rules(),
+            'customer_label' => (new OutboundOrderCustomerLabelRequest())->rules(),
+            'bill_to_third' => (new OutboundOrderBillToThirdRequest())->rules(),
             default => [
                 'orderType' => 'required|string',
             ],
         };
-
     }
     public function messages(): array
     {
         return match ($this->input('orderType')) {
             'outbound_order' => $this->outboundOrderMessage(),
-            'customer_label' => (new OutboundOrderCustomerLabelRequest)->messages(),
-            'bill_to_third' => (new OutboundOrderBillToThirdRequest)->messages(),
+            'customer_label' => (new OutboundOrderCustomerLabelRequest())->messages(),
+            'bill_to_third' => (new OutboundOrderBillToThirdRequest())->messages(),
             default => [
                 'orderType.required' => '订单类型必填',
                 'orderType.string'   => '订单类型必须是字符串',
@@ -42,14 +41,14 @@ class OutboundOrderRequest extends FormRequest
         return [
             // 判断包材类型
             'packageType' => 'in:' . implode(
-                    ',',
-                    [
+                ',',
+                [
                         OutboundOrder::PACKAGE_TYPE_CUSTOM,
                         OutboundOrder::PACKAGE_TYPE_PLASTIC,
                         OutboundOrder::PACKAGE_TYPE_BUBBLE,
                         OutboundOrder::PACKAGE_TYPE_BOX, OutboundOrder::PACKAGE_TYPE_NULL
                     ]
-                ),
+            ),
             'consigneeAddress'              => 'required|array',
             'consigneeAddress.country'      => 'string',
             'consigneeAddress.contactName' => 'required|string',//联系人姓名
@@ -90,6 +89,4 @@ class OutboundOrderRequest extends FormRequest
             'erpName.required'                       => 'erp名称必填',
         ];
     }
-
-
 }

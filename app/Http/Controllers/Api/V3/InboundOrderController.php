@@ -4,14 +4,11 @@ namespace App\Http\Controllers\Api\V3;
 
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Http\Controllers\Traits\ControllerHelpers;
-use App\Http\Controllers\Traits\WarehouseEntriesController;
 use App\InboundOrder;
 use App\Services\InterfaceV3\InboundOrderService;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class InboundOrderController extends ApiController

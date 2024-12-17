@@ -41,8 +41,7 @@ class OutboundOrdersService
         $endDate,
         $orderIds,
         $request
-    ): LengthAwarePaginator
-    {
+    ): LengthAwarePaginator {
         $baseQuery = OutboundOrder::with([
             'items.commodity',
             'shipTo',
