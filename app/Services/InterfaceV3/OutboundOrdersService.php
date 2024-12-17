@@ -18,6 +18,7 @@ use App\ShippingOrder;
 use App\User;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -31,7 +32,6 @@ class OutboundOrdersService
      * @param $endDate // 结束时间
      * @param $orderIds // 订单ID
      * @param $request // 请求体参数
-     * @return array
      * @throws Exception
      * 查询出库单列表
      */
@@ -41,7 +41,8 @@ class OutboundOrdersService
         $endDate,
         $orderIds,
         $request
-    ): array {
+    ): LengthAwarePaginator
+    {
         $baseQuery = OutboundOrder::with([
             'items.commodity',
             'shipTo',
@@ -59,12 +60,15 @@ class OutboundOrdersService
         if ($orderIds) {
             $orderIds = explode(",", $orderIds);
             if (count($orderIds) > 50) {
-                throw new Exception('指定订单ID总数不能超过50个');
+                throw new LogicException('指定订单ID总数不能超过50个');
             }
             $baseQuery->whereIn('orderId', collect($orderIds)->filter());
         }
-        return $baseQuery->simplePaginate($request->get('limit', 50))
-            ->makeHidden(['price_table', 'user'])->makeVisible('prices_table')->toArray();
+        $paginator = $baseQuery->paginate($request->input('limit', 50));
+        $paginator->getCollection()->transform(function ($item) {
+            return $item->makeHidden(['price_table', 'user'])->makeVisible('order_price_table');
+        });
+        return $paginator;
     }
 
     /**

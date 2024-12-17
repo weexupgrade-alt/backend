@@ -48,7 +48,7 @@ class ShippingChannelsService
         }
         return $channels->map(function (ShippingChannel $item) {
             return [
-                'key' => $item->getAttribute('key'),
+                'channelName' => $item->getAttribute('key'),
                 'name' => $item->getAttribute('name')
             ];
         })->values()->toArray();
@@ -88,13 +88,13 @@ class ShippingChannelsService
         $warehouseCountry = $warehouse->country;
 
         list($length, $width, $height) = Helper::fixAllDimensions($length, $width, $height, 'shipping-charge-calc');
-
         $channels = ShippingChannel::all(
             Auth::user()->id,
             $warehouseId
         )->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('disabled') != 'true' && $channel->getAttribute('key') !== 'PAC_SS';
         });
+
         # 根据当前仓库拿取对应仓库绑定的渠道
         $channelKeys = [];
         if ($warehouseId) {
@@ -129,9 +129,9 @@ class ShippingChannelsService
         foreach ($channels as $channel) {
             $price = null;
             $channelName = $channel->getAttribute('key');
+
             $weight = $channel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
             $errors = $channel->available($weight, $length, $width, $height);
-
             if (count($errors) > 0) {
                 $res[] = [
                     'name' => $channelName,

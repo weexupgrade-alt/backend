@@ -34,6 +34,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'deliveries'             => 'required|array',
             'deliveries.reference1'  => 'string',
             'warehouseId'            => 'required|max:999999999999999999',
+            'erpName'                => 'required|string',
         ];
     }
 
@@ -57,6 +58,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'deliveries.reference1.string'    => '发货信息参考号必须是字符串',
             'warehouseId.required'            => '仓库id必填',
             'warehouseId.max'                 => '仓库id最大长度不能超过999999999999999999',
+            'erpName.required'                => 'ERP名称必填',
         ];
     }
 }

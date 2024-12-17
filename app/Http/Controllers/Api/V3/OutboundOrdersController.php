@@ -122,112 +122,72 @@ class OutboundOrdersController extends ApiController
      * DateTime: 2024/12/8
      * @param OutboundOrderRequest $request
      * @return JsonResponse
-     * @throws LogicException 创建一件代发出库单
-     * @throws ValidationException
+     * @throws LogicException
      */
     public function store(OutboundOrderRequest $request): JsonResponse
     {
-        // 一件代发出库单
-        $orderType = ShippingOrder::TYPE_OUTBOUND_ORDER;
-        $requestData = $request->validated();
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
         $erpName = $request->input('erpName', '');
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的ERP, 请联系客服');
         }
-        //items 数组下的商品id 重复的 叠加数量
-        $requestData['items'] = $this->mergeBoxItems($requestData['items']);
-        $this->outboundOrdersService->store($requestData, $orderType);
-        return $this->response();
-    }
-
-    /**
-     * User: Yan
-     * DateTime: 2024/12/8
-     * @param OutboundOrderCustomerLabelRequest $request
-     * @return JsonResponse
-     * @throws LogicException 创建平台自提（上传）出库单
-     * @throws ValidationException
-     */
-    public function storeCustomerLabel(OutboundOrderCustomerLabelRequest $request): JsonResponse
-    {
-        $orderType = ShippingOrder::TYPE_CUSTOMER_LABEL;
         $requestData = $request->validated();
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
+        switch ($request->input('orderType')) {
+            # 一件代发单
+            case ShippingOrder::TYPE_OUTBOUND_ORDER:
+                $orderType = ShippingOrder::TYPE_OUTBOUND_ORDER;
+                $requestData['items'] = $this->mergeBoxItems($requestData['items']);
+                $this->outboundOrdersService->store($requestData, $orderType);
+                break;
+            # 三方 面单上传
+            case ShippingOrder::TYPE_CUSTOMER_LABEL:
+                $orderType = ShippingOrder::TYPE_CUSTOMER_LABEL;
+                //字段格式转换
+                foreach ($requestData['boxes'] as &$box) {
+                    $box['label_image_base64'] = $box['labelImageFile'];
+                    $box['tracking_no'] = $box['trackingNo'];
+                    $box['package_type'] = $box['packageType'];
+                    unset($box['labelImageFile'], $box['trackingNo'], $box['packageType']);
+                }
+                $requestData['deliveries']['reference_1'] = $requestData['deliveries']['reference1'] ?? '';
+                unset($requestData['deliveries']['reference1']);
+                $this->outboundOrdersService->store($requestData, $orderType);
+                break;
+            # 三方 面单直连
+            case ShippingOrder::TYPE_BILL_TO_THIRD:
+                $orderType = ShippingOrder::TYPE_BILL_TO_THIRD;
+                $erpName = $request->input('erpName', '');
+                if (!User::isERPSupported($erpName)) {
+                    throw new LogicException('不支持的ERP, 请联系客服');
+                }
+                // 字段格式转换
+                foreach ($requestData['deliveries'] as &$deliveriesInfo) {
+                    // box 里面需要包材
+                    foreach ($deliveriesInfo['boxes'] as &$box) {
+                        $box['package_type'] = $box['packageType'];
+                    }
+                    //formData处理
+                    $deliveriesInfo['formData']['reference_1'] = $deliveriesInfo['formData']['reference1'] ?? '';
+                    $deliveriesInfo['formData']['reference_2'] = $deliveriesInfo['formData']['reference2'] ?? '';
+                    $deliveriesInfo['formData']['shipping_channel_key'] =
+                        $deliveriesInfo['formData']['shippingChannelKey'] ?? '';
+                    $deliveriesInfo['formData']['ship_to'] = $deliveriesInfo['formData']['shipTo'];
+                    $deliveriesInfo['formData']['ship_from'] = $deliveriesInfo['formData']['shipFrom'];
+                    $deliveriesInfo['formData']['ship_from']['contact_name'] =
+                        $deliveriesInfo['formData']['ship_from']['contactName'] ?? '';
+                    $deliveriesInfo['formData']['ship_to']['contact_name'] =
+                        $deliveriesInfo['formData']['ship_to']['contactName'];
+                    $deliveriesInfo['formData']['ship_to']['postal_code'] =
+                        $deliveriesInfo['formData']['ship_to']['postalCode'];
+                    $deliveriesInfo['formData']['billThirdParty']['bill_third_party_account'] =
+                        $deliveriesInfo['formData']['billThirdParty']['billThirdPartyAccount'] ?? '';
+                    $deliveriesInfo['formData']['billThirdParty']['bill_third_party_postal_code'] =
+                        $deliveriesInfo['formData']['billThirdParty']['billThirdPartyPostalCode'] ?? '';
+                }
+                $this->outboundOrdersService->store($requestData, $orderType);
+                break;
+            default:
+                throw new LogicException('不支持的出库单类型');
         }
-        //字段格式转换
-        foreach ($requestData['boxes'] as &$box) {
-            $box['label_image_base64'] = $box['labelImageFile'];
-            $box['tracking_no'] = $box['trackingNo'];
-            $box['package_type'] = $box['packageType'];
-            unset($box['labelImageFile'], $box['trackingNo'], $box['packageType']);
-        }
-        $requestData['deliveries']['reference_1'] = $requestData['deliveries']['reference1'] ?? '';
-        unset($requestData['deliveries']['reference1']);
-        $this->outboundOrdersService->store($requestData, $orderType);
-        return $this->response();
-    }
-
-    /**
-     * User: Yan
-     * DateTime: 2024/12/8
-     * @param OutboundOrderBillToThirdRequest $request
-     * @return JsonResponse
-     * @throws LogicException 创建平台自提（上传）出库单
-     * @throws ValidationException
-     */
-    public function storeBillToThird(OutboundOrderBillToThirdRequest $request): JsonResponse
-    {
-        $orderType = ShippingOrder::TYPE_BILL_TO_THIRD;
-        $requestData = $request->validated();
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
-        // 字段格式转换
-        foreach ($requestData['deliveries'] as &$deliveriesInfo) {
-            // box 里面需要包材
-            foreach ($deliveriesInfo['boxes'] as &$box) {
-                $box['package_type'] = $box['packageType'];
-            }
-            //formData处理
-            $deliveriesInfo['formData']['reference_1'] = $deliveriesInfo['formData']['reference1'] ?? '';
-            $deliveriesInfo['formData']['reference_2'] = $deliveriesInfo['formData']['reference2'] ?? '';
-            $deliveriesInfo['formData']['shipping_channel_key'] =
-                $deliveriesInfo['formData']['shippingChannelKey'] ?? '';
-            $deliveriesInfo['formData']['ship_to'] = $deliveriesInfo['formData']['shipTo'];
-            $deliveriesInfo['formData']['ship_from'] = $deliveriesInfo['formData']['shipFrom'];
-            $deliveriesInfo['formData']['ship_from']['contact_name'] =
-                $deliveriesInfo['formData']['ship_from']['contactName'] ?? '';
-            $deliveriesInfo['formData']['ship_to']['contact_name'] =
-                $deliveriesInfo['formData']['ship_to']['contactName'];
-            $deliveriesInfo['formData']['ship_to']['postal_code'] =
-                $deliveriesInfo['formData']['ship_to']['postalCode'];
-            $deliveriesInfo['formData']['billThirdParty']['bill_third_party_account'] =
-                $deliveriesInfo['formData']['billThirdParty']['billThirdPartyAccount'] ?? '';
-            $deliveriesInfo['formData']['billThirdParty']['bill_third_party_postal_code'] =
-                $deliveriesInfo['formData']['billThirdParty']['billThirdPartyPostalCode'] ?? '';
-        }
-        $this->outboundOrdersService->store($requestData, $orderType);
         return $this->response();
     }
 

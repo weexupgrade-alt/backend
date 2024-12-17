@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use AlibabaCloud\Cassandra\V20190101\DeleteDataCenter;
 use App\Commodity;
 use App\Services\InterfaceV3\ShippingChannelsService;
 use Illuminate\Http\JsonResponse;
@@ -84,7 +85,6 @@ class ShippingChannelsController extends ApiController
             throw new LogicException('不支持的ERP, 请联系客服');
         }
 
-
         $channelPrice = $this->shippingChannelsService->shippingChargeCalculate(
             $countryCode,
             $request->query('postalCode', $request['postalCode']),
@@ -95,6 +95,7 @@ class ShippingChannelsController extends ApiController
             $request->query('state', $request['state']),
             $warehouseId,
         );
+
         return $this->response($channelPrice);
     }
 }

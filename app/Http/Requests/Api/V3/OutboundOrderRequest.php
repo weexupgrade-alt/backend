@@ -14,17 +14,42 @@ class OutboundOrderRequest extends FormRequest
      */
     public function rules(): array
     {
+        return match ($this->input('orderType')) {
+            'outbound_order' => $this->outboundOrderRules(),
+            'customer_label' => (new OutboundOrderCustomerLabelRequest)->rules(),
+            'bill_to_third' => (new OutboundOrderBillToThirdRequest)->rules(),
+            default => [
+                'orderType' => 'required|string',
+            ],
+        };
+
+    }
+    public function messages(): array
+    {
+        return match ($this->input('orderType')) {
+            'outbound_order' => $this->outboundOrderMessage(),
+            'customer_label' => (new OutboundOrderCustomerLabelRequest)->messages(),
+            'bill_to_third' => (new OutboundOrderBillToThirdRequest)->messages(),
+            default => [
+                'orderType.required' => '订单类型必填',
+                'orderType.string'   => '订单类型必须是字符串',
+            ],
+        };
+    }
+
+    public function outboundOrderRules(): array
+    {
         return [
             // 判断包材类型
             'packageType' => 'in:' . implode(
-                ',',
-                [
-                    OutboundOrder::PACKAGE_TYPE_CUSTOM,
-                    OutboundOrder::PACKAGE_TYPE_PLASTIC,
-                    OutboundOrder::PACKAGE_TYPE_BUBBLE,
-                    OutboundOrder::PACKAGE_TYPE_BOX, OutboundOrder::PACKAGE_TYPE_NULL
-                ]
-            ),
+                    ',',
+                    [
+                        OutboundOrder::PACKAGE_TYPE_CUSTOM,
+                        OutboundOrder::PACKAGE_TYPE_PLASTIC,
+                        OutboundOrder::PACKAGE_TYPE_BUBBLE,
+                        OutboundOrder::PACKAGE_TYPE_BOX, OutboundOrder::PACKAGE_TYPE_NULL
+                    ]
+                ),
             'consigneeAddress'              => 'required|array',
             'consigneeAddress.country'      => 'string',
             'consigneeAddress.contactName' => 'required|string',//联系人姓名
@@ -42,9 +67,11 @@ class OutboundOrderRequest extends FormRequest
             'items'                         => 'required|array',//商品
             'items.*.id'                    => 'required|string',//商品id
             'items.*.count'                 => 'required|integer',//商品数量
+            'erpName'                       => 'required|string',
         ];
     }
-    public function messages(): array
+
+    public function outboundOrderMessage(): array
     {
         return [
             'packageType.in'                         => '包材类型不合法',
@@ -60,6 +87,9 @@ class OutboundOrderRequest extends FormRequest
             'items.*.id.required'                    => '商品id必填',
             'items.*.count.required'                 => '商品数量必填',
             'items.*.count.integer'                  => '商品数量必须是整数',
+            'erpName.required'                       => 'erp名称必填',
         ];
     }
+
+
 }

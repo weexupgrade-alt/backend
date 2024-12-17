@@ -34,6 +34,7 @@ class InboundOrderControllerTest extends FeatureTestCase
     {
         //创建个商品
         $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
+        $commodity2 = factory(Commodity::class)->create(['user_id' => 80000]);
         //请求参数isOfficialShipper
         $responseData['isOfficialShipper'] = false;
         $responseData['entryType'] = 'partly';
@@ -48,6 +49,23 @@ class InboundOrderControllerTest extends FeatureTestCase
                 'items' => [
                     [
                         'id'    => $commodity->id,
+                        'count' => 33
+                    ],
+                    [
+                        'id'    => $commodity2->id,
+                        'count' => 33
+                    ]
+                ]
+            ],
+            [
+                'boxId' => 2,
+                'items' => [
+                    [
+                        'id'    => $commodity->id,
+                        'count' => 33
+                    ],
+                    [
+                        'id'    => $commodity2->id,
                         'count' => 33
                     ]
                 ]
@@ -83,6 +101,38 @@ class InboundOrderControllerTest extends FeatureTestCase
         $this->assertEquals($info->trackingNumber, $responseData['trackingNumber']);
         $this->assertEquals($info->remark, $responseData['remark']);
         $this->assertEquals($info->entry_type, $responseData['entryType']);
+
+        //上传错误类型的文件
+        $responseData['commercialInvoiceFile'] =
+            base64_encode(file_get_contents(base_path('tests/files/ChargeManager/BulkOutboundOrder.csv')));
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(422);
+        //\u4e0d\u652f\u6301\u7684\u6587\u4ef6\u7c7b\u578b
+        $message = $response->json('message');
+        $this->assertStringContainsString('不支持的文件类型', $message);
+
+        //不传trackingNumber
+        $responseData['trackingNumber'] = '';
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(400);
+        //不传erpName
+        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        $responseData['erpName'] = '';
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(400);
+        //不传boxes
+        $responseData['erpName'] = User::ERP_MABANG;
+        $responseData['boxes'] = [];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(400);
     }
 
     /**
@@ -109,6 +159,16 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json('data');
         $this->assertEquals($data['trackingNumber'], $inboundOrder->trackingNumber);
+        //不存在的erpName
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => '']);
+        $response->assertStatus(400);
+        //不传
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders/' . $inboundOrder->entryId, []);
+        $response->assertStatus(400);
     }
 
     /**
@@ -132,6 +192,37 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json('data.data');
         $this->assertEquals(count($data), 3);
+        //超过50个entryIds
+        $entryIds = '';
+        for ($i = 0; $i < 51; $i++) {
+            $entryIds .= $i . ',';
+        }
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', [
+            'erpName'  => User::ERP_MABANG,
+            'entryIds' => $entryIds
+        ]);
+        $response->assertStatus(422);
+        //入库单ID不能超过50个 断言
+        $message = $response->json('message');
+        $this->assertStringContainsString('入库单ID不能超过50个', $message);
+        //不传erpName
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', [
+            'entryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId"
+        ]);
+        $response->assertStatus(400);
+        //不传entryIds
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', [
+            'erpName' => User::ERP_MABANG
+        ]);
+        $response->assertStatus(200);
+        $data = $response->json('data.data');
+        $this->assertEquals(count($data), 3);
     }
 
     /**
@@ -151,5 +242,17 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $info = InboundOrder::query()->where('entryId', $inboundOrder->entryId)->first();
         $this->assertNull($info);
+        //不传erpName
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/inbound-orders/' . $inboundOrder->entryId, []);
+        $response->assertStatus(400);
+        //不存在的入库单
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/inbound-orders/1', ['erpName' => User::ERP_MABANG]);
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('入库单不存在', $message);
     }
 }

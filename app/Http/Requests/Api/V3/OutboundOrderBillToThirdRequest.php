@@ -50,6 +50,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'deliveries.*.formData.shipTo.city'                             => 'required|string',
             'deliveries.*.formData.shipTo.postalCode'                       => 'required|string',
             'warehouseId'                                                   => 'required|max:999999999999999999',
+            'erpName'                                                       => 'required|string',
         ];
     }
 
@@ -100,6 +101,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'deliveries.*.formData.shipTo.postalCode.string'                       => '发货信息收货人邮编必须是字符串',
             'warehouseId.required'                                                 => '仓库id必填',
             'warehouseId.max'                                                      => '仓库id错误',
+            'erpName.required'                                                     => 'erp名称必填',
         ];
     }
 }

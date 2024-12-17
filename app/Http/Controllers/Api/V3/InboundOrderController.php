@@ -44,7 +44,7 @@ class InboundOrderController extends ApiController
      * DateTime: 2024/12/12
      * @param Request $request
      * @return JsonResponse 头程入库单列表
-     * 头程入库单列表
+     * 入库单列表
      * @throws ValidationException|LogicException
      */
     public function index(Request $request): JsonResponse

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V3\InboundOrderController;
 use App\Http\Controllers\Api\V3\OutboundOrdersController;
 use App\Http\Controllers\Api\V3\ShippingChannelsController;
 use App\Http\Controllers\Api\V3\WarehousesController;
+use App\Http\Requests\Api\V3\OutboundOrderCustomerLabelRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -206,23 +207,16 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         # erpOrderId查询出库单详情
         Route::get('outbound-orders/erp/{erpOrderId}', [OutboundOrdersController::class, 'erpShow'])
             ->name('api.v3.outboundOrders.erpShow');
-        # 创建出库单
+        # 创建出库单 根据不同的出库单类型
         Route::post('outbound-orders', [OutboundOrdersController::class, 'store'])
             ->name('api.v3.outboundOrders.store');
-        # 创建平台自提（上传）出库单
-        Route::post('outbound-orders/customer-label', [OutboundOrdersController::class, 'storeCustomerLabel'])
-            ->name('api.v3.outboundOrders.storeCustomerLabel');
-        # 创建平台自提（直连）出库单
-        Route::post('outbound-orders/bill-to-third', [OutboundOrdersController::class, 'storeBillToThird'])
-            ->name('api.v3.outboundOrders.storeBillToThird');
-        # 作废出库单
         Route::delete('outbound-orders/{orderId}', [OutboundOrdersController::class, 'destroy'])
             ->name('api.v3.outboundDirectOrders.destroy');
         # 更新tracking信息
         Route::put('outbound-orders/update-tracking/{trackingNo}', [OutboundOrdersController::class, 'updateTracking'])
             ->name('api.v3.outboundOrders.updateTracking');
         # 获取物流信息
-        Route::get('outbound-orders/tracking/info', [OutboundOrdersController::class, 'getTrackStatus'])
+        Route::get('shipping-info', [OutboundOrdersController::class, 'getTrackStatus'])
             ->name('api.v3.outboundOrders.tracking');
     });
 });
