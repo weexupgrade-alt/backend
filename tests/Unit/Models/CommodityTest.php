@@ -93,7 +93,6 @@ class CommodityTest extends FeatureTestCase
 
         // 断言产品修改日志是否创建成功
         // $changeLog = CommodityChangeLog::query()
-        //     ->where('data_type', 'commodity')
         //     ->where('commodity_id', $commodity->id)
         //     ->first();
         // $this->assertEquals($oldCommodityWidth, $changeLog->old_width);
