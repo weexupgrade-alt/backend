@@ -1,36 +1,31 @@
 <?php
 
-use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderBillToThirdExcelReader;
-use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderCustomerLabelExcelReader;
-use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderTransferExcelReader;
+use App\Services\AsyncTask\ExcelReader\OutboundOrderBillToThirdExcelReader;
+use App\Services\AsyncTask\ExcelReader\OutboundOrderCustomerLabelExcelReader;
+use App\Services\AsyncTask\ExcelReader\OutboundOrderTransferExcelReader;
 use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderVcExcelReader;
 use App\Services\AsyncTask\ExcelReader\CommoditiesExcelReader;
 use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
 use App\Services\AsyncTask\ExcelReader\ReturnOrderExcelReader;
 use App\Services\AsyncTask\ExcelReader\ReturnPlanEntryExcelReader;
-use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
-use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkCommodityStorageRecordsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommodityHomeExcelWriter;
+use App\Services\AsyncTask\ExcelReader\InboundOrderExcelReader;
+use App\Services\AsyncTask\ExcelWriter\CommoditiesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnPlanEntriesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrderBoxExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ClientInboundOrderExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHostExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderHostExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseEntryShowExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\InboundOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\InboundOrderShowExcelWriter;
 use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
@@ -69,15 +64,15 @@ use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 // 异步导入服务
-use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
-use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
-use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
+use App\Services\ExcelReader\OutboundOrderBillToThirdReader;
+use App\Services\ExcelReader\OutboundOrderCustomerLabelReader;
+use App\Services\ExcelReader\OutboundOrderTransferReader;
 use App\Services\ExcelReader\BulkOutboundOrderVcReader;
 use App\Services\ExcelReader\CommodityReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelReader\ReturnOrderReader;
 use App\Services\ExcelReader\ReturnPlanEntryReader;
-use App\Services\ExcelReader\WarehouseEntryReader;
+use App\Services\ExcelReader\InboundOrderReader;
 
 return [
     'types' => [
@@ -232,25 +227,17 @@ return [
             'class' => WarehouseCommoditiesExcelWriter::class,
             'name'  => WarehouseCommoditiesExcelWriter::$name,
         ],
-        WarehouseEntryExcelWriter::TYPE => [
-            'class' => WarehouseEntryExcelWriter::class,
-            'name'  => WarehouseEntryExcelWriter::$name,
+        InboundOrderExcelWriter::TYPE => [
+            'class' => InboundOrderExcelWriter::class,
+            'name'  => InboundOrderExcelWriter::$name,
         ],
-        AdminCommoditiesExcelWriter::TYPE => [
-            'class' => AdminCommoditiesExcelWriter::class,
-            'name'  => AdminCommoditiesExcelWriter::$name,
+        CommoditiesHostExcelWriter::TYPE => [
+            'class' => CommoditiesHostExcelWriter::class,
+            'name'  => CommoditiesHostExcelWriter::$name,
         ],
-        BulkWarehouseCommoditiesExcelWriter::TYPE => [
-            'class' => BulkWarehouseCommoditiesExcelWriter::class,
-            'name'  => BulkWarehouseCommoditiesExcelWriter::$name,
-        ],
-        BulkOutboundOrdersExcelWriter::TYPE => [
-            'class' => BulkOutboundOrdersExcelWriter::class,
-            'name'  => BulkOutboundOrdersExcelWriter::$name,
-        ],
-        AdminReturnPlanEntriesExcelWriter::TYPE => [
-            'class' => AdminReturnPlanEntriesExcelWriter::class,
-            'name'  => AdminReturnPlanEntriesExcelWriter::$name,
+        ReturnPlanEntriesHostExcelWriter::TYPE => [
+            'class' => ReturnPlanEntriesHostExcelWriter::class,
+            'name'  => ReturnPlanEntriesHostExcelWriter::$name,
         ],
         HostUserStatementsExcelWriter::TYPE => [
             'class' => HostUserStatementsExcelWriter::class,
@@ -260,37 +247,25 @@ return [
             'class' => CommoditiesExcelWriter::class,
             'name'  => CommoditiesExcelWriter::$name,
         ],
-        WarehouseCommoditiesHomeExcelWriter::TYPE => [
-            'class' => WarehouseCommoditiesHomeExcelWriter::class,
-            'name'  => WarehouseCommoditiesHomeExcelWriter::$name,
+        WarehouseCommoditiesHostExcelWriter::TYPE => [
+            'class' => WarehouseCommoditiesHostExcelWriter::class,
+            'name'  => WarehouseCommoditiesHostExcelWriter::$name,
         ],
-        ClientWarehouseEntryExcelWriter::TYPE => [
-            'class' => ClientWarehouseEntryExcelWriter::class,
-            'name'  => ClientWarehouseEntryExcelWriter::$name,
+        ClientInboundOrderExcelWriter::TYPE => [
+            'class' => ClientInboundOrderExcelWriter::class,
+            'name'  => ClientInboundOrderExcelWriter::$name,
         ],
-        ReturnOrderHomeExcelWriter::TYPE => [
-            'class' => ReturnOrderHomeExcelWriter::class,
-            'name'  => ReturnOrderHomeExcelWriter::$name,
+        ReturnOrderHostExcelWriter::TYPE => [
+            'class' => ReturnOrderHostExcelWriter::class,
+            'name'  => ReturnOrderHostExcelWriter::$name,
         ],
-        OutboundOrdersHomeExcelWriter::TYPE => [
-            'class' => OutboundOrdersHomeExcelWriter::class,
-            'name'  => OutboundOrdersHomeExcelWriter::$name,
-        ],
-        BulkCommodityStorageRecordsExcelWriter::TYPE => [
-            'class' => BulkCommodityStorageRecordsExcelWriter::class,
-            'name'  => BulkCommodityStorageRecordsExcelWriter::$name,
-        ],
-        BulkWarehouseCommodityHomeExcelWriter::TYPE => [
-            'class' => BulkWarehouseCommodityHomeExcelWriter::class,
-            'name'  => BulkWarehouseCommodityHomeExcelWriter::$name,
+        OutboundOrdersHostExcelWriter::TYPE => [
+            'class' => OutboundOrdersHostExcelWriter::class,
+            'name'  => OutboundOrdersHostExcelWriter::$name,
         ],
         UserReturnPlanEntryExcelWriter::TYPE => [
             'class' => UserReturnPlanEntryExcelWriter::class,
             'name'  => UserReturnPlanEntryExcelWriter::$name,
-        ],
-        BulkOutboundOrdersHomeExcelWriter::TYPE => [
-            'class' => BulkOutboundOrdersHomeExcelWriter::class,
-            'name'  => BulkOutboundOrdersHomeExcelWriter::$name,
         ],
         ClientUserStatementsExcelWriter::TYPE => [
             'class' => ClientUserStatementsExcelWriter::class,
@@ -300,13 +275,13 @@ return [
             'class' => InventoryLogExcelWriter::class,
             'name'  => InventoryLogExcelWriter::$name,
         ],
-        BulkOutboundOrderBoxExcelWriter::TYPE => [
-            'class'  => BulkOutboundOrderBoxExcelWriter::class,
-            'name'   => BulkOutboundOrderBoxExcelWriter::$name,
+        OutboundOrderBoxExcelWriter::TYPE => [
+            'class'  => OutboundOrderBoxExcelWriter::class,
+            'name'   => OutboundOrderBoxExcelWriter::$name,
         ],
-        WarehouseEntryShowExcelWriter::TYPE => [
-            'class'  => WarehouseEntryShowExcelWriter::class,
-            'name'   => WarehouseEntryShowExcelWriter::$name,
+        InboundOrderShowExcelWriter::TYPE => [
+            'class'  => InboundOrderShowExcelWriter::class,
+            'name'   => InboundOrderShowExcelWriter::$name,
         ],
         OutboundOrdersExcelReader::TYPE  => [
             'class'  => OutboundOrdersExcelReader::class,
@@ -318,10 +293,10 @@ return [
             'name'   => CommoditiesExcelReader::$name,
             'reader' => CommodityReader::class
         ],
-        WarehouseEntryExcelReader::TYPE => [
-            'class'  => WarehouseEntryExcelReader::class,
-            'name'   => WarehouseEntryExcelReader::$name,
-            'reader' => WarehouseEntryReader::class
+        InboundOrderExcelReader::TYPE => [
+            'class'  => InboundOrderExcelReader::class,
+            'name'   => InboundOrderExcelReader::$name,
+            'reader' => InboundOrderReader::class
         ],
         ReturnOrderExcelReader::TYPE => [
             'class'  => ReturnOrderExcelReader::class,
@@ -333,20 +308,20 @@ return [
             'name'   => BulkOutboundOrderVcExcelReader::$name,
             'reader' => BulkOutboundOrderVcReader::class
         ],
-        BulkOutboundOrderTransferExcelReader::TYPE => [
-            'class'  => BulkOutboundOrderTransferExcelReader::class,
-            'name'   => BulkOutboundOrderTransferExcelReader::$name,
-            'reader' => BulkOutboundOrderTransferReader::class
+        OutboundOrderTransferExcelReader::TYPE => [
+            'class'  => OutboundOrderTransferExcelReader::class,
+            'name'   => OutboundOrderTransferExcelReader::$name,
+            'reader' => OutboundOrderTransferReader::class
         ],
-        BulkOutboundOrderBillToThirdExcelReader::TYPE => [
-            'class'  => BulkOutboundOrderBillToThirdExcelReader::class,
-            'name'   => BulkOutboundOrderBillToThirdExcelReader::$name,
-            'reader' => BulkOutboundOrderBillToThirdReader::class
+        OutboundOrderBillToThirdExcelReader::TYPE => [
+            'class'  => OutboundOrderBillToThirdExcelReader::class,
+            'name'   => OutboundOrderBillToThirdExcelReader::$name,
+            'reader' => OutboundOrderBillToThirdReader::class
         ],
-        BulkOutboundOrderCustomerLabelExcelReader::TYPE => [
-            'class'  => BulkOutboundOrderCustomerLabelExcelReader::class,
-            'name'   => BulkOutboundOrderCustomerLabelExcelReader::$name,
-            'reader' => BulkOutboundOrderCustomerLabelReader::class
+        OutboundOrderCustomerLabelExcelReader::TYPE => [
+            'class'  => OutboundOrderCustomerLabelExcelReader::class,
+            'name'   => OutboundOrderCustomerLabelExcelReader::$name,
+            'reader' => OutboundOrderCustomerLabelReader::class
         ],
         ReturnPlanEntryExcelReader::TYPE => [
             'class'  => ReturnPlanEntryExcelReader::class,
@@ -359,48 +334,43 @@ return [
         ReturnOrderExcelWriter::TYPE,
         OutboundOrdersExcelWriter::TYPE,
         WarehouseCommoditiesExcelWriter::TYPE,
-        WarehouseEntryExcelWriter::TYPE,
-        AdminCommoditiesExcelWriter::TYPE,
-        BulkWarehouseCommoditiesExcelWriter::TYPE,
-        BulkOutboundOrdersExcelWriter::TYPE,
+        InboundOrderExcelWriter::TYPE,
+        CommoditiesHostExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
-        WarehouseEntryShowExcelWriter::TYPE,
+        InboundOrderShowExcelWriter::TYPE,
         //client
         CommoditiesExcelWriter::TYPE,
-        ClientWarehouseEntryExcelWriter::TYPE,
-        WarehouseCommoditiesHomeExcelWriter::TYPE,
-        ReturnOrderHomeExcelWriter::TYPE,
-        OutboundOrdersHomeExcelWriter::TYPE,
-        BulkCommodityStorageRecordsExcelWriter::TYPE,
-        BulkWarehouseCommodityHomeExcelWriter::TYPE,
+        ClientInboundOrderExcelWriter::TYPE,
+        WarehouseCommoditiesHostExcelWriter::TYPE,
+        ReturnOrderHostExcelWriter::TYPE,
+        OutboundOrdersHostExcelWriter::TYPE,
         UserReturnPlanEntryExcelWriter::TYPE,
-        BulkOutboundOrdersHomeExcelWriter::TYPE,
         ClientUserStatementsExcelWriter::TYPE,
         InventoryLogExcelWriter::TYPE,
-        BulkOutboundOrderBoxExcelWriter::TYPE,
+        OutboundOrderBoxExcelWriter::TYPE,
         //import
         OutboundOrdersExcelReader::TYPE,
         CommoditiesExcelReader::TYPE,
-        WarehouseEntryExcelReader::TYPE,
+        InboundOrderExcelReader::TYPE,
         ReturnOrderExcelReader::TYPE,
         BulkOutboundOrderVcExcelReader::TYPE,
-        BulkOutboundOrderTransferExcelReader::TYPE,
-        BulkOutboundOrderBillToThirdExcelReader::TYPE,
-        BulkOutboundOrderCustomerLabelExcelReader::TYPE,
+        OutboundOrderTransferExcelReader::TYPE,
+        OutboundOrderBillToThirdExcelReader::TYPE,
+        OutboundOrderCustomerLabelExcelReader::TYPE,
         ReturnPlanEntryExcelReader::TYPE
     ],
 
     'typeGroupsError' => [
         OutboundOrdersExcelReader::TYPE,
         CommoditiesExcelReader::TYPE,
-        WarehouseEntryExcelWriter::TYPE,
+        InboundOrderExcelWriter::TYPE,
         ReturnOrderExcelReader::TYPE,
         BulkOutboundOrderVcExcelReader::TYPE,
-        BulkOutboundOrderTransferExcelReader::TYPE,
-        BulkOutboundOrderBillToThirdExcelReader::TYPE,
-        BulkOutboundOrderCustomerLabelExcelReader::TYPE,
+        OutboundOrderTransferExcelReader::TYPE,
+        OutboundOrderBillToThirdExcelReader::TYPE,
+        OutboundOrderCustomerLabelExcelReader::TYPE,
         ReturnPlanEntryExcelReader::TYPE,
-        WarehouseEntryShowExcelWriter::TYPE,
+        InboundOrderShowExcelWriter::TYPE,
     ],
 
     // 回调标识

@@ -7,7 +7,7 @@ use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
 use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\ReturnOrderHostExcelWriter;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -147,10 +147,10 @@ class ReturnOrdersController extends BaseController
             }
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $data['exportName'] = ReturnOrderHomeExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
+            $data['exportName'] = ReturnOrderHostExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
             $data['list'] = (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), $data['exportName']))->toDataArray();
             try {
-                $makeData = ReturnOrderHomeExcelWriter::makeNew(
+                $makeData = ReturnOrderHostExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     Auth::user(),
                     [
@@ -160,12 +160,12 @@ class ReturnOrdersController extends BaseController
                             'warehouseId'    => $warehouseId,
                             'queryDateRange' => $queryDateRange,
                         ],
-                        'concurrency' => ReturnOrderHomeExcelWriter::$concurrency
+                        'concurrency' => ReturnOrderHostExcelWriter::$concurrency
                     ],
                     $startTime
                 );
                 $data['id'] = $makeData->getModelId();
-                $res = (new AsyncTaskService())->redisLPush(ReturnOrderHomeExcelWriter::TYPE, $data);
+                $res = (new AsyncTaskService())->redisLPush(ReturnOrderHostExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $data['exportName'],
@@ -174,7 +174,7 @@ class ReturnOrdersController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    ReturnOrderHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    ReturnOrderHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);

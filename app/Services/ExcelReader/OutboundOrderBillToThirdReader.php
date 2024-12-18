@@ -5,7 +5,7 @@ namespace App\Services\ExcelReader;
 use App\Commodity;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderBillToThirdExcelReader;
+use App\Services\AsyncTask\ExcelReader\OutboundOrderBillToThirdExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\Warehouse;
 use App\OrderAddress;
@@ -25,7 +25,7 @@ use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class BulkOutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $order = null;
     private $delivery = null;
@@ -67,7 +67,7 @@ class BulkOutboundOrderBillToThirdReader extends ExcelReader implements WithColu
 
     protected function excelReaderClass(): string
     {
-        return BulkOutboundOrderBillToThirdExcelReader::class;
+        return OutboundOrderBillToThirdExcelReader::class;
     }
 
     /**

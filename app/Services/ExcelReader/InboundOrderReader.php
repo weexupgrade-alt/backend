@@ -4,30 +4,23 @@ namespace App\Services\ExcelReader;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
+use App\Services\AsyncTask\ExcelReader\InboundOrderExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use App\Warehouse;
 use App\InboundOrder;
 use App\Exceptions\LogicException;
 use Exception;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
-use Illuminate\Support\Collection;
 
-use function array_key_last;
-
-class WarehouseEntryReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class InboundOrderReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $warehouseEntry = null;
     private array $map = [
@@ -55,7 +48,7 @@ class WarehouseEntryReader extends ExcelReader implements WithColumnLimit, OnEac
 
     protected function excelReaderClass(): string
     {
-        return WarehouseEntryExcelReader::class;
+        return InboundOrderExcelReader::class;
     }
     /**
      * 限制读取的最大列，优化导入速度

@@ -1,27 +1,28 @@
 <?php
 
-namespace App\Services\AsyncTask\ExcelWriter;
+namespace App\Services\AsyncTask\ExcelReader;
 
-use App\AdminUser;
-use App\ReturnOrder;
+use App\BulkOutboundOrder;
 use App\Services\BackendTask\BackendTaskService;
+use App\User;
+use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
-class AdminCommoditiesExcelWriter extends BackendTaskService
+class OutboundOrderCustomerLabelExcelReader extends BackendTaskService
 {
-    public const TYPE = 'admin_commodities_excel_writer';
+    public const TYPE = 'outbound_order_customer_label_excel_reader';
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = ReturnOrder::class;
+    protected static $targetType = BulkOutboundOrder::class;
 
-    protected static $userType = AdminUser::class;
+    protected static $userType = User::class;
 
     protected static $action = 'print';
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = 'host 产品管理导出';
+    public static string $name = '平台自提（上传）订单导入';
 
     public static function validTargetsQuery(Builder $query)
     {
@@ -35,6 +36,6 @@ class AdminCommoditiesExcelWriter extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
-        return 0;
+        return 1;
     }
 }

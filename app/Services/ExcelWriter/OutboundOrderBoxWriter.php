@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
-class BulkOutboundOrderBoxWriter extends DefaultWriter
+class OutboundOrderBoxWriter extends DefaultWriter
 {
     protected function header(): array
     {

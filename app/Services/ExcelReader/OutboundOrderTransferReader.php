@@ -11,7 +11,7 @@ use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderTransferExcelReader;
+use App\Services\AsyncTask\ExcelReader\OutboundOrderTransferExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
@@ -25,7 +25,7 @@ use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 
-class BulkOutboundOrderTransferReader extends ExcelReader implements WithColumnLimit, WithHeadingRow
+class OutboundOrderTransferReader extends ExcelReader implements WithColumnLimit, WithHeadingRow
 {
     private array $map = [
         '至美通仓库代码'    => 'warehouse_id',
@@ -58,7 +58,7 @@ class BulkOutboundOrderTransferReader extends ExcelReader implements WithColumnL
 
     protected function excelReaderClass(): string
     {
-        return BulkOutboundOrderTransferExcelReader::class;
+        return OutboundOrderTransferExcelReader::class;
     }
 
     /**

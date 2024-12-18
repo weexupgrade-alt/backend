@@ -23,22 +23,21 @@ use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrderBoxExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHostExcelWriter;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
-use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
-use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
+use App\Services\ExcelReader\OutboundOrderBillToThirdReader;
+use App\Services\ExcelReader\OutboundOrderCustomerLabelReader;
+use App\Services\ExcelReader\OutboundOrderTransferReader;
 use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
-use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
+use App\Services\ExcelWriter\OutboundOrderBoxWriter;
 use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -420,7 +419,7 @@ class OutboundOrdersController extends BaseController
                 $dataRedis['exportName']
             ))->toDataArray();
             try {
-                $makeData = OutboundOrdersHomeExcelWriter::makeNew(
+                $makeData = OutboundOrdersHostExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -434,12 +433,12 @@ class OutboundOrdersController extends BaseController
                             'queryRefNo' => $request->input('queryRefNo'),
                             'SKU' => $request->input('SKU'),
                         ],
-                        'concurrency' => OutboundOrdersHomeExcelWriter::$concurrency,
+                        'concurrency' => OutboundOrdersHostExcelWriter::$concurrency,
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHomeExcelWriter::TYPE, $dataRedis);
+                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHostExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -448,7 +447,7 @@ class OutboundOrdersController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    OutboundOrdersHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    OutboundOrdersHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
@@ -1180,9 +1179,9 @@ class OutboundOrdersController extends BaseController
         $orderType = $request->post('type');
         $orderReader = match ($orderType) {
             OutboundOrder::TYPE_OUTBOUND_ORDER => new OutboundOrderReader(),# 一件代发
-            BulkOutboundOrder::TYPE_CUSTOMER_LABEL => new BulkOutboundOrderCustomerLabelReader(),# 三方（上传）
-            BulkOutboundOrder::TYPE_BILL_TO_THIRD => new BulkOutboundOrderBillToThirdReader(),# 三方（直连）
-            BulkOutboundOrder::TYPE_TRANSFER => new BulkOutboundOrderTransferReader(),# 批量中转
+            BulkOutboundOrder::TYPE_CUSTOMER_LABEL => new OutboundOrderCustomerLabelReader(),# 三方（上传）
+            BulkOutboundOrder::TYPE_BILL_TO_THIRD => new OutboundOrderBillToThirdReader(),# 三方（直连）
+            BulkOutboundOrder::TYPE_TRANSFER => new OutboundOrderTransferReader(),# 批量中转
             default => throw new LogicException("未知订单类型", 422),
         };
         try {
@@ -1469,15 +1468,15 @@ class OutboundOrdersController extends BaseController
         }
         $startTime = date('Y-m-d H:i:s', time());
         //创建任务
-        $dataRedis['exportName'] = BulkOutboundOrderBoxExcelWriter::getExcelName($order->orderId);
-        $dataRedis['list'] = (new BulkOutboundOrderBoxWriter(
+        $dataRedis['exportName'] = OutboundOrderBoxExcelWriter::getExcelName($order->orderId);
+        $dataRedis['list'] = (new OutboundOrderBoxWriter(
             $data,
-            BulkOutboundOrderBoxExcelWriter::getExcelName($order->orderId)
+            OutboundOrderBoxExcelWriter::getExcelName($order->orderId)
         ))->toDataArray();
         try {
             /** @var AdminUser|null $user */
             $user = \Auth::user();
-            $makeData = BulkOutboundOrderBoxExcelWriter::makeNew(
+            $makeData = OutboundOrderBoxExcelWriter::makeNew(
                 [SnowflakeService::getInstance()->snowflake->id()],
                 $user,
                 [
@@ -1485,14 +1484,14 @@ class OutboundOrdersController extends BaseController
                         'orderId' => $order->orderId,
                         'id' => $id,
                     ],
-                    'concurrency' => BulkOutboundOrderBoxExcelWriter::$concurrency,
+                    'concurrency' => OutboundOrderBoxExcelWriter::$concurrency,
                 ],
                 $startTime
             );
             $dataRedis['id'] = $makeData->getModelId();
             // 抛入异步服务处理excel导出
             $res = (new AsyncTaskService())
-                ->redisLPush(BulkOutboundOrderBoxExcelWriter::TYPE, $dataRedis);
+                ->redisLPush(OutboundOrderBoxExcelWriter::TYPE, $dataRedis);
             return $this->response([
                 'res' => $res,
                 'taskName' => $dataRedis['exportName'],
@@ -1501,7 +1500,7 @@ class OutboundOrdersController extends BaseController
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
-                BulkOutboundOrderBoxExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                OutboundOrderBoxExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                 Feishu::LEVEL_WARN
             );
             Helper::writeLog('async_excel_writer_log', $message);

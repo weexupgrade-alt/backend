@@ -5,24 +5,23 @@ namespace App\Services\AsyncTask\ExcelWriter;
 use App\AdminUser;
 use App\ReturnOrder;
 use App\Services\BackendTask\BackendTaskService;
-use App\User;
 use Illuminate\Database\Eloquent\Builder;
 
-class OutboundOrdersHomeExcelWriter extends BackendTaskService
+class CommoditiesHostExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'outbound_orders_home_excel_writer';
+    public const TYPE = 'admin_commodities_excel_writer';
 
     protected static $type = self::TYPE;
 
     protected static $targetType = ReturnOrder::class;
 
-    protected static $userType = User::class;
+    protected static $userType = AdminUser::class;
 
     protected static $action = 'print';
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = '出库订单导出'; //并发任务数
+    public static string $name = 'host 产品管理导出';
 
     public static function validTargetsQuery(Builder $query)
     {

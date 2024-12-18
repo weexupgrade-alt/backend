@@ -5,7 +5,7 @@ namespace App\Services\ExcelReader;
 use App\Commodity;
 use App\Helper;
 use App\OutboundOrder;
-use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderCustomerLabelExcelReader;
+use App\Services\AsyncTask\ExcelReader\OutboundOrderCustomerLabelExcelReader;
 use App\Services\BackendTask\BackendTaskService;
 use App\Warehouse;
 use App\BulkOutboundOrder;
@@ -24,7 +24,7 @@ use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
-class BulkOutboundOrderCustomerLabelReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
+class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
     private $rowsCount = 0;
 
@@ -56,7 +56,7 @@ class BulkOutboundOrderCustomerLabelReader extends ExcelReader implements WithCo
 
     protected function excelReaderClass(): string
     {
-        return BulkOutboundOrderCustomerLabelExcelReader::class;
+        return OutboundOrderCustomerLabelExcelReader::class;
     }
     /**
      * 限制读取的最大列，优化导入速度

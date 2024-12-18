@@ -4,7 +4,7 @@ namespace App\Services\ExcelWriter;
 
 use App\WarehouseStorageBoxCommodity;
 
-class WarehouseCommodityHomeWriter extends DefaultWriter
+class WarehouseCommodityHostWriter extends DefaultWriter
 {
     protected function header(): array
     {

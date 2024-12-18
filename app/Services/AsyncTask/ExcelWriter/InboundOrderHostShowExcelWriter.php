@@ -7,9 +7,9 @@ use App\Services\BackendTask\BackendTaskService;
 use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
-class AdminWarehouseEntryShowExcelWriter extends BackendTaskService
+class InboundOrderHostShowExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'warehouse_entry_show_excel_writer';
+    public const TYPE = 'inbound_order_show_excel_writer';
 
     protected static $type = self::TYPE;
 

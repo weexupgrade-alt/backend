@@ -2,18 +2,19 @@
 
 namespace App\Services\AsyncTask\ExcelWriter;
 
+use App\AdminUser;
+use App\ReturnOrder;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
-use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
-class WarehouseEntryShowExcelWriter extends BackendTaskService
+class WarehouseCommoditiesHostExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'warehouse_entry_show_excel_writer';
+    public const TYPE = 'warehouse_commodities_host_excel_writer';
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = InboundOrder::class;
+    protected static $targetType = ReturnOrder::class;
 
     protected static $userType = User::class;
 
@@ -21,7 +22,7 @@ class WarehouseEntryShowExcelWriter extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = '入库单详情导出';
+    public static string $name = '库存列表导出'; //并发任务数
 
     public static function validTargetsQuery(Builder $query)
     {

@@ -2,7 +2,7 @@
 
 namespace App\Services\ExcelWriter;
 
-class WarehouseEntryShowWriter extends DefaultWriter
+class InboundOrderShowWriter extends DefaultWriter
 {
     protected function header(): array
     {

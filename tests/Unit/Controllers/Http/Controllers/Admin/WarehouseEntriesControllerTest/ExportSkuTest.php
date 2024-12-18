@@ -3,7 +3,7 @@
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
 use App\Commodity;
-use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\ExcelWriter\InboundOrderWriter;
 use App\Warehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
@@ -73,7 +73,7 @@ class ExportSkuTest extends TestCase
         $order = collect([$order]);
         $entries = InboundOrder::getFirstPutOnTimeBatch($order);
 
-        $export = (new WarehouseEntryWriter($entries, '小包头程单导出'));
+        $export = (new InboundOrderWriter($entries, '小包头程单导出'));
         $exportData = $export->toDataArray();
         $order = $order->first()->load('items.commodity');
         $commoditySku = '';

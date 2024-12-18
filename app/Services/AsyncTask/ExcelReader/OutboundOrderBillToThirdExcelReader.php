@@ -1,31 +1,27 @@
 <?php
 
-namespace App\Services\AsyncTask\ExcelWriter;
+namespace App\Services\AsyncTask\ExcelReader;
 
-use App\AdminUser;
-use App\ReturnOrder;
-use App\ReturnPlanEntry;
+use App\BulkOutboundOrder;
 use App\Services\BackendTask\BackendTaskService;
+use App\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * host 端： 大宗退仓计划导出
- */
-class AdminReturnPlanEntriesExcelWriter extends BackendTaskService
+class OutboundOrderBillToThirdExcelReader extends BackendTaskService
 {
-    public const TYPE = 'return_plan_entries_excel_writer';
+    public const TYPE = 'outbound_order_bill_to_third_excel_reader';
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = ReturnPlanEntry::class;
+    protected static $targetType = BulkOutboundOrder::class;
 
-    protected static $userType = AdminUser::class;
+    protected static $userType = User::class;
 
     protected static $action = 'print';
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = 'host 退仓计划导出'; //并发任务数
+    public static string $name = 'BillToThird大宗订单导入';
 
     public static function validTargetsQuery(Builder $query)
     {
@@ -39,6 +35,6 @@ class AdminReturnPlanEntriesExcelWriter extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
-        return 0;
+        return 1;
     }
 }

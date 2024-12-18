@@ -1,20 +1,19 @@
 <?php
 
-namespace App\Services\AsyncTask\ExcelReader;
+namespace App\Services\AsyncTask\ExcelWriter;
 
-use App\Commodity;
+use App\BulkOutboundOrder;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
-use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
-class WarehouseEntryExcelReader extends BackendTaskService
+class OutboundOrderBoxExcelWriter extends BackendTaskService
 {
-    public const TYPE = 'warehouse_entry_excel_reader';
+    public const TYPE = 'outbound_order_box_excel_writer';
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = InboundOrder::class;
+    protected static $targetType = BulkOutboundOrder::class;
 
     protected static $userType = User::class;
 
@@ -22,7 +21,7 @@ class WarehouseEntryExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = '导入入库单';
+    public static string $name = '分箱结果导出';
 
     public static function validTargetsQuery(Builder $query)
     {
@@ -36,6 +35,6 @@ class WarehouseEntryExcelReader extends BackendTaskService
 
     protected function doJob($targetId, &$target): int
     {
-        return 1;
+        return 0;
     }
 }
