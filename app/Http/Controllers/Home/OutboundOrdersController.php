@@ -749,7 +749,9 @@ class OutboundOrdersController extends BaseController
                 $order->update($orderData);
                 $order->shipTo->update($addressData);
 
-                $order->items()->delete();
+                $order->items()->each(function ($item) {
+                    $item->delete();
+                });
 
                 foreach ($items as $item) {
                     $id = $item['key'];
@@ -796,7 +798,9 @@ class OutboundOrdersController extends BaseController
 
                 $order->save();
 
-                $order->deliveries()->delete();
+                $order->deliveries()->each(function ($delivery) {
+                    $delivery->delete();
+                });
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
                     $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
