@@ -2,34 +2,33 @@
 
 namespace App\Services\ExcelReader;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderCustomerLabelExcelReader;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\Notify\Feishu;
 use App\User;
 use App\Warehouse;
-use App\BulkOutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
-use App\Exceptions\LogicException;
 use Exception;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
-use Maatwebsite\Excel\Row;
 use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithColumnLimit;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
+use Maatwebsite\Excel\Row;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 
 class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements WithColumnLimit, OnEachRow, WithHeadingRow, WithCustomValueBinder
 {
@@ -46,7 +45,6 @@ class BulkOutboundOrderCustomerLabelReader extends DefaultValueBinder implements
     private $userId;
     private $excelReader;
     private $dataRedis;
-    private $deliveryIs;
 
     private array $map = [
         '运单号' => 'tracking_no',

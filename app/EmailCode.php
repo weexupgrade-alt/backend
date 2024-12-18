@@ -2,14 +2,12 @@
 
 namespace App;
 
-use App\Mail\CodeVerify;
 use App\Observers\UserDisableObserver;
 use App\Services\Sender\SenderService;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\Mail;
 
 class EmailCode extends Model
 {

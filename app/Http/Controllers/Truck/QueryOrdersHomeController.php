@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Truck;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\TruckQueryOrder;
 use App\Exceptions\LogicException;
-use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
+use App\Models\TruckQueryOrder;
+use Illuminate\Http\Request;
 
 class QueryOrdersHomeController extends Controller
 {

@@ -2,11 +2,11 @@
 
 namespace App\Services\Sales;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use Illuminate\Support\Facades\Cache;
-use App\Exceptions\LogicException;
 
 class WayfairService
 {

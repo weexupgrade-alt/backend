@@ -2,15 +2,14 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\Exceptions\LogicException;
-use App\ChargeSchedules;
-use App\Services\Charge\Schedule\ScheduleServer;
-use App\User;
 use App\ChargeDetail;
+use App\ChargeSchedules;
+use App\Exceptions\ChargeException;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
-use App\Exceptions\ChargeException;
-use App\Warehouse;
+use App\Services\Charge\Schedule\ScheduleServer;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Arr;

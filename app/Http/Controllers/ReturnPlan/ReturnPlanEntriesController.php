@@ -9,27 +9,24 @@
 
 namespace App\Http\Controllers\ReturnPlan;
 
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
-use App\Services\ExcelWriter\UserReturnPlanEntryWriter;
-use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
-use App\User;
-use App\Warehouse;
-use DB;
-use Excel;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryBoxItem;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
+use App\Services\ExcelReader\ReturnPlanEntryReader;
+use App\Services\ExcelWriter\UserReturnPlanEntryWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
+use App\User;
+use App\Warehouse;
 use Carbon\Carbon;
+use DB;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\ExcelReader\ReturnPlanEntryReader;
-use App\Services\ExcelReader\MutipleSheetReader;
 
 class ReturnPlanEntriesController extends BaseController
 {

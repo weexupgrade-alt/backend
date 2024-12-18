@@ -3,14 +3,14 @@
 namespace Tests\Feature\Service\Logistics;
 
 use App;
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\Commodity;
+use App\OrderItem;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
-use App\OrderItem;
-use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;

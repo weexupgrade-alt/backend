@@ -4,10 +4,10 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\InventoryLog;
+use App\PutawayWarehouseStorageBatch;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
-use App\PutawayWarehouseStorageBatch;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use LogicException;

@@ -3,13 +3,13 @@
 namespace App\Services\Internal\Abstract;
 
 use App\BulkOutboundOrder;
+use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\Internal\Business\BulkOutboundOrderService;
 use App\Services\Internal\Business\OutboundOrderService;
 use App\Services\Internal\Business\ReturnOrderService;
 use App\Services\Internal\Business\WarehouseEntryService;
-use App\InboundOrder;
 
 abstract class InternalService
 {

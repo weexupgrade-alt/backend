@@ -18,7 +18,7 @@ class Request implements \JsonSerializable
     private $sign;
     private $sec_key;
 
-    public function jsonSerialize()
+    public function jsonSerialize(): mixed
     {
         $vars = get_object_vars($this);
         return $vars;

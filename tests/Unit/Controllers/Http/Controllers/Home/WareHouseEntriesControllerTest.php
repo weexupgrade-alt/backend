@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Home;
 
-use App\User;
 use App\InboundOrder;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

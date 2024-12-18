@@ -2,33 +2,29 @@
 
 namespace Tests\Commands\Manuals\Check;
 
-use App\Commodity;
-use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\CommodityDiscard;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
-use App\InboundOrderBox;
-use App\InboundOrderBoxItem;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\App;
 use Tests\FeatureTestCase;
 
 class InventoryCheck3Test extends FeatureTestCase

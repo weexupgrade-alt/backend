@@ -5,13 +5,11 @@ namespace App\Jobs\Kafka;
 use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
-use App\Services\BackendTask\BackendTaskService;
-use App\Exceptions\LogicException;
 
 /**
  * Kafka异步任务-大宗出库单打水印
@@ -70,8 +68,7 @@ class AdminBulkOutboundOrderMarkBarcodesTimeout implements ShouldQueue
 
                 // 水印打好后，会标记 meta.watermarked 为 true，如果没有标记，说明还没有打水印
                 if (!$order->meta || $order->meta['watermarked'] !== true) {
-
-                    if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_DRAFT){
+                    if ($order->fresh()->state == \App\BulkOutboundOrder::STATE_DRAFT) {
                         return -2;
                     }
 

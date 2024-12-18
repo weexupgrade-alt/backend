@@ -4,14 +4,13 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
 use App\OrderAddress;
-use Mockery;
 use App\ReturnOrder;
-use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\ReturnOrderManager;
-use App\Setting;
 use App\ShippingChannel;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class ReturnOrderManagerTest extends FeatureTestCase
 {

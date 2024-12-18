@@ -2,10 +2,9 @@
 
 namespace App\Services\AsyncTask\ExcelReader;
 
-use App\Commodity;
+use App\InboundOrder;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
-use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class WarehouseEntryExcelReader extends BackendTaskService

@@ -3,16 +3,16 @@
 namespace Tests\Feature\Admin;
 
 use App\AdminUser;
-use Carbon\Carbon;
-use App\OrderItem;
-use App\OutboundOrder;
-use Tests\FeatureTestCase;
-use App\Models\RobotToteBin;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobPicking;
 use App\Models\RobotOrderJobTask;
+use App\Models\RobotToteBin;
+use App\OrderItem;
+use App\OutboundOrder;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class RobotOrderJobsControllerTest extends FeatureTestCase
 {

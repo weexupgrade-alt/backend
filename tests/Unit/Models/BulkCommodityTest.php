@@ -2,13 +2,9 @@
 
 namespace Tests\Unit\Models;
 
-use App\Audit;
 use App\Commodity;
-use App\CommodityChangeLog;
-use App\Exceptions\LogicException;
 use App\User;
 use App\Warehouse;
-use App\CommodityWarehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;

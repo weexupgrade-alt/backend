@@ -2,9 +2,7 @@
 
 namespace Tests\Unit\Models;
 
-use App\Audit;
 use App\Commodity;
-use App\CommodityChangeLog;
 use App\Services\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;

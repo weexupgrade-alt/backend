@@ -4,13 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Http\Controllers\Home\BaseController;
-use Illuminate\Http\Request;
 use App\Models\SystemNotificationRecord;
 use App\Models\TemuSkuMap;
+use App\Services\Logic\Common\UserIndexLogic;
 use App\User;
 use App\Warehouse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\Logic\Common\UserIndexLogic;
 
 class HomeController extends BaseController
 {

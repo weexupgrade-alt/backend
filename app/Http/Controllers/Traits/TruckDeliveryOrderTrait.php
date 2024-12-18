@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Exceptions\LogicException;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckQueryOrder;
-use App\Exceptions\LogicException;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 

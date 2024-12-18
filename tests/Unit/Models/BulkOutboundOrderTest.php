@@ -3,17 +3,16 @@
 namespace Tests\Unit\Models;
 
 use App\BulkOutboundOrder;
+use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
+use App\Services\Notify\Feishu;
 use App\User;
-use App\Warehouse;
 use Database\Seeders\TestingSeeder;
-use Tests\TestCase;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use Mockery\MockInterface;
-use App\Services\Notify\Feishu;
+use Tests\TestCase;
 
 class BulkOutboundOrderTest extends TestCase
 {

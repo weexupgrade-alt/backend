@@ -5,7 +5,6 @@ namespace Logistics;
 use App\Commodity;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
-use App\Services\Logistics\Carrier;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;

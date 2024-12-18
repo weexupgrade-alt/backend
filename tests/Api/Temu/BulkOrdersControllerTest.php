@@ -2,8 +2,8 @@
 
 namespace Tests\Api\Temu;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Models\Temu\TemuQueryBulkBatchOrder;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\Models\TemuSkuMap;

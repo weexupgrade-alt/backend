@@ -6,7 +6,6 @@ use App\Http\Requests\Traits\ImportTasksController\ShowRequest;
 use App\ImportTask;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 trait ImportTasksController
 {

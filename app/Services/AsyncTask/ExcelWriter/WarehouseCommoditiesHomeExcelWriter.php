@@ -2,7 +2,6 @@
 
 namespace App\Services\AsyncTask\ExcelWriter;
 
-use App\AdminUser;
 use App\ReturnOrder;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;

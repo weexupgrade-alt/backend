@@ -3,23 +3,22 @@
 namespace Tests\Feature\Home;
 
 use App\BackendTask;
+use App\BulkOutboundOrder;
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
-use App\BulkOutboundOrder;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrder;
+use App\OutboundOrderDeliveryItem;
 use App\ShippingChannel;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

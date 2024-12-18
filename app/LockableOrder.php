@@ -371,7 +371,7 @@ class LockableOrder extends AppModel
             Helper::writeLog('item_lock', $allSufficiency);
             Helper::writeLog('item_lock', $this->state);
 
-            if ($allSufficiency){  // 如果订单充足了，取消掉补货任务 https://github.com/zipto/backend-app/issues/3015
+            if ($allSufficiency) {  // 如果订单充足了，取消掉补货任务 https://github.com/zipto/backend-app/issues/3015
                 $this->cancelSupply();
             }
 

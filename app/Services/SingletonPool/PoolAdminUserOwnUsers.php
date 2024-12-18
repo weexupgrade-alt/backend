@@ -2,9 +2,6 @@
 
 namespace App\Services\SingletonPool;
 
-use App\Warehouse;
-use Exception;
-
 class PoolAdminUserOwnUsers extends SingletonPoolAbstract
 {
     protected function verifySetting($value): ?string

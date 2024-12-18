@@ -2,26 +2,25 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\BulkOutboundOrder;
 use App\AdminUser;
+use App\BulkOutboundOrder;
 use App\Commodity;
-use App\OutboundOrder;
-use App\Models\RobotToteBin;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Database\Eloquent\Builder;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
-use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
+use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
+use App\Models\RobotToteBin;
+use App\OutboundOrder;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class RobotOrderJobsAdminController extends Controller

@@ -4,21 +4,18 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControll
 
 use App\AdminUser;
 use App\Commodity;
-use App\Helper;
-use App\WarehouseStocktakeRecommendStorageLog;
+use App\InboundOrder;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\CommodityWarehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
+use App\WarehouseStocktakeRecommendStorageLog;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Redis;
-use LogicException;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -166,12 +163,12 @@ class ShelvesStorageInfoTest extends TestCase
 
         for ($i = 1; $i < 30; $i++) {
             WarehouseStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $b = WarehouseStorage::create(['data_type' => 'commodity', 'container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
+                $b = WarehouseStorage::create(['container_id' => $i, 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_RACK, 'maxcount' => 1000]);
                 $b->storage_area = Warehouse::AREA_RACK;
                 $b->save();
             });
             WarehouseStorage::withoutEvents(function () use ($warehouseId, $i) {
-                $a = WarehouseStorage::create(['data_type' => 'commodity', 'container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
+                $a = WarehouseStorage::create(['container_id' => ($i + 1), 'warehouse_id' => $warehouseId, 'storage_area' => Warehouse::AREA_STACK, 'maxcount' => 1000]);
                 $a->storage_area = Warehouse::AREA_STACK;
                 $a->save();
             });

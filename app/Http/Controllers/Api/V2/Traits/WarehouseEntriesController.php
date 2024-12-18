@@ -2,12 +2,11 @@
 
 namespace App\Http\Controllers\Api\V2\Traits;
 
-use DB;
-use Auth;
-use App\InboundOrder;
-use App\InboundOrderBoxItem;
-use App\InboundOrderBox;
 use App\Exceptions\LogicException;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use DB;
 use Illuminate\Http\Request;
 
 trait WarehouseEntriesController

@@ -3,10 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;

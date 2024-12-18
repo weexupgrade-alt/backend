@@ -2,21 +2,21 @@
 
 namespace App\Services\ExcelReader;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\Helper;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
+use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Warehouse;
-use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithColumnLimit;
-use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\ToCollection;
+use Maatwebsite\Excel\Concerns\WithColumnLimit;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Imports\HeadingRowFormatter;
 
 /**
  * @deprecated  vc类型的出库单已经没有了。观察一段时间后作废

@@ -7,14 +7,14 @@ use App\Models\RobotOrderJobTask;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
-use App\Traits\StateMachine;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Contracts\Container\BindingResolutionException;
+use App\Traits\StateMachine;
 use Exception;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\InvalidCastException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -74,6 +74,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
     protected $appends = [
         'show_state',
+        'actions',
     ];
 
     public function __construct(array $attributes = [])
@@ -116,6 +117,66 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         } else {
             return $this->hasMany(BulkOutboundOrder::class, 'batch_id')->withTrashed();
         }
+    }
+
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // view-pick-list 查看分拣单
+        // cancel 撤销
+        // finish 完成
+        // print-label 打印标签
+
+        // sort-with-robot 机器人分拣
+        // robot-pick-status 机器人分拣状态
+
+         return $this->getAdminActions();
+    }
+
+    public function getAdminActions()
+    {
+        // 默认显示查看和查看分拣单
+        $actions = ['view','view-pick-list'];
+
+        // 人工分拣始终显示打印标签
+        if ($this->sort_with == static::SORT_WITH_MANUAL) {
+            // 如果小包分拣批次中包含PAC_SS订单，则该批次隐藏打印标签按钮
+            // https://github.com/zipto/backend-app/issues/1933
+            if (!isset($this->pac_ss_count) || $this->pac_ss_count == 0) {
+                $actions = array_merge($actions, ['print-label']);
+            }
+        }
+
+        // 分拣中
+        if ($this->state == static::STATE_SORTING) {
+            // 人工分拣或机器人分拣却没推送作业时，显示撤销
+            if (!$this->robot_job_created) {
+                $actions = array_merge($actions, ['cancel']);
+            }
+            // 如果机器人分拣
+            if ($this->sort_with == static::SORT_WITH_ROBOT) {
+                // 未推送机器人作业时，显示推送机器人作业
+                if (!$this->robot_job_created) {
+                    $actions = array_merge($actions, ['sort-with-robot']);
+                } else {
+                    // 已推送时显示：机器人分拣状态
+                    $actions = array_merge($actions, ['robot-pick-status']);
+                    if ($this->robot_completed) {
+                        // 机器人完成拣货时，显示完成
+                        $actions = array_merge($actions, ['finish']);
+                    }
+                }
+            } else {
+                // 人工分拣一直显示完成
+                $actions = array_merge($actions, ['finish']);
+            }
+        } else {
+            if ($this->sort_with == static::SORT_WITH_ROBOT) {
+                // 机器人分拣显示机器人分拣状态
+                $actions = array_merge($actions, ['robot-pick-status']);
+            }
+        }
+        return $actions;
     }
 
     /**

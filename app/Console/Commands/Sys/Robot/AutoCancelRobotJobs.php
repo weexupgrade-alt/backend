@@ -3,10 +3,10 @@
 namespace App\Console\Commands\Sys\Robot;
 
 use App\AdminUser;
-use App\OutboundOrderPickingBatch;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Models\RobotPutawayJob;
+use App\OutboundOrderPickingBatch;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\Lock\SimpleRoughLock;

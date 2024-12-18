@@ -3,8 +3,8 @@
 namespace App\Services\AsyncTask\ExcelWriter;
 
 use App\AdminUser;
-use App\Services\BackendTask\BackendTaskService;
 use App\InboundOrder;
+use App\Services\BackendTask\BackendTaskService;
 use Illuminate\Database\Eloquent\Builder;
 
 class AdminWarehouseEntryShowExcelWriter extends BackendTaskService

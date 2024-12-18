@@ -4,8 +4,6 @@ namespace Http\Controllers\Traits;
 
 use App\BackendTask;
 use App\Commodity;
-use App\UniqueCommodity;
-use App\User;
 use Tests\Unit\UnitTestCase;
 
 class AdminCommoditiesControllerTest extends UnitTestCase

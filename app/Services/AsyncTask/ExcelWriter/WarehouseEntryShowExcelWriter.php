@@ -2,9 +2,9 @@
 
 namespace App\Services\AsyncTask\ExcelWriter;
 
+use App\InboundOrder;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
-use App\InboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class WarehouseEntryShowExcelWriter extends BackendTaskService

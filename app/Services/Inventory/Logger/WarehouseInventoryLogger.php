@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Logger;
 
-use App\Helper;
 use App\InventoryLog;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -232,7 +231,6 @@ class WarehouseInventoryLogger extends Logger
             'total_quantity' => $this->getAfterQuantity(),
             'before_maxcount' => $this->getBeforeMaxCount(),
             'after_maxcount' => $this->getAfterMaxCount(),
-            'data_type' => 'commodity',
             'event' => $this->getEvent(),
             'meta' => $this->getMeta(),
             'order_id' => $this->getOrderId(),

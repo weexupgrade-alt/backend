@@ -2,40 +2,38 @@
 
 namespace Tests\Feature\Admin;
 
-use App\InventoryLog;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
-use Carbon\Carbon;
-use App\Commodity;
-use App\OrderItem;
-use App\Warehouse;
 use App\BackendTask;
-use App\CommodityPlan;
-use App\CommodityWarehouse;
-use App\Models\Robot;
-use App\OutboundOrder;
+use App\Commodity;
 use App\InboundOrder;
-use App\Models\RobotTote;
-use App\WarehouseStorage;
-use Tests\FeatureTestCase;
 use App\InboundOrderBox;
-use App\Models\RobotToteBin;
-use App\Models\RobotEventLog;
 use App\InboundOrderBoxItem;
-use App\Models\RobotPutawayJob;
 use App\InboundOrderStocktake;
-use App\WarehouseStorageBoxCommodity;
-use Database\Seeders\TestingSeeder;
-use App\Models\RobotPutawayJobTask;
-use App\Jobs\BackendTaskProcessJob;
-use Illuminate\Support\Facades\Queue;
 use App\InboundOrderStocktakeItem;
+use App\InventoryLog;
+use App\Jobs\BackendTaskProcessJob;
+use App\Models\Robot;
+use App\Models\RobotEventLog;
+use App\Models\RobotPutawayJob;
+use App\Models\RobotPutawayJobTask;
+use App\Models\RobotTote;
+use App\Models\RobotToteBin;
 use App\Models\WarehouseStorageRobotTask;
-use Illuminate\Foundation\Testing\WithFaker;
+use App\OrderItem;
+use App\OutboundOrder;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
+use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class RobotPutawayJobsControllerTest extends FeatureTestCase
 {

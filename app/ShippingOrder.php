@@ -3,16 +3,13 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
 use App\Models\OutboundOrderLogistics;
-use Illuminate\Support\Facades\Log;
-use App\Traits\HasPriceTable;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\IChargeable;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\AssignWarehouse;
-use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
+use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
@@ -20,8 +17,10 @@ use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use App\Exceptions\UserStatementException;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class ShippingOrder
@@ -32,7 +31,14 @@ use App\Exceptions\UserStatementException;
  * @property      string|null $charged_error
  * @property      string|null $charged_failed_at
  * @property      \Illuminate\Support\Carbon|null $deleted_at
+ * @property      string $package_type
+ * @property      string $shipping_channel_key
+ * @property boolean $is_transport
+ * @property User $user
+ * @method array chargeItems()
  * @package App
+ * @property Collection|null $deliveries
+ * @property Collection|null $boxes
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
@@ -835,6 +841,9 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $this->morphMany(OutboundOrderLogistics::class, 'order');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphOne
+     */
     public function shipTo()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');

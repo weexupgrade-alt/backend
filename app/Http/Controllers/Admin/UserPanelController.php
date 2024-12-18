@@ -25,14 +25,13 @@ use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
 use App\Services\ExcelWriter\UserPanelExportWriter;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Support\Facades\Auth;
 
 class UserPanelController extends BaseController

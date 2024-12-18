@@ -3,8 +3,8 @@
 namespace App;
 
 use App\Interfaces\RoleContract;
-use App\Traits\Role;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\Role;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 

@@ -4,18 +4,18 @@ namespace Tests\Feature\Admin;
 
 use App\AdminUser;
 use App\BulkOutboundOrder;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobPicking;
+use App\Models\RobotOrderJobTask;
+use App\Models\RobotToteBin;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\OutboundOrderDeliveryItem;
-use Tests\FeatureTestCase;
-use App\Models\RobotToteBin;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobPicking;
-use App\Models\RobotOrderJobTask;
-use App\OutboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class RobotOrderJobsBulkControllerTest extends FeatureTestCase
 {

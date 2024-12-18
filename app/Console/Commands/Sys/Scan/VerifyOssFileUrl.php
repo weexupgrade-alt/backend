@@ -4,10 +4,10 @@ namespace App\Console\Commands\Sys\Scan;
 
 use App\Commodity;
 use App\Helper;
-use Illuminate\Console\Command;
+use App\Services\Notify\Feishu;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
-use App\Services\Notify\Feishu;
+use Illuminate\Console\Command;
 
 class VerifyOssFileUrl extends Command
 {

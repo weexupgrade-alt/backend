@@ -3,10 +3,7 @@
 namespace App;
 
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
-use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  *  订单 item 类

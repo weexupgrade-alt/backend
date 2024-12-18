@@ -2,13 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use Auth;
-use App\User;
-use Carbon\Carbon;
-use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
-use App\Models\TruckOutboundOrder;
 use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
+use Auth;
 
 class TruckOutboundOrderController extends ApiController
 {

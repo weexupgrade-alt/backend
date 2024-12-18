@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services\Inventory;
 
-use App\Commodity;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
 use App\User;
@@ -11,7 +10,6 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Tests\FeatureTestCase;
-use Tests\TestCase;
 
 class CurrentWarehouseTest extends FeatureTestCase
 {

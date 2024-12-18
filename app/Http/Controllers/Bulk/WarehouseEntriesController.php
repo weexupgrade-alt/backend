@@ -2,13 +2,6 @@
 
 namespace App\Http\Controllers\Bulk;
 
-use App\Commodity;
-use App\InboundOrder;
-use App\InboundOrderBox;
-use App\InboundOrderBoxItem;
-use App\Exceptions\LogicException;
-use Illuminate\Http\Request;
-
 class WarehouseEntriesController extends \App\Http\Controllers\Home\WarehouseEntriesController
 {
     use \App\Http\Controllers\Traits\WarehouseEntriesController;

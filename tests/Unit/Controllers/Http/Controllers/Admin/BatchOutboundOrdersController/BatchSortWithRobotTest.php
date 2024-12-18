@@ -2,16 +2,14 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\OutboundOrderPickingBatch;
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\Models\RobotOrderJob;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryItem;
-use App\Models\RobotOrderJob;
-use App\OrderItem;
-use App\OutboundOrder;
-use App\User;
+use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;

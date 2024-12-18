@@ -7,7 +7,6 @@ use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class CommoditiesControllerTest extends FeatureTestCase

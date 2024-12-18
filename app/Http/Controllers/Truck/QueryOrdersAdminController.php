@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Truck;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
-use Auth;
-use App\Models\TruckQueryOrder;
-use Carbon\Carbon;
+use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
+use App\Models\TruckQueryOrder;
+use Auth;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class QueryOrdersAdminController extends Controller
 {

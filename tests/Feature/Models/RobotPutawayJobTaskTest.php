@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Models;
 
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Models\RobotPutawayJobTask;
+use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
 
 class RobotPutawayJobTaskTest extends FeatureTestCase
 {

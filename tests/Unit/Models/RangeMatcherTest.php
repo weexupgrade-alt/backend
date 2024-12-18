@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Models;
 
-use Tests\TestCase;
 use App\RangeMatcher;
+use Tests\TestCase;
 
 class RangeMatcherTest extends TestCase
 {

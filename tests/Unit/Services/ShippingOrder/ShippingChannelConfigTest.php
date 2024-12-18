@@ -3,11 +3,12 @@
 namespace Tests\Unit\Services\ShippingOrder;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
+use App\Commodity;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
 use App\ReturnOrder;
-use App\Services\Charge\Manager\OutboundOrderManager;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -17,8 +18,6 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Config;
 use Tests\Traits\SignIn;
-use App\Commodity;
-use App\Models\WarehouseShippingChannel;
 
 class ShippingChannelConfigTest extends \Tests\TestCase
 {

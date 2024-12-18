@@ -2,26 +2,24 @@
 
 namespace Tests\Feature\Bulk;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\OrderAddress;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\OutboundOrderDeliveryItem;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageBoxCommodity;
-use App\WarehouseStorage;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
-use App\OrderAddress;
-use App\OutboundOrder;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
-use App\CommodityWarehouse;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -477,8 +475,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $order->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
         $order->save();
-
-
     }
 
     /*public function testPrintSubBoxList()
