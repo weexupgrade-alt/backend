@@ -20,7 +20,7 @@ use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Return\Host\ReturnPlanEntriesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;

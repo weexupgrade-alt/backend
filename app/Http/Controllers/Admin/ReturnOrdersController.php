@@ -14,7 +14,7 @@ use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Return\Host\ReturnOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;

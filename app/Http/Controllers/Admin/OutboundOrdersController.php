@@ -32,7 +32,7 @@ use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Outbound\Host\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;

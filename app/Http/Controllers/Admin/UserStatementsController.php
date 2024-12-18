@@ -16,7 +16,7 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\User\Host\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\User\UserStatementWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;

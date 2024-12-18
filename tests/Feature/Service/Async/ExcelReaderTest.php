@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Service\Async;
 
-use App\Services\AsyncTask\ExcelReader\Service\Commodity\CommodityReader;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

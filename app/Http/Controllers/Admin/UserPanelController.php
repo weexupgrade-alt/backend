@@ -23,7 +23,7 @@ use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\User\Host\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\User\UserPanelExportWriter;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;

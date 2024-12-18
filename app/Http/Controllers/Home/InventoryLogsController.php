@@ -8,7 +8,7 @@ use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Warehouse\Client\InventoryLogExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\InventoryLogWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;

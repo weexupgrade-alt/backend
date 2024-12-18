@@ -12,7 +12,7 @@ use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\Manager\Commodity\Host\CommoditiesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
