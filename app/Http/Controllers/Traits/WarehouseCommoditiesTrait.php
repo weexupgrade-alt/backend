@@ -6,21 +6,21 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
-use App\InventoryLog;
-use App\OutboundOrder;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHostExcelWriter;
-use App\Services\ExcelWriter\WarehouseCommodityHostWriter;
-use App\Services\ExcelWriter\WarehouseCommodityWriter;
-use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
-use App\WarehouseStorageBox;
-use App\Warehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InventoryLog;
+use App\OutboundOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\Manager\Warehouse\Client\WarehouseCommoditiesClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Warehouse\Host\WarehouseCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityHostWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
+use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -222,9 +222,9 @@ trait WarehouseCommoditiesTrait
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
-                    $filename = WarehouseCommoditiesHostExcelWriter::getExcelName($userId ?: Auth::user()->id, $warehouse->code);
+                    $filename = WarehouseCommoditiesClientExcelWriter::getExcelName($userId ?: Auth::user()->id, $warehouse->code);
                     $dataRedis['list'] = (new WarehouseCommodityHostWriter($data, $filename))->toDataArray();
-                    $makeData = WarehouseCommoditiesHostExcelWriter::makeNew(
+                    $makeData = WarehouseCommoditiesClientExcelWriter::makeNew(
                         [SnowflakeService::getInstance()->snowflake->id()],
                         Auth::user(),
                         [
@@ -239,14 +239,14 @@ trait WarehouseCommoditiesTrait
                                 'orderBy' => $orderBy,
                                 'orderDir' => $orderDir,
                             ],
-                            'concurrency' => WarehouseCommoditiesHostExcelWriter::$concurrency
+                            'concurrency' => WarehouseCommoditiesClientExcelWriter::$concurrency
                         ],
                         $startTime
                     );
                     $dataRedis['id'] = $makeData->getModelId();
                     $dataRedis['exportName'] = $filename;
                     // 抛入异步服务处理excel导出
-                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHostExcelWriter::TYPE, $dataRedis);
+                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesClientExcelWriter::TYPE, $dataRedis);
                     return $this->response([
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
@@ -255,7 +255,7 @@ trait WarehouseCommoditiesTrait
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
-                        WarehouseCommoditiesHostExcelWriter::$name .
+                        WarehouseCommoditiesClientExcelWriter::$name .
                         "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                         Feishu::LEVEL_WARN
                     );
@@ -571,9 +571,9 @@ trait WarehouseCommoditiesTrait
             $data = ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
-                    $filename = WarehouseCommoditiesHostExcelWriter::getExcelName($userId, $warehouse->code);
+                    $filename = WarehouseCommoditiesClientExcelWriter::getExcelName($userId, $warehouse->code);
                     $dataRedis['list'] = (new WarehouseCommodityHostWriter($data, $filename))->toDataArray();
-                    $makeData = WarehouseCommoditiesHostExcelWriter::makeNew(
+                    $makeData = WarehouseCommoditiesClientExcelWriter::makeNew(
                         [SnowflakeService::getInstance()->snowflake->id()],
                         Auth::user(),
                         [
@@ -590,14 +590,14 @@ trait WarehouseCommoditiesTrait
                                 'orderBy' => $orderBy,
                                 'orderDir' => $orderDir,
                             ],
-                            'concurrency' => WarehouseCommoditiesHostExcelWriter::$concurrency
+                            'concurrency' => WarehouseCommoditiesClientExcelWriter::$concurrency
                         ],
                         $startTime
                     );
                     $dataRedis['id'] = $makeData->getModelId();
                     $dataRedis['exportName'] = $filename;
                     // 抛入异步服务处理excel导出
-                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHostExcelWriter::TYPE, $dataRedis);
+                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesClientExcelWriter::TYPE, $dataRedis);
                     return $this->response([
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
@@ -606,7 +606,7 @@ trait WarehouseCommoditiesTrait
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
-                        WarehouseCommoditiesHostExcelWriter::$name .
+                        WarehouseCommoditiesClientExcelWriter::$name .
                         "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                         Feishu::LEVEL_WARN
                     );

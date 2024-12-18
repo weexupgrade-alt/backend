@@ -7,7 +7,7 @@ use App\Helper;
 use App\Http\Requests\Home\UserStatements\GetUserStatementsRequest;
 use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\User\Client\ClientUserStatementsExcelWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use Illuminate\Http\Request;

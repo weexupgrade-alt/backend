@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\AdminUser;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
@@ -10,15 +9,12 @@ use App\Helper;
 use App\Http\Requests\Traits\CommoditiesController\EditRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
-use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\ExcelReader\CommodityReader;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
-use App\Services\ExcelReader\MutipleSheetReader;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\Service\Commodity\CommodityReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Commodity\Client\CommoditiesExcelWriter;
 use App\Services\Notify\Feishu;
-use App\UniqueCommodity;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
@@ -29,9 +25,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Validation\Rule;
-use Maatwebsite\Excel\Facades\Excel;
 
 trait CommoditiesController
 {

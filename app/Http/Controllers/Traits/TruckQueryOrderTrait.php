@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Models\TruckQueryOrder;
 use App\Exceptions\LogicException;
-use Illuminate\Http\Request;
+use App\Models\TruckQueryOrder;
+use App\Services\AsyncTask\ExcelReader\Service\TruckQueryOrderReader;
 use Carbon\Carbon;
-use App\Services\ExcelReader\TruckQueryOrderReader;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 trait TruckQueryOrderTrait
 {

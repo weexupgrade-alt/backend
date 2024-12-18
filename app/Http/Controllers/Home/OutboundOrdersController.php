@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -15,35 +13,31 @@ use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
-use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrderBoxExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHostExcelWriter;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderBillToThirdReader;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderCustomerLabelReader;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderReader;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderTransferReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Outbound\Client\OutboundOrderBoxExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Outbound\Client\OutboundOrdersClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Outbound\Host\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderBoxWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\ExcelReader\OutboundOrderBillToThirdReader;
-use App\Services\ExcelReader\OutboundOrderCustomerLabelReader;
-use App\Services\ExcelReader\OutboundOrderTransferReader;
-use App\Services\ExcelReader\MutipleSheetReader;
-use App\Services\ExcelReader\OutboundOrderReader;
-use App\Services\ExcelWriter\OutboundOrderBoxWriter;
-use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\ShippingChannel;
 use App\ShippingOrder;
-use App\User;
 use App\Warehouse;
 use Carbon\Carbon;
 use Exception;
@@ -52,9 +46,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
-
-use function Ramsey\Uuid\v1;
 
 class OutboundOrdersController extends BaseController
 {
@@ -419,7 +410,7 @@ class OutboundOrdersController extends BaseController
                 $dataRedis['exportName']
             ))->toDataArray();
             try {
-                $makeData = OutboundOrdersHostExcelWriter::makeNew(
+                $makeData = OutboundOrdersClientExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -433,12 +424,12 @@ class OutboundOrdersController extends BaseController
                             'queryRefNo' => $request->input('queryRefNo'),
                             'SKU' => $request->input('SKU'),
                         ],
-                        'concurrency' => OutboundOrdersHostExcelWriter::$concurrency,
+                        'concurrency' => OutboundOrdersClientExcelWriter::$concurrency,
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersHostExcelWriter::TYPE, $dataRedis);
+                $res = (new AsyncTaskService())->redisLPush(OutboundOrdersClientExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -447,7 +438,7 @@ class OutboundOrdersController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    OutboundOrdersHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    OutboundOrdersClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);

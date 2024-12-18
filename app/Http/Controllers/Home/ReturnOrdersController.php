@@ -2,29 +2,28 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
 use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
+use App\InboundOrderStocktake;
+use App\OrderAddress;
+use App\OrderItem;
+use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderHostExcelWriter;
-use App\Services\ExcelWriter\ReturnOrderWriter;
+use App\Services\AsyncTask\ExcelReader\Service\Return\ReturnOrderReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Return\Client\ReturnOrderClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\InboundOrderStocktake;
-use Excel;
 use Carbon\Carbon;
-use App\Commodity;
-use App\OrderAddress;
-use App\OrderItem;
-use App\ReturnOrder;
+use Excel;
 use Exception;
 use Illuminate\Http\Request;
-use App\Exceptions\LogicException;
-use App\Services\ExcelReader\ReturnOrderReader;
-use App\Services\ExcelReader\MutipleSheetReader;
 use Illuminate\Support\Facades\Auth;
 
 class ReturnOrdersController extends BaseController
@@ -147,10 +146,10 @@ class ReturnOrdersController extends BaseController
             }
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $data['exportName'] = ReturnOrderHostExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
+            $data['exportName'] = ReturnOrderClientExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
             $data['list'] = (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), $data['exportName']))->toDataArray();
             try {
-                $makeData = ReturnOrderHostExcelWriter::makeNew(
+                $makeData = ReturnOrderClientExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     Auth::user(),
                     [
@@ -160,12 +159,12 @@ class ReturnOrdersController extends BaseController
                             'warehouseId'    => $warehouseId,
                             'queryDateRange' => $queryDateRange,
                         ],
-                        'concurrency' => ReturnOrderHostExcelWriter::$concurrency
+                        'concurrency' => ReturnOrderClientExcelWriter::$concurrency
                     ],
                     $startTime
                 );
                 $data['id'] = $makeData->getModelId();
-                $res = (new AsyncTaskService())->redisLPush(ReturnOrderHostExcelWriter::TYPE, $data);
+                $res = (new AsyncTaskService())->redisLPush(ReturnOrderClientExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $data['exportName'],
@@ -174,7 +173,7 @@ class ReturnOrdersController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    ReturnOrderHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    ReturnOrderClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);

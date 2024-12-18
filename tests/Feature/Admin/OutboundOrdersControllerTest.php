@@ -3,19 +3,17 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\OutboundOrderPickingBatch;
 use App\Commodity;
-use App\CommodityPlan;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
+use App\OutboundOrderPickingBatch;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class OutboundOrdersControllerTest extends FeatureTestCase
 {

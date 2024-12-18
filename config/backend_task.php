@@ -1,59 +1,61 @@
 <?php
 
-use App\Services\AsyncTask\ExcelReader\OutboundOrderBillToThirdExcelReader;
-use App\Services\AsyncTask\ExcelReader\OutboundOrderCustomerLabelExcelReader;
-use App\Services\AsyncTask\ExcelReader\OutboundOrderTransferExcelReader;
-use App\Services\AsyncTask\ExcelReader\BulkOutboundOrderVcExcelReader;
-use App\Services\AsyncTask\ExcelReader\CommoditiesExcelReader;
-use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
-use App\Services\AsyncTask\ExcelReader\ReturnOrderExcelReader;
-use App\Services\AsyncTask\ExcelReader\ReturnPlanEntryExcelReader;
-use App\Services\AsyncTask\ExcelReader\InboundOrderExcelReader;
-use App\Services\AsyncTask\ExcelWriter\CommoditiesHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ReturnPlanEntriesHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrderBoxExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ClientInboundOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHostExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InboundOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InboundOrderShowExcelWriter;
-use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
-use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
-use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
-use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
-use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
-use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
-use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
-use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
-use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
-use App\Services\BackendTask\BTaskCreateManifests;
-//文件服务新增
+use App\Services\AsyncTask\ExcelReader\Manager\Commodity\CommoditiesExcelReader;
+use App\Services\AsyncTask\ExcelReader\Manager\Inbound\InboundOrderExcelReader;
+use App\Services\AsyncTask\ExcelReader\Manager\Outbound\OutboundOrderBillToThirdExcelReader;
+use App\Services\AsyncTask\ExcelReader\Manager\Outbound\OutboundOrderCustomerLabelExcelReader;
+use App\Services\AsyncTask\ExcelReader\Manager\Outbound\OutboundOrdersExcelReader;
+use App\Services\AsyncTask\ExcelReader\Manager\Outbound\OutboundOrderTransferExcelReader;
+use App\Services\AsyncTask\ExcelReader\Manager\Return\ReturnOrderExcelReader;
+use App\Services\AsyncTask\ExcelReader\Manager\Return\ReturnPlanEntryExcelReader;
+use App\Services\AsyncTask\ExcelReader\Service\Commodity\CommodityReader;
+use App\Services\AsyncTask\ExcelReader\Service\Inbound\InboundOrderReader;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderBillToThirdReader;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderCustomerLabelReader;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderReader;
+use App\Services\AsyncTask\ExcelReader\Service\Outbound\OutboundOrderTransferReader;
+use App\Services\AsyncTask\ExcelReader\Service\Return\ReturnOrderReader;
+use App\Services\AsyncTask\ExcelReader\Service\Return\ReturnPlanEntryReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Commodity\Client\CommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Commodity\Host\CommoditiesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Inbound\Client\ClientInboundOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Inbound\Client\InboundOrderShowExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Inbound\Host\InboundOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Outbound\Client\OutboundOrderBoxExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Outbound\Client\OutboundOrdersClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Outbound\Host\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Return\Client\ReturnOrderClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Return\Client\UserReturnPlanEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Return\Host\ReturnOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Return\Host\ReturnPlanEntriesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\User\Client\ClientUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\User\Host\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Warehouse\Client\InventoryLogExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Warehouse\Client\WarehouseCommoditiesClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Warehouse\Host\WarehouseCommoditiesExcelWriter;
+use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
-use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
-// 大宗弃置
-// 一件代发弃置
+use App\Services\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
+use App\Services\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\Services\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
+use App\Services\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersDelete;
+use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
 use App\Services\BackendTask\BTaskCommodityDiscardCancel;
 use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
-// 机器人服务
+use App\Services\BackendTask\BTaskCreateManifests;
+use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\BackendTask\BTaskRobotOrderJobCancel;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
@@ -63,16 +65,13 @@ use App\Services\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
+
+//文件服务新增
+// 大宗弃置
+// 一件代发弃置
+// 机器人服务
 // 异步导入服务
-use App\Services\ExcelReader\OutboundOrderBillToThirdReader;
-use App\Services\ExcelReader\OutboundOrderCustomerLabelReader;
-use App\Services\ExcelReader\OutboundOrderTransferReader;
-use App\Services\ExcelReader\BulkOutboundOrderVcReader;
-use App\Services\ExcelReader\CommodityReader;
-use App\Services\ExcelReader\OutboundOrderReader;
-use App\Services\ExcelReader\ReturnOrderReader;
-use App\Services\ExcelReader\ReturnPlanEntryReader;
-use App\Services\ExcelReader\InboundOrderReader;
 
 return [
     'types' => [
@@ -247,21 +246,21 @@ return [
             'class' => CommoditiesExcelWriter::class,
             'name'  => CommoditiesExcelWriter::$name,
         ],
-        WarehouseCommoditiesHostExcelWriter::TYPE => [
-            'class' => WarehouseCommoditiesHostExcelWriter::class,
-            'name'  => WarehouseCommoditiesHostExcelWriter::$name,
+        WarehouseCommoditiesClientExcelWriter::TYPE => [
+            'class' => WarehouseCommoditiesClientExcelWriter::class,
+            'name'  => WarehouseCommoditiesClientExcelWriter::$name,
         ],
         ClientInboundOrderExcelWriter::TYPE => [
             'class' => ClientInboundOrderExcelWriter::class,
             'name'  => ClientInboundOrderExcelWriter::$name,
         ],
-        ReturnOrderHostExcelWriter::TYPE => [
-            'class' => ReturnOrderHostExcelWriter::class,
-            'name'  => ReturnOrderHostExcelWriter::$name,
+        ReturnOrderClientExcelWriter::TYPE => [
+            'class' => ReturnOrderClientExcelWriter::class,
+            'name'  => ReturnOrderClientExcelWriter::$name,
         ],
-        OutboundOrdersHostExcelWriter::TYPE => [
-            'class' => OutboundOrdersHostExcelWriter::class,
-            'name'  => OutboundOrdersHostExcelWriter::$name,
+        OutboundOrdersClientExcelWriter::TYPE => [
+            'class' => OutboundOrdersClientExcelWriter::class,
+            'name'  => OutboundOrdersClientExcelWriter::$name,
         ],
         UserReturnPlanEntryExcelWriter::TYPE => [
             'class' => UserReturnPlanEntryExcelWriter::class,
@@ -303,11 +302,6 @@ return [
             'name'   => ReturnOrderExcelReader::$name,
             'reader' => ReturnOrderReader::class
         ],
-        BulkOutboundOrderVcExcelReader::TYPE => [
-            'class'  => BulkOutboundOrderVcExcelReader::class,
-            'name'   => BulkOutboundOrderVcExcelReader::$name,
-            'reader' => BulkOutboundOrderVcReader::class
-        ],
         OutboundOrderTransferExcelReader::TYPE => [
             'class'  => OutboundOrderTransferExcelReader::class,
             'name'   => OutboundOrderTransferExcelReader::$name,
@@ -341,9 +335,9 @@ return [
         //client
         CommoditiesExcelWriter::TYPE,
         ClientInboundOrderExcelWriter::TYPE,
-        WarehouseCommoditiesHostExcelWriter::TYPE,
-        ReturnOrderHostExcelWriter::TYPE,
-        OutboundOrdersHostExcelWriter::TYPE,
+        WarehouseCommoditiesClientExcelWriter::TYPE,
+        ReturnOrderClientExcelWriter::TYPE,
+        OutboundOrdersClientExcelWriter::TYPE,
         UserReturnPlanEntryExcelWriter::TYPE,
         ClientUserStatementsExcelWriter::TYPE,
         InventoryLogExcelWriter::TYPE,
@@ -353,7 +347,6 @@ return [
         CommoditiesExcelReader::TYPE,
         InboundOrderExcelReader::TYPE,
         ReturnOrderExcelReader::TYPE,
-        BulkOutboundOrderVcExcelReader::TYPE,
         OutboundOrderTransferExcelReader::TYPE,
         OutboundOrderBillToThirdExcelReader::TYPE,
         OutboundOrderCustomerLabelExcelReader::TYPE,
@@ -365,7 +358,6 @@ return [
         CommoditiesExcelReader::TYPE,
         InboundOrderExcelWriter::TYPE,
         ReturnOrderExcelReader::TYPE,
-        BulkOutboundOrderVcExcelReader::TYPE,
         OutboundOrderTransferExcelReader::TYPE,
         OutboundOrderBillToThirdExcelReader::TYPE,
         OutboundOrderCustomerLabelExcelReader::TYPE,

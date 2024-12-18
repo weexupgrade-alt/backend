@@ -8,8 +8,8 @@ use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
-use App\Services\ExcelWriter\InventoryLogWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Warehouse\Client\InventoryLogExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\InventoryLogWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
@@ -17,8 +17,8 @@ use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 use LogicException;
 
 class InventoryLogsController extends BaseController

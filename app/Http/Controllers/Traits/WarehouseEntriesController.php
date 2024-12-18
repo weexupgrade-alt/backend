@@ -2,38 +2,34 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\ClientInboundOrderExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InboundOrderShowExcelWriter;
-use App\Services\ExcelReader\InboundOrderReader;
-use App\Services\ExcelWriter\InboundOrderShowWriter;
-use App\Services\ExcelWriter\InboundOrderWriter;
+use App\Services\AsyncTask\ExcelReader\Service\Inbound\InboundOrderReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Inbound\Client\ClientInboundOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Inbound\Client\InboundOrderShowExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\User;
 use App\Warehouse;
-use App\InboundOrderStocktake;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
-use App\Commodity;
-use App\ReturnPlanEntryBoxItem;
-use App\InboundOrder;
-use App\InboundOrderBoxItem;
-use App\InboundOrderBox;
-use App\ReturnPlanEntryBox;
-use App\Services\ExcelReader\MutipleSheetReader;
-use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
 
 trait WarehouseEntriesController
 {

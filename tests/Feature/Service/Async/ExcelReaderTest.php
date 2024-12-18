@@ -2,13 +2,11 @@
 
 namespace Tests\Feature\Service\Async;
 
-use App\Services\ExcelReader\CommodityReader;
-use App\Services\ExcelReader\ExcelReader;
+use App\Services\AsyncTask\ExcelReader\Service\Commodity\CommodityReader;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Auth;
 use Tests\FeatureTestCase;
 
 class ExcelReaderTest extends FeatureTestCase
