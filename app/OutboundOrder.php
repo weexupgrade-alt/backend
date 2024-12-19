@@ -56,6 +56,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property Collection $items
  * @protected int $item_count
  * @property      string|null $scan_order_at
+ * @property int custom_channel
  * @package App
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
@@ -273,6 +274,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
 
+
     /**
      * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
@@ -282,11 +284,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
-     * @return HasManyThrough
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
      */
     public function boxes()
     {
-        return $this->hasManyThrough(OutboundOrderDeliveryBox::class, OutboundOrderDelivery::class, 'order_id', 'delivery_id')->orderBy('id', 'asc');
+        return $this->hasMany(OutboundOrderDeliveryBox::class, 'order_id')->orderBy('id');
     }
 
     /**
@@ -1569,6 +1571,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    public static function calcRef2($userId, $type)
+    {
+        $today = date('Ymd');
+        $namespace = 'bulk_delivery_ref2' . $userId . $today . $type;
+        $id = Incrementer::nextVal($namespace);
+        $typeUpper = strtoupper($type);
+        return "{$today}_{$userId}_{$typeUpper}_{$id}";
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -1592,6 +1603,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 if ($order) {
                     throw new LogicException("{$model->erp_name} ref_no {$model->erp_order_id} exists. corresponding zipto order id {$order->orderId}.");
                 }
+            }
+
+            // 大宗订单 需要填充 reference_2
+            if ($model->isBulkOrder() && !$model->reference_2) {
+                $model->reference_2 = self::calcRef2(
+                    $model->user_id,
+                    $model->order_type
+                );
             }
         });
 
@@ -2263,16 +2282,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
 
-    // 检查packing slip是否都上传了
+    // 检查 packing slip是否都上传了
     public function checkPackingSlip()
     {
         $shipping_channel_keys = [];
         foreach ($this->deliveries as $index => $delivery) {
             try {
-                $delivery->checkPackingSlip();
+                if (is_null($this->shipping_channel_key)) { // note: 等价与原 Delivery 里面的 checkPackingSlip 函数
+                   throw new LogicException(__("exceptions.shipping-channel-required"));
+                }
                 $shipping_channel_keys[] = $delivery->getShippingChannelKey();
                 $delivery->checkShip();
-                if ($delivery->isCustomChannel()) {
+                if ($this->isCustomChannel()) {
                     $orderAmount = $this->price_table['sum'];
                     $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
                     MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $balance, $this->warehouse_id);
@@ -2881,7 +2902,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->runEvent('revert_sub_box');
         }
     }
-
     public function subBoxes()
     {
         $deliveries = $this->deliveries;
@@ -3365,5 +3385,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } else {
             return $numbers[0]; //最大装箱数
         }
+    }
+
+    /*** 是否自提 */
+    public function isCustomChannel() : bool
+    {
+        return $this->custom_channel == 1;
     }
 }

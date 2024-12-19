@@ -11,6 +11,7 @@ class OutboundOrderDeliveryTempItem extends Model
     use HasSnowflakePrimary;
     use SoftDeletes;
 
+    protected $table = 'outbound_order_temp_items';
     protected $fillable = [
         'commodity_id',
         'delivery_id',

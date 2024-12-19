@@ -43,6 +43,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
     public const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
+    protected $table = 'outbound_order_boxes';
+
     public $current_order;
 
     public $current_delivery;

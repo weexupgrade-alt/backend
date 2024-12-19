@@ -101,7 +101,8 @@ class OutboundOrderDelivery extends AppModel implements Auditable
     ];
 
     protected $casts = [
-        'ship_from' => 'array',
+        'ship_from' => 'json',
+        'meta' => 'json',
     ];
 
     protected $hidden = ['current_order'];
@@ -180,14 +181,6 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         return $channels;
     }
 
-    public static function calcRef2($user_id, $type)
-    {
-        $today = date('Ymd');
-        $namespace = 'bulk_delivery_ref2' . $user_id . $today . $type;
-        $id = Incrementer::nextVal($namespace);
-        $typeUpper = strtoupper($type);
-        return "{$today}_{$user_id}_{$typeUpper}_{$id}";
-    }
 
     public function getUnfitCustomChannelBarcodesAttribute()
     {
@@ -213,22 +206,6 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         $this->attributes['bill_of_landing']  = Helper::ossPath($billOfLanding);
     }
 
-    public function checkPackingSlip()
-    {
-        if (!$this->is_partnered) {
-            if (is_null($this->shipping_channel_key)) {
-                throw new LogicException(__("exceptions.shipping-channel-required"));
-            }
-        }
-
-        // 自定义渠道需要上传箱子的 Tracking
-        if ($this->isCustomChannel()) {
-            // 有箱唛，不检查tracking和label
-            if ($this->packing_slip_url) {
-                return;
-            }
-        }
-    }
 
     public function checkShip()
     {
@@ -302,10 +279,6 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         return $unfitBarcodes;
     }
 
-    public function isCustomChannel()
-    {
-        return $this->custom_channel == 1;
-    }
 
     public function isUPSChannel()
     {
@@ -448,14 +421,5 @@ class OutboundOrderDelivery extends AppModel implements Auditable
     public static function boot()
     {
         parent::boot();
-
-        self::creating(function ($model) {
-            if (!$model->reference_2) {
-                $model->reference_2 = self::calcRef2(
-                    $model->order->user_id,
-                    $model->order->order_type
-                );
-            }
-        });
     }
 }

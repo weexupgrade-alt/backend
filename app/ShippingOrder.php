@@ -179,6 +179,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'charged_meta' => 'json',
         'shipping_channel_meta' => 'json',
         'dimension_info' => 'json',
+        'ship_from' => 'json',
     ];
 
     protected $appends = [

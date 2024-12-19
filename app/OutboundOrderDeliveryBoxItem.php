@@ -27,6 +27,8 @@ class OutboundOrderDeliveryBoxItem extends Model implements Auditable
 
     protected $fillable = ['commodity_id', 'box_id', 'count'];
 
+    protected $table = 'outbound_order_box_items';
+
     protected $appends = [];
 
     public function commodity()
