@@ -224,7 +224,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
         $responseData = $response->json('data.data');
-        $this->assertEquals(0, count($responseData));
+        $this->assertEquals(null, $responseData);
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

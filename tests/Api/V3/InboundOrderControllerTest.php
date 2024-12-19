@@ -342,7 +342,7 @@ class InboundOrderControllerTest extends FeatureTestCase
     public function testIndex()
     {
         //创建一个入库单
-        $inboundOrder = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'entry_type' => 'partly', 'user_id' => 80000, 'is_official_shipper' => false, 'entry_type' => 'partly', 'trackingNumber' => 80000]);
+        $inboundOrder = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => false, 'entry_type' => 'partly', 'trackingNumber' => 80000]);
         $inboundOrder2 = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => false, 'entry_type' => 'partly', 'trackingNumber' => 80001]);
         $inboundOrder3 = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => true, 'entry_type' => 'partly', 'trackingNumber' => 80003]);
         //创建入库单的boxes

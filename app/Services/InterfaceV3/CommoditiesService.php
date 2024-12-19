@@ -8,14 +8,10 @@ use App\CommodityWarehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\InventoryLog;
 use App\OutboundOrder;
 use App\Warehouse;
 use App\WarehouseStorage;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageBoxCommodity;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -76,7 +72,7 @@ class CommoditiesService
      * @param $name
      * @param $isEnabled
      * 查询库存产品列表
-     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator
+     * @return LengthAwarePaginator
      */
     public function stockInfoList(string $warehouseId, $multiSkuOrBarCode, $name, $isEnabled)
     {
