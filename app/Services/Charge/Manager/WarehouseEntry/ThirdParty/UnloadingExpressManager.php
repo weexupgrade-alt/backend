@@ -16,17 +16,6 @@ class UnloadingExpressManager extends UnloadingFullManager
         $this->containerStandard = $entry->container_standard;
     }
 
-    public function chargeItemsAtOnce()
-    {
-        return collect([
-            $this->getUnloadingCharge(),
-            $this->getUnloadingBoxes(),
-            $this->getUnloadingSkus(),
-        ])->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
-    }
-
     /**
      * 三方头程 快递 加币收取卸柜费，1c 一箱，美元不收取
      */

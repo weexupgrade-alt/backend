@@ -28,12 +28,18 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
      */
     public function testChargeItemsAtOnce()
     {
-        $methods = ['getUnloadingCharge','getLiveUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
-        $mock = $this->getMockBuilder(UnloadingFullManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
-        foreach ($methods as $methodName) {
-            $mock->expects($this->once())->method($methodName);
-        }
-        $mock->chargeItemsAtOnce();
+        $returnData = [
+            ['name' => 'UNLOADING','base' => 100,'discount' => null,'meta' => []],
+            ['name' => 'LIVE_UNLOADING','base' => 0,'discount' => null,'meta' => []],
+            ['name' => 'UNLOADING_BOXES','base' => 0,'discount' => null,'meta' => []],
+            ['name' => 'UNLOADING_SKUS','base' => 0,'discount' => null,'meta' => []],
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['return' => $returnData] ]);
+        $entry = factory(InboundOrder::class)->create();
+        $manager = new UnloadingFullManager($entry);
+        $priceTable = $manager->chargeItemsAtOnce();
+        // 过滤掉计费为0的项
+        $this->assertCount(1, $priceTable);
     }
     /**
      * @test

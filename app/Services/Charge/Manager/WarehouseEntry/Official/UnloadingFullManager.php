@@ -15,6 +15,9 @@ class UnloadingFullManager extends ChargeManager
     protected $containerStandard = null;
     protected $chargeClass = null;
 
+    public const PACKAGE_NAME_OFFICIAL_FULL = 'official_full';
+    public const PACKAGE_NAME_OFFICIAL_PARTLY = 'official_partly';
+
     public function __construct(InboundOrder $entry)
     {
         $this->chargesMap = [
@@ -98,16 +101,65 @@ class UnloadingFullManager extends ChargeManager
         $this->chargeClass = UserPanelService::TYPE_COMMON_COMMODITY;
     }
 
+    public function getPackageNameMap($model)
+    {
+        $map = [
+            UnloadingFullManager::class => static::PACKAGE_NAME_OFFICIAL_FULL,
+            UnloadingPartlyManager::class => static::PACKAGE_NAME_OFFICIAL_PARTLY,
+        ];
+        return $map[$model];
+    }
+
     public function chargeItemsAtOnce()
     {
-        return collect([
-            $this->getUnloadingCharge(),
-            $this->getLiveUnloadingCharge(),
-            $this->getUnloadingBoxes(),
-            $this->getUnloadingSkus(),
-        ])->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
+        $service = app('user_panel');
+
+        $arrivedTruckCount = 0;
+        // 查看散卡头程是否有卡板数量, 如果有卡板数量且第一次上架，那么加币收取 5c 一托，美元不收取费用
+        // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
+        if ($this instanceof UnloadingPartlyManager && $this->chargeable->is_truck == true && $this->chargeable->state != InboundOrder::STATE_ON_SHELVES) {
+            $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
+            if ($arrivedTruckCount > 0) {
+                // 如果收取了这个费用， 记录下具体的箱数，以及订单id
+                Helper::writeLog('warehouse-entry-charge', json_encode([
+                    'type' => 'unloading-charge',
+                    'order_id' => $this->chargeable->id,
+                    'arrivedTruckCount' => $arrivedTruckCount,
+                ]));
+            }
+        }
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'container_standard' => $this->containerStandard ?? "",
+            'arrived_truck_count' => $arrivedTruckCount,
+            'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
+            'boxes_count' => $this->chargeable->boxes()->count(),
+            'skus_count' => $this->chargeable
+                            ->items()
+                            ->select('commodity_id')
+                            ->get()
+                            ->pluck('commodity_id')
+                            ->unique()
+                            ->count()
+        ];
+        $package_tables = $service->getChargePackages(
+            $this->getPackageNameMap(get_class($this)),
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+
+        $price_tables = [];
+        foreach ($package_tables as $price) {
+            $chargeItem = new ChargeItem($price['name'], $price['base'], ['discount' => $price['discount']], [], $price['meta']);
+            if ($chargeItem->base() > 0) { // 过滤价格为 0 的数据
+                $price_tables[] = $chargeItem;
+            }
+        }
+        return $price_tables;
     }
 
     public function executeChargeAtOnce($force = false)
