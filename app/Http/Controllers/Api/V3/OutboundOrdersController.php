@@ -13,6 +13,7 @@ use App\User;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class OutboundOrdersController extends ApiController
@@ -35,35 +36,61 @@ class OutboundOrdersController extends ApiController
      */
     public function index(Request $request): JsonResponse
     {
+        //queryMultiOrderId  订单号/跟踪号
+        //SKU  SKU/条码
+        //queryContactName  收件人
+        //warehouseId 仓库id
+        //queryRefNo  参考号
+        //orderType  出库类型
+        //queryChannel  物流渠道
+        //currentState  订单状态
+        //queryIsMultiOrder  是否多单
+        //queryTrackingStatus  物流状态
+        //isOutOfStock: 是否缺货
+        //isTransport: 是否转运
         $this->validate($request, [
-            'warehouseId' => 'nullable|integer',
-            'from'        => 'nullable|date',
-            'to'          => 'nullable|date',
-            'orderIds'    => 'nullable|string',
-            'erpName'     => 'required|string',
+            'warehouseId'         => 'nullable|integer',//仓库Id
+            'queryMultiOrderId'   => 'nullable|string',//订单号/跟踪号
+            'SKU'                 => 'nullable|string',//SKU/条码
+            'queryContactName'    => 'nullable|string',//收件人
+            'queryRefNo'          => 'nullable|string',//参考号
+            //类型 出库单类型：outbound_order 一件代发单，customer_label 三方 面单上传，bill_to_third 三方 面单直连
+            'orderType'           => 'nullable|string|in:outbound_order,customer_label,bill_to_third',
+            'queryChannel'        => 'nullable|string',//物流渠道
+            ///^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/ 这个格式 正则匹配
+            'queryDateRange'      => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
+            'erpName'             => 'required|string',//erp名称
+            'currentState'        => 'nullable|string',//订单状态
+            'queryIsMultiOrder'   => 'nullable|string',//是否多单
+            'queryTrackingStatus' => 'nullable|string',//物流状态
+            'isOutOfStock'        => 'nullable|bool',//是否缺货
+            'isTransport'         => 'nullable|string',//是否转运
+            'customChannel'       => 'nullable|string',//是否自提
         ], [
-            'warehouseId.integer' => '仓库ID必须是整数',
-            'from.date'           => '开始时间必须是日期',
-            'to.date'             => '结束时间必须是日期',
-            'orderIds.string'     => '订单ID必须是字符串',
-            'erpName.required'    => 'ERP名称必须填写',
-            'erpName.string'      => 'ERP名称必须是字符串',
+            'warehouseId.integer'         => '仓库Id必须是整数',
+            'queryMultiOrderId.string'    => '订单号/跟踪号必须是字符串',
+            'SKU.string'                  => 'SKU/条码必须是字符串',
+            'queryContactName.string'     => '收件人必须是字符串',
+            'queryRefNo.string'           => '参考号必须是字符串',
+            'orderType.string'            => '出库单类型必须是字符串',
+            'orderType.in'                => '出库单类型不合法',
+            'queryChannel.string'         => '物流渠道必须是字符串',
+            'erpName.required'            => 'ERP名称必须填写',
+            'erpName.string'              => 'ERP名称必须是字符串',
+            'currentState.string'         => '订单状态必须是字符串',
+            'queryIsMultiOrder.string'    => '是否多单必须是字符串',
+            'queryTrackingStatus.string'  => '物流状态必须是字符串',
+            'isOutOfStock.bool'         => '是否缺货必须是字符串',
+            'isTransport.string'          => '是否转运必须是字符串',
+            'customChannel.string'        => '是否自提必须是字符串',
+            'queryDateRange.date_range'        => '创建时间范围格式错误',
+            'queryDateRange.nullable'     => '创建时间范围必须是字符串',
         ]);
-        $warehouseId = $request->input('warehouseId');
-        $startDate = $request->input('from');
-        $endDate = $request->input('to');
-        $orderIds = $request->input('orderIds');
         $erpName = request('erpName');
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的ERP, 请联系客服');
         }
-        $data = $this->outboundOrdersService->index(
-            $warehouseId,
-            $startDate,
-            $endDate,
-            $orderIds,
-            $request
-        );
+        $data = $this->outboundOrdersService->index($request);
 
         return $this->response($data);
     }
@@ -294,40 +321,8 @@ class OutboundOrdersController extends ApiController
             throw new LogicException('订单不存在');
         }
 
-        $uspsChannelKeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
         $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
         $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
-        if (in_array($shippingChannelKey, $uspsChannelKeys)) {
-            $trackId = $order->tracking_no;
-            $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
-            $url = 'http://production.shippingapis.com/ShippingAPI.dll?API=TrackV2&xml=' . urlencode($parmas);
-
-            $res = file_get_contents($url);
-
-            $xml_parser = xml_parser_create();
-            if (!xml_parse($xml_parser, $res, true)) {
-                throw new LogicException('暂无物流信息');
-            }
-
-            $xml = simplexml_load_string($res);
-            if (isset($xml->TrackInfo->Error)) {
-                throw new LogicException('暂无物流信息');
-            }
-
-            $res = [];
-            if (isset($xml->TrackInfo->TrackDetail)) {
-                $res = (array)$xml->TrackInfo->TrackDetail;
-            }
-            $summary = (array)$xml->TrackInfo->TrackSummary;
-            if (isset($summary[0])) {
-                array_unshift($res, $summary[0]);
-            }
-            $res = array_reverse($res);
-            $data['delivery_description'] = $res[0];
-            $data['delivery_status'] = $res[0];
-            return $this->response($data, 200);
-        }
-
         if (in_array($shippingChannelKey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
             $channelKeys = $this->getChannelKeys();
             $company = $channelKeys[$shippingChannelKey];

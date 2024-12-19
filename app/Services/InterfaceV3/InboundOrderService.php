@@ -9,8 +9,17 @@ use App\Http\Controllers\Traits\ControllerHelpers;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
+use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
+use App\Warehouse;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -99,39 +108,119 @@ class InboundOrderService
 
     /**
      * User: Yan
-     * DateTime: 2024/12/12
-     * @param $entryIds
-     * 查询入库单列表
+     * @param $request
+     * 入库单列表
      */
-    public function index($entryIds)
+    public function index($request)
     {
-        $list = InboundOrder::query()->withTrashed()
-            ->with([
-                'boxes' => function ($q) {
-                    $q->doesntHave('order');
-                    $q->orderBy('id', 'asc');
-                },
-                'boxes.items'
-            ]);
-        if ($entryIds) {
-            $list->whereIn('entryId', $entryIds);
+        $state = $request->input('state');
+        $resourcesQuery = $this->dealCommonQueries($request)->with('items');
+        if ($state) {
+            $resourcesQuery = match ($state) {
+                InboundOrder::SHOW_STATE_DELETED => $resourcesQuery->withTrashed()->whereNotNull('deleted_at'),
+                InboundOrder::SHOW_STATE_STOCKING => $resourcesQuery->whereIn('state', InboundOrder::ofStockTakeState())
+                    ->whereHas('stockTake', function ($query) {
+                        $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
+                    }),
+                'user_shipping' => $resourcesQuery->shipping(),
+                InboundOrder::STATE_SHIPPING => $resourcesQuery->where('state', InboundOrder::STATE_SHIPPING)
+                    ->whereDoesntHave('stockTake'),
+                default => $resourcesQuery->where('state', $state),
+            };
         }
-        $list = $list->paginate(request('limit', 50));
-        $list->each(function ($inboundOrderInfo) {
-            $inboundOrderInfo->boxes->each(function ($box) {
-                $box->items->each->setAppends([
-                    'declareEnglishName',
-                    'declareChineseName',
-                    'SKU',
-                    'declareValue',
-                    'weight',
-                    'barCode',
-                ]);
-            });
-        });
-        return $list;
+        $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
+
+        $resources = $resourcesQuery->paginate(request('limit', 20));
+
+        foreach ($resources as $info) {
+            $inboundOrder = new InboundOrder();
+            // 获取上架情况
+            $info['put_on_at'] = '';
+            $putOnAt = $inboundOrder->getFirstPutOnTime($info->id);
+            if ($putOnAt) {
+                $info['put_on_at'] = $putOnAt;
+            }
+        }
+        return $resources;
+    }
+    protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
+    {
+        if ($isTransport) {
+            $resourcesQuery->where('is_transport', $isTransport);
+            if ($filterZeroBoxEntry) { // 过滤掉所有箱子都发完的 头程 #1443
+                $resourcesQuery->whereHas('boxes', function ($q) {
+                    $q->whereDoesntHave('order');
+                });
+            }
+        }
+        return $resourcesQuery;
     }
 
+    protected function dealCommonQueries(Request $request)
+    {
+        $entryId = $request->input('entryId', null);
+        $isTransport = $request->input('isTransport');
+        $filterZeroBoxEntry = $request->input('filterZeroBoxEntry', false); // 用来和 isTransport 一起过滤掉没有箱子的入库单
+        $isOfficialShipper = $request->input('isOfficialShipper');
+        $entryType = $request->input('entryType');
+        $trackingNumber = $request->input('trackingNumber');
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
+
+        $resourcesQuery = InboundOrder::query()
+            ->where('warehouse_id', $warehouseId)
+            ->where('user_id', Auth::user()->id);
+        $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
+
+        if ($isOfficialShipper == 'true') {
+            $resourcesQuery->where('is_official_shipper', true);
+        } elseif ($isOfficialShipper == 'false') {
+            $resourcesQuery->where('is_official_shipper', false);
+        }
+
+        if ($entryType) {
+            $resourcesQuery->where('entry_type', $entryType);
+        }
+
+        // 批量查询entryId ASN编码
+        if ($entryId) {
+            $queryEntryIds = explode(',', $entryId);
+
+            if (count($queryEntryIds) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
+                    $_query->orWhereIn('entryId', $queryEntryIds);
+                });
+            } else {
+                $qEntryId = array_pop($queryEntryIds);
+                $resourcesQuery->where(function ($_query) use ($qEntryId) {
+                    $_query->orWhere('entryId', $qEntryId);
+                });
+            }
+        }
+
+        if ($trackingNumber) {
+            $queryTrackingNumbers = explode(',', $trackingNumber);
+
+            if (count($queryTrackingNumbers) > 1) {
+                $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
+                    $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);
+                });
+            } else {
+                $qTrackingNumber = array_pop($queryTrackingNumbers);
+                $resourcesQuery->where(function ($_query) use ($qTrackingNumber) {
+                    $_query->orWhere('trackingNumber', $qTrackingNumber);
+                });
+            }
+        }
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+        }
+        return $resourcesQuery;
+    }
     /**
      * User: Yan
      * DateTime: 2024/12/8
@@ -164,6 +253,12 @@ class InboundOrderService
                 'barCode',
             ]);
         });
+        // 获取上架情况
+        $inboundOrderInfo['put_on_at'] = '';
+        $putOnAt = $inboundOrderInfo->getFirstPutOnTime($inboundOrderInfo->id);
+        if ($putOnAt) {
+            $inboundOrderInfo['put_on_at'] = $putOnAt;
+        }
         return $inboundOrderInfo;
     }
 
@@ -233,15 +328,6 @@ class InboundOrderService
             throw new LogicException('入库单不存在');
         }
         $inboundInfo->delete();
-
-        $warehouseEntryModelName = $this->getResourceModelName();
-        if ($warehouseEntryModelName == 'App\ReturnPlanEntry') {
-            $boxes = ReturnPlanEntryBox::query()->where('entry_id', $entryId)->get();
-            foreach ($boxes as $box) {
-                ReturnPlanEntryBoxItem::query()->where('box_id', $box->id)->delete();
-                $box->delete();
-            }
-        }
         return $inboundInfo;
     }
 

@@ -40,6 +40,17 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      */
     public function testGetTrackStatus()
     {
+        //不支持不支持的ERP, 请联系客服
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/shipping-info', [
+            'shippingChannelKey' => 'ZIPTO_EXP',
+            'trackId' => '123456789',
+            'erpName' => 'test'
+        ]);
+        $response->assertStatus(422);
+        $resMessage = $response->json('message');
+        $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
         $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         $trackId = "9274890240789715724706";
         factory(OutboundOrder::class)->create([
@@ -77,6 +88,25 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             );
             $response->assertStatus(200);
         }
+        //查询,'ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'
+        $channelKeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
+        foreach ($channelKeys as $val) {
+            $response = $this->withHeaders([
+                'Authorization' => 'Bearer ' . $this->user->api_token
+            ])->json(
+                'GET',
+                "api/v3/shipping-info",
+                [
+                    'shippingChannelKey' => $val,
+                    'trackId' => $trackId,
+                    'erpName' => User::ERP_MABANG
+                ]
+            );
+            //渠道不可用 请选择其他渠道
+            $response->assertStatus(422);
+            $resMessage = $response->json('message');
+            $this->assertStringContainsString('渠道不可用 请选择其他渠道', $resMessage);
+        }
     }
 
     /**
@@ -112,24 +142,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'orderIds' => '123456789',
         ]));
         $response->assertStatus(200);
-        //$orderIds 超过50个
-        $orderIds = '';
-        for ($i = 0; $i < 51; $i++) {
-            $orderIds .= $this->faker->randomNumber(8) . ',';
-        }
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
-            'warehouseId' => $order->warehouse_id,
-            'startDate' => $order->created_at->toDateString(),
-            'endDate' => $order->created_at->toDateString(),
-            'orderIds' => $orderIds,
-        ]));
-        $response->assertStatus(422);
-        //指定订单ID总数不能超过50个
-        $message = $response->json('message');
-        $this->assertStringContainsString('指定订单ID总数不能超过50个', $message);
         //不传erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

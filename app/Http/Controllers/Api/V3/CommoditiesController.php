@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api\V3;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Services\InterfaceV3\CommoditiesService;
 use App\User;
+use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +35,7 @@ class CommoditiesController extends ApiController
             'barCode' => 'string',
             'SKU'     => 'string',
             'name'    => 'string',
+            'isEnabled' => 'string|in:enabled,disabled',
             'erpName' => 'required|string',
         ], [
             'barCode.string'   => '条形码必须是字符串',
@@ -40,15 +43,18 @@ class CommoditiesController extends ApiController
             'name.string'      => '名称必须是字符串',
             'erpName.required' => 'ERP名称必须填写',
             'erpName.string'   => 'ERP名称必须是字符串',
+            'isEnabled.string' => '状态必须是字符串',
+            'isEnabled.in'     => '状态必须是enabled或disabled',
         ]);
         $barCode = $request->input('barCode', '');
         $SKU = $request->input('SKU', '');
         $name = $request->input('name', '');
         $erpName = $request->input('erpName', '');
+        $isEnabled = $request->input('isEnabled', null);
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的ERP, 请联系客服');
         }
-        $commodities = $this->commoditiesService->index($barCode, $SKU, $name);
+        $commodities = $this->commoditiesService->index($barCode, $SKU, $name, $isEnabled);
 
         return $this->response($commodities);
     }
@@ -65,7 +71,6 @@ class CommoditiesController extends ApiController
      */
     public function show($barCodeOrSKU, Request $request): JsonResponse
     {
-
         $this->validate($request, [
             'erpName' => 'required|string',
         ], [
@@ -95,17 +100,27 @@ class CommoditiesController extends ApiController
     public function stockInfoList(Request $request): JsonResponse
     {
         $this->validate($request, [
-            'erpName'     => 'required|string',
+            'erpName'           => 'required|string',
+            'multiSkuOrBarCode' => 'string',
+            'name'              => 'string',
+            'isEnabled'         => 'string|in:enabled,disabled',
         ], [
-            'erpName.required'    => 'ERP名称必须填写',
-            'erpName.string'      => 'ERP名称必须是字符串',
+            'erpName.required'         => 'ERP名称必须填写',
+            'erpName.string'           => 'ERP名称必须是字符串',
+            'multiSkuOrBarCode.string' => 'SKU或条形码必须是字符串',
+            'name.string'              => '名称必须是字符串',
+            'isEnabled.string'         => '状态必须是字符串',
+            'isEnabled.in'             => '状态必须是enabled或disabled',
         ]);
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
+        $multiSkuOrBarCode = request('multiSkuOrBarCode', null);
+        $name = request('name', null);
+        $isEnabled = request('isEnabled', null);
         $erpName = request('erpName');
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的ERP, 请联系客服');
         }
-        $commodities = $this->commoditiesService->stockInfoList($warehouseId);
+        $commodities = $this->commoditiesService->stockInfoList($warehouseId, $multiSkuOrBarCode, $name, $isEnabled);
         return $this->response($commodities);
     }
 

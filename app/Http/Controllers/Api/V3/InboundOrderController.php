@@ -47,18 +47,30 @@ class InboundOrderController extends ApiController
     public function index(Request $request): JsonResponse
     {
         $this->validate($request, [
-            'erpName'  => 'required|string',
+            'erpName'           => 'required|string',
             //逗号隔开的入库单ID 不能超过50个
-            'entryIds' => 'string',
+            'entryId'          => 'string',
+            'warehouseId'       => 'integer',
+            'entryType'         => 'string',
+            'state'             => 'string',
+            'trackingNumber'    => 'string',
+            //2024-12-01 - 2024-12-08 这个格式
+            ///^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/ 这个格式 正则匹配
+            'queryDateRange'      => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
         ], [
-            'erpName.required' => 'ERP名称必须填写',
-            'erpName.string'   => 'ERP名称必须是字符串',
-            'entryIds.string'  => '入库单ID必须是字符串',
+            'erpName.required'          => 'ERP名称必须填写',
+            'erpName.string'            => 'ERP名称必须是字符串',
+            'entryId.string'           => '入库单ID必须是字符串',
+            'warehouseId.integer'       => '仓库ID必须是整数',
+            'entryType.string'          => '发货类型必须是字符串',
+            'trackingNumber.string'     => '运单号或柜号必须是字符串',
+            'queryDateRange.string'     => '创建时间范围必须是字符串',
+            'queryDateRange.date_range' => '创建时间范围格式错误',
         ]);
-        $entryIds = $request->input('entryIds', null);
-        if (isset($entryIds)) {
-            $entryIds = explode(',', $entryIds);
-            if (count($entryIds) > 50) {
+        $entryId = $request->input('entryId', null);
+        if (isset($entryId)) {
+            $entryId = explode(',', $entryId);
+            if (count($entryId) > 50) {
                 throw new LogicException('入库单ID不能超过50个');
             }
         }
@@ -66,7 +78,7 @@ class InboundOrderController extends ApiController
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的ERP, 请联系客服');
         }
-        $inboundOrderList = $this->inboundOrderService->index($entryIds);
+        $inboundOrderList = $this->inboundOrderService->index($request);
         return $this->response($inboundOrderList);
     }
 
@@ -113,8 +125,8 @@ class InboundOrderController extends ApiController
         $entryType = $request->input('entryType');
         $trackingNumber = Helper::removeBlank($request->input('trackingNumber'));
         $commercialInvoiceFile = $request->input('commercialInvoiceFile');
-        $packingListFile = $request->input('customsFileFile');
-        $customsFileFile = $request->input('packingListFile');
+        $packingListFile = $request->input('packingListFile');
+        $customsFileFile = $request->input('customsFileFile');
         $isTransport = $request->input('isTransport', false);
         $remark = $request->input('remark', '');
         $erpName = $request->input('erpName', '');

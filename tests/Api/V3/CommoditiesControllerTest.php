@@ -33,14 +33,15 @@ class CommoditiesControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
-        $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
+        $commodity = factory(Commodity::class)->create(['user_id' => 80000,'state' => 'enabled']);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/commodities', [
-            'erpName' => User::ERP_MABANG,
-            'name'    => $commodity->declareChineseName,
-            'barCode' => (string)$commodity->barCode,
-            'SKU'     => (string)$commodity->SKU
+            'erpName'   => User::ERP_MABANG,
+            'name'      => $commodity->declareChineseName,
+            'barCode'   => (string)$commodity->barCode,
+            'SKU'       => (string)$commodity->SKU,
+            'isEnabled' => 'enabled',
         ]);
         $response->assertStatus(200);
         $responseData = json_decode($response->content(), true);
@@ -150,12 +151,28 @@ class CommoditiesControllerTest extends FeatureTestCase
             ->create(['user_id' => 80000, 'SKU' => 'TOYTOY_11']);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities/' . $commodity->key, [
+        ])->json('GET', 'api/v3/commodities/' . $commodity->SKU, [
             'erpName' => User::ERP_MABANG
         ]);
         $response->assertStatus(200);
-        $responseData = json_decode($response->content(), true);
-        $this->assertEquals($commodity->SKU, $responseData['data']['data'][0]['SKU']);
+        $resData = $response->json('data');
+        $this->assertEquals($commodity->SKU, $resData['SKU']);
+        //不传erpName
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/commodities/' . $commodity->SKU);
+        $response->assertStatus(400);
+        $resMessage = $response->json('message');
+        $this->assertEquals('ERP名称必须填写', $resMessage);
+        //不支持的ERP, 请联系客服
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/commodities/' . $commodity->SKU, [
+            'erpName' => 'test'
+        ]);
+        $response->assertStatus(422);
+        $resMessage = $response->json('message');
+        $this->assertEquals('不支持的ERP, 请联系客服', $resMessage);
     }
 
     /**
@@ -255,9 +272,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'warehouseId' => 1
         ]);
         $response->assertStatus(200);
-        $responseData = json_decode($response->content(), true);
-        $this->assertEquals(1, count($responseData['data']));
-        $this->assertEquals(10, $responseData['data'][0]['totalCount']);
+        $responseData = $response->json('data');
+        $this->assertEquals(1, $responseData['total']);
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

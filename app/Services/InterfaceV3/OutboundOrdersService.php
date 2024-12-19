@@ -6,10 +6,12 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
@@ -18,56 +20,247 @@ use App\ShippingOrder;
 use App\User;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class OutboundOrdersService
 {
+    protected $baseQuery;
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param $warehouseId //仓库ID
-     * @param $startDate //开始时间
-     * @param $endDate // 结束时间
-     * @param $orderIds // 订单ID
      * @param $request // 请求体参数
      * @throws Exception
      * 查询出库单列表
      */
-    public function index(
-        $warehouseId,
-        $startDate,
-        $endDate,
-        $orderIds,
-        $request
-    ): LengthAwarePaginator {
-        $baseQuery = OutboundOrder::with([
-            'items.commodity',
-            'shipTo',
-        ])->where('user_id', Auth::user()->id);
-        if ($startDate) {
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = $endDate ? Carbon::parse($endDate)->endOfDay() : Carbon::now();
-            $baseQuery->whereBetween('created_at', [$from, $to]);
+    protected function dealCommonQueries(Request $request, $createdAtOrder = 'desc') //NOSONAR
+    {
+        $queryMultiOrderId = $request->input('queryMultiOrderId');
+        $currentState = $request->input('currentState');
+        $queryChannel = $request->input('queryChannel');
+        $queryDateRange = $request->input('queryDateRange');
+        $queryRefNo = $request->input('queryRefNo');
+        $queryTrackingStatus = $request->input('queryTrackingStatus', null);
+        $queryIsMultiOrder = $request->input('queryIsMultiOrder');
+        $queryContactName = $request->input('queryContactName');
+        $SKU = $request->input('SKU');
+        $orderType = $request->input('orderType');
+        $isTransport = $request->input('isTransport');
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+        $customChannel = $request->input('customChannel', null);
+        $isOutOfStock = $request->input('isOutOfStock', null);
+        if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
+            $isOutOfStock = true;
+        } elseif (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
+            $isOutOfStock = false;
         }
+        // 精准查询移除时间限制
+        $removeTime = false;
 
-        if ($warehouseId) {
-            $baseQuery->where('warehouse_id', $warehouseId);
-        }
+        $idIn = [0]; //放一个1占位
+        $useIdIn = false;
+        $this->baseQuery = OutboundOrder::query()->withoutGlobalScope(OutboundOrderTypeScope::class)
+            ->where('user_id', Auth::user()->id);
+        $ordersQuery = $this->baseQuery
+            ->with(['items', 'shipTo'])
+            ->orderBy('created_at', $createdAtOrder)
+            ->orderBy('id', 'desc');
 
-        if ($orderIds) {
-            $orderIds = explode(",", $orderIds);
-            if (count($orderIds) > 50) {
-                throw new LogicException('指定订单ID总数不能超过50个');
-            }
-            $baseQuery->whereIn('orderId', collect($orderIds)->filter());
-        }
-        $paginator = $baseQuery->paginate($request->input('limit', 50));
-        $paginator->getCollection()->transform(function ($item) {
-            return $item->makeHidden(['price_table', 'user'])->makeVisible('order_price_table');
+        $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
+            return $query->where('is_transport', $isTransport);
         });
-        return $paginator;
+
+        // 如果传递了 customChannel ，则找到关联的 bulk_outbound_order_deliveries 记录，只筛选这些记录的订单
+        $ordersQuery->when($customChannel !== null, function ($query) use ($customChannel) {
+            return $customChannel == 0 ? $query->whereDoesntHave('deliveries', function ($q) {
+                $q->where('custom_channel', 1);
+            }) : $query->whereHas('deliveries', function ($q) {
+                $q->where('custom_channel', 1);
+            });
+        });
+
+        if ($orderType) {
+            $ordersQuery->where('order_type', $orderType);
+        }
+
+        $ordersQuery->where('warehouse_id', $warehouseId);
+
+        if ($SKU) {
+            $querySkus = explode(',', $SKU);
+            $commodities = Commodity::query()->select(['id', 'user_id'])
+                ->whereIn('SKU', $querySkus)
+                ->orWhereIn('barCode', $querySkus)
+                ->get();
+            $useIdIn = true;
+
+            if ($commodities->isNotEmpty()) {
+                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereHas('items', function ($query) use ($commodities) {
+                        $query->whereIn('commodity_id', $commodities->pluck('id'));
+                    })->pluck('id')->toArray(), $idIn);
+
+                $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereHas('deliveryItems', function ($query) use ($commodities) {
+                        $query->whereIn('commodity_id', $commodities->pluck('id'));
+                    })->pluck('id')->toArray(), $idIn);
+            }
+        }
+
+        if ($queryChannel) {
+            $ordersQuery->where(function ($_query) use ($queryChannel) {
+                $_query->where('shipping_channel_key', $queryChannel)
+                    ->orWhereHas('deliveries', function ($__query) use ($queryChannel) {
+                        $__query->where('shipping_channel_key', $queryChannel);
+                    });
+            });
+        }
+
+        // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
+        if ($queryIsMultiOrder != null) {
+            $ordersQuery->where('item_count', $queryIsMultiOrder == 'true' ? '>' : '=', 1);
+        }
+
+        if ($queryTrackingStatus) {
+            $ordersQuery->where('state', 'finished')
+                ->where('delivery_info', $queryTrackingStatus);
+        }
+
+        // 默认时间查询范围
+        $from = Carbon::now()->subMonths(3)->startOfDay();
+        $to = Carbon::now()->endOfDay();
+        $startDate = $from->toDateString();
+        $endDate = $to->toDateString();
+
+        if ($queryMultiOrderId) {
+            $queryOrderIds = explode(',', $queryMultiOrderId);
+            // 先提前找出订单，避免复杂的查询；
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)
+                ->whereIn('orderId', $queryOrderIds)
+                ->orWhereIn('tracking_no', $queryOrderIds)
+                ->orWhereIn('erp_order_id', $queryOrderIds)
+                ->pluck('id')->toArray(), $idIn);
+            $idIn = array_merge(OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+                ->pluck('delivery_id')
+                ->pipe(function ($deliveryIds) {
+                    return OutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
+                })->toArray(), $idIn);
+            $useIdIn = true;
+            $removeTime = true;
+        }
+        if ($queryRefNo) {
+            $queryRefNos = explode(",", $queryRefNo);
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)->whereIn('ref_no', $queryRefNos)->pluck('id')->toArray(), $idIn);
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)->whereHas('deliveries', function ($query) use ($queryRefNos) {
+                $query->whereIn('reference_1', $queryRefNos)
+                    ->orWhereIn('reference_2', $queryRefNos);
+            })->pluck('id')->toArray(), $idIn);
+
+            $useIdIn = true;
+
+            $removeTime = true;
+        }
+
+        if ($queryContactName) {
+            $useIdIn = true;
+
+            $idIn = array_merge(OutboundOrder::withTrashed()->where('user_id', Auth::user()->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
+                $query->where('contact_name', $queryContactName);
+            })->pluck('id')->toArray(), $idIn);
+
+            $idIn = array_merge(OutboundOrderDelivery::whereHas('shipTo', function ($query) use ($queryContactName) {
+                $query->where('contact_name', $queryContactName);
+            })->pluck('order_id')->toArray(), $idIn);
+            $removeTime = true;
+        }
+
+        if (!$removeTime) {
+            if ($queryDateRange) {
+                [$startDate, $endDate] = explode(' - ', $queryDateRange);
+                $from = Carbon::parse($startDate)->startOfDay();
+                $to = Carbon::parse($endDate)->endOfDay();
+                if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
+                    throw new LogicException('查询时间范围不能超过三个月');
+                }
+            }
+            $ordersQuery->whereBetween('created_at', [$from, $to]);
+        }
+
+        if ($currentState == 'confirmed') {
+            $ordersQuery->confirmed();
+        } else {
+            if ($currentState == 'deleted') {
+                $ordersQuery->withTrashed()->whereNotNull('deleted_at');
+            } else {
+                if ($currentState) {
+                    $ordersQuery->where('state', $currentState);
+                } else {
+                    $ordersQuery->withTrashed();
+                }
+            }
+        }
+        if (true === $isOutOfStock) {
+            $ordersQuery->where('stock_sufficiency', false);
+        } elseif (false === $isOutOfStock) {
+            $ordersQuery->where('stock_sufficiency', true);
+        }
+
+        $ordersQuery->when($useIdIn, function ($query) use ($idIn) {
+            return $query->whereExists(function ($subQuery) use ($idIn) {
+                $subQuery->selectRaw('1')
+                    ->from(DB::raw('(VALUES ' . implode(',', array_map(function ($id) {
+                            return "($id)";
+                    }, $idIn)) . ') AS t(id)'))
+                    ->whereColumn('t.id', 'outbound_orders.id');
+            });
+        });
+
+        $returnParams = [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+        ];
+        return [$ordersQuery, $returnParams, $removeTime];
+    }
+
+    /**
+     * @throws BindingResolutionException
+     * @throws LogicException|Exception
+     * 出库单列表
+     */
+    public function index($request)
+    {
+        list($ordersQuery) = $this->dealCommonQueries($request);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'deliveryItems.commodity']);
+
+        $pagination = $this->baseQuery->paginate($request->input('limit', 50));
+        $orders = $pagination->getCollection();
+        foreach ($orders as $order) {
+            $trackingArr = $order->makeCachedTrackings(true);
+            // 转化为前端使用的格式
+            $order->trackings = $order->trackings(true, 2, $trackingArr);
+            $order->skus = $order->getCachedSkus(true, 2);
+
+            $references = [];
+            $has_custom_channel = false;
+            foreach ($order->deliveries as $info) {
+                $references[] = ["reference_1" => $info->reference_1, "reference_2" => $info->reference_2];
+                if ($info->custom_channel == 1) {
+                    $has_custom_channel = true;
+                }
+            }
+            $order->has_custom_channel = $has_custom_channel;
+            $order->references = $references;
+            if ($order->isBulkOrder()) {
+                $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
+                $order->ship_to = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->ship_to : '';
+            }
+        }
+        $pagination->setCollection($orders);
+        return $pagination;
     }
 
     /**
