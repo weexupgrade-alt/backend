@@ -216,10 +216,7 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC,
         ]);
-        factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-            'shipping_channel_key' => null
-        ]);
+
         factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'shipping_channel_key' => 'UPS_GRD'
