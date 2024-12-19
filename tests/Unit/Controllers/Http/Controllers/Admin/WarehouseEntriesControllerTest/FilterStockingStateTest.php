@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\ReturnOrder;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
 use Database\Seeders\TestingSeeder;

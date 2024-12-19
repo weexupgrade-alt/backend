@@ -2,9 +2,9 @@
 
 namespace App;
 
+use App\Traits\HasSnowflakePrimary;
 use Cache;
 use Carbon\Carbon;
-use App\Traits\HasSnowflakePrimary;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class DeprecatedUserStatement extends AppModel implements Auditable

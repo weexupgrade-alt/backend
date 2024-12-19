@@ -5,7 +5,6 @@ namespace App\Services\Logistics;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\WeightConverter;
-use Carbon\Carbon;
 
 /**
  * @property ShippingOrder $order

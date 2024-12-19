@@ -9,9 +9,9 @@ use App\Providers\AppServiceProvider;
 use App\ReturnPlanEntryError;
 use App\Services\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\UserPanel\UserPanelService;
-use App\WarehouseStorageBox;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +83,7 @@ class EmptyCommodityStorage extends Command
                     ->whereIn('user_id', $userIds)
                     ->get();
                 foreach ($orders as $order) {
-                    if ($this->option('save') == 1) {
+                    if ($this->option('save') === 1) {
                         $this->line("Delete stock sufficiency order: " . json_encode([
                                 "id" => $order->id,
                                 "orderId" => $order->orderId,
@@ -110,7 +110,7 @@ class EmptyCommodityStorage extends Command
                 $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
                 $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
 
-                if ($this->option('save') == 1) {
+                if ($this->option('save') === 1) {
                     foreach ($returnPlanErrors as $returnPlanError) {
                         $returnPlanError->delete();
                         $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
@@ -126,7 +126,7 @@ class EmptyCommodityStorage extends Command
                     if (count($storages) > 0) {
                         $this->line('==> ' . $userId . ' Found storages is_transport=true ' . '[' . $warehouseId . '] ' . count($storages) . '...');
                     }
-                    if ($this->option('save') != 0) {
+                    if ($this->option('save') !== 0) {
                         /** @var WarehouseStorage $storage */
                         foreach ($storages as $storage) {
                             //开启事务
@@ -152,9 +152,17 @@ class EmptyCommodityStorage extends Command
                                         $item->save();
 
                                         //写入出入库日志
-                                        $this->warehouseInventoryLogger($storageArea, $item, $beforeQuantity,
-                                            $count, "manuals:empty:commodity-storage", $beforeMaxCount,
-                                            $afterMaxCount, $container, $containerType);
+                                        $this->warehouseInventoryLogger(
+                                            $storageArea,
+                                            $item,
+                                            $beforeQuantity,
+                                            $count,
+                                            "manuals:empty:commodity-storage",
+                                            $beforeMaxCount,
+                                            $afterMaxCount,
+                                            $container,
+                                            $containerType
+                                        );
 
                                         $box->tryRelease();
                                     }
@@ -179,7 +187,7 @@ class EmptyCommodityStorage extends Command
                         if (count($storages) > 0) {
                             $this->line($commodityId . '[' . $warehouseId . ']' . ' find storages is_transport=false ' . count($storages) . '...');
                         }
-                        if ($this->option('save') != 0) {
+                        if ($this->option('save') !== 0) {
                             /** @var WarehouseStorage $storage */
                             foreach ($storages as $storage) {
                                 //开启事务
@@ -205,9 +213,17 @@ class EmptyCommodityStorage extends Command
                                             $item->save();
 
                                             //写入出入库日志
-                                            $this->warehouseInventoryLogger($storageArea, $item, $beforeQuantity,
-                                                $count, "manuals:empty:commodity-storage", $beforeMaxCount,
-                                                $afterMaxCount, $container, $containerType);
+                                            $this->warehouseInventoryLogger(
+                                                $storageArea,
+                                                $item,
+                                                $beforeQuantity,
+                                                $count,
+                                                "manuals:empty:commodity-storage",
+                                                $beforeMaxCount,
+                                                $afterMaxCount,
+                                                $container,
+                                                $containerType
+                                            );
 
                                             $box->tryRelease();
                                         }
@@ -219,7 +235,7 @@ class EmptyCommodityStorage extends Command
                         }
                     }
 
-                    if ($this->option('save') != 0) {
+                    if ($this->option('save') !== 0) {
                         foreach ($commodities as $commodity) {
                             $w = $commodity->warehouses()->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
                             if (!$w) {
@@ -259,11 +275,17 @@ class EmptyCommodityStorage extends Command
      * @param string $containerType
      * @return bool
      */
-    private function warehouseInventoryLogger($storageArea, WarehouseStorageBoxCommodity $storageCommodity,
-                                              int $beforeQuantity, int $count, string $remark, int|null $beforeMaxCount,
-                                              int|null $afterMaxCount, WarehouseStorage $container,
-                                              string $containerType): bool
-    {
+    private function warehouseInventoryLogger(
+        $storageArea,
+        WarehouseStorageBoxCommodity $storageCommodity,
+        int $beforeQuantity,
+        int $count,
+        string $remark,
+        int|null $beforeMaxCount,
+        int|null $afterMaxCount,
+        WarehouseStorage $container,
+        string $containerType
+    ): bool {
         // 记录出入库日志
         $log = WarehousePutAwayLogBuilder::getInstance();
         $log->setStorageArea($storageArea);

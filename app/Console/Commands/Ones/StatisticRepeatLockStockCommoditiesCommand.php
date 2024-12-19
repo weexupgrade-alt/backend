@@ -6,13 +6,13 @@ use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\Jobs\Inventory\OrderBacklogLockJob;
+use App\LockableOrder;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryItem;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\LockableOrder;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
@@ -48,7 +48,6 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::WriteLog($logFile, '开始扫描 commodity_warehouses 表');
         foreach ($warehouses as $warehouse) {
             $commodityWarehouses = CommodityWarehouse::query()
-                ->withoutGlobalScope(DataTypeScope::class)
                 ->with('commodity')
                 ->where('warehouse_id', $warehouse->id)
                 ->where('sorting_count', '>', 0)
@@ -147,8 +146,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 $releaseStock['is_released'] = 1;
 
                 // 对缺货订单进行重新锁库
-                BusinessEventsInventory::availableIncreaseEvent($commodityWarehouse->commodity->user_id,
-                    $warehouseId, $commodityWarehouse->commodity_id, 0);
+                BusinessEventsInventory::availableIncreaseEvent(
+                    $commodityWarehouse->commodity->user_id,
+                    $warehouseId,
+                    $commodityWarehouse->commodity_id,
+                    0
+                );
             }
 
             if (!isset($this->needReleaseStock[$commodityWarehouse->commodity_id . '_' . $warehouseId])) {
@@ -185,12 +188,13 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             ->orderBy('confirm_at', 'asc')->get();
 
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()){
+            if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
             $orderItems = $order->items()->get();
             $isSufficiency = true;
             foreach ($orderItems as $item) {    // 获取总数
+                /** @var OrderItem|OutboundOrderDeliveryItem $item */
                 $itemTotalCount = $item->commodity->warehouseNotTransportMountedCountRealTime($order->warehouse_id);
                 $itemSortingCount = $item->commodity->sortingCountByWarehouse($order->warehouse_id); // 获取锁定数
                 // 判断：现有库存 - sorting_count 占用后，还有没有足够库存
@@ -322,7 +326,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
-                    ])->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+                    ])
                     ->first();
                     if (empty($container)) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但流通区没有占据储位";
@@ -338,7 +342,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         'warehouse_id' => $order->warehouse_id,
                         'commodity_id' => $item->commodity->id,
                         'storage_area' => Warehouse::AREA_RACK,
-                    ])->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+                    ])
                     ->first();
                     if (empty($container) && $item->commodity->getOutboundArea($order->warehouse_id) == Warehouse::AREA_RACK) {
                         $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";

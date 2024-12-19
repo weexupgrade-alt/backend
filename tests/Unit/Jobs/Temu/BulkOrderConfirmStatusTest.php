@@ -2,15 +2,15 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\Jobs\Temu\BulkOrderConfirmStatus;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\TemuSkuMap;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\OutboundOrderDeliveryItem;
-use App\Jobs\Temu\BulkOrderConfirmStatus;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\Models\TemuSkuMap;
 use App\Services\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;

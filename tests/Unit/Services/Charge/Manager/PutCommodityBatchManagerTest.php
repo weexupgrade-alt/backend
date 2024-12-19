@@ -4,21 +4,19 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\WarehouseStorageHistory;
-use App\Warehouse;
 use App\PutawayWarehouseCommodityBatch;
-use App\PutawayWarehouseStorageBatch;
+use App\Services\Charge\Manager\PutCommodityBatchManager;
+use App\Services\Charge\Schedule\ScheduleCommodityStorage;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
+use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Config;
 use Mockery;
-use App\User;
 use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
-use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Schedule\ScheduleCommodityStorage;
-use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
 
 class PutCommodityBatchManagerTest extends FeatureTestCase
 {

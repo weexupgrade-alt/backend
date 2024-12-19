@@ -4,10 +4,10 @@ namespace Tests\Feature\Admin;
 
 use App\Models\RobotEventLog;
 use Carbon\Carbon;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Log;
+use Tests\FeatureTestCase;
 
 class RobotEventLogsControllerTest extends FeatureTestCase
 {

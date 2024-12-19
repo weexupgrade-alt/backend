@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Admin\BulkOutboundOrders;
 
-use App\Rules\IntegerArray;
 use App\Rules\IntegerArraySnowflakeId;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;

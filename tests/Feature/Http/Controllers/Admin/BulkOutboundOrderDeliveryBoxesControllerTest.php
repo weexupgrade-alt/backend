@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\OrderAddress;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\OrderAddress;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;

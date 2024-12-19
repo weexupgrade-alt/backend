@@ -2,10 +2,10 @@
 
 namespace App\Services\Logic\Common;
 
-use App\WarehouseStorage;
 use App\OutboundOrder;
 use App\ReturnPlanEntry;
 use App\User;
+use App\WarehouseStorage;
 
 class UserIndexLogic
 {

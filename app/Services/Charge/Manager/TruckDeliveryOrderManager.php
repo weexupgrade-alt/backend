@@ -2,8 +2,8 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\User;
 use App\Models\TruckDeliveryOrder;
+use App\User;
 
 class TruckDeliveryOrderManager extends TruckServiceManager
 {

@@ -2,11 +2,11 @@
 
 namespace GenearlParameterValidation;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;

@@ -7,9 +7,8 @@ use App\Http\Requests\Home\ShippingOrdersController\EditOrderManuallyRequest;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Http\Request;
 use Auth;
-
+use Illuminate\Http\Request;
 
 class ShippingOrdersController extends BaseController
 {

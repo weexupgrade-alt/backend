@@ -3,9 +3,9 @@
 namespace App\Services\Temu\Listeners\Events;
 
 use App\Events\StateMachineAfterEvent;
+use App\InboundOrder;
 use App\Jobs\Temu\WarehouseStockApplyChangeStatus;
 use App\Models\Temu\TemuQueryEntries;
-use App\InboundOrder;
 
 class WarehouseEntryEventHandler
 {

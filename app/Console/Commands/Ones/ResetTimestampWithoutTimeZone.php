@@ -2,13 +2,11 @@
 
 namespace App\Console\Commands\Ones;
 
-use App\AdminRole;
 use App\Helper;
 use App\OutboundOrder;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**

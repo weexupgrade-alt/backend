@@ -2,20 +2,19 @@
 
 namespace Tests\Unit\Jobs\Charge;
 
-use App\OutboundOrder;
-use App\ReturnOrder;
 use App\BulkOutboundOrder;
+use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\Exceptions\LogicException;
+use App\Jobs\Charge\UnpaidOrderJob;
+use App\OrderAddress;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
-use App\OrderAddress;
-use App\Jobs\Charge\UnpaidOrderJob;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\TestCase;
-use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
-use Illuminate\Support\Facades\Redis;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Redis;
+use Tests\TestCase;
 
 class UnpaidOrderJobTest extends TestCase
 {

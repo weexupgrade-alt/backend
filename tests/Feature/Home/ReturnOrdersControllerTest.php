@@ -2,15 +2,14 @@
 
 namespace Tests\Feature\Home;
 
-use Carbon\Carbon;
 use App\OrderAddress;
 use App\ReturnOrder;
 use App\User;
-use App\Warehouse;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ReturnOrdersControllerTest extends FeatureTestCase
 {

@@ -2,7 +2,6 @@
 
 namespace App\Queues\Kafka;
 
-use App\Queues\Kafka\KafkaQueue;
 use Illuminate\Queue\Connectors\ConnectorInterface;
 
 class KafkaConnector implements ConnectorInterface

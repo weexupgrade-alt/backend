@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Helper;
-use Storage;
 
 class ImageService
 {

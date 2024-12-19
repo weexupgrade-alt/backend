@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\Robot;
 
 use App\Models\RobotEventLog;
-use Illuminate\Foundation\Http\FormRequest;
 use App\Models\RobotOrderJob;
 use App\Models\RobotPutawayJob;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class RobotEventLogsRequest extends FormRequest

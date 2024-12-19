@@ -2,12 +2,11 @@
 
 namespace Http\Controllers\Home\ReturnOrdersControllerTest;
 
-use App\AdminUser;
 use App\Commodity;
-use App\ReturnOrder;
-use App\OrderItem;
-use App\User;
 use App\InboundOrderStocktake;
+use App\OrderItem;
+use App\ReturnOrder;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;

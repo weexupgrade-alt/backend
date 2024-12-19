@@ -13,6 +13,9 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * @property string $name
+ */
 abstract class BackendTaskService
 {
     public static $logFile = 'backend_task';

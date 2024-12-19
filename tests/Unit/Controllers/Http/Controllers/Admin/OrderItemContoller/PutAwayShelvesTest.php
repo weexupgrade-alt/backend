@@ -3,18 +3,17 @@
 namespace Http\Controllers\Admin\OrderItemContoller;
 
 use App\Commodity;
+use App\InboundOrderStocktake;
 use App\InventoryLog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\OrderAddress;
 use App\OrderItem;
-use App\ReturnOrder;
-use App\WarehouseStorageBox;
-use App\Warehouse;
-use App\CommodityWarehouse;
-use App\InboundOrderStocktake;
-use App\WarehouseInventoryLog;
 use App\PutawayWarehouseStorageBatch;
+use App\ReturnOrder;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -319,7 +318,6 @@ class PutAwayShelvesTest extends TestCase
         $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
         $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
         $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
-        $this->assertEquals('commodity', $box->data_type);
 
         // 查看批次数据是否写入
         $batch = PutawayWarehouseStorageBatch::query()->where([
@@ -493,11 +491,9 @@ class PutAwayShelvesTest extends TestCase
         // box的container_id是storage的id
         factory(WarehouseStorageBox::class)->createMany([[
             'container_id' => $storage->first()->id,
-            'data_type' => 'commodity',
             'storage_area' => Warehouse::AREA_STACK,
         ],[
             'container_id' => $storage->last()->id,
-            'data_type' => 'commodity',
             'storage_area' => Warehouse::AREA_STACK,
         ]]);
 

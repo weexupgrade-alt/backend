@@ -4,12 +4,10 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @deprecated
+ * @deprecated 已作废，bulk_commodity_discard_records表已删除
  */
 class BulkCommodityDiscardRecord extends AppModel implements Auditable
 {
@@ -50,5 +48,4 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
     }
-
 }

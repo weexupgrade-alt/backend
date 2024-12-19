@@ -4,7 +4,6 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 

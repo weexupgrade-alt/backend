@@ -3,7 +3,6 @@
 namespace Tests\Api\Temu;
 
 use App\Commodity;
-use App\Jobs\Temu\OrderConfirmStatus;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;

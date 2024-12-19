@@ -2,14 +2,14 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use Mockery;
-use App\User;
 use App\Helper;
 use App\OrderAddress;
 use App\OutboundOrder;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Services\Charge\Manager\OutboundOrderManager;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class OutboundOrderManagerTest extends FeatureTestCase
 {

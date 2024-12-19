@@ -2,22 +2,19 @@
 
 namespace Tests\Api\V2;
 
+use App\BulkOutboundOrder;
+use App\Commodity;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\OrderAddress;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OrderAddress;
-use App\OutboundOrder;
-use App\User;
-use App\Commodity;
-use App\BulkOutboundOrder;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
 use App\OutboundOrderDeliveryItem;
+use App\User;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use Tests\FeatureTestCase;
 
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {

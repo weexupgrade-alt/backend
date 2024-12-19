@@ -4,14 +4,13 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
 use App\Helper;
-use Mockery;
-use App\User;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Schedule\ScheduleCommodityStorage;
+use App\User;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class CommodityStorageManagerTest extends FeatureTestCase
 {

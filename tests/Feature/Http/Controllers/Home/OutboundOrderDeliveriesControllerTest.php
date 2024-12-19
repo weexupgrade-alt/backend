@@ -154,7 +154,6 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             'street3' => null,
         ]);
         $response->assertStatus(200);
-
     }
 
     public function testAddressSaveNotFound()

@@ -23,7 +23,6 @@ class CommodityTotalMountedCountCheck extends Command
             ->cursor();
 
         foreach ($warehousesStorages as $warehousesStorage) {
-
             $commodity = $warehousesStorage->commodity;
 
             // 储位里的总库存

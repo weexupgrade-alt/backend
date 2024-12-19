@@ -143,7 +143,7 @@ class TestingSeeder extends Seeder
             'parent_admin_id' => null,
             'default_warehouse' => 2
         ]);
-        // 5, 创建几个小包储位
+        // 5, 创建几个储位
         for ($i = 1; $i <= 100; $i++) {
             WarehouseStorage::withoutEvents(function () use ($i) {
                 if ($i <= 50) {
@@ -152,7 +152,6 @@ class TestingSeeder extends Seeder
                         'warehouse_id' => 1,
                         'storage_area' => Warehouse::AREA_RACK,
                         'maxcount' => 1000,
-                        'data_type' => 'commodity',
                         'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                         'allow_type' => 'all'
                     ]);
@@ -162,7 +161,6 @@ class TestingSeeder extends Seeder
                         'warehouse_id' => 1,
                         'storage_area' => Warehouse::AREA_STACK,
                         'maxcount' => 1000,
-                        'data_type' => 'commodity',
                         'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                         'allow_type' => 'all',
                     ]);

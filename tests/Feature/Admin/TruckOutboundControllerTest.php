@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
-use Carbon\Carbon;
 use App\ChargeDetail;
-use App\OrderAddress;
-use Tests\FeatureTestCase;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
+use App\OrderAddress;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class TruckOutboundControllerTest extends FeatureTestCase
 {

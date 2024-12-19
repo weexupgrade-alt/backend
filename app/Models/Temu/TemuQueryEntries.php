@@ -35,8 +35,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property int $user_id 关联用户id
  * @property int $warehouse_id 关联仓库id
  * @property-read mixed $status
- * @method
- * */
+ */
 class TemuQueryEntries extends Model implements Auditable
 {
     use HasSnowflakePrimary;

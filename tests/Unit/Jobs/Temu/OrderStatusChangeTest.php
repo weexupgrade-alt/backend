@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Jobs\Temu;
 
-use App\OutboundOrder;
 use App\Commodity;
 use App\Jobs\Temu\OrderStatusChange;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;

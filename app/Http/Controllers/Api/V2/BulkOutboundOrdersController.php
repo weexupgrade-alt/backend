@@ -2,20 +2,17 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Http\Request;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\Warehouse;
-use App\User;
-use App\Helper;
 use App\Exceptions\LogicException;
+use App\Helper;
+use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
+use App\OutboundOrderDeliveryBox;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\User;
+use App\Warehouse;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use OSS\OssClient;
-
 
 class BulkOutboundOrdersController extends ApiController
 {

@@ -2,12 +2,12 @@
 
 namespace App\Console\Commands\Sys\Charge;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use App\Exceptions\LogicException;
 
 /**
  * 每天早上 九点半 对指定的已经分拣了的小包订单，进行扣费出库。 也就是绕过扫描出库的环节。

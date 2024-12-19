@@ -2,17 +2,17 @@
 
 namespace MultiCurrency;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\InboundOrder;
 use App\OutboundOrder;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\InboundOrder;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Database\Seeders\AdminUserSeeder;

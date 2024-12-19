@@ -4,8 +4,6 @@ namespace App\Services\ExcelWriter;
 
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
-use Illuminate\Http\Response;
-use League\Csv\Writer;
 
 class OutboundOrderWriter extends DefaultWriter
 {

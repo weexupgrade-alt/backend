@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Services\Notify\Feishu;
 use App\Services\Robot\RobotService;
 use App\Traits\HasSnowflakePrimary;
@@ -23,10 +23,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
-use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
-use Psr\Container\NotFoundExceptionInterface;
+use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -110,6 +110,7 @@ class RobotOrderJob extends Model implements Auditable
         'last_request_event',
         'last_callback_event',
         'can_cancel', // 是否可以取消作业
+        'actions', // 可执行的操作
     ];
 
     public static $callbackEventsMap = [
@@ -155,6 +156,7 @@ class RobotOrderJob extends Model implements Auditable
             self::STATE_DESTROYED,
         ];
     }
+
     public static function getJobMethods()
     {
         return [
@@ -180,6 +182,72 @@ class RobotOrderJob extends Model implements Auditable
             $model->state = self::STATE_DELETED;
             $model->save();
         });
+    }
+
+    /**
+     * 获取作业的 actions
+     * @return array
+     */
+    public function getActionsAttribute(): array
+    {
+        // view-tasks 查看子任务
+        // view-logs 查看作业日志
+        // resend 重新推送
+        // cancel 终止拣货
+        // hold 暂停分拣
+        // release 释放已暂停分拣
+
+        // 拣货失败作业
+        // finish 完成分拣
+        // destory 作废
+
+        return $this->getAdminActions();
+    }
+
+    /**
+     * 判断作业是否拣货失败
+     */
+    public function isJobPickFailed(): bool
+    {
+        return in_array($this->state, [
+            static::STATE_FAILED,
+            static::STATE_DESTROYED,
+            static::STATE_MANUAL_SORTED
+        ]);
+    }
+
+    /**
+     * 获取作业的 admin actions
+     * @return array
+     */
+    protected function getAdminActions(): array
+    {
+        $actions = ['view-tasks', 'view-logs'];
+
+        if ($this->isJobPickFailed()) { //拣货失败
+            if ($this->state == static::STATE_FAILED) {
+                $actions = array_merge($actions, ['finish', 'destory']);
+            }
+            return $actions;
+        }
+
+        if ($this->state == static::STATE_SENDING) {
+            $actions = array_merge($actions, ['resend']);
+        }
+
+        if ($this->state == static::STATE_HOLD) {
+            $actions = array_merge($actions, ['release']);
+        }
+
+        if ($this->state == static::STATE_PROCESSING) {
+            $actions = array_merge($actions, ['hold']);
+        }
+
+        if ($this->can_cancel) {
+            $actions = array_merge($actions, ['cancel']);
+        }
+
+        return $actions;
     }
 
     /**

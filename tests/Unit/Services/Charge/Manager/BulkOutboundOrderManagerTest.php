@@ -2,25 +2,25 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\Commodity;
-use App\OutboundOrderDeliveryItem;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
-use Illuminate\Foundation\Testing\WithFaker;
-use Mockery;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\Helper;
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\OrderAddress;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\Helper;
-use App\OrderAddress;
+use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
-use Tests\FeatureTestCase;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\ChargeItemWithReduce;
-use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\BulkOutboundOrderManager;
+use App\Services\Charge\Manager\ChargeManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class BulkOutboundOrderManagerTest extends FeatureTestCase
 {

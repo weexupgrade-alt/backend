@@ -1,9 +1,12 @@
 <?php
 
+namespace Tests\Unit\Jobs\Kafka;
+
 use App\BackendTask;
-use Tests\TestCase;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
 
 class AdminBatchOutboundOrderPrintLabelsTest extends TestCase
 {

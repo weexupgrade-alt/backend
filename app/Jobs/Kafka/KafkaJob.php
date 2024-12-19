@@ -3,8 +3,8 @@
 namespace App\Jobs\Kafka;
 
 use App\BackendTask;
-use Carbon\Carbon;
 use App\Exceptions\LogicException;
+use Carbon\Carbon;
 
 abstract class KafkaJob
 {

@@ -2,13 +2,12 @@
 
 namespace Tests\Unit\Models;
 
-use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Tests\FeatureTestCase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class WarehouseStorageTaskTest extends FeatureTestCase
 {

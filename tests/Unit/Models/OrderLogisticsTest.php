@@ -6,8 +6,6 @@ use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
-use DateTimeZone;
-use Doctrine\DBAL\Types\DateTimeTzType;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 

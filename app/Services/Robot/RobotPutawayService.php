@@ -2,9 +2,9 @@
 
 namespace App\Services\Robot;
 
+use App\Exceptions\LogicException;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
-use App\Exceptions\LogicException;
 use App\Models\RobotPutawayJobTask;
 use GuzzleHttp\Exception\GuzzleException;
 

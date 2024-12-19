@@ -2,9 +2,6 @@
 
 namespace App\Services\GeneralParameterValidation;
 
-use App\Warehouse;
-use Illuminate\Validation\Rule;
-
 class GeneralParameterValidationParams
 {
     // 记录一些参数通用的验证规则，

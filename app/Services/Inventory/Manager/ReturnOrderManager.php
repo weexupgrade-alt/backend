@@ -4,10 +4,9 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\InventoryLog;
-use App\ReturnOrder;
-use App\Services\Inventory\WarehouseManager;
 use App\InboundOrderStocktake;
+use App\InventoryLog;
+use App\Services\Inventory\WarehouseManager;
 
 class ReturnOrderManager extends InventoryManager
 {

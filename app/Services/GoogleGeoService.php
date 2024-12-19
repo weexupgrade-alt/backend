@@ -7,7 +7,6 @@ use App\Helper;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
-use Illuminate\Support\Facades\Log;
 
 class GoogleGeoService
 {

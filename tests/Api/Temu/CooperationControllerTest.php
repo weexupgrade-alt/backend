@@ -4,12 +4,9 @@ namespace Tests\Api\Temu;
 
 use App\Models\Temu\TemuCooperationTrace;
 use App\Models\TemuSkuMap;
-use App\Models\WarehouseShippingChannel;
 use App\Services\Temu\Tools\TemuTools;
-use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class CooperationControllerTest extends FeatureTestCase

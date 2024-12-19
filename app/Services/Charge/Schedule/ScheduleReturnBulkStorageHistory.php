@@ -2,9 +2,9 @@
 
 namespace App\Services\Charge\Schedule;
 
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\PutawayWarehouseCommodityBatch;
 
 class ScheduleReturnBulkStorageHistory extends ScheduleServer
 {

@@ -3,12 +3,12 @@
 namespace Http\Controllers\Admin\WarehousesStorageController;
 
 use App\Commodity;
-use App\User;
-use App\Warehouse;
-use App\InboundOrderStocktake;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Exception;

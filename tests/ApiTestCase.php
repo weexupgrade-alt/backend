@@ -3,8 +3,8 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Traits\Asserts;
 use Tests\Traits\ApiSignIn;
+use Tests\Traits\Asserts;
 
 class ApiTestCase extends TestCase
 {

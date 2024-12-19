@@ -13,7 +13,6 @@ $factory->define(WarehouseInventoryLog::class, function (Faker $faker) {
         'warehouse_id' => $warehouse_id,
         'change_method' => $faker->word(),
         'event' => $faker->randomElement(['commodity-storage-change','bulk-scattered-change']),
-        'data_type' => 'commodity',
         'add_quantity' => 1,
         'deduce_quantity' => 2,
         'before_quantity' => 3,

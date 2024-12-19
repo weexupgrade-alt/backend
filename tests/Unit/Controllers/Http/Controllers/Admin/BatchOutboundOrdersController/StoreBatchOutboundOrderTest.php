@@ -2,21 +2,21 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\OutboundOrderPickingBatch;
 use App\Commodity;
+use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\User;
 use App\Warehouse;
-use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Facades\Artisan;
-use SebastianBergmann\RecursionContext\InvalidArgumentException;
-use PHPUnit\Framework\ExpectationFailedException;
+use Illuminate\Support\Facades\Queue;
 use InvalidArgumentException as GlobalInvalidArgumentException;
+use PHPUnit\Framework\ExpectationFailedException;
+use SebastianBergmann\RecursionContext\InvalidArgumentException;
 
 class StoreBatchOutboundOrderTest extends RobotTestCase
 {

@@ -2,41 +2,39 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\OutboundOrderPickingBatch;
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\Models\Robot;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
-use App\Models\RobotTote;
 use App\Models\RobotToteBin;
 use App\Models\RobotUser;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehouseStorageBox;
+use App\OutboundOrderPickingBatch;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Contracts\Container\BindingResolutionException;
 use Exception;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
-use InvalidArgumentException;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\InvalidCastException;
-use LogicException;
-use Symfony\Component\HttpFoundation\Exception\BadRequestException;
-use SebastianBergmann\RecursionContext\InvalidArgumentException as RecursionContextInvalidArgumentException;
-use PHPUnit\Framework\ExpectationFailedException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Cache;
+use InvalidArgumentException;
+use LogicException;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Util\Xml\Exception as XmlException;
-use Psr\Container\NotFoundExceptionInterface;
 use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
+use SebastianBergmann\RecursionContext\InvalidArgumentException as RecursionContextInvalidArgumentException;
 use Spatie\ArrayToXml\ArrayToXml;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Tests\FeatureTestCase;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 class RobotTestCase extends FeatureTestCase

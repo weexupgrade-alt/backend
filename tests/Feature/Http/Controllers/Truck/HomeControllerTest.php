@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Http\Controllers\Truck;
 
-use App\AdminUser;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;

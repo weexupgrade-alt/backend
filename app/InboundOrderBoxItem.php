@@ -4,17 +4,24 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\SingletonPool\PoolIsFirstEntry;
 use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property Commodity $commodity
+ * @property int $commodity_id
+ * @property InboundOrderBox $box
+ * @property InboundOrder $entry
+ */
 class InboundOrderBoxItem extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
 
     protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
     protected $appends = [];
@@ -24,11 +31,6 @@ class InboundOrderBoxItem extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
-        //注意ReturnPlanEntryBoxItem也继承此类。而ReturnPlanEntryBoxItem是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [InboundOrderBoxItem::class])) {
-            self::observe(CreateDataTypeObserver::class);
-        }
         // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
         self::observe(CommodityMergeBuCreatedObserver::class);
     }
@@ -38,11 +40,17 @@ class InboundOrderBoxItem extends Model implements Auditable
         return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasOneThrough
+     */
     public function entry()
     {
         return $this->hasOneThrough(InboundOrder::class, InboundOrderBox::class, 'id', 'id', 'box_id', 'entry_id')->withTrashed();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
     public function box()
     {
         return $this->belongsTo(InboundOrderBox::class, 'box_id');

@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Robot\OrderJob;
 
-use App\OutboundOrderPickingBatch;
 use App\Helper;
+use App\OutboundOrderPickingBatch;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Container\BindingResolutionException;

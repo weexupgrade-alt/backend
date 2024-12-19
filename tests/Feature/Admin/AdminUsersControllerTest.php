@@ -6,11 +6,11 @@ use App\AdminRole;
 use App\AdminUser;
 use App\AdminUserPermission;
 use App\Warehouse;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Lauthz\Models\Rule;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class AdminUsersControllerTest extends FeatureTestCase
 {
