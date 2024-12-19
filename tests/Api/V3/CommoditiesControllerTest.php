@@ -215,6 +215,16 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals(11, $responseData['data'][0]['totalCount']);
+        //查一个不存在的商品
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/commodity-stock-info/123456', [
+            'erpName' => User::ERP_MABANG,
+            'warehouseId' => 1
+        ]);
+        $response->assertStatus(200);
+        $responseData = $response->json('data.data');
+        $this->assertEquals(0, count($responseData));
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -244,6 +254,7 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function testStockInfoList()
     {
         $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
+        $commodity2 = factory(Commodity::class)->create(['user_id' => 80000]);
         $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
@@ -269,7 +280,10 @@ class CommoditiesControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/commodity-stock-list', [
             'erpName' => User::ERP_MABANG,
-            'warehouseId' => 1
+            'warehouseId' => 1,
+            'isEnabled' => 'enabled',
+            'multiSkuOrBarCode' => "$commodity->barCode,$commodity2->barCode",
+            "name" => $commodity->declareChineseName,
         ]);
         $response->assertStatus(200);
         $responseData = $response->json('data');

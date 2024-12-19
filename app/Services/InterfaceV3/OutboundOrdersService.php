@@ -459,8 +459,6 @@ class OutboundOrdersService
                     $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
                 } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData($deliveries);
-                } else {
-                    $order->createOrderFromData($deliveries, $isTransport);
                 }
             });
         }

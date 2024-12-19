@@ -162,7 +162,7 @@ class InboundOrderControllerTest extends FeatureTestCase
     public function testUpdate()
     {
         //创建一个入库单
-        $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000]);
+        $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000, 'state' => InboundOrder::STATE_DRAFT]);
         //更新入库单
         $responseData['trackingNumber'] = $this->faker->randomNumber(8);
         $responseData['isTransport'] = false;
@@ -230,7 +230,8 @@ class InboundOrderControllerTest extends FeatureTestCase
         //\u4e0d\u652f\u6301\u7684\u6587\u4ef6\u7c7b\u578b
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的文件类型', $message);
-
+        $responseData['commercialInvoiceFile'] =
+            base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
         //不传trackingNumber
         $responseData['trackingNumber'] = '';
         $response = $this->withHeaders([
@@ -252,6 +253,14 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $resMessage = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
+        //订单不存在，请核对
+        $responseData['erpName'] = User::ERP_MABANG;
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('PUT', 'api/v3/inbound-orders/1', $responseData);
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('订单不存在，请核对', $message);
         //不支持的发货类型，请核对
         $responseData['erpName'] = User::ERP_MABANG;
         $responseData['entryType'] = 'test';
@@ -333,9 +342,9 @@ class InboundOrderControllerTest extends FeatureTestCase
     public function testIndex()
     {
         //创建一个入库单
-        $inboundOrder = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => false, 'entry_type' => 'partly', 'trackingNumber' => 80000]);
-        $inboundOrder2 = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => false, 'entry_type' => 'partly', 'trackingNumber' => 80000]);
-        $inboundOrder3 = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => true, 'entry_type' => 'partly', 'trackingNumber' => 80000]);
+        $inboundOrder = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'entry_type' => 'partly', 'user_id' => 80000, 'is_official_shipper' => false, 'entry_type' => 'partly', 'trackingNumber' => 80000]);
+        $inboundOrder2 = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => false, 'entry_type' => 'partly', 'trackingNumber' => 80001]);
+        $inboundOrder3 = factory(InboundOrder::class)->create(['warehouse_id' => 1, 'user_id' => 80000, 'is_official_shipper' => true, 'entry_type' => 'partly', 'trackingNumber' => 80003]);
         //创建入库单的boxes
         $inboundOrder->boxes()->create([
             'boxId' => 1,
@@ -350,21 +359,68 @@ class InboundOrderControllerTest extends FeatureTestCase
                 ]
             ]
         ]);
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/inbound-orders', [
+        $responseData = [
             'erpName'  => User::ERP_MABANG,
             'state'    => InboundOrder::STATE_DRAFT,
             'entryId' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
             'isOfficialShipper' => false,
             'entry_type' => 'partly',
-            'trackingNumber' => "80000",
             'queryDateRange' => date('Y-m-d', strtotime('-1 day')) . ' - ' . date('Y-m-d'),
             'warehouseId' => 1
-        ]);
+        ];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', $responseData);
         $response->assertStatus(200);
         $data = $response->json('data.data');
         $this->assertEquals(count($data), 3);
+
+        $responseData['entryId'] = $inboundOrder->entryId;
+        $responseData['entryType'] = 'partly';
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(200);
+        $data = $response->json('data.data');
+        $this->assertEquals(count($data), 1);
+
+        unset($responseData['entryId']);
+        $responseData['trackingNumber'] = "$inboundOrder2->trackingNumber,$inboundOrder->trackingNumber";
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', $responseData);
+        $response->assertStatus(200);
+        $data = $response->json('data.data');
+        $this->assertEquals(count($data), 2);
+
+
+        $redData = [
+            'erpName'  => User::ERP_MABANG,
+            'state'    => InboundOrder::STATE_DRAFT,
+            'entryId' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
+            'entry_type' => 'partly',
+            'trackingNumber' => "80000",
+            'queryDateRange' => date('Y-m-d', strtotime('-1 day')) . ' - ' . date('Y-m-d'),
+            'warehouseId' => 1,
+            'filterZeroBoxEntry' => true,
+            'isTransport' => true,
+            'isOfficialShipper' => true
+        ];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', $redData);
+        $response->assertStatus(200);
+        $data = $response->json('data.data');
+        $this->assertEquals(count($data), 0);
+
+        $redData['isOfficialShipper'] = false;
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/inbound-orders', $redData);
+        $response->assertStatus(200);
+        $data = $response->json('data.data');
+        $this->assertEquals(count($data), 0);
+
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

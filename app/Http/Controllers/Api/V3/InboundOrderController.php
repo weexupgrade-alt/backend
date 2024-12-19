@@ -57,6 +57,9 @@ class InboundOrderController extends ApiController
             //2024-12-01 - 2024-12-08 这个格式
             ///^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/ 这个格式 正则匹配
             'queryDateRange'      => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
+            'IsTransport'        => 'boolean',
+            'filterZeroBoxEntry' => 'boolean',
+            'isOfficialShipper' => 'boolean',
         ], [
             'erpName.required'          => 'ERP名称必须填写',
             'erpName.string'            => 'ERP名称必须是字符串',

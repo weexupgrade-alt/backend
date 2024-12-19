@@ -51,6 +51,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'deliveries.*.formData.shipTo.postalCode'                       => 'required|string',
             'warehouseId'                                                   => 'required|max:999999999999999999',
             'erpName'                                                       => 'required|string',
+            'isTransport'                                                   => 'nullable',
         ];
     }
 

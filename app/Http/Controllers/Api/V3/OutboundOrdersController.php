@@ -36,18 +36,6 @@ class OutboundOrdersController extends ApiController
      */
     public function index(Request $request): JsonResponse
     {
-        //queryMultiOrderId  订单号/跟踪号
-        //SKU  SKU/条码
-        //queryContactName  收件人
-        //warehouseId 仓库id
-        //queryRefNo  参考号
-        //orderType  出库类型
-        //queryChannel  物流渠道
-        //currentState  订单状态
-        //queryIsMultiOrder  是否多单
-        //queryTrackingStatus  物流状态
-        //isOutOfStock: 是否缺货
-        //isTransport: 是否转运
         $this->validate($request, [
             'warehouseId'         => 'nullable|integer',//仓库Id
             'queryMultiOrderId'   => 'nullable|string',//订单号/跟踪号
@@ -61,11 +49,11 @@ class OutboundOrdersController extends ApiController
             'queryDateRange'      => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
             'erpName'             => 'required|string',//erp名称
             'currentState'        => 'nullable|string',//订单状态
-            'queryIsMultiOrder'   => 'nullable|string',//是否多单
+            'queryIsMultiOrder'   => 'nullable|bool',//是否多单
             'queryTrackingStatus' => 'nullable|string',//物流状态
-            'isOutOfStock'        => 'nullable|bool',//是否缺货
-            'isTransport'         => 'nullable|string',//是否转运
-            'customChannel'       => 'nullable|string',//是否自提
+            'isOutOfStock'        => 'nullable|boolean',//是否缺货
+            'isTransport'         => 'nullable|bool',//是否转运
+            'customChannel'       => 'nullable|int',//是否自提
         ], [
             'warehouseId.integer'         => '仓库Id必须是整数',
             'queryMultiOrderId.string'    => '订单号/跟踪号必须是字符串',
@@ -78,11 +66,11 @@ class OutboundOrdersController extends ApiController
             'erpName.required'            => 'ERP名称必须填写',
             'erpName.string'              => 'ERP名称必须是字符串',
             'currentState.string'         => '订单状态必须是字符串',
-            'queryIsMultiOrder.string'    => '是否多单必须是字符串',
+            'queryIsMultiOrder.bool'    => '是否多单必须是字符串',
             'queryTrackingStatus.string'  => '物流状态必须是字符串',
-            'isOutOfStock.bool'         => '是否缺货必须是字符串',
-            'isTransport.string'          => '是否转运必须是字符串',
-            'customChannel.string'        => '是否自提必须是字符串',
+            'isOutOfStock.bool'         => '是否缺货必须是布尔值',
+            'isTransport.bool'          => '是否转运必须是布尔值',
+            'customChannel.int'        => '是否自提必须是整数',
             'queryDateRange.date_range'        => '创建时间范围格式错误',
             'queryDateRange.nullable'     => '创建时间范围必须是字符串',
         ]);
@@ -181,6 +169,7 @@ class OutboundOrdersController extends ApiController
                 foreach ($requestData['deliveries'] as &$deliveriesInfo) {
                     // box 里面需要包材
                     foreach ($deliveriesInfo['boxes'] as &$box) {
+                        $box['box_id'] = $box['boxId'];
                         $box['package_type'] = $box['packageType'];
                     }
                     //formData处理

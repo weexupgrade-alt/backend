@@ -118,7 +118,43 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
-        $order = $this->prepareData();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id'      => $this->user->id,
+            'warehouse_id' => 1,
+            'erp_order_id' => $this->faker->randomNumber(8),
+            'erp_name'     => User::ERP_DIANXIAOMI,
+            'stock_sufficiency' => true,
+            'is_transport' => true,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'shipping_channel_key' => 'FedEx_GRD',
+            'item_count' => 1,
+            'delivery_info' => '在途',
+        ]);
+        //订单改为在途
+        $order->update(['state' => 'finished']);
+        //delivery
+        factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'custom_channel' => 0,
+            'reference_1' => '123456789',
+        ]);
+        //创建一个商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'SKU' . $this->faker->randomNumber(8),
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'contact_name' => 'NAME',
+        ]);
+        //succeed
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
@@ -126,11 +162,92 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId' => $order->warehouse_id,
             'startDate' => $order->created_at->toDateString(),
             'endDate' => $order->created_at->toDateString(),
-            'orderIds' => $order->orderId,
+            'queryMultiOrderId' => $order->orderId,
+            'isOutOfStock' => false,
+            'isTransport' => true,
+            'customChannel' => 0,
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'SKU' => $commodity->SKU,
+            'queryChannel' => $order->shipping_channel_key,
+            'queryIsMultiOrder' => true,
+            'queryTrackingStatus' => '在途',
+            'queryRefNo' => '123456789',
+            'queryContactName' => 'NAME',
         ]));
         $response->assertStatus(200);
-        $data = $response->content();
-        $this->assertStringContainsString('items', $data);
+        $resData = $response->json('data.data');
+        $this->assertEquals($order->orderId, $resData[0]['orderId']);
+        //fail
+        //OutboundOrderDelivery custom_channel改为1
+        factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'custom_channel' => 1,
+            'reference_1' => '123456789',
+        ]);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', [
+            'erpName' => User::ERP_MABANG,
+            'warehouseId' => $order->warehouse_id,
+            'startDate' => $order->created_at->toDateString(),
+            'endDate' => $order->created_at->toDateString(),
+            'queryMultiOrderId' => $order->orderId,
+            'isOutOfStock' => true,
+            'isTransport' => true,
+            'customChannel' => 1,
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'SKU' => $commodity->SKU,
+            'queryChannel' => $order->shipping_channel_key,
+            'queryIsMultiOrder' => true,
+            'queryTrackingStatus' => '在途',
+            'queryRefNo' => '123456789',
+            'queryContactName' => 'NAME',
+        ]));
+        $response->assertStatus(200);
+        $redData = $response->json('data.data');
+        $this->assertEquals(0, count($redData));
+
+        //查询时间范围不能超过三个月
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', [
+            'erpName' => User::ERP_MABANG,
+            'queryDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->addMonths(4)->toDateString(),
+        ]));
+
+        $message = $response->json('message');
+        $this->assertStringContainsString('查询时间范围不能超过三个月', $message);
+
+        //错误状态查询
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', [
+            'erpName' => User::ERP_MABANG,
+            'currentState' => 'confirmed'
+        ]));
+        $redData = $response->json('data.data');
+        $this->assertEquals(0, count($redData));
+
+        //错误状态查询
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', [
+            'erpName' => User::ERP_MABANG,
+            'currentState' => 'deleted'
+        ]));
+        $redData = $response->json('data.data');
+        $this->assertEquals(0, count($redData));
+
+        //错误状态查询
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', [
+            'erpName' => User::ERP_MABANG,
+            'currentState' => 'finished'
+        ]));
+        $redData = $response->json('data.data');
+        $this->assertEquals(1, count($redData));
+
         //查询不到订单
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -139,9 +256,9 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId' => $order->warehouse_id,
             'startDate' => $order->created_at->toDateString(),
             'endDate' => $order->created_at->toDateString(),
-            'orderIds' => '123456789',
         ]));
         $response->assertStatus(200);
+
         //不传erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -152,6 +269,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'orderIds' => $order->orderId,
         ]));
         $response->assertStatus(400);
+
         //错误的erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -166,6 +284,23 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //\u4e0d\u652f\u6301\u7684ERP,\u8bf7\u8054\u7cfb\u5ba2\u670d
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+
+        //创建一个大宗订单
+        $bulkOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
+        ]);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->get(route('api.v3.outboundOrders.index', [
+            'erpName' => User::ERP_MABANG,
+            'warehouseId' => $bulkOrder->warehouse_id,
+            'OrderType' => BulkOutboundOrder::TYPE_TRANSFER,
+        ]));
+        $response->assertStatus(200);
+        $resData = $response->json('data.data');
+        $this->assertEquals($bulkOrder->orderId, $resData[0]['orderId']);
     }
 
     /**
@@ -178,6 +313,23 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     public function testShow()
     {
         $order = $this->prepareData();
+        //创建deliveries
+        factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'custom_channel' => 0,
+            'reference_1' => '123456789',
+        ]);
+        //创建一个商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'SKU' . $this->faker->randomNumber(8),
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/outbound-orders/' . $order->orderId, [
@@ -200,6 +352,49 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id'      => $this->user->id,
+            'warehouse_id' => 1,
+            'erp_order_id' => $this->faker->randomNumber(8),
+            'erp_name'     => User::ERP_DIANXIAOMI,
+            'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        //创建deliveries
+        factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'custom_channel' => 0,
+            'reference_1' => '123456789',
+        ]);
+        //创建一个商品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'SKU' . $this->faker->randomNumber(8),
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('GET', 'api/v3/outbound-orders/' . $order->orderId, [
+            'erpName' => User::ERP_MABANG,
+        ]);
+        $response->assertStatus(200);
     }
 
     /**
@@ -250,7 +445,8 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'user_id'      => $this->user->id,
             'warehouse_id' => 1,
             'erp_order_id' => $this->faker->randomNumber(8),
-            'erp_name'     => User::ERP_DIANXIAOMI
+            'erp_name'     => User::ERP_DIANXIAOMI,
+            'stock_sufficiency' => true
         ]);
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -265,7 +461,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'orderable_id' => $order['id'],
             'orderable_type' => OutboundOrder::class,
         ]);
-        //WarehouseShippingChannel
 
         return $order;
     }
@@ -273,7 +468,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     /**
      * @return void
      * @group v3
-     * 创建出库单 失败
+     * 创建出库单
      * @group outboundOrdersStore
      */
     public function testOutboundOrdersStore()
@@ -326,6 +521,18 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             $orderData
         );
         $response->assertStatus(200);
+        //错误的产品id
+        $orderData['items'][0]['id'] = "3333333333";
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $response->assertStatus(422);
+        //产品ID不存在
+        $message = $response->json('message');
+        $this->assertStringContainsString('产品ID不存在', $message);
         //错误的erp
         $orderData['erpName'] = 'test';
         $response = $this->withHeaders([
@@ -337,6 +544,16 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $response->assertStatus(422);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
+        //错误的渠道shippingChannelKey
+        $orderData['erpName'] = User::ERP_MABANG;
+        $orderData['shippingChannelKey'] = 'TEXT';
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(
+            route('api.v3.outboundOrders.store'),
+            $orderData
+        );
+        $response->assertStatus(422);
     }
 
     /**
@@ -408,6 +625,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 [
                     'boxes' => [
                         [
+                            'boxId' => 1,
                             'items' => [
                                 [
                                     'id' => $commodity->id,
@@ -445,12 +663,58 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             ],
             'warehouseId' => 1,
             'erpName' => User::ERP_MABANG,
-            'orderType' => 'bill_to_third'
+            'orderType' => 'bill_to_third',
+            'isTransport' => true,
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
         $response->assertStatus(200);
+        //禁止创建多个发货单
+        $orderData['deliveries'][] = [
+            'boxes' => [
+                [
+                    'boxId' => 1,
+                    'items' => [
+                        [
+                            'id' => $commodity->id,
+                            'count' => 1
+                        ]
+                    ],
+                    'packageType' => 'custom'
+                ]
+            ],
+            'formData' => [
+                'shipFrom' => [
+                    'contactName' => 'fahuoxin',
+                    'phone' => 'dianhua'
+                ],
+                'reference_1' => 'C1',
+                'reference_2' => 'C2',
+                'shippingChannelKey' => 'FedEx_GRD',
+                'billThirdParty' => [
+                    'billThirdPartyAccount' => 'zhanghao',
+                    'billThirdPartyPostalCode' => 'youbian'
+                ],
+                'shipTo' => [
+                    'contactName' => 'zs',
+                    'phone' => '13111111111',
+                    'email' => "12@qq.com",
+                    'street1' => '1111',
+                    'street2' => '22222',
+                    'country' => 'US',
+                    'state' => 'Z',
+                    'city' => 'CS',
+                    'postalCode' => '40000'
+                ],
+            ],
+        ];
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('POST', 'api/v3/outbound-orders', $orderData);
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('禁止创建多个发货单', $message);
         //错误的erp
         $orderData['erpName'] = 'test';
         $response = $this->withHeaders([
@@ -484,6 +748,15 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //查询出库单是否存在
         $selectCount = OutboundOrder::query()->where('orderId', $outboundOrder->orderId)->count();
         $this->assertEquals(0, $selectCount);
+        //'订单不存在: ' . $orderId
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('DELETE', 'api/v3/outbound-orders/' . 3333, [
+            'erpName' => User::ERP_MABANG,
+        ]);
+        $response->assertStatus(422);
+        $message = $response->json('message');
+        $this->assertStringContainsString('订单不存在: 3333', $message);
         //不传erp
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

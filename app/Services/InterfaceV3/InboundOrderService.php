@@ -130,18 +130,7 @@ class InboundOrderService
         }
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
-        $resources = $resourcesQuery->paginate(request('limit', 20));
-
-        foreach ($resources as $info) {
-            $inboundOrder = new InboundOrder();
-            // 获取上架情况
-            $info['put_on_at'] = '';
-            $putOnAt = $inboundOrder->getFirstPutOnTime($info->id);
-            if ($putOnAt) {
-                $info['put_on_at'] = $putOnAt;
-            }
-        }
-        return $resources;
+        return $resourcesQuery->paginate(request('limit', 20));
     }
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
     {
@@ -161,7 +150,7 @@ class InboundOrderService
         $entryId = $request->input('entryId', null);
         $isTransport = $request->input('isTransport');
         $filterZeroBoxEntry = $request->input('filterZeroBoxEntry', false); // 用来和 isTransport 一起过滤掉没有箱子的入库单
-        $isOfficialShipper = $request->input('isOfficialShipper');
+        $isOfficialShipper = $request->input('isOfficialShipper', false);
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
@@ -170,6 +159,7 @@ class InboundOrderService
         $resourcesQuery = InboundOrder::query()
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id);
+
         $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
 
         if ($isOfficialShipper == 'true') {
@@ -253,12 +243,6 @@ class InboundOrderService
                 'barCode',
             ]);
         });
-        // 获取上架情况
-        $inboundOrderInfo['put_on_at'] = '';
-        $putOnAt = $inboundOrderInfo->getFirstPutOnTime($inboundOrderInfo->id);
-        if ($putOnAt) {
-            $inboundOrderInfo['put_on_at'] = $putOnAt;
-        }
         return $inboundOrderInfo;
     }
 
