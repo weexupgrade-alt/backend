@@ -91,16 +91,23 @@ class OutboundOrdersController extends BaseController
 
         // 查不到小包订单，查大宗订单
         $deliveryBoxes = OutboundOrderDeliveryBox::query()
-            ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-            ->where(function ($query) use ($query1, $query2) {
+            ->where('created_at', '>', now()->startOfDay()->addMonths(-6))
+            ->where(function ($query) use ($query1, $query2, $query3) {
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);
+                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
+                    $query->orWhere('tracking_no', $query3);
+                }
             })
-            ->orWhereHas('delivery.order', function ($query) use ($query1, $query2) {
+            ->orWhereHas('delivery.order', function ($query) use ($query1, $query2, $query3) {
                 $query->where('orderId', $query1)
                     ->orWhere('tracking_no', $query1)
                     ->orWhere('orderId', $query2)
                     ->orWhere('tracking_no', $query2);
+                if (strlen($query1) >= 34 && strlen($query3) >= 1) {
+                    $query->orWhere('orderId', $query3)
+                        ->orWhere('tracking_no', $query3);
+                }
             })
             ->get();
 
