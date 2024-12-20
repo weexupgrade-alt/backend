@@ -24,14 +24,6 @@ class ExcelReader extends DefaultValueBinder
      */
     public function pushAsyncTask($file): array
     {
-        $validator = Validator::make(
-            ['file' => $file],
-            //判断后缀名
-            ['file' => 'required|file|max:10240'],
-        );
-        if ($validator->fails()) {
-            throw new LogicException($validator->errors()->first());
-        }
         $originalName = $file->getClientOriginalName();
         //检查后缀名是否是xlsx
         if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {

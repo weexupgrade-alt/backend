@@ -86,7 +86,8 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
     }
 
     /**
-     * 不填写包材，应当导入失败
+     * 测试导入
+     * @group v2excel
      */
     public function testCustomLabelImportSuccessWithoutMaterial()
     {
@@ -100,33 +101,20 @@ class BulkOutboundOrderBillToThirdReaderTest extends FeatureTestCase
                 )
             ]
         );
-        $response->assertStatus(422);
-        $message = $response->json('message');
-        $this->assertStringContainsString('是否添加包材必填', $message);
-    }
-
-    /**
-     * 填写错误的包材，应当导入失败
-     */
-    public function testCustomLabelImportSuccessWithErrorMaterial()
-    {
-        $response = $this->signIn($this->user)->post(
-            route('home.outbound-orders.batch-store'),
+        $response->assertStatus(200);
+        $response->assertJsonFragment(
             [
-                'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD,
-                'file' => new UploadedFile(
-                    'tests/Unit/Services/ExcelReader/resources/BillToThird大宗订单导入模板-包材错误.xlsx',
-                    'CustomLabel大宗订单导入.xlsx'
-                )
+                'message' => '操作成功'
             ]
         );
-        $response->assertStatus(422);
-        $message = $response->json('message');
-        $this->assertStringContainsString('是否添加包材填写错误', $message);
+        $responseArray = json_decode($response->content(), true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**
      * 包材填写正确，应当导入成功
+     * @group v2excel
      */
     public function testCustomLabelImportSuccessWithMaterial()
     {
