@@ -34,7 +34,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
 
     /**
      * @return void
-     * @todo 上传文件暂不支持测试
+     * @group v2excel
      */
     public function testBatchStore()
     {

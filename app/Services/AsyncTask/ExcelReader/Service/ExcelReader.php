@@ -24,6 +24,9 @@ class ExcelReader extends DefaultValueBinder
      */
     public function pushAsyncTask($file): array
     {
+        if (!$file) {
+            throw new LogicException('上传文件为空');
+        }
         $originalName = $file->getClientOriginalName();
         //检查后缀名是否是xlsx
         if (pathinfo($originalName, PATHINFO_EXTENSION) != 'xlsx') {
