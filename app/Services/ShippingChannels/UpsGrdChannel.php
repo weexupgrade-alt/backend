@@ -2,7 +2,9 @@
 
 namespace App\Services\ShippingChannels;
 
+use App\ReturnOrder;
 use App\ShippingChannel;
+use App\ShippingOrderInterface;
 
 class UpsGrdChannel extends ShippingChannel
 {
@@ -14,5 +16,18 @@ class UpsGrdChannel extends ShippingChannel
 
         // 将配置应用到渠道
         $this->attributes = $attributes;
+    }
+
+    public function getShippingPrice(ShippingOrderInterface $order)
+    {
+        $shippingCharge = parent::getShippingPrice($order);
+
+        // 使用 UPS Ground 渠道退件 价格固定加 1.5
+        $class = get_class($order);
+        if (ReturnOrder::class == $class || strpos($class, 'ReturnOrder') !== false) {
+            $shippingCharge += 1.5;
+        }
+
+        return $shippingCharge;
     }
 }
