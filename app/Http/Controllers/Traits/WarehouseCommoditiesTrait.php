@@ -511,6 +511,8 @@ trait WarehouseCommoditiesTrait
             ->leftJoin('outbound_order_delivery_items', 'outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
             ->whereNull('outbound_orders.deleted_at')
             ->whereNull('order_items.deleted_at')
+            ->whereNull('outbound_order_deliveries.deleted_at')
+            ->whereNull('outbound_order_delivery_items.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->whereIn('outbound_orders.state', [
                 OutboundOrder::STATE_WAITING_FOR_SORT,

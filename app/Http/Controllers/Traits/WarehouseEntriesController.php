@@ -479,7 +479,7 @@ trait WarehouseEntriesController
                 $item->delete();
             });
             $warehouseEntry->boxes()->each(function ($box) {
-               $box->delete();
+                $box->delete();
             });
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
