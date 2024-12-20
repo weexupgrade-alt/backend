@@ -268,7 +268,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         $order->shipping_channel_key = 'DHL_EC_EXP';
         $manager->shouldReceive('isResidentialExtraTime')->andReturn(true);
         $manager->chargeable = $order;
-        $this->expectExceptionMessage('住宅地址附加费：该渠道不支持住宅地址附加费 - DHL_EC_EXP');
+        $this->expectExceptionMessage('住宅地址附加费：该渠道不支持 - DHL_EC_EXP');
         $manager->getResidentialExtraPrice();
     }
     /**
