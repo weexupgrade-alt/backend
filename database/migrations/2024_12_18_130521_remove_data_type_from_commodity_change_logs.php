@@ -1,4 +1,5 @@
 <?php
+// phpcs:ignoreFile
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -26,7 +27,6 @@ class RemoveDataTypeFromCommodityChangeLogs extends Migration
     public function down()
     {
         Schema::table('commodity_change_logs', function (Blueprint $table) {
-
         });
     }
 }
