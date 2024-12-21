@@ -25,7 +25,7 @@ abstract class DefaultWriter
     {
         $writer = Writer::createFromString();
         $writer->insertOne($this->header());
-        $writer->insertAll($this->transform($this->data));
+        $writer->insertAll($this->transform());
         $writer->setOutputBOM(Reader::BOM_UTF8);
 
         return new Response($writer->getContent(), 200, [
@@ -40,7 +40,7 @@ abstract class DefaultWriter
     {
         $writer = Writer::createFromString();
         $writer->insertOne($this->header());
-        $writer->insertAll($this->transform($this->data));
+        $writer->insertAll($this->transform());
         $writer->setOutputBOM(Reader::BOM_UTF8);
 
         file_put_contents(storage_path($this->filename), $writer->getContent());

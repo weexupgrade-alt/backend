@@ -24,6 +24,7 @@ class ExcelReader extends DefaultValueBinder
      */
     public function pushAsyncTask($file): array
     {
+        //验证文件是否为空
         if (!$file) {
             throw new LogicException('上传文件为空');
         }

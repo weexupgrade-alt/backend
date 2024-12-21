@@ -164,9 +164,6 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 $this->box->type = 'box';
                 $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
                 $this->box->package_type = $this->setPackageType($row, $data['identifier']);
-
-                // 每次创建新订单， 清空订单商品数据
-                $this->commodity = [];
             }
 
             foreach ($data['commodities'] as $subordinate) {

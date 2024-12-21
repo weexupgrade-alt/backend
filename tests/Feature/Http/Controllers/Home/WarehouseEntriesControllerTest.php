@@ -3,13 +3,13 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use App\InboundOrder;
-use App\InboundOrderBox;
-use App\InboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -34,7 +34,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
 
     /**
      * @return void
-     * @group v2excel
+     * @todo 上传文件暂不支持测试
+     * @group 332
      */
     public function testBatchStore()
     {
@@ -49,6 +50,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         foreach ($bodyList as $body) {
             $response = $this->json('POST', 'home/warehouse-entries/batch-create', $body);
             $response->assertStatus(422);
+            $resMessage = $response->json('message');
+            $this->assertEquals('上传文件为空', $resMessage);
         }
     }
 
