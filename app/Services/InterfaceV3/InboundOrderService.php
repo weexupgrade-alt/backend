@@ -10,14 +10,6 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
-use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryBoxItem;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
-use App\Services\ExcelWriter\WarehouseEntryWriter;
-use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
-use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,17 +42,17 @@ class InboundOrderService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param $request
-     * //data.is_official_shipper 是否至美通承运
-     * //data.entry_type 发货类型
-     * //data.trackingNumber 运单号
-     * //data.commercial_invoice_url //Commercial Invoice
-     * //data.packing_list_url //Packing List
-     * //data.customs_file_url //Custom File
-     * //data.boxes //箱子数据
-     * //data.remark //备注
-     * //data.is_transport //是否运输 作用于entry_type确定的
+     * node: //data.is_official_shipper 是否至美通承运
+     * node: //data.entry_type 发货类型
+     * node: //data.trackingNumber 运单号
+     * node: //data.commercial_invoice_url //Commercial Invoice
+     * node: //data.packing_list_url //Packing List
+     * node: //data.customs_file_url //Custom File
+     * node: //data.boxes //箱子数据
+     * node: //data.remark //备注
+     * node: //data.is_transport //是否运输 作用于entry_type确定的
      * 创建入库单
+     *  @param $request
      * @throws LogicException
      */
     public function store($request): void
@@ -70,7 +62,7 @@ class InboundOrderService
         foreach ($request['boxes'] as $value) {
             foreach ($value['items'] as $item) {
                 /** @var Commodity $commodityModelName */
-                $commodityModelName::find($item['id']) ?: throw new LogicException('商品id:' . $item['id'] . '不存在');
+                $commodityModelName::query()->find($item['id']) ?: throw new LogicException('商品id:' . $item['id'] . '不存在');
             }
         }
         DB::transaction(function () use ($request) {

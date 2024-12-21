@@ -192,7 +192,7 @@ class CommoditiesService
             })->toArray();
 
         /** @var Commodity $info */
-        foreach ($resources as $info) {
+        foreach ($resources->items() as $info) {
             /** @psalm-suppress UndefinedMagicPropertyAssignment */
             $info->in_stock_count_detail = $countGroupByType[$info->id];
             /** @psalm-suppress UndefinedMagicPropertyAssignment */

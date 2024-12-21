@@ -6,7 +6,6 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -21,7 +20,6 @@ use App\User;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +34,7 @@ class OutboundOrdersService
      * @throws Exception
      * 查询出库单列表
      */
-    protected function dealCommonQueries(Request $request, $createdAtOrder = 'desc') //NOSONAR
+    protected function dealCommonQueries(Request $request, $createdAtOrder = 'desc')
     {
         $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
@@ -59,7 +57,6 @@ class OutboundOrdersService
         }
         // 精准查询移除时间限制
         $removeTime = false;
-
         $idIn = [0]; //放一个1占位
         $useIdIn = false;
         $this->baseQuery = OutboundOrder::query()->withoutGlobalScope(OutboundOrderTypeScope::class)
@@ -266,14 +263,14 @@ class OutboundOrdersService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * @param null $orderId //通过id查询订单
-     * @param null $erpOrderId //通过erpId查询订单
+     * @param string|null $orderId //通过id查询订单
+     * @param string|null $erpOrderId //通过erpId查询订单
      * 查询出库单详情
      * @throws LogicException
      */
-    public function show($orderId = null, $erpOrderId = null)
+    public function show(string $orderId = null, string $erpOrderId = null)
     {
-        if (!isset($orderId) && !isset($erpOrderId)) {
+        if ($orderId === null && $erpOrderId === null) {
             throw new LogicException('订单ID或者ERP订单ID必须传一个');
         }
         $order = OutboundOrder::query()
