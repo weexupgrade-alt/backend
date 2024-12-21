@@ -187,14 +187,16 @@ trait CommoditiesController
      */
     public function batchStore(Request $request): JsonResponse
     {
-        /** @var User|null $user */
-        $user = \Auth::user();
         $reader = new CommodityReader();
         try {
             $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
+            throw new LogicException($message);
+        } catch (Exception $e) {
+            $message = $e->getMessage();
+            Helper::writeLog('async_excel_writer_log', $message);
             throw new LogicException($message);
         }
     }

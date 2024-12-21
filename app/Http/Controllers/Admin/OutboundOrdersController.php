@@ -53,8 +53,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
-use function now;
-
 class OutboundOrdersController extends BaseController
 {
     protected function currentUser()
@@ -93,7 +91,7 @@ class OutboundOrdersController extends BaseController
 
         // 查不到小包订单，查大宗订单
         $deliveryBoxes = OutboundOrderDeliveryBox::query()
-            ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
+            ->where('created_at', '>', now()->startOfDay()->addMonths(-6))
             ->where(function ($query) use ($query1, $query2) {
                 $query->orWhere('tracking_no', $query1)
                     ->orWhere('tracking_no', $query2);

@@ -67,12 +67,6 @@ use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
 
-//文件服务新增
-// 大宗弃置
-// 一件代发弃置
-// 机器人服务
-// 异步导入服务
-
 return [
     'types' => [
         BTaskOutboundOrdersConfirm::TYPE => [

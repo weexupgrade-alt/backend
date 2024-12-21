@@ -13,8 +13,6 @@ class HostUserStatementsExcelWriter extends BackendTaskService
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = DeprecatedUserStatement::class;
-
     protected static $userType = AdminUser::class;
 
     protected static $action = 'print';
