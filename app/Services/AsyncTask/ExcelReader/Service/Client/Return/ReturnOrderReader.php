@@ -144,6 +144,10 @@ class ReturnOrderReader extends ExcelReader implements WithColumnLimit, OnEachRo
             $modelName = $this->newOrder();
             $this->order = new $modelName();
             $this->order->user_id = $userId;
+            //检查仓库是否存在
+            if (!Warehouse::byCode($row['warehouse_id'])) {
+                throw new LogicException("仓库代码为「" . $row['warehouse_id'] . "」的仓库不存在, 请检查后重新上传");
+            }
             $this->order->warehouse_id = Warehouse::byCode($row['warehouse_id'])->id;
             $this->order->shipping_channel_key = $row['shippingChannelKey'];
             $this->order->save();

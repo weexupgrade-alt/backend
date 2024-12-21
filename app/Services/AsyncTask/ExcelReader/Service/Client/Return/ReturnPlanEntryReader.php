@@ -92,9 +92,10 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
      * DateTime: 2024/9/6
      * @param array $orderData
      * @param int $userId
-     * @param int $id
+     * @param int $id //异步任务id
      * @return bool
      * @throws Exception
+     * //异步回调插入数据
      */
     public function setRow(array $orderData, int $userId, int $id): bool
     {
@@ -123,6 +124,7 @@ class ReturnPlanEntryReader extends ExcelReader implements WithColumnLimit, OnEa
                     $row['is_truck'] = $returnPlanEntryAdd['is_truck'] == '是';
                     $this->isCheckRepair = $returnPlanEntryAdd['is_check_repair'] == '是';
                     $user = User::query()->where('id', $userId)->first();
+                    /** @var User $user */
                     if ($this->isCheckRepair && !$user->can_use_check_repair) {
                         throw new LogicException("无维修检测业务权限，请联系客服开通");
                     }
