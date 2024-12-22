@@ -216,7 +216,9 @@ class ReturnPlanEntriesController extends BaseController
             $warehouseEntry->update($data);
 
             foreach ($warehouseEntry->boxes as $box) {
-                $box->items()->delete();
+                $box->items()->each(function ($boxItem) {
+                    $boxItem->delete();
+                });
                 $box->delete();
             }
 

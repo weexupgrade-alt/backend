@@ -123,7 +123,9 @@ class OutboundOrderDeliveryBoxesController extends Controller
             'packing_material_id' => $boxData['packing_material_id'],
         ]);
 
-        $box->items()->delete();
+        $box->items()->each(function ($item) {
+            $item->delete();
+        });
 
         foreach ($boxData['items'] as $itemData) {
             $item = new OutboundOrderDeliveryBoxItem([
@@ -147,7 +149,9 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
         $boxes = $delivery->boxes;
         foreach ($boxes as $box) {
-            $box->items()->delete();
+            $box->items()->each(function ($item) {
+                $item->delete();
+            });
             $box->delete();
         }
 
@@ -159,7 +163,9 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $box = OutboundOrderDeliveryBox::find($id);
         if ($box) {
             if ($box->items()) { /** @phpstan-ignore-line */
-                $box->items()->delete();
+                $box->items()->each(function ($item) {
+                    $item->delete();
+                });
             }
             $box->delete();
         }
