@@ -85,6 +85,53 @@ class BulkOrdersControllerTest extends FeatureTestCase
         $this->assertNotNull($orderList->bulkOutboundOrder);
         $this->assertEquals($orderList->bulkOutboundOrder->order_type, BulkOutboundOrder::TYPE_CUSTOMER_LABEL);
     }
+
+    public function testStoreAdds92PrefixToFedexGroundEconomyTrackingNumber(): void
+    {
+        Queue::fake();
+        $batchNo = $this->faker->numerify('test-batch-order-no-###');
+        $commodity = factory(Commodity::class)->create(
+            ['user_id' => $this->userId]
+        );
+        $batchData = [
+            "batchOrderNo" => $batchNo,
+            "createOrderTs" => Carbon::now()->timestamp,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "cwWarehouseCode" => "IL1",
+            "cwWarehouseRegionCode" => "US",
+            "logisticsProductList" => [],
+            "orderList" => [
+                [
+                    "cwSkuCode" => "{$commodity->SKU}",
+                    "orderSn" => "o00001",
+                    "qty" => "2"
+                ],
+            ],
+            "platform" => "Temu",
+            "carrierName" => "FedEx",
+            "carrierService" => "FedEx ground economy",
+            "trackingNumber" => "61290359305340708778",
+            "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "imgType" => "PDF",
+            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
+        ];
+        $batchData['sign'] = TemuTools::makeSign($batchData);
+        $this->postJson(route('temu.warehouse.order.create.with.label'), $batchData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($batchNo);
+        // 断言temu_query_bulk_batch_orders表中tracking_number字段值为9261290359305340708778
+        $this->assertDatabaseHas('temu_query_bulk_batch_orders', [
+            'tracking_number' => '9261290359305340708778',
+            'origin_tracking_number' => '61290359305340708778',
+        ]);
+    }
     /**
      * @group Temu
      * 测试重复创建出库单成功

@@ -45,6 +45,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $target_app_key
  * @property string $scene_id
  * @property int $status
+ * @property string $origin_tracking_number
  * @property Collection<TemuQueryBulkBatchOrderList> $bulkOrderList
  */
 class TemuQueryBulkBatchOrder extends Model implements Auditable
@@ -90,7 +91,8 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         'interface_type',
         'source_app_key',
         'target_app_key',
-        'scene_id'
+        'scene_id',
+        'origin_tracking_number'
     ];
 
 
