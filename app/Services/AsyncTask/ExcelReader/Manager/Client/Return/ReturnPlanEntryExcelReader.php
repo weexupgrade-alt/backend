@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Services\AsyncTask\ExcelReader\Manager\Client;
+namespace App\Services\AsyncTask\ExcelReader\Manager\Client\Return;
 
-use App\ReturnOrder;
+use App\ReturnPlanEntry;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
 
-class ReturnOrderExcelReader extends BackendTaskService
+class ReturnPlanEntryExcelReader extends BackendTaskService
 {
-    public const TYPE = 'return_order_excel_reader';
+    public const TYPE = 'return_plan_entry_excel_reader';
 
     protected static $type = self::TYPE;
 
-    protected static $targetType = ReturnOrder::class;
+    protected static $targetType = ReturnPlanEntry::class;
 
     protected static $userType = User::class;
 
@@ -21,7 +21,7 @@ class ReturnOrderExcelReader extends BackendTaskService
 
     public static $concurrency = 1; //并发任务数
 
-    public static string $name = '退件订单导入';
+    public static string $name = '退仓计划批量导入'; //并发任务数
 
     public static function validTargetsQuery(Builder $query)
     {

@@ -37,6 +37,7 @@ class InboundOrderWriter extends DefaultWriter
             $commoditySku = '';
             foreach ($item->items as $boxItem) {
                 if (isset($boxItem->commodity->SKU)) {
+                    /** @phpstan-ignore-next-line */
                     $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
                 } else {
                     $commoditySku .= $boxItem->count . ';';

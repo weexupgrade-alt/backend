@@ -1971,16 +1971,6 @@ parameters:
 			path: app/Services/ExcelReader/ReturnOrderReader.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_check_repair\\.$#"
-			count: 1
-			path: app/Services/ExcelReader/ReturnPlanEntryReader.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Services/ExcelReader/ReturnPlanEntryReader.php
-
-		-
 			message: "#^Property App\\\\Services\\\\ExcelReader\\\\ReturnPlanEntryReader\\:\\:\\$checkRepairSKUCount is never read, only written\\.$#"
 			count: 1
 			path: app/Services/ExcelReader/ReturnPlanEntryReader.php
@@ -1989,11 +1979,6 @@ parameters:
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 2
 			path: app/Services/ExcelReader/WarehouseEntryReader.php
-
-		-
-			message: "#^Method App\\\\Services\\\\ExcelWriter\\\\DefaultWriter\\:\\:transform\\(\\) invoked with 1 parameter, 0 required\\.$#"
-			count: 2
-			path: app/Services/ExcelWriter/DefaultWriter.php
 
 		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\Logger\\:\\:buildLog\\(\\)\\.$#"
