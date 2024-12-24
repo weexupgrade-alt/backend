@@ -227,7 +227,7 @@ class TruckQueryOrderController extends ApiController
             $order = TruckQueryOrder::query()
                 ->where('querySN', $querySnOrOrderId)
                 ->first();
-            if (!$order) {
+            if (!$order && is_numeric($querySnOrOrderId)) {
                 $order = TruckQueryOrder::query()
                     ->where('id', $querySnOrOrderId)
                     ->first();

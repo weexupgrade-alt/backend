@@ -144,7 +144,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交失败 - 已提交过
-     * @group TruckService888
+     * @group TruckService
      */
     public function testSubmitQueryWithSubmittedQueryFail()
     {
