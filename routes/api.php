@@ -263,7 +263,7 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             Route::post('/queries', [TruckQueryOrderController::class, 'store'])
                 ->name('api.v3.trucks.queries.store');
             # 提交询价
-            Route::post('/submit-query/{querySnOrOrderId}', [TruckQueryOrderController::class, 'submit'])
+            Route::put('/submit-query/{querySnOrOrderId}', [TruckQueryOrderController::class, 'submit'])
                 ->name('api.v3.trucks.queries.submit');
 
             # 送货单列表

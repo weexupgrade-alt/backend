@@ -102,7 +102,7 @@ class TruckInboundControllerTest extends FeatureTestCase
     }
     /**
      * 查看入单详情 - 成功
-     * @group TruckService
+     * @group TruckService321
      */
     public function testInboundShowSuccess()
     {
@@ -112,7 +112,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->get(
+        ])->json(
+            'GET',
             'api/v3/trucks/inbound-orders/' . $outbound->inbound_id,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
@@ -125,14 +126,15 @@ class TruckInboundControllerTest extends FeatureTestCase
     {
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(
+        ])->json(
+            'GET',
             route("api.v3.trucks.inbound-orders.index"),
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
     }
     /**
      * 作废入单 - 成功
-     * @group TruckService
+     * @group TruckService323
      */
     public function testInboundDestroySuccess()
     {
@@ -142,16 +144,15 @@ class TruckInboundControllerTest extends FeatureTestCase
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->postJson(
-            route(
-                "api.v3.trucks.inbound-orders.delete",
-                ['erpName' => User::ERP_MABANG, 'order_id' => $outbound->inbound_id]
-            ),
+        ])->json(
+            'delete',
+            "api/v3/trucks/inbound-orders/" . $outbound->inbound_id,
+            ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
     }
     /**
      * 提交入单 - 成功
-     * @group TruckService
+     * @group TruckService12
      */
     public function testInboundSubmitSuccess()
     {
@@ -166,7 +167,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->postJson(
+        ])->json(
+            'PUT',
             'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
@@ -185,14 +187,15 @@ class TruckInboundControllerTest extends FeatureTestCase
         ]);
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
+        ])->json(
+            'PUT',
             'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(422);
     }
     /**
      * 提交入单失败 - 已提交入单
-     * @group TruckService
+     * @group TruckService32
      */
     public function testInboundSubmitWithSubmittedFail()
     {
@@ -209,7 +212,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->postJson(
+        ])->json(
+            'PUT',
             'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(422);

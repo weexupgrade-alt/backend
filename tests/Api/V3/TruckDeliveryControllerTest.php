@@ -116,12 +116,12 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'arrivedAtRange' => Carbon::now()->format('Y-m-d') . ' - ' . Carbon::now()->addDay()->format('Y-m-d'),
         ];
         foreach ($params as $key => $value) {
-            $s = $this->withHeaders([
+            $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
-            ])->get(
+            ])->json(
+                'GET',
                 route("api.v3.trucks.deliveries.index", [$key => $value, 'erpName' => User::ERP_MABANG])
-            );
-            dd($this->user->can_use_truck_service, $s->json('message'));
+            )->assertStatus(200);
         }
     }
     /**

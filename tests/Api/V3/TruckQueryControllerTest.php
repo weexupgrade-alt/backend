@@ -116,7 +116,8 @@ class TruckQueryControllerTest extends FeatureTestCase
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->postJson(
+        ])->json(
+            'PUT',
             'api/v3/trucks/submit-query/' . $query->id,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
@@ -125,7 +126,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交失败 - 未找到询价单
-     * @group TruckService
+     * @group TruckService356
      */
     public function testSubmitQueryWithWrongQuerySNFail()
     {
@@ -134,7 +135,8 @@ class TruckQueryControllerTest extends FeatureTestCase
         $user->save();
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->postJson(
+        ])->json(
+            'PUT',
             'api/v3/trucks/submit-query/' . $this->faker->numerify('TQ8###########'),
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(422)
@@ -153,7 +155,8 @@ class TruckQueryControllerTest extends FeatureTestCase
         $query->changeState(TruckQueryOrder::STATE_QUERING);
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->postJson(
+        ])->json(
+            'DELETE',
             'api/v3/trucks/submit-query/' . $query->querySN,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(422)
@@ -182,10 +185,11 @@ class TruckQueryControllerTest extends FeatureTestCase
         foreach ($params as $key => $value) {
             $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
-            ])->get(route(
-                "api.v3.trucks.queries.index",
+            ])->json(
+                'GET',
+                route("api.v3.trucks.queries.index"),
                 [$key => $value, 'erpName' => User::ERP_MABANG]
-            ))->assertStatus(200);
+            )->assertStatus(200);
         }
     }
     /**

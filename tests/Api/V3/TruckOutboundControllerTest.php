@@ -37,7 +37,8 @@ class TruckOutboundControllerTest extends FeatureTestCase
 
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
-        ])->get(
+        ])->json(
+            'GET',
             'api/v3/trucks/outbound-orders/' . $outbound->id,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
