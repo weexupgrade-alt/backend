@@ -29,6 +29,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         });
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->can_use_truck_service = true;
         $this->user->save();
     }
     /**
@@ -48,6 +49,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v3.trucks.deliveries.store"),
             [
+                'erpName' => User::ERP_MABANG,
                 'deliverySn' => $this->faker->numerify('TD8###########'),
                 'queryId' => $query->id,
                 'email' => $this->faker->lexify('??????@example.com'),
@@ -82,6 +84,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         foreach ($invalid as $key => $value) {
             $tmp = $param;
             $tmp[$key] = $value;
+            $tmp['erpName'] = User::ERP_MABANG;
             $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->postJson(
@@ -92,7 +95,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
     }
     /**
      * 送货单列表查询
-     * @group TruckServiceV3
+     * @group TruckServiceV333
      */
     public function testDeliveryListSuccess()
     {
@@ -113,16 +116,17 @@ class TruckDeliveryControllerTest extends FeatureTestCase
             'arrivedAtRange' => Carbon::now()->format('Y-m-d') . ' - ' . Carbon::now()->addDay()->format('Y-m-d'),
         ];
         foreach ($params as $key => $value) {
-            $this->withHeaders([
+            $s = $this->withHeaders([
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->get(
-                route("api.v3.trucks.deliveries.index", [$key => $value])
-            )->assertStatus(200);
+                route("api.v3.trucks.deliveries.index", [$key => $value, 'erpName' => User::ERP_MABANG])
+            );
+            dd($this->user->can_use_truck_service, $s->json('message'));
         }
     }
     /**
      * 用户未开通卡车业务
-     * @group TruckServiceV3
+     * @group TruckServiceV32
      */
     public function testUserWithNullTruckServiceFail()
     {

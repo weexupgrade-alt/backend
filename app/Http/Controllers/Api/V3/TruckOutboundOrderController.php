@@ -16,13 +16,12 @@ class TruckOutboundOrderController extends ApiController
     /**
      * @throws LogicException
      */
-    public function __construct()
+    public function getUserId()
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
             throw new LogicException('尚未开通卡车服务');
         }
-        $this->userId = $user->id;
         $erpName = request()->input('erpName');
         if (!$erpName) {
             throw new LogicException('erpName参数不能为空');
@@ -30,6 +29,7 @@ class TruckOutboundOrderController extends ApiController
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的erpName');
         }
+        return $user->id;
     }
 
     /**
@@ -97,6 +97,7 @@ class TruckOutboundOrderController extends ApiController
     public function show($id)
     {
         try {
+            $this->getUserId();
             $order = $this->getOrder($id);
             return $this->response($order);
         } catch (LogicException $e) {

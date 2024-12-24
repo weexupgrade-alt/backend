@@ -22,6 +22,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         ]);
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->can_use_truck_service = true;
         $this->user->save();
     }
 
@@ -37,7 +38,8 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->get(
-            'trucks/outbound-orders/' . $outbound->id
+            'api/v3/trucks/outbound-orders/' . $outbound->id,
+            ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
     }
     /**
@@ -52,7 +54,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->get(
-            'trucks/outbound-orders/' . $this->faker->randomNumber()
+            'api/v3/trucks/outbound-orders/' . $this->faker->randomNumber()
         )->assertStatus(422)
         ->assertSeeText("\u5c1a\u672a\u5f00\u901a\u5361\u8f66\u670d\u52a1"); //尚未开通卡车服务
     }

@@ -14,19 +14,12 @@ class TruckDeliveryOrderController extends ApiController
 {
     use TruckDeliveryOrderTrait;
 
-
-    protected $userId;
-
-    /**
-     * @throws LogicException
-     */
-    public function __construct()
+    public function getUserId()
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
             throw new LogicException('尚未开通卡车服务');
         }
-        $this->userId = $user->id;
         $erpName = request()->input('erpName');
         if (!$erpName) {
             throw new LogicException('erpName参数不能为空');
@@ -34,8 +27,8 @@ class TruckDeliveryOrderController extends ApiController
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的erpName');
         }
+        return $user->id;
     }
-
     /**
      *
      * @apiGroup 卡车服务
@@ -122,7 +115,8 @@ class TruckDeliveryOrderController extends ApiController
     public function index(Request $request)
     {
         try {
-            $query = TruckDeliveryOrder::query()->where('userId', $this->userId);
+            $userId = $this->getUserId();
+            $query = TruckDeliveryOrder::query()->where('userId', $userId);
             $deliveryOrders = $this->buildQuery($query, $request)->paginate(request('limit'));
             return $this->response($deliveryOrders);
         } catch (LogicException $e) {
@@ -210,6 +204,7 @@ class TruckDeliveryOrderController extends ApiController
      */
     public function store(Request $request)
     {
+        $this->getUserId();
         try {
             $data = [
                 'queryId' => $request->input('queryId'),

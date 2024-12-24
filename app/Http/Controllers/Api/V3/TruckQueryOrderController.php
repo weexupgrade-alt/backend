@@ -19,13 +19,12 @@ class TruckQueryOrderController extends ApiController
     /**
      * @throws LogicException
      */
-    public function __construct()
+    public function getUserId()
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
             throw new LogicException('尚未开通卡车服务');
         }
-        $this->userId = $user->id;
         $erpName = request()->input('erpName');
         if (!$erpName) {
             throw new LogicException('erpName参数不能为空');
@@ -33,6 +32,7 @@ class TruckQueryOrderController extends ApiController
         if (!User::isERPSupported($erpName)) {
             throw new LogicException('不支持的erpName');
         }
+        return $user->id;
     }
 
     /**
@@ -89,7 +89,8 @@ class TruckQueryOrderController extends ApiController
     public function index(Request $request)
     {
         try {
-            $query = TruckQueryOrder::query()->where('userId', $this->userId);
+            $userId = $this->getUserId();
+            $query = TruckQueryOrder::query()->where('userId', $userId);
             $queryOrders = $this->buildQuery($query, $request)->paginate(request('limit'));
             return $this->response($queryOrders);
         } catch (LogicException $e) {
@@ -147,6 +148,7 @@ class TruckQueryOrderController extends ApiController
     public function store(Request $request)
     {
         try {
+            $userId = $this->getUserId();
             $data = [
                 'dock'                   => TruckQueryOrder::matchPiers($request->input('dock')),
                 'country'                => $request->input('country'),
@@ -169,7 +171,7 @@ class TruckQueryOrderController extends ApiController
                 throw new LogicException($validatorError->errors()->first());
             }
             $order = new TruckQueryOrder($data);
-            $order->userId = $this->userId;
+            $order->userId = $userId;
             $order->fillDefault()->checkDate()->save();
             return $this->response($order);
         } catch (LogicException $e) {
@@ -221,6 +223,7 @@ class TruckQueryOrderController extends ApiController
     {
         // 提交询价单草稿
         try {
+            $userId = $this->getUserId();
             $order = TruckQueryOrder::query()
                 ->orWhere('id', $querySnOrOrderId)
                 ->where('querySN', $querySnOrOrderId)

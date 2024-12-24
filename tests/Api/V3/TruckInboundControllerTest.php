@@ -26,6 +26,7 @@ class TruckInboundControllerTest extends FeatureTestCase
 
         $this->user = User::find(80000);
         $this->user->api_token = str_random(10);
+        $this->user->can_use_truck_service = true;
         $this->user->save();
     }
     /**
@@ -47,6 +48,7 @@ class TruckInboundControllerTest extends FeatureTestCase
         ])->postJson(
             route("api.v3.trucks.inbound-orders.store"),
             [
+                'erpName' => User::ERP_MABANG,
                 'inboundType' => $this->faker->randomElement(['express','partly','full']),
                 'containerNumber' => $this->faker->regexify('[A-Z]{4}\d{7}'),
                 'warehouseId' => $warehouse->id,
@@ -111,7 +113,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->get(
-            'trucks/inbound-orders/' . $outbound->inbound_id,
+            'api/v3/trucks/inbound-orders/' . $outbound->inbound_id,
+            ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
     }
     /**
@@ -124,6 +127,7 @@ class TruckInboundControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(
             route("api.v3.trucks.inbound-orders.index"),
+            ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
     }
     /**
@@ -139,7 +143,10 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->postJson(
-            route("api.v3.trucks.inbound-orders.delete", ['order_id' => $outbound->inbound_id]),
+            route(
+                "api.v3.trucks.inbound-orders.delete",
+                ['erpName' => User::ERP_MABANG, 'order_id' => $outbound->inbound_id]
+            ),
         )->assertStatus(200);
     }
     /**
@@ -160,7 +167,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->postJson(
-            'trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            ['erpName' => User::ERP_MABANG]
         )->assertStatus(200);
     }
     /**
@@ -178,7 +186,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
-            'trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            ['erpName' => User::ERP_MABANG]
         )->assertStatus(422);
     }
     /**
@@ -201,7 +210,8 @@ class TruckInboundControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->postJson(
-            'trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            'api/v3/trucks/inbound-orders/submit/' . $outbound->inbound_id,
+            ['erpName' => User::ERP_MABANG]
         )->assertStatus(422);
     }
     /**
