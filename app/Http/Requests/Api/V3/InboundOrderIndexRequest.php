@@ -18,8 +18,8 @@ class InboundOrderIndexRequest extends FormRequest
             'multiTrackingNumbers' => 'string',
             ///^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/ 这个格式 正则匹配
             'createdAtDateRange'   => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
-            'isTransport'          => 'string',
-            'isOfficialShipper'    => 'string',
+            'isTransport'          => 'bool',
+            'isOfficialShipper'    => 'bool',
         ];
     }
 

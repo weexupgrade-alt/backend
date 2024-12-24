@@ -40,11 +40,11 @@ class OutboundOrderIndexRequest extends FormRequest
             ///^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/ 这个格式 正则匹配
             'createdAtDateRange' => 'nullable|string|regex:/^\d{4}-\d{2}-\d{2} - \d{4}-\d{2}-\d{2}$/',//创建时间范围
             'currentState'       => 'nullable|string|in:' . implode(',', $this->state),//订单状态
-            'isMultiOrder'       => 'nullable|string',//是否多单
+            'isMultiOrder'       => 'nullable|bool',//是否多单
             'trackingStatus'     => 'nullable|string',//物流状态
-            'isOutOfStock'       => 'nullable|string',//是否缺货
-            'isTransport'        => 'nullable|string',//是否转运
-            'isCustomChannel'    => 'nullable|string',//是否自提
+            'isOutOfStock'       => 'nullable|bool',//是否缺货
+            'isTransport'        => 'nullable|bool',//是否转运
+            'isCustomChannel'    => 'nullable|bool',//是否自提
         ];
     }
 
@@ -67,9 +67,9 @@ class OutboundOrderIndexRequest extends FormRequest
             'currentState.in'               => '订单状态必须是' . implode(',', $this->state),
             'isMultiOrder.bool'             => '是否多单必须是布尔值',
             'trackingStatus.string'         => '物流状态必须是字符串',
-            'isOutOfStock.boolean'          => '是否缺货必须是布尔值',
+            'isOutOfStock.bool'             => '是否缺货必须是布尔值',
             'isTransport.bool'              => '是否转运必须是布尔值',
-            'isCustomChannel.int'           => '是否自提必须是整数',
+            'isCustomChannel.bool'          => '是否自提必须是布尔值',
         ];
     }
 }

@@ -45,10 +45,17 @@ class WarehousesController extends ApiController
     {
         $this->validate($request, [
             'warehouseId' => 'required|integer',
+            'erpName'     => 'required|string',
         ], [
             'warehouseId.required' => '目标仓库ID必须填写',
             'warehouseId.integer'  => '目标仓库ID必须是整数',
+            'erpName.required'      => 'ERP名称必须填写',
+            'erpName.string'        => 'ERP名称必须是字符串',
         ]);
+        $erpName = $request->input('erpName', '');
+        if (!User::isERPSupported($erpName)) {
+            throw new LogicException('不支持的ERP, 请联系客服');
+        }
         $warehouseId = $request->input('warehouseId');
         $warehouse = Warehouse::query()->find($warehouseId);
         if (!$warehouse) {

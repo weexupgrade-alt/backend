@@ -47,11 +47,10 @@ class OutboundOrdersService
         $queryDateRange = $request->input('createdAtDateRange');
         $currentState = $request->input('currentState');
         $queryTrackingStatus = $request->input('trackingStatus');
-        $queryIsMultiOrder = $request->input('isMultiOrder') == 'true';
-        $isOutOfStock = $request->input('isOutOfStock') == 'true';
-        $isTransport = $request->input('isTransport') == 'true';
-        $isCustomChannel = $request->input('isCustomChannel') == 'true';
-
+        $queryIsMultiOrder = $request->input('isMultiOrder') == 'true' || $request->input('isMultiOrder') == '1';
+        $isOutOfStock = $request->input('isOutOfStock') == 'true' || $request->input('isOutOfStock') == '1';
+        $isTransport = $request->input('isTransport') == 'true' || $request->input('isTransport') == '1';
+        $isCustomChannel = $request->input('isCustomChannel') == 'true' || $request->input('isCustomChannel') == '1';
         // 精准查询移除时间限制
         $removeTime = false;
         $idIn = [0]; //放一个1占位
@@ -122,7 +121,7 @@ class OutboundOrdersService
         // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单
         if ($queryIsMultiOrder) {
             $ordersQuery->where('item_count', '>', 1);
-        } elseif ($request->input('isMultiOrder')) {
+        } elseif ($request->has('isMultiOrder')) {
             $ordersQuery->where('item_count', 1);
         }
 
@@ -215,9 +214,10 @@ class OutboundOrdersService
                 }
             }
         }
+
         if ($isOutOfStock === true) {
             $ordersQuery->where('stock_sufficiency', false);
-        } elseif ($request->input('isCustomChannel') && $isOutOfStock === false) {
+        } elseif ($request->has('isOutOfStock') && $isOutOfStock === false) {
             $ordersQuery->where('stock_sufficiency', true);
         }
 

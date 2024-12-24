@@ -121,7 +121,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->shippingUrl, [
             'erpName' => User::ERP_MABANG,
-            'warehouseId' => 1
+            'warehouseId' => 1,
+            'shippingChannelKey' => 'ZIPTO_EXP'
         ]);
         $response->assertStatus(200);
         //不传erpName
@@ -303,6 +304,40 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', $this->stockInfoUrl, [
+            'erpName' => 'test',
+            'warehouseId' => 1
+        ]);
+        $response->assertStatus(422);
+        $responseData = json_decode($response->content(), true);
+        $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
+    }
+
+    /**
+     * @return void
+     * @group v3
+     * 设置用户的默认仓库
+     */
+    public function testSetDefault()
+    {
+        $warehouseId = factory(Warehouse::class)->create()->id;
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('PUT', 'api/v3/warehouses/set-default', [
+            'erpName' => User::ERP_MABANG,
+            'warehouseId' => $warehouseId
+        ]);
+        $response->assertStatus(200);
+        //不传erpName
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('PUT', 'api/v3/warehouses/set-default', [
+            'warehouseId' => 1
+        ]);
+        $response->assertStatus(400);
+        //不支持的ERP, 请联系客服
+        $response = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->json('PUT', 'api/v3/warehouses/set-default', [
             'erpName' => 'test',
             'warehouseId' => 1
         ]);

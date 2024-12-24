@@ -419,8 +419,8 @@ class InboundOrderControllerTest extends FeatureTestCase
         ])->json('GET', 'api/v3/inbound-orders', [
             'multiTrackingNumbers' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId"
         ]);
-        $response->assertStatus(422);
-        $this->assertEquals($response->json('message'), '不支持的ERP, 请联系客服');
+        $response->assertStatus(400);
+        $this->assertEquals($response->json('message'), 'ERP名称必须填写');
 
         //不传entryId
         $response = $this->withHeaders([

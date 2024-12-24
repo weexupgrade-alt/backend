@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V3;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Api\V3\InboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\InboundOrderRequest;
 use App\InboundOrder;
 use App\Services\InterfaceV3\InboundOrderService;
@@ -41,12 +42,12 @@ class InboundOrderController extends ApiController
     /**
      * User: Yan
      * DateTime: 2024/12/12
-     * @param Request $request
+     * @param InboundOrderIndexRequest $request
      * @return JsonResponse 头程入库单列表
      * 入库单列表
      * @throws ValidationException|LogicException
      */
-    public function index(Request $request): JsonResponse
+    public function index(InboundOrderIndexRequest $request): JsonResponse
     {
         $multiEntryId = $request->input('entryId');
         if (isset($multiEntryId)) {
