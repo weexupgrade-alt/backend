@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use Exception;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -637,7 +638,7 @@ class Helper
 
     /**
      * @desc   将数组的key转换为下划线命名
-     * @param  array  $preData
+     * @param array $preData
      * @return array
      */
     public static function arrayKeyToSnake(array $preData): array
@@ -651,9 +652,9 @@ class Helper
 
     /**
      * @desc   判断是否为系统生成的参考号2
-     * @param  string  $referenceString
-     * @param  int  $userId
-     * @param  string  $orderType
+     * @param string $referenceString
+     * @param int $userId
+     * @param string $orderType
      * @return bool
      */
     public static function isGeneratedReference2($referenceString, $userId, $orderType)
@@ -710,5 +711,25 @@ class Helper
             Helper::writeLog('deprecated', "deprecatedLog error: " . $e->getMessage() . " | " . $e->getTraceAsString());
             Feishu::sendNotifyText("deprecatedLog error: " . $e->getMessage());
         }
+    }
+
+    /**
+     * 记录当前请求的批次uuid和登录用户和角色到tags里，方便关联分析串联审计日志
+     * @return array
+     */
+    public static function getCurrentRequestUUidAndUserAndRoleName(): array
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        $tagsRequests = config($uuidRequestUuidKey);
+        if (!$tagsRequests) {
+            config([$uuidRequestUuidKey => [
+                'uuid' => \Illuminate\Support\Str::uuid(),
+            ]]);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        return array_merge($tagsRequests, [
+            'user_name' => Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '',
+            'role_name' => Auth::user()?->role?->name,
+        ]);
     }
 }

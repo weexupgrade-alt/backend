@@ -18,6 +18,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -223,6 +224,16 @@ class InboundOrder extends AppModel implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // ASN编码, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
     }
 
     public function getActionsAttribute()

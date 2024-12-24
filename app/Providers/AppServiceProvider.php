@@ -187,5 +187,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(App\Services\Sender\SenderService::class, function () {
             return new App\Services\Sender\SenderService();
         });
+
+        $this->app->singleton(App\Services\DataCompass\DataCompassService::class, function () {
+            return new App\Services\DataCompass\DataCompassService();
+        });
     }
 }
