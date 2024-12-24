@@ -92,7 +92,7 @@ trait TruckInboundOrderTrait
         }
         $validatedData = array_except($request->validate(TruckInboundOrder::$rules), ['plan_shipping_time','actual_shipping_time']);
         $validatedData['user_id'] = $this->userId;
-        $outboundOrders = $validatedData['outbound_orders'] ?? [];
+        $outboundOrders = $validatedData['outbound_orders'] ?? ($validatedData['outboundOrders'] ?? []);
         if (count($outboundOrders) < 1) {
             throw new LogicException('至少需要包含1个操作条目');
         }

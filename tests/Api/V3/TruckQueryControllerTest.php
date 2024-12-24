@@ -144,7 +144,7 @@ class TruckQueryControllerTest extends FeatureTestCase
     }
     /**
      * 询价单提交失败 - 已提交过
-     * @group TruckService
+     * @group TruckService888
      */
     public function testSubmitQueryWithSubmittedQueryFail()
     {
@@ -156,7 +156,7 @@ class TruckQueryControllerTest extends FeatureTestCase
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $user->api_token
         ])->json(
-            'DELETE',
+            'PUT',
             'api/v3/trucks/submit-query/' . $query->querySN,
             ['erpName' => User::ERP_MABANG]
         )->assertStatus(422)

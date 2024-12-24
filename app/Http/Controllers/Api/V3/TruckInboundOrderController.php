@@ -8,6 +8,7 @@ use App\Models\TruckInboundOrder;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class TruckInboundOrderController extends ApiController
 {
@@ -216,7 +217,7 @@ class TruckInboundOrderController extends ApiController
         try {
             $this->getUserId();
             $order = $this->getOrder($id);
-            $order->load('outboundOrders');
+            $order->outboundOrders;
             return $this->response($order);
         } catch (LogicException $e) {
             throw new LogicException($e->getMessage());
@@ -274,14 +275,35 @@ class TruckInboundOrderController extends ApiController
     public function store(Request $request)
     {
         try {
-            $this->getUserId();
-            $order = $this->createOrder($request);
+            $this->userId = $this->getUserId();
+            // 将 $request 的小驼峰参数转换为蛇形
+            $snakeCaseData = $this->convertRequestKeysToSnakeCase($request->all());
+            // 创建一个新的 Request 实例，包含转换后的数据
+            $snakeCaseRequest = new Request($snakeCaseData);
+            // 调用 createOrder 方法，传递新的 Request 对象
+            $order = $this->createOrder($snakeCaseRequest);
             return $this->response($order);
         } catch (LogicException $e) {
             throw new LogicException($e->getMessage());
         }
     }
-
+    /**
+     * 将请求参数的键名从小驼峰转换为蛇形
+     *
+     * @param array $data
+     * @return array
+     */
+    private function convertRequestKeysToSnakeCase(array $data)
+    {
+        $converted = [];
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $value = $this->convertRequestKeysToSnakeCase($value); // 递归处理嵌套数组
+            }
+            $converted[Str::snake($key)] = $value;
+        }
+        return $converted;
+    }
     /**
      * @apiGroup 卡车服务
      * @apiName 提交库内操作单
@@ -390,7 +412,7 @@ class TruckInboundOrderController extends ApiController
             $this->getUserId();
             $order = $this->getPostOrder($inboundSnOrOrderId);
             $this->deleteOrder($order);
-            $order->load('address');
+            $order->address;
             return $this->response('操作成功');
         } catch (LogicException $e) {
             return response()->json(['message' => $e->getMessage()], 400);

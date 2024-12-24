@@ -219,15 +219,19 @@ class TruckQueryOrderController extends ApiController
      *      "standard_remark": null
      *  }
      */
-    public function submit(string $querySn)
+    public function submit(string $querySnOrOrderId)
     {
         // 提交询价单草稿
         try {
             $this->getUserId();
             $order = TruckQueryOrder::query()
-                ->where('querySN', $querySn)
+                ->where('querySN', $querySnOrOrderId)
                 ->first();
-
+            if (!$order) {
+                $order = TruckQueryOrder::query()
+                    ->where('id', $querySnOrOrderId)
+                    ->first();
+            }
             if (!$order) {
                 throw new LogicException("没有找到这个订单");
             }
