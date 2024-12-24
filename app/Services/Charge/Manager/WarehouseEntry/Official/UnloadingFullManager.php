@@ -112,6 +112,18 @@ class UnloadingFullManager extends ChargeManager
 
     public function chargeItemsAtOnce()
     {
+        return collect([
+            $this->getUnloadingCharge(),
+            $this->getLiveUnloadingCharge(),
+            $this->getUnloadingBoxes(),
+            $this->getUnloadingSkus(),
+        ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
         $service = app('user_panel');
 
         $arrivedTruckCount = 0;
@@ -174,17 +186,10 @@ class UnloadingFullManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        // $service = app('user_panel');
-        // $commodities = $this->chargeable->items();
-        // foreach($commodities as $commodity) {
-        //     $service->writeProductLog(
-        //         $this->getChargeOwner(),
-        //         $this->chargeable->warehouse_id,
-        //         $commodity->id,
-        //         get_class($commodity),
-        //         "putaway"
-        //     );
-        // }
+        // 比较计算的价格表差异
+        $originPriceTable = $this->chargeItemsAtOnce();
+        $userPriceTable = $this->chargeItemsAtOnceUserPanel();
+        $this->comparePriceTables($originPriceTable, $userPriceTable);
     }
 
     public function getChargeDiscountWithName($chargeName, $operator = '*')
