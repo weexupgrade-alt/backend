@@ -17,6 +17,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
+
 use function Symfony\Component\Translation\t;
 
 class OutboundOrdersV3ControllerTest extends FeatureTestCase
