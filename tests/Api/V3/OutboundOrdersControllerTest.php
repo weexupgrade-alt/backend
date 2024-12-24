@@ -43,9 +43,9 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         //不支持不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/shipping-info', [
+        ])->json('GET', 'api/v3/shipping-channels/tracking-info', [
             'shippingChannelKey' => 'ZIPTO_EXP',
-            'trackId' => '123456789',
+            'multiTrackingNumbers' => '123456789',
             'erpName' => 'test'
         ]);
         $response->assertStatus(422);
@@ -79,10 +79,10 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->json(
                 'GET',
-                "api/v3/shipping-info",
+                "api/v3/shipping-channels/tracking-info",
                 [
                     'shippingChannelKey' => $val,
-                    'trackId' => $trackId,
+                    'multiTrackingNumbers' => $trackId,
                     'erpName' => User::ERP_MABANG
                 ]
             );
@@ -95,10 +95,10 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 'Authorization' => 'Bearer ' . $this->user->api_token
             ])->json(
                 'GET',
-                "api/v3/shipping-info",
+                "api/v3/shipping-channels/tracking-info",
                 [
                     'shippingChannelKey' => $val,
-                    'trackId' => $trackId,
+                    'multiTrackingNumbers' => $trackId,
                     'erpName' => User::ERP_MABANG
                 ]
             );
@@ -160,19 +160,18 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ])->get(route('api.v3.outboundOrders.index', [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => $order->warehouse_id,
-            'startDate' => $order->created_at->toDateString(),
-            'endDate' => $order->created_at->toDateString(),
+            'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'queryMultiOrderId' => $order->orderId,
             'isOutOfStock' => false,
             'isTransport' => true,
-            'customChannel' => 0,
+            'isCustomChannel' => 0,
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-            'SKU' => $commodity->SKU,
-            'queryChannel' => $order->shipping_channel_key,
-            'queryIsMultiOrder' => true,
-            'queryTrackingStatus' => '在途',
-            'queryRefNo' => '123456789',
-            'queryContactName' => 'NAME',
+            'multiBarCodeOrSKU' => $commodity->SKU,
+            'shippingChannelKey' => $order->shipping_channel_key,
+            'isMultiOrder' => true,
+            'trackingStatus' => '在途',
+            'refNo' => '123456789',
+            'contactName' => 'NAME',
         ]));
         $response->assertStatus(200);
         $resData = $response->json('data.data');
@@ -189,30 +188,29 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ])->get(route('api.v3.outboundOrders.index', [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => $order->warehouse_id,
-            'startDate' => $order->created_at->toDateString(),
-            'endDate' => $order->created_at->toDateString(),
+            'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'queryMultiOrderId' => $order->orderId,
             'isOutOfStock' => true,
             'isTransport' => true,
-            'customChannel' => 1,
+            'isCustomChannel' => true,
             'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-            'SKU' => $commodity->SKU,
-            'queryChannel' => $order->shipping_channel_key,
-            'queryIsMultiOrder' => true,
-            'queryTrackingStatus' => '在途',
-            'queryRefNo' => '123456789',
-            'queryContactName' => 'NAME',
+            'multiBarCodeOrSKU' => $commodity->SKU,
+            'shippingChannelKey' => $order->shipping_channel_key,
+            'isMultiOrder' => true,
+            'trackingStatus' => '在途',
+            'refNo' => '123456789',
+            'contactName' => 'NAME',
         ]));
         $response->assertStatus(200);
         $redData = $response->json('data.data');
-        $this->assertEquals(0, count($redData));
+        $this->assertEquals(1, count($redData));
 
         //查询时间范围不能超过三个月
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v3.outboundOrders.index', [
             'erpName' => User::ERP_MABANG,
-            'queryDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->addMonths(4)->toDateString(),
+            'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->addMonths(4)->toDateString(),
         ]));
 
         $message = $response->json('message');
@@ -225,8 +223,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => User::ERP_MABANG,
             'currentState' => 'confirmed'
         ]));
-        $redData = $response->json('data.data');
-        $this->assertEquals(0, count($redData));
+        $response->assertStatus(400);
 
         //错误状态查询
         $response = $this->withHeaders([
@@ -235,18 +232,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => User::ERP_MABANG,
             'currentState' => 'deleted'
         ]));
-        $redData = $response->json('data.data');
-        $this->assertEquals(0, count($redData));
-
-        //错误状态查询
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->get(route('api.v3.outboundOrders.index', [
-            'erpName' => User::ERP_MABANG,
-            'currentState' => 'finished'
-        ]));
-        $redData = $response->json('data.data');
-        $this->assertEquals(1, count($redData));
+        $response->assertStatus(400);
 
         //查询不到订单
         $response = $this->withHeaders([
@@ -254,8 +240,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ])->get(route('api.v3.outboundOrders.index', [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => $order->warehouse_id,
-            'startDate' => $order->created_at->toDateString(),
-            'endDate' => $order->created_at->toDateString(),
+            'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
         ]));
         $response->assertStatus(200);
 
@@ -276,8 +261,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ])->get(route('api.v3.outboundOrders.index', [
             'erpName' => 'test',
             'warehouseId' => $order->warehouse_id,
-            'startDate' => $order->created_at->toDateString(),
-            'endDate' => $order->created_at->toDateString(),
+            'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'orderIds' => $order->orderId,
         ]));
         $response->assertStatus(422);
@@ -487,7 +471,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 ],
             'items' => [
                 [
-                    'id' => $commodity->id,
+                    'commodityId' => $commodity->id,
                     'count' => $this->faker->numberBetween(1, 100)
                 ],
             ],
@@ -522,7 +506,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         );
         $response->assertStatus(200);
         //错误的产品id
-        $orderData['items'][0]['id'] = "3333333333";
+        $orderData['items'][0]['commodityId'] = "3333333333";
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
@@ -568,14 +552,15 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $orderData = [
             'boxes' => [
                 [
+                    'boxId' => 1,
                     'items' => [
                         [
-                            'id' => $commodity->id,
+                            'commodityId' => $commodity->id,
                             'count' => 1
                         ]
                     ],
-                    "labelImageFile" => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABjElEQVR42mNk",
-                    "trackingNo" => "123456789",
+                    "labelImageFileBase64" => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABjElEQVR42mNk",
+                    "trackingNumber" => "123456789",
                     "packageType" => "plastic"
                 ]
             ],
@@ -628,7 +613,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                             'boxId' => 1,
                             'items' => [
                                 [
-                                    'id' => $commodity->id,
+                                    'commodityId' => $commodity->id,
                                     'count' => 1
                                 ]
                             ],
@@ -677,7 +662,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                     'boxId' => 1,
                     'items' => [
                         [
-                            'id' => $commodity->id,
+                            'commodityId' => $commodity->id,
                             'count' => 1
                         ]
                     ],
@@ -781,7 +766,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     {
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('POST', 'api/v3/shipping-charge-calculate', [
+        ])->json('POST', 'api/v3/shipping-channels/charge-calculate', [
             'countryCode' => 'US',
             'postalCode' => '60632',
             'weight' => 1,
@@ -789,14 +774,14 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'height' => 1,
             'width' => 1,
             'state' => 'USA',
-            'warehouseId' => 'IL1',
+            'warehouseId' => '1',
             'erpName' => User::ERP_MABANG,
         ]);
         $response->assertStatus(200);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('POST', 'api/v3/shipping-charge-calculate', [
+        ])->json('POST', 'api/v3/shipping-channels/charge-calculate', [
             'countryCode' => 'US',
             'postalCode' => '60632',
             'weight' => 1,
@@ -804,7 +789,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'height' => 1,
             'width' => 1,
             'state' => 'USA',
-            'warehouseId' => 'IL1',
+            'warehouseId' => '1',
             'erpName' => 'test',
         ]);
         $response->assertStatus(422);

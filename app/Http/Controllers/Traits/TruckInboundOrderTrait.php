@@ -34,10 +34,15 @@ trait TruckInboundOrderTrait
             'user_id' => 'numeric|gte:80000',
             'state' => 'string|in:draft,submitted,processing,finished,uncharged',
             'inbound_type' => 'string|in:express,partly,full',
+            'inboundType' => 'string|in:express,partly,full',
             'inbound_sn' => 'alpha_num|max:16',
+            'inboundSn' => 'alpha_num|max:16',
             'container_number' => 'alpha_num|max:11',
+            'containerNumber' => 'alpha_num|max:11',
             'warehouse_id' => 'numeric|gt:0',
+            'warehouseId' => 'numeric|gt:0',
             'shipping_mark' => 'alpha_num|max:30',
+            'shippingMark' => 'alpha_num|max:30',
             'orderDir' => 'string|in:asc,desc',
             'orderBy' => 'string|in:state,created_at',
         ]);
@@ -51,25 +56,25 @@ trait TruckInboundOrderTrait
             $query->where('state', $valid['state']);
         }
         // 来货方式
-        if (isset($valid['inbound_type'])) {
-            $query->where('inbound_type', $valid['inbound_type']);
+        if (isset($valid['inbound_type']) || isset($valid['inboundType'])) {
+            $query->where('inbound_type', $valid['inbound_type'] ?? $valid['inboundType']);
         }
         // 库内操作单号
-        if (isset($valid['inbound_sn'])) {
-            $query->where('inbound_sn', $valid['inbound_sn']);
+        if (isset($valid['inbound_sn']) || isset($valid['inboundSn'])) {
+            $query->where('inbound_sn', $valid['inbound_sn'] ?? $valid['inboundSn']);
         }
         // 柜号
-        if (isset($valid['container_number'])) {
-            $query->where('container_number', $valid['container_number']);
+        if (isset($valid['container_number']) || isset($valid['containerNumber'])) {
+            $query->where('container_number', $valid['container_number'] ?? $valid['containerNumber']);
         }
         // 仓库ID
-        if (isset($valid['warehouse_id'])) {
-            $query->where('warehouse_id', $valid['warehouse_id']);
+        if (isset($valid['warehouse_id']) || isset($valid['warehouseId'])) {
+            $query->where('warehouse_id', $valid['warehouse_id'] ?? $valid['warehouseId']);
         }
         // 外箱唛
-        if (isset($valid['shipping_mark'])) {
+        if (isset($valid['shipping_mark']) || isset($valid['shippingMark'])) {
             $query->whereHas('outboundOrders', function ($sub) use ($valid) {
-                $sub->where('shipping_mark', $valid['shipping_mark']);
+                $sub->where('shipping_mark', $valid['shipping_mark'] ?? $valid['shippingMark']);
             });
         }
         if (isset($valid['orderBy'])) {

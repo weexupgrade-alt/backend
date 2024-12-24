@@ -19,7 +19,7 @@ class OutboundOrderRequest extends FormRequest
             'customer_label' => (new OutboundOrderCustomerLabelRequest())->rules(),
             'bill_to_third' => (new OutboundOrderBillToThirdRequest())->rules(),
             default => [
-                'orderType' => 'required|string',
+                'orderType' => 'required|string|in:outbound_order,customer_label,bill_to_third',
             ],
         };
     }
@@ -32,6 +32,7 @@ class OutboundOrderRequest extends FormRequest
             default => [
                 'orderType.required' => '订单类型必填',
                 'orderType.string'   => '订单类型必须是字符串',
+                'orderType.in'       => '订单类型不合法',
             ],
         };
     }
@@ -39,6 +40,20 @@ class OutboundOrderRequest extends FormRequest
     public function outboundOrderRules(): array
     {
         return [
+            'erpName'                       => 'required|string',
+            'consigneeAddress'              => 'required|array',
+            'consigneeAddress.contactName' => 'required|string',//联系人姓名
+            'consigneeAddress.state'        => 'required|string',//省份/州
+            'consigneeAddress.city'         => 'required|string',//城市
+            'consigneeAddress.street1'      => 'required|string',//地址1
+            'consigneeAddress.postalCode'  => 'required|string',//邮编
+            'consigneeAddress.country'      => 'string',
+            'consigneeAddress.street2'      => 'string',//地址2
+            'consigneeAddress.phone'        => 'string',//联系电话
+
+            'items'                         => 'required|array',//商品
+            'items.*.commodityId'           => 'required|integer',//商品id
+            'items.*.count'                 => 'required|integer',//商品数量
             // 判断包材类型
             'packageType' => 'in:' . implode(
                 ',',
@@ -47,26 +62,14 @@ class OutboundOrderRequest extends FormRequest
                         OutboundOrder::PACKAGE_TYPE_PLASTIC,
                         OutboundOrder::PACKAGE_TYPE_BUBBLE,
                         OutboundOrder::PACKAGE_TYPE_BOX, OutboundOrder::PACKAGE_TYPE_NULL
-                    ]
+                ]
             ),
-            'consigneeAddress'              => 'required|array',
-            'consigneeAddress.country'      => 'string',
-            'consigneeAddress.contactName' => 'required|string',//联系人姓名
-            'consigneeAddress.state'        => 'required|string',//省份/州
-            'consigneeAddress.city'         => 'required|string',//城市
-            'consigneeAddress.street1'      => 'required|string',//地址1
-            'consigneeAddress.street2'      => 'string',//地址2
-            'consigneeAddress.postalCode'  => 'required|string',//邮编
-            'consigneeAddress.phone'        => 'required|string',//联系电话
             'shippingChannelKey'            => 'required|string',//物流渠道
-            'isSigcon'                      => 'boolean',//是否签收
+            'isSigcon'                      => 'bool',//是否签收
             'refNo'                         => 'string',//参考号
             'shopName'                      => 'string',//店铺名称
             'remark'                        => 'string',//备注
-            'items'                         => 'required|array',//商品
-            'items.*.id'                    => 'required|string',//商品id
-            'items.*.count'                 => 'required|integer',//商品数量
-            'erpName'                       => 'required|string',
+            'warehouseId'                   => 'integer',//仓库ID
         ];
     }
 
@@ -83,10 +86,11 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.phone.required'        => '联系电话必填',
             'shippingChannelKey.required'            => '物流渠道必填',
             'items.required'                         => '商品必填',
-            'items.*.id.required'                    => '商品id必填',
+            'items.*.commodityId.required'                    => '商品id必填',
             'items.*.count.required'                 => '商品数量必填',
             'items.*.count.integer'                  => '商品数量必须是整数',
             'erpName.required'                       => 'erp名称必填',
+            'warehouseId.integer'                    => '仓库ID必须是整数',
         ];
     }
 }

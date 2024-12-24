@@ -18,12 +18,12 @@ class ShippingChannelsService
     /**
      * User: Yan
      * DateTime: 2024/12/6
-     * @param string $key
+     * @param string $shippingChannelKey
      * @param string $warehouseId
      * @return array
      * 获取渠道列表
      */
-    public function channelsList(string $key, string $warehouseId): array
+    public function channelsList(string $shippingChannelKey, string $warehouseId): array
     {
         $userId = !Auth::user() ?: Auth::user()->id;
         $channels = ShippingChannel::all($userId, $warehouseId)
@@ -39,11 +39,11 @@ class ShippingChannelsService
                 unset($channels[$k]);
             }
         }
-        if ($key) {
-            $channels = $channels->filter(function (ShippingChannel $channel) use ($key) {
-                return stristr($channel->getAttribute('key'), $key) ||
-                    stristr($channel->getAttribute('chinese_name'), $key) ||
-                    stristr($channel->getAttribute('name'), $key);
+        if ($shippingChannelKey) {
+            $channels = $channels->filter(function (ShippingChannel $channel) use ($shippingChannelKey) {
+                return stristr($channel->getAttribute('key'), $shippingChannelKey) ||
+                    stristr($channel->getAttribute('chinese_name'), $shippingChannelKey) ||
+                    stristr($channel->getAttribute('name'), $shippingChannelKey);
             })->values();
         }
         return $channels->map(function (ShippingChannel $item) {
@@ -120,7 +120,9 @@ class ShippingChannelsService
         } else {
             // 此为国内物流
             $channels = $channels->filter(function (ShippingChannel $channel) {
-                return $channel->getAttribute('domestic_channel', false) || !$channel->getAttribute('international_channel', false);
+                return $channel->getAttribute('domestic_channel', false)
+                ||
+                !$channel->getAttribute('international_channel', false);
             });
         }
 

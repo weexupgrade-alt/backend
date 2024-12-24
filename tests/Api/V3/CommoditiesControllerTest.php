@@ -16,6 +16,11 @@ class CommoditiesControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
+    protected string $commoditiesUrl = 'api/v3/commodities';
+    protected string $commoditiesPutUrl = 'api/v3/commodities/';
+    protected string $warehousesUrl = 'api/v3/warehouses';
+    protected string $shippingUrl = 'api/v3/shipping-channels';
+    protected string $stockInfoUrl = '/api/v3/warehouse-storages/stocks';
     public function setUp(): void
     {
         parent::setUp();
@@ -36,11 +41,10 @@ class CommoditiesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create(['user_id' => 80000,'state' => 'enabled']);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities', [
+        ])->json('GET', $this->commoditiesUrl, [
             'erpName'   => User::ERP_MABANG,
             'name'      => $commodity->declareChineseName,
-            'barCode'   => (string)$commodity->barCode,
-            'SKU'       => (string)$commodity->SKU,
+            'barCodeOrSKU'   => (string)$commodity->barCode,
             'isEnabled' => 'enabled',
         ]);
         $response->assertStatus(200);
@@ -50,7 +54,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         //验证declareEnglishName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities', [
+        ])->json('GET', $this->commoditiesUrl, [
             'erpName' => User::ERP_MABANG,
             'name' => $commodity->declareEnglishName
         ]);
@@ -60,14 +64,14 @@ class CommoditiesControllerTest extends FeatureTestCase
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities', [
+        ])->json('GET', $this->commoditiesUrl, [
             'name' => $commodity->declareEnglishName
         ]);
         $response->assertStatus(400);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities', [
+        ])->json('GET', $this->commoditiesUrl, [
             'erpName' => 'test',
             'name' => $commodity->declareEnglishName
         ]);
@@ -85,19 +89,19 @@ class CommoditiesControllerTest extends FeatureTestCase
     {
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/warehouses', [
+        ])->json('GET', $this->warehousesUrl, [
             'erpName' => User::ERP_MABANG,
         ]);
         $response->assertStatus(200);
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/warehouses');
+        ])->json('GET', $this->warehousesUrl);
         $response->assertStatus(400);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/warehouses', [
+        ])->json('GET', $this->warehousesUrl, [
             'erpName' => 'test',
         ]);
         $response->assertStatus(422);
@@ -115,7 +119,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         //erpName key warehouseId
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/shipping-channels', [
+        ])->json('GET', $this->shippingUrl, [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => 1
         ]);
@@ -123,14 +127,14 @@ class CommoditiesControllerTest extends FeatureTestCase
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/shipping-channels', [
+        ])->json('GET', $this->shippingUrl, [
             'warehouseId' => 1
         ]);
         $response->assertStatus(422);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/shipping-channels', [
+        ])->json('GET', $this->shippingUrl, [
             'erpName' => 'test',
             'warehouseId' => 1
         ]);
@@ -151,7 +155,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             ->create(['user_id' => 80000, 'SKU' => 'TOYTOY_11']);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities/' . $commodity->SKU, [
+        ])->json('GET', $this->commoditiesPutUrl . $commodity->SKU, [
             'erpName' => User::ERP_MABANG
         ]);
         $response->assertStatus(200);
@@ -160,14 +164,14 @@ class CommoditiesControllerTest extends FeatureTestCase
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities/' . $commodity->SKU);
+        ])->json('GET', $this->commoditiesPutUrl . $commodity->SKU);
         $response->assertStatus(400);
         $resMessage = $response->json('message');
         $this->assertEquals('ERP名称必须填写', $resMessage);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodities/' . $commodity->SKU, [
+        ])->json('GET', $this->commoditiesPutUrl . $commodity->SKU, [
             'erpName' => 'test'
         ]);
         $response->assertStatus(422);
@@ -208,34 +212,34 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-info/' . $commodity->barCode, [
+        ])->json('GET', $this->stockInfoUrl . '/' . $commodity->barCode, [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => 1
         ]);
         $response->assertStatus(200);
         $responseData = json_decode($response->content(), true);
-        $this->assertEquals(11, $responseData['data'][0]['totalCount']);
+        $this->assertEquals($commodity->barCode, $responseData['data']['barCode']);
         //查一个不存在的商品
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-info/123456', [
+        ])->json('GET', $this->stockInfoUrl . '/123456', [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => 1
         ]);
-        $response->assertStatus(200);
-        $responseData = $response->json('data.data');
-        $this->assertEquals(null, $responseData);
+        $response->assertStatus(422);
+        $responseData = $response->json('message');
+        $this->assertEquals('未找到产品', $responseData);
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-info/' . $commodity->barCode, [
+        ])->json('GET', $this->stockInfoUrl . '/' . $commodity->barCode, [
             'warehouseId' => 1
         ]);
         $response->assertStatus(400);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-info/' . $commodity->barCode, [
+        ])->json('GET', $this->stockInfoUrl . '/' . $commodity->barCode, [
             'erpName' => 'test',
             'warehouseId' => 1
         ]);
@@ -278,7 +282,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-list', [
+        ])->json('GET', $this->stockInfoUrl, [
             'erpName' => User::ERP_MABANG,
             'warehouseId' => 1,
             'isEnabled' => 'enabled',
@@ -291,14 +295,14 @@ class CommoditiesControllerTest extends FeatureTestCase
         //不传erpName
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-list', [
+        ])->json('GET', $this->stockInfoUrl, [
             'warehouseId' => 1
         ]);
         $response->assertStatus(400);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('GET', 'api/v3/commodity-stock-list', [
+        ])->json('GET', $this->stockInfoUrl, [
             'erpName' => 'test',
             'warehouseId' => 1
         ]);

@@ -42,17 +42,8 @@ class InboundOrderService
     /**
      * User: Yan
      * DateTime: 2024/12/8
-     * node: //data.is_official_shipper 是否至美通承运
-     * node: //data.entry_type 发货类型
-     * node: //data.trackingNumber 运单号
-     * node: //data.commercial_invoice_url //Commercial Invoice
-     * node: //data.packing_list_url //Packing List
-     * node: //data.customs_file_url //Custom File
-     * node: //data.boxes //箱子数据
-     * node: //data.remark //备注
-     * node: //data.is_transport //是否运输 作用于entry_type确定的
      * 创建入库单
-     *  @param $request
+     * @param $request
      * @throws LogicException
      */
     public function store($request): void
@@ -62,7 +53,9 @@ class InboundOrderService
         foreach ($request['boxes'] as $value) {
             foreach ($value['items'] as $item) {
                 /** @var Commodity $commodityModelName */
-                $commodityModelName::query()->find($item['id']) ?: throw new LogicException('商品id:' . $item['id'] . '不存在');
+                $commodityModelName::query()->find($item['id'])
+                    ?:
+                throw new LogicException('商品id:' . $item['id'] . '不存在');
             }
         }
         DB::transaction(function () use ($request) {
@@ -139,14 +132,14 @@ class InboundOrderService
 
     protected function dealCommonQueries(Request $request)
     {
-        $entryId = $request->input('entryId', null);
+        $entryId = $request->input('multiEntryIds', null);
         $isTransport = $request->input('isTransport');
         $filterZeroBoxEntry = $request->input('filterZeroBoxEntry', false); // 用来和 isTransport 一起过滤掉没有箱子的入库单
         $isOfficialShipper = $request->input('isOfficialShipper', false);
         $entryType = $request->input('entryType');
-        $trackingNumber = $request->input('trackingNumber');
+        $trackingNumber = $request->input('multiTrackingNumbers');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $queryDateRange = $request->input('queryDateRange');
+        $queryDateRange = $request->input('createdAtDateRange');
 
         $resourcesQuery = InboundOrder::query()
             ->where('warehouse_id', $warehouseId)
@@ -167,7 +160,6 @@ class InboundOrderService
         // 批量查询entryId ASN编码
         if ($entryId) {
             $queryEntryIds = explode(',', $entryId);
-
             if (count($queryEntryIds) > 1) {
                 $resourcesQuery->where(function ($_query) use ($queryEntryIds) {
                     $_query->orWhereIn('entryId', $queryEntryIds);
@@ -182,7 +174,6 @@ class InboundOrderService
 
         if ($trackingNumber) {
             $queryTrackingNumbers = explode(',', $trackingNumber);
-
             if (count($queryTrackingNumbers) > 1) {
                 $resourcesQuery->where(function ($_query) use ($queryTrackingNumbers) {
                     $_query->orWhereIn('trackingNumber', $queryTrackingNumbers);

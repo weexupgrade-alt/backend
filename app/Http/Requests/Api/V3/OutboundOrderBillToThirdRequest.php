@@ -15,12 +15,13 @@ class OutboundOrderBillToThirdRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'deliveries'                                                    => 'required|array',
-            'deliveries.*.boxes'                                            => 'required|array',
-            'deliveries.*.boxes.*.items'                                    => 'required|array',
-            'deliveries.*.boxes.*.items.*.id'                               => 'required|string',
-            'deliveries.*.boxes.*.items.*.count'                            => 'required|integer',
-            'deliveries.*.boxes.*.packageType'    => 'required|string|in:' . implode(
+            'erpName'                                  => 'required|string',
+            'deliveries'                               => 'required|array',
+            'deliveries.*.boxes'                       => 'required|array',
+            'deliveries.*.boxes.*.items'               => 'required|array',
+            'deliveries.*.boxes.*.items.*.commodityId' => 'required|integer',
+            'deliveries.*.boxes.*.items.*.count'       => 'required|integer',
+            'deliveries.*.boxes.*.packageType'         => 'required|string|in:' . implode(
                 ',',
                 [
                         OutboundOrder::PACKAGE_TYPE_CUSTOM,
@@ -29,29 +30,33 @@ class OutboundOrderBillToThirdRequest extends FormRequest
                         OutboundOrder::PACKAGE_TYPE_BOX
                     ]
             ),
-            'deliveries.*.formData'                                         => 'required|array',
-            'deliveries.*.formData.shipFrom'                                => 'array',
-            'deliveries.*.formData.shipFrom.contactName'                    => 'string',
-            'deliveries.*.formData.shipFrom.phone'                          => 'string',
-            'deliveries.*.formData.reference_1'                             => 'string',
-            'deliveries.*.formData.reference_2'                             => 'string',
-            'deliveries.*.formData.shippingChannelKey'                      => 'required|string',
+
+            'deliveries.*.formData'                    => 'required|array',
+            'deliveries.*.formData.shipTo.contactName' => 'required|string',
+            'deliveries.*.formData.shipTo.country'     => 'required|string',
+            'deliveries.*.formData.shipTo.state'       => 'required|string',
+            'deliveries.*.formData.shipTo.city'        => 'required|string',
+            'deliveries.*.formData.shipTo.postalCode'  => 'required|string',
+            'deliveries.*.formData.shipTo.street1'     => 'string',
+            'deliveries.*.formData.shipTo.phone'       => 'string',
+            'deliveries.*.formData.shipTo.email'       => 'string',
+            'deliveries.*.formData.shipTo.street2'     => 'string',
+
+            'deliveries.*.formData.shipFrom'             => 'array',
+            'deliveries.*.formData.shipFrom.phone'       => 'string',
+            'deliveries.*.formData.shipFrom.contactName' => 'string',
+
             'deliveries.*.formData.billThirdParty'                          => 'array',
             'deliveries.*.formData.billThirdParty.billThirdPartyAccount'    => 'string',
             'deliveries.*.formData.billThirdParty.billThirdPartyPostalCode' => 'string',
-            'deliveries.*.formData.shipTo'                                  => 'required|array',
-            'deliveries.*.formData.shipTo.contactName'                      => 'required|string',
-            'deliveries.*.formData.shipTo.phone'                            => 'string',
-            'deliveries.*.formData.shipTo.email'                            => 'string',
-            'deliveries.*.formData.shipTo.street1'                          => 'string',
-            'deliveries.*.formData.shipTo.street2'                          => 'string',
-            'deliveries.*.formData.shipTo.country'                          => 'required|string',
-            'deliveries.*.formData.shipTo.state'                            => 'required|string',
-            'deliveries.*.formData.shipTo.city'                             => 'required|string',
-            'deliveries.*.formData.shipTo.postalCode'                       => 'required|string',
-            'warehouseId'                                                   => 'required|max:999999999999999999',
-            'erpName'                                                       => 'required|string',
-            'isTransport'                                                   => 'nullable',
+
+            'deliveries.*.formData.reference_1'        => 'string',
+            'deliveries.*.formData.reference_2'        => 'string',
+            'deliveries.*.formData.shippingChannelKey' => 'required|string',
+
+            'deliveries.*.formData.shipTo' => 'required|array',
+
+            'warehouseId' => 'required|max:999999999999999999',
         ];
     }
 
@@ -64,8 +69,8 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'deliveries.*.boxes.array'                                             => '箱子必须是数组',
             'deliveries.*.boxes.*.items.required'                                  => '箱子商品必填',
             'deliveries.*.boxes.*.items.array'                                     => '箱子商品必须是数组',
-            'deliveries.*.boxes.*.items.*.id.required'                             => '箱子商品id必填',
-            'deliveries.*.boxes.*.items.*.id.string'                               => '箱子商品id必须是字符串',
+            'deliveries.*.boxes.*.items.*.commodityId.required'                    => '箱子产品id必填',
+            'deliveries.*.boxes.*.items.*.commodityId.integer'                      => '箱子产品id必须是字符串',
             'deliveries.*.boxes.*.items.*.count.integer'                           => '箱子商品数量必须是整数',
             'deliveries.*.boxes.*.items.*.count.required'                          => '箱子商品数量必填',
             'deliveries.*.boxes.*.packageType.required'                            => '箱子类型必填',
@@ -103,6 +108,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'warehouseId.required'                                                 => '仓库id必填',
             'warehouseId.max'                                                      => '仓库id错误',
             'erpName.required'                                                     => 'erp名称必填',
+            'erpName.string'                                                       => 'erp名称必须是字符串',
         ];
     }
 }

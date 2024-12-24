@@ -39,20 +39,21 @@ class InboundOrderControllerTest extends FeatureTestCase
         $responseData['isOfficialShipper'] = false;
         $responseData['entryType'] = 'partly';
         //随机生产运单号
-        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
         //随机生产remark
         $responseData['remark'] = 'test';
+        $responseData['isTransport'] = false;
         //随机生产箱子数据
         $responseData['boxes'] = [
             [
                 'boxId' => 1,
                 'items' => [
                     [
-                        'id'    => $commodity->id,
+                        'commodityId'    => $commodity->id,
                         'count' => 33
                     ],
                     [
-                        'id'    => $commodity2->id,
+                        'commodityId'    => $commodity2->id,
                         'count' => 33
                     ]
                 ]
@@ -61,22 +62,22 @@ class InboundOrderControllerTest extends FeatureTestCase
                 'boxId' => 2,
                 'items' => [
                     [
-                        'id'    => $commodity->id,
+                        'commodityId'    => $commodity->id,
                         'count' => 33
                     ],
                     [
-                        'id'    => $commodity2->id,
+                        'commodityId'    => $commodity2->id,
                         'count' => 33
                     ]
                 ]
             ]
         ];
         //生成一个xlsx的base64文件
-        $responseData['commercialInvoiceFile'] =
+        $responseData['commercialInvoiceFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
-        $responseData['packingListFile'] =
+        $responseData['customsFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
-        $responseData['customsFileFile'] =
+        $responseData['packingListFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
         $responseData['erpName'] = User::ERP_MABANG;
         $response = $this->withHeaders([
@@ -89,8 +90,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $this->assertEquals($info->remark, $responseData['remark']);
         $this->assertEquals($info->entry_type, $responseData['entryType']);
 
-        //更新入库单
-        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
         $responseData['isTransport'] = false;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -103,7 +103,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $this->assertEquals($info->entry_type, $responseData['entryType']);
 
         //上传错误类型的文件
-        $responseData['commercialInvoiceFile'] =
+        $responseData['commercialInvoiceFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/ChargeManager/BulkOutboundOrder.csv')));
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -113,14 +113,8 @@ class InboundOrderControllerTest extends FeatureTestCase
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的文件类型', $message);
 
-        //不传trackingNumber
-        $responseData['trackingNumber'] = '';
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('POST', 'api/v3/inbound-orders', $responseData);
-        $response->assertStatus(400);
         //不传erpName
-        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
         $responseData['erpName'] = '';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -137,12 +131,13 @@ class InboundOrderControllerTest extends FeatureTestCase
         //不支持的发货类型，请核对
         $responseData['erpName'] = User::ERP_MABANG;
         $responseData['entryType'] = 'test';
+        $responseData['isOfficialShipper'] = false;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-orders', $responseData);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $resMessage = $response->json('message');
-        $this->assertStringContainsString('不支持的发货类型，请核对', $resMessage);
+        $this->assertStringContainsString('发货类型必需是partly,express,full', $resMessage);
         //不传boxes
         $responseData['erpName'] = User::ERP_MABANG;
         $responseData['boxes'] = [];
@@ -163,8 +158,11 @@ class InboundOrderControllerTest extends FeatureTestCase
     {
         //创建一个入库单
         $inboundOrder = factory(InboundOrder::class)->create(['trackingNumber' => 80000, 'state' => InboundOrder::STATE_DRAFT]);
+        //创建一个产品
+        $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
+        $commodity2 = factory(Commodity::class)->create(['user_id' => 80000]);
         //更新入库单
-        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
         $responseData['isTransport'] = false;
         $responseData['entryType'] = 'partly';
         $responseData['remark'] = 'test';
@@ -173,11 +171,11 @@ class InboundOrderControllerTest extends FeatureTestCase
                 'boxId' => 1,
                 'items' => [
                     [
-                        'id'    => 1,
+                        'commodityId'    => $commodity->id,
                         'count' => 33
                     ],
                     [
-                        'id'    => 2,
+                        'commodityId'    => $commodity2->id,
                         'count' => 33
                     ]
                 ]
@@ -186,42 +184,42 @@ class InboundOrderControllerTest extends FeatureTestCase
                 'boxId' => 2,
                 'items' => [
                     [
-                        'id'    => 1,
+                        'commodityId'    => $commodity->id,
                         'count' => 33
                     ],
                     [
-                        'id'    => 2,
+                        'commodityId'    => $commodity2->id,
                         'count' => 33
                     ]
                 ]
             ]
         ];
-        $responseData['commercialInvoiceFile'] =
+        $responseData['commercialInvoiceFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
-        $responseData['packingListFile'] =
+        $responseData['customsFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
-        $responseData['customsFileFile'] =
+        $responseData['packingListFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
         $responseData['erpName'] = User::ERP_MABANG;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', 'api/v3/inbound-orders/' . $inboundOrder->entryId, $responseData);
         $response->assertStatus(400);
-        //是否至美通承运必填，请核对
         $responseMessage = $response->json('message');
-        $this->assertStringContainsString('是否至美通承运必填，请核对', $responseMessage);
+        $this->assertStringContainsString('是否至美通承运必需填写', $responseMessage);
         $responseData['isOfficialShipper'] = false;
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('PUT', 'api/v3/inbound-orders/' . $inboundOrder->entryId, $responseData);
         $response->assertStatus(200);
+
         $info = InboundOrder::query()->where('trackingNumber', $responseData['trackingNumber'])->first();
         $this->assertNotNull($info);
         $this->assertEquals($info->trackingNumber, $responseData['trackingNumber']);
         $this->assertEquals($info->remark, $responseData['remark']);
         $this->assertEquals($info->entry_type, $responseData['entryType']);
         //上传错误类型的文件
-        $responseData['commercialInvoiceFile'] =
+        $responseData['commercialInvoiceFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/ChargeManager/BulkOutboundOrder.csv')));
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -230,16 +228,10 @@ class InboundOrderControllerTest extends FeatureTestCase
         //\u4e0d\u652f\u6301\u7684\u6587\u4ef6\u7c7b\u578b
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的文件类型', $message);
-        $responseData['commercialInvoiceFile'] =
+        $responseData['commercialInvoiceFileBase64'] =
             base64_encode(file_get_contents(base_path('tests/files/import_outbound_orders.xlsx')));
-        //不传trackingNumber
-        $responseData['trackingNumber'] = '';
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('POST', 'api/v3/inbound-orders', $responseData);
-        $response->assertStatus(400);
         //不传erpName
-        $responseData['trackingNumber'] = $this->faker->randomNumber(8);
+        $responseData['trackingNumber'] = (string)$this->faker->randomNumber(8);
         $responseData['erpName'] = '';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -267,9 +259,9 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-orders', $responseData);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $resMessage = $response->json('message');
-        $this->assertStringContainsString('不支持的发货类型，请核对', $resMessage);
+        $this->assertStringContainsString('发货类型必需是partly,express,full', $resMessage);
         //不传boxes
         $responseData['erpName'] = User::ERP_MABANG;
         $responseData['boxes'] = [];
@@ -362,10 +354,10 @@ class InboundOrderControllerTest extends FeatureTestCase
         $responseData = [
             'erpName'  => User::ERP_MABANG,
             'state'    => InboundOrder::STATE_DRAFT,
-            'entryId' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
+            'multiEntryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
             'isOfficialShipper' => false,
-            'entry_type' => 'partly',
-            'queryDateRange' => date('Y-m-d', strtotime('-1 day')) . ' - ' . date('Y-m-d'),
+            'entryType' => 'partly',
+            'createdAtDateRange' => date('Y-m-d', strtotime('-1 day')) . ' - ' . date('Y-m-d'),
             'warehouseId' => 1
         ];
         $response = $this->withHeaders([
@@ -375,7 +367,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $data = $response->json('data.data');
         $this->assertEquals(count($data), 3);
 
-        $responseData['entryId'] = $inboundOrder->entryId;
+        $responseData['multiEntryIds'] = $inboundOrder->entryId;
         $responseData['entryType'] = 'partly';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -384,8 +376,8 @@ class InboundOrderControllerTest extends FeatureTestCase
         $data = $response->json('data.data');
         $this->assertEquals(count($data), 1);
 
-        unset($responseData['entryId']);
-        $responseData['trackingNumber'] = "$inboundOrder2->trackingNumber,$inboundOrder->trackingNumber";
+        unset($responseData['multiEntryIds']);
+        $responseData['multiTrackingNumbers'] = "$inboundOrder2->trackingNumber,$inboundOrder->trackingNumber";
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/inbound-orders', $responseData);
@@ -397,10 +389,10 @@ class InboundOrderControllerTest extends FeatureTestCase
         $redData = [
             'erpName'  => User::ERP_MABANG,
             'state'    => InboundOrder::STATE_DRAFT,
-            'entryId' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
-            'entry_type' => 'partly',
-            'trackingNumber' => "80000",
-            'queryDateRange' => date('Y-m-d', strtotime('-1 day')) . ' - ' . date('Y-m-d'),
+            'multiEntryIds' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId",
+            'entryType' => 'partly',
+            'multiTrackingNumbers' => "80000",
+            'createdAtDateRange' => date('Y-m-d', strtotime('-1 day')) . ' - ' . date('Y-m-d'),
             'warehouseId' => 1,
             'filterZeroBoxEntry' => true,
             'isTransport' => true,
@@ -425,9 +417,11 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/inbound-orders', [
-            'entryId' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId"
+            'multiTrackingNumbers' => "$inboundOrder->entryId,$inboundOrder2->entryId,$inboundOrder3->entryId"
         ]);
-        $response->assertStatus(400);
+        $response->assertStatus(422);
+        $this->assertEquals($response->json('message'), '不支持的ERP, 请联系客服');
+
         //不传entryId
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
