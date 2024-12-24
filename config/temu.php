@@ -53,7 +53,7 @@ return [
             'DHL_EC_EXP',
             'ZIPTO_EXP',
             'ZIPTO_EXP_PLUS',
-            'DHL_EC_EXP_PLUS'
+            'DHL_EC_EXP_PLUS',
         ],
         'CA1' => [
             'FedEx_GRD_LARGE',
@@ -79,7 +79,8 @@ return [
            'UPS Next Day Saver',
            'FedEx',
            'FedEx Ground',
-           'FedEx Ground Economy'
+           'FedEx Ground Economy',
+           'USPS Ground Advantage'
         ],
         'CA1' => [
             'UPS Ground',
@@ -91,7 +92,8 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage'
         ],
         'NC1' => [
             'UPS Ground',
@@ -103,7 +105,8 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage'
         ],
         'TX1' => [
             'UPS Ground',
@@ -115,7 +118,8 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage'
         ],
     ],
     'supported_warehouses' => [
