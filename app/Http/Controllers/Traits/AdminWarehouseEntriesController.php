@@ -285,9 +285,6 @@ trait AdminWarehouseEntriesController
             ->where(['id' => $id])
             ->first();
 
-        if ($warehouseEntry && $warehouseEntry->deleted_at) {
-            return $this->response([], '入库单已删除', 400);
-        }
 
         if ($warehouseEntry) {
             /**
