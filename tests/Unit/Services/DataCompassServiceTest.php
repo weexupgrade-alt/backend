@@ -1,5 +1,6 @@
 <?php
 
+namespace Tests\Unit\Services;
 
 use App\Exceptions\LogicException;
 use GuzzleHttp\Client;

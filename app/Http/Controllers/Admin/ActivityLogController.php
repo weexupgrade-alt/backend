@@ -40,7 +40,7 @@ class ActivityLogController extends BaseController
         $page = $request->input('page', 1);
         $perPage = $request->input('perPage', 20);
         /**
-         * @var $dataCompassService DataCompassService
+         * @var DataCompassService $dataCompassService
          */
         $dataCompassService = app(DataCompassService::class);
         $data = $dataCompassService->activityLogList($logName, $identifier, $subjectType, $page, $perPage, $causerType, $causerId);
