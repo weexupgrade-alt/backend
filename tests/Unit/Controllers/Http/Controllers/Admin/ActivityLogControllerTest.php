@@ -20,7 +20,11 @@ class ActivityLogControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mock(DataCompassService::class, function ($mock) {
-            $mock->shouldReceive('activityLogList')->withAnyArgs();
+            $mock->shouldReceive('activityLogList')->withAnyArgs()->andReturn([
+                'code' => '200',
+                'data' => [],
+                'message' => '操作成功',
+            ]);
         });
     }
 
