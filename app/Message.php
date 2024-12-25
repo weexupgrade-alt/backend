@@ -2,23 +2,32 @@
 
 namespace App;
 
-use GuzzleHttp\Client;
+use App\Traits\HasSnowflakePrimary;
+use OwenIt\Auditing\Contracts\Auditable;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Message
+/**
+ * @property int $id
+ * @property string $template
+ * @property array $content
+ * @property int $recipient_id
+ * @property string $recipient_type
+ * @property int $warehouse_id
+ * @property string $namespace
+ * @property string $status
+ */
+class Message extends AppModel implements Auditable
 {
-    //非全局
-    public const TO_USER_TYPE = 'user';
-    //全局
-    public const GLOBAL_TYPE = 'global';
+    use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
+    use HasSnowflakePrimary;
 
-    private $baseUrl;
-    private $requestClient;
+    const STATUS_UNREAD = 'unread';
+    const STATUS_READ = 'read';
 
-    public function __construct()
-    {
-        $this->baseUrl = getenv('MESSAGE_SERVER_URI');
-        $this->requestClient = new Client(['base_uri' => $this->baseUrl]);
-    }
+    protected $casts = [
+        'content' => 'array',
+    ];
 
     public static function getFilters()
     {
@@ -84,220 +93,5 @@ class Message
             ],
             AppModel::filterDate(),
         ];
-    }
-
-    /**
-     * 获取消息列表
-     * @deprecated
-     */
-    public function getAllMessage(
-        $namespace,
-        $page = 1,
-        $per_page = 20
-    ) {
-        \App\Helper::deprecatedLog('Message::getAllMessage');
-        $url = $this->buildRequestBaseUrl('/messages', [
-            'page' => $page,
-            'namespace' => $namespace,
-            'per_page' => $per_page,
-        ]);
-
-        return $this->sendGetRequest($url);
-    }
-
-    /**
-     * 获取未读消息
-     * @deprecated
-     */
-    public function getUnreadMessage(
-        $userId,
-        $namespace,
-        $page = 1,
-        $per_page = 20
-    ) {
-        \App\Helper::deprecatedLog('Message::getUnreadMessage');
-        $url = $this->buildRequestBaseUrl('/users/{user_id}/unread_messages', [
-            'user_id' => $userId,
-            'namespace' => $namespace,
-            'page' => $page,
-            'per_page' => $per_page,
-        ]);
-
-        return $this->sendGetRequest($url);
-    }
-
-    //获取用户未读站内信数量
-    public function getUnreadMessageCount($userId, $namespace = null, $maxCount = null, $ignoreTime = false)
-    {
-        $params = [
-            'user_id' => $userId,
-            'namespace' => $namespace,
-        ];
-        if (is_int($maxCount) && $maxCount > 0) {
-            $params['maxCount'] = $maxCount;
-        }
-        if (true === $ignoreTime) {
-            $params['ignoreTime'] = 1;
-        }
-
-        $url = $this->buildRequestBaseUrl(
-            '/users/{user_id}/unread_messages_count',
-            $params
-        );
-
-        try {
-            $res = $this->sendGetRequest($url);
-        } catch (\Exception $e) {
-            \APP\Helper::writeLog('debug', 'Message response Error:' . $e->getMessage());
-            $res = null;
-        }
-        return $res;
-    }
-
-    /**
-     * 获取用户已读站内信
-     * @deprecated
-     * */
-    public function getUserMessage($userId, $namespace, $page = 1)
-    {
-        \App\Helper::deprecatedLog('Message::getUserMessage');
-        $url = $this->buildRequestBaseUrl('/users/{user_id}/read_messages', [
-            'user_id' => $userId,
-            'namespace' => $namespace,
-            'page' => $page,
-        ]);
-
-        return $this->sendGetRequest($url);
-    }
-
-    //读消息
-    public function readMessage($userId, $messageId)
-    {
-        $url = $this->buildRequestBaseUrl('/messages/read');
-
-        return $this->sendPostRequest($url, [
-            'user_id' => $userId,
-            'message_id' => $messageId,
-        ]);
-    }
-
-    //标记所有消息为已读
-    public function readAllMessage($userId)
-    {
-        $url = $this->buildRequestBaseUrl('/messages/read_all');
-
-        return $this->sendPostRequest($url, [
-            'user_id' => $userId,
-        ]);
-    }
-
-    /**
-     * 标记所有消息为已读
-     * @param int|string $userId
-     * @return mixed
-     * @since 2022-07-07 12:00:57
-     */
-    public function readAllMessageBatch($userId)
-    {
-        $url = $this->buildRequestBaseUrl('/messages/read_all_batch');
-
-        return $this->sendPostRequest($url, [
-            'user_id' => $userId,
-        ]);
-    }
-
-    public function getMessageList(
-        $userId,
-        $warehouseId,
-        $namespace,
-        $page = 1,
-        $per_page = 20,
-        $filterParams = [],
-    ) {
-        $isLastUnReadByEnd = false;
-        if (!isset($filterParams['isLastUnReadByEnd'])) {
-            if (empty($filterParams) && !$warehouseId && !$namespace) {
-                $isLastUnReadByEnd = true;
-            }
-        } else {
-            $isLastUnReadByEnd = $filterParams['isLastUnReadByEnd'];
-        }
-        $url = $this->buildRequestBaseUrl('/users/{user_id}/messages', [
-            'user_id' => $userId,
-            'namespace' => $namespace,
-            'warehouse_id' => $warehouseId,
-            'multiSkuOrBarCode' => $filterParams['multiSkuOrBarCode'] ?? '',
-            'isLastUnReadByEnd' => $isLastUnReadByEnd,
-            'status' => $filterParams['status'] ?? '',
-            'targetType' => $filterParams['targetType'] ?? '',
-            'position' => $filterParams['position'] ?? '',
-            'createDateRange' => $filterParams['createDateRange'] ?? '',
-            'readDateRange' => $filterParams['readDateRange'] ?? '',
-            'params_user_id' => $filterParams['params_user_id'] ?? '',
-            'page' => $page,
-            'per_page' => $per_page,
-        ]);
-
-        return $this->sendGetRequest($url);
-    }
-
-    //获取消息内容
-    public function getMessage($messageId, $userId = null)
-    {
-        $url = $this->buildRequestBaseUrl('/messages/{message_id}', [
-            'message_id' => $messageId,
-            'user_id' => $userId,
-        ]);
-
-        return $this->sendGetRequest($url);
-    }
-
-    //创建站内信
-    public function createMessage($params)
-    {
-        $url = $this->buildRequestBaseUrl('/messages');
-
-        return $this->sendPostRequest($url, $params);
-    }
-
-    private function buildRequestBaseUrl($url, $params = [])
-    {
-        if ((bool)$params) {
-            $queryString = [];
-
-            foreach ($params as $key => $value) {
-                $replace_key = '{' . $key . '}';
-                if (!$value) {
-                    continue;
-                }
-                if (strpos($url, $replace_key) !== false) {
-                    $url = str_replace($replace_key, $value, $url);
-                } else {
-                    array_push($queryString, $key . '=' . $value);
-                }
-            }
-
-            if ((bool)$queryString) {
-                $url .= '?' . implode('&', $queryString);
-            }
-        }
-
-        return $url;
-    }
-
-    private function sendPostRequest($url, $params)
-    {
-        $response = $this->requestClient->post($url, ['json' => $params]);
-        $res = json_decode($response->getBody(), true);
-
-        return $res;
-    }
-
-    private function sendGetRequest($url)
-    {
-        $response = $this->requestClient->get($url);
-        $res = json_decode($response->getBody(), true);
-
-        return $res;
     }
 }

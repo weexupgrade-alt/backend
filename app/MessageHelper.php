@@ -9,7 +9,7 @@ class MessageHelper
 
     public static function createLowerThanStorageMessage($userId, $sku, $count, $warehouseId)
     {
-        self::sendMessage(
+        self::sendMessageToUser(
             'setting_sku_insufficient',
             $userId,
             [
@@ -22,7 +22,7 @@ class MessageHelper
 
     public static function createNewSupportTicketReplyMessage($userId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'new_support_ticket_reply',
             $userId,
             ['user_id' => $userId]
@@ -31,7 +31,7 @@ class MessageHelper
 
     public static function createEntryReceivedMessages($userId, $entryId, $warehouseId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'entry_received',
             $userId,
             ['entry_id' => $entryId],
@@ -41,7 +41,7 @@ class MessageHelper
 
     public static function createBulkOutboundOrderSubBoxMessage($userId, $orderId, $warehouseId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'bulk_order_sub_box_processed',
             $userId,
             ['order_id' => $orderId],
@@ -51,7 +51,7 @@ class MessageHelper
 
     public static function createReturnPlanErrorCreatedMessage($userId, $entryId, $warehouseId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'return_plan_error_created',
             $userId,
             ['entry_id' => $entryId],
@@ -61,7 +61,7 @@ class MessageHelper
 
     public static function createBulkOutboundOrderShippedMessage($userId, $orderId, $warehouseId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'bulk_order_shipped',
             $userId,
             ['order_id' => $orderId],
@@ -71,7 +71,7 @@ class MessageHelper
 
     public static function createBulkOutboundOrderReadyShippedMessage($userId, $orderId, $orderAmount, $userAmount, $warehouseId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'bulk_order_reay_to_shipping',
             $userId,
             [
@@ -85,7 +85,7 @@ class MessageHelper
 
     public static function sendRewardNotice($userId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'send_reward',
             $userId,
             []
@@ -94,7 +94,7 @@ class MessageHelper
 
     public static function sendSupportNotice($userId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'support_notice',
             $userId,
             []
@@ -103,7 +103,7 @@ class MessageHelper
 
     public static function sendArrearageNotice($userId, $message)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'arrearage_notice',
             $userId,
             ['message' => $message]
@@ -112,7 +112,7 @@ class MessageHelper
 
     public static function createReturnPlanProcessedMessage($userId, $entryId, $warehouseId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'return_plan_processed',
             $userId,
             ['plan_id' => $entryId],
@@ -122,7 +122,7 @@ class MessageHelper
 
     public static function notifyShippingChannelChanged($userId, $orderId, $tracking, $warehouseId)
     {
-        static::sendMessage(
+        static::sendMessageToUser(
             'shipping_channel_changed',
             $userId,
             [
@@ -136,30 +136,30 @@ class MessageHelper
     /**
      * @deprecated  后面 BulkCommodityManager 类清理后，这里可以一起清理掉
      */
-    public static function notifyBulkCommodityToCommon(
-        $userId,
-        $originSKU,
-        $originBarCode,
-        $barCode,
-        $count,
-        $position,
-        $sourcePosition,
-        $warehouseId
-    ) {
-        self::sendMessageToAdmin(
-            'bulk_to_common',
-            [
-                'user_id' => $userId,
-                'origin_sku' => $originSKU,
-                'origin_barcode' => $originBarCode,
-                'barcode' => $barCode,
-                'count' => $count,
-                'position' => $position,
-                'source_position' => $sourcePosition,
-            ],
-            $warehouseId
-        );
-    }
+//    public static function notifyBulkCommodityToCommon(
+//        $userId,
+//        $originSKU,
+//        $originBarCode,
+//        $barCode,
+//        $count,
+//        $position,
+//        $sourcePosition,
+//        $warehouseId
+//    ) {
+//        self::sendMessageToAdmin(
+//            'bulk_to_common',
+//            [
+//                'user_id' => $userId,
+//                'origin_sku' => $originSKU,
+//                'origin_barcode' => $originBarCode,
+//                'barcode' => $barCode,
+//                'count' => $count,
+//                'position' => $position,
+//                'source_position' => $sourcePosition,
+//            ],
+//            $warehouseId
+//        );
+//    }
 
     /**
      * @param $userId
@@ -173,31 +173,31 @@ class MessageHelper
      * @return void
      * 小转大给管理员发站内信
      */
-    public static function notifyCommodityToBulk(
-        $userId,
-        $originSKU,
-        $originBarCode,
-        $barCode,
-        $count,
-        $sourcePosition,
-        $targetPosition,
-        $warehouseId
-    ) {
-        self::sendMessageToAdmin(
-            'commodity_to_bulk',
-            [
-                'user_id' => $userId,
-                'origin_sku' => $originSKU,
-                'origin_barcode' => $originBarCode,
-                'barcode' => $barCode,
-                'count' => $count,
-                'source_position' => $sourcePosition,
-                'target_position' => $targetPosition,
-                'warehouse_id' => $warehouseId,
-            ],
-            $warehouseId
-        );
-    }
+//    public static function notifyCommodityToBulk(
+//        $userId,
+//        $originSKU,
+//        $originBarCode,
+//        $barCode,
+//        $count,
+//        $sourcePosition,
+//        $targetPosition,
+//        $warehouseId
+//    ) {
+//        self::sendMessageToAdmin(
+//            'commodity_to_bulk',
+//            [
+//                'user_id' => $userId,
+//                'origin_sku' => $originSKU,
+//                'origin_barcode' => $originBarCode,
+//                'barcode' => $barCode,
+//                'count' => $count,
+//                'source_position' => $sourcePosition,
+//                'target_position' => $targetPosition,
+//                'warehouse_id' => $warehouseId,
+//            ],
+//            $warehouseId
+//        );
+//    }
 
     public static function notifyEntryCreated($entry)
     {
@@ -267,47 +267,51 @@ class MessageHelper
         if (App::environment('local') or App::environment("testing")) {
             return;
         }
-        static::sendMessage($template, static::getEnvAdminIds(), $params, $warehouseId);
+        static::sendMessage($template, static::getEnvAdminIds(), $params, 'admin', $warehouseId);
     }
 
-    public static function sendMessage($template, $userId, $params, $warehouseId = 0)
+    public static function sendMessageToUser($template, $userId, $params, $warehouseId = 0)
+    {
+        static::sendMessage($template, $userId, $params, 'user', $warehouseId);
+    }
+
+    public static function sendMessage($template, $userId, $params, $recipientType, $warehouseId = 0)
     {
         if (App::environment('local')) {
             return;
         }
-        \App\Jobs\SendMessage::dispatch($template, $userId, $params, $warehouseId)->onQueue('message');
+        \App\Jobs\SendMessage::dispatch($template, $userId, $params, $recipientType, $warehouseId)->onQueue('message');
     }
 
-    public static function doSendMessage($template, $userId, $params, $warehouseId = 0)
+    public static function doSendMessage($template, $userId, $params, $recipientType, $warehouseId = 0)
     {
-        $messageServer = app('message_server');
+        $message = new Message();
 
         if (!is_array($userId)) {
-            $userId = [$userId];
+            $userIds = [$userId];
+        } else {
+            $userIds = $userId;
         }
 
-        $arr = [
-            'content' => [
-                'template' => $template,
-                'params' => $params,
-            ],
-            'target_type' => 'user',
-            'targets' => $userId,
-            'sender_id' => 'system',
-            'namespace' => !empty(config('message_template.' . $template . '.group')) ? config(
+        foreach ($userIds as $userId) {
+            $message->template = $template;
+            $message->content = $params;
+            $message->recipient_id = $userId;
+            $message->recipient_type = $recipientType;
+            $message->warehouse_id = $warehouseId;
+            $message->namespace = !empty(config('message_template.' . $template . '.group')) ? config(
                 'message_template.' . $template . '.group'
-            ) : 'main',
-            'warehouse_id' => $warehouseId,
-        ];
-        \App\Helper::writeLog('debug', $arr);
-        $messageServer->createMessage($arr);
+            ) : 'main';
+            $message->status = Message::STATUS_UNREAD;
+            $message->save();
+        }
     }
 
     public static function adminIds()
     {
         $role = AdminRole::query()->where('name', '超级管理')->first();
         $userIds = AdminUser::query()->where('role_id', $role->id)->groupBy('id')->select('id')->get()->map(function ($user) {
-            return $user->messageIdentification();
+            return $user->id;
         })->values()->toArray();
 
         return $userIds;
@@ -335,8 +339,8 @@ class MessageHelper
     public static function getProdAdminIdentification(): string
     {
         $adminId = 2;
-        $adminUser = new AdminUser();
-        $adminUser->id = $adminId;
-        return $adminUser->messageIdentification();
+//        $adminUser = new AdminUser();
+//        $adminUser->id = $adminId;
+        return $adminId;
     }
 }

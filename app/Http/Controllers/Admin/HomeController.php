@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helper;
 use App\Http\Requests\Admin\HomeController\RevisionableRequest;
+use App\Message;
 use App\OutboundOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBoxItem;
@@ -18,7 +19,10 @@ class HomeController extends BaseController
 {
     public function index()
     {
-        $unreadMessageCount = 100;
+        $unreadMessageCount = Message::query()
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
 
         $messages = [];
 
