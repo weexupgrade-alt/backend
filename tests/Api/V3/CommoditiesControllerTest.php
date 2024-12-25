@@ -75,7 +75,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'erpName' => 'test',
             'name' => $commodity->declareEnglishName
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }
@@ -104,7 +104,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ])->json('GET', $this->warehousesUrl, [
             'erpName' => 'test',
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }
@@ -131,7 +131,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ])->json('GET', $this->shippingUrl, [
             'warehouseId' => 1
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         //不支持的ERP, 请联系客服
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -139,7 +139,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'erpName' => 'test',
             'warehouseId' => 1
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }
@@ -175,7 +175,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         ])->json('GET', $this->commoditiesPutUrl . $commodity->SKU, [
             'erpName' => 'test'
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $resMessage = $response->json('message');
         $this->assertEquals('不支持的ERP, 请联系客服', $resMessage);
     }
@@ -244,7 +244,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'erpName' => 'test',
             'warehouseId' => 1
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }
@@ -307,7 +307,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'erpName' => 'test',
             'warehouseId' => 1
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }
@@ -341,7 +341,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'erpName' => 'test',
             'warehouseId' => 1
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }

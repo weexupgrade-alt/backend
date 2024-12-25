@@ -1,16 +1,13 @@
 <?php
 
-namespace App\Services\InterfaceV3;
+namespace App\Http\Controllers\Api\V3\Services;
 
-use App\Commodity;
-use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
+use App\Exceptions\ApiV3Exception;
 use App\Helper;
-use App\Http\Controllers\Api\V2\ApiController;
 use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
 use App\Warehouse;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Exception;
 use Illuminate\Support\Facades\Auth;
 
 class ShippingChannelsService
@@ -66,8 +63,8 @@ class ShippingChannelsService
      * @param $state //州
      * @param $warehouseId //仓库ID
      * @return array
-     * @throws LogicException
      * 运输费用计算
+     * @throws ApiV3Exception
      */
     public function shippingChargeCalculate(
         $countryCode,
@@ -81,7 +78,7 @@ class ShippingChannelsService
     ): array {
         $countries = config('countries');
         if (!isset($countries[$countryCode])) {# 判断是否是有效的国家代码
-            throw new LogicException(__("exceptions.country-code-error"));
+            throw new ApiV3Exception(__("exceptions.country-code-error"));
         }
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
@@ -143,7 +140,7 @@ class ShippingChannelsService
                 ];
                 continue;
             }
-
+            // 忽略 phpStan 的警告
             $adapter = new EmptyOrderAdapter(
                 $weight,
                 $width,
@@ -153,13 +150,12 @@ class ShippingChannelsService
                 $countryCode,
                 $state,
                 $channel,
-                $warehouseId
             );
 
             try {
                 $price = $channel->getShippingPrice($adapter);
                 $errors = [];
-            } catch (LogicException $e) {
+            } catch (Exception $e) {
                 $price = null;
                 $errors = [$e->getMessage()];
             }

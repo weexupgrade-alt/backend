@@ -2,6 +2,8 @@
 
 namespace App\Services\GeneralParameterValidation;
 
+use App\Rules\ERPSupportedValidation;
+
 class GeneralParameterValidationParams
 {
     // 记录一些参数通用的验证规则，
@@ -84,6 +86,21 @@ class GeneralParameterValidationParams
         \false,
     ];
 
+    /**
+     * @return array[]
+     * 验证erpName参数通用规则
+     */
+    public static function validateErpName(): array
+    {
+        return [
+            'erpName' => ['required', 'string', new ERPSupportedValidation()],
+        ];
+    }
+
+    public static array $validateErpNameMessage = [
+        'erpName.required' => 'ERP名称必须填写',
+        'erpName.string'   => 'ERP名称必须是字符串',
+    ];
     // ------------通用验证函数---------
 
     /**

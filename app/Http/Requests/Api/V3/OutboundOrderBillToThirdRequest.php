@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\OutboundOrder;
+use App\Rules\ERPSupportedValidation;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OutboundOrderBillToThirdRequest extends FormRequest
@@ -15,7 +17,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'erpName'                                  => 'required|string',
+            'erpName'                                  => ['required', 'string', new ERPSupportedValidation()],
             'deliveries'                               => 'required|array',
             'deliveries.*.boxes'                       => 'required|array',
             'deliveries.*.boxes.*.items'               => 'required|array',
@@ -56,7 +58,8 @@ class OutboundOrderBillToThirdRequest extends FormRequest
 
             'deliveries.*.formData.shipTo' => 'required|array',
 
-            'warehouseId' => 'required|max:999999999999999999',
+            'warehouseId' =>
+                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
         ];
     }
 
@@ -67,12 +70,12 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'deliveries.array'                                                     => '发货信息必须是数组',
             'deliveries.*.boxes.required'                                          => '箱子必填',
             'deliveries.*.boxes.array'                                             => '箱子必须是数组',
-            'deliveries.*.boxes.*.items.required'                                  => '箱子商品必填',
-            'deliveries.*.boxes.*.items.array'                                     => '箱子商品必须是数组',
+            'deliveries.*.boxes.*.items.required'                                  => '箱子产品必填',
+            'deliveries.*.boxes.*.items.array'                                     => '箱子产品必须是数组',
             'deliveries.*.boxes.*.items.*.commodityId.required'                    => '箱子产品id必填',
-            'deliveries.*.boxes.*.items.*.commodityId.integer'                      => '箱子产品id必须是字符串',
-            'deliveries.*.boxes.*.items.*.count.integer'                           => '箱子商品数量必须是整数',
-            'deliveries.*.boxes.*.items.*.count.required'                          => '箱子商品数量必填',
+            'deliveries.*.boxes.*.items.*.commodityId.integer'                     => '箱子产品id必须是字符串',
+            'deliveries.*.boxes.*.items.*.count.integer'                           => '箱子产品数量必须是整数',
+            'deliveries.*.boxes.*.items.*.count.required'                          => '箱子产品数量必填',
             'deliveries.*.boxes.*.packageType.required'                            => '箱子类型必填',
             'deliveries.*.boxes.*.packageType.string'                              => '箱子类型必须是字符串',
             'deliveries.*.boxes.*.packageType.in'                                  => '箱子类型错误',
@@ -105,10 +108,10 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'deliveries.*.formData.shipTo.city.string'                             => '发货信息收货人城市必须是字符串',
             'deliveries.*.formData.shipTo.postalCode.required'                     => '发货信息收货人邮编必填',
             'deliveries.*.formData.shipTo.postalCode.string'                       => '发货信息收货人邮编必须是字符串',
-            'warehouseId.required'                                                 => '仓库id必填',
-            'warehouseId.max'                                                      => '仓库id错误',
-            'erpName.required'                                                     => 'erp名称必填',
-            'erpName.string'                                                       => 'erp名称必须是字符串',
+            'erpName.required'                                                     => 'ERP名称必填',
+            'erpName.string'                                                       => 'ERP名称必须是字符串',
+            'warehouseId.integer'                                                  => '仓库ID必须是整数',
+            'warehouseId.min'                                                      => '仓库ID必须大于0',
         ];
     }
 }

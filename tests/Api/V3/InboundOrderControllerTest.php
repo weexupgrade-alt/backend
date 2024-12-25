@@ -125,7 +125,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-orders', $responseData);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $resMessage = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
         //不支持的发货类型，请核对
@@ -242,7 +242,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/inbound-orders', $responseData);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $resMessage = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
         //订单不存在，请核对
@@ -315,7 +315,7 @@ class InboundOrderControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v3/inbound-orders/' . $inboundOrder->entryId, ['erpName' => 't']);
         //不支持的ERP, 请联系客服
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
         //不传
@@ -437,7 +437,7 @@ class InboundOrderControllerTest extends FeatureTestCase
         ])->json('GET', 'api/v3/inbound-orders', [
             'erpName' => 'test'
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }

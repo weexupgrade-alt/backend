@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\InterfaceV3;
+namespace App\Http\Controllers\Api\V3\Services;
 
 use App\OrderAddress;
 use App\OutboundOrder;

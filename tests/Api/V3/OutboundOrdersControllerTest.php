@@ -52,7 +52,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'multiTrackingNumbers' => '123456789',
             'erpName' => 'test'
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $resMessage = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
         $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
@@ -270,7 +270,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'createdAtDateRange' => $order->created_at->toDateString() . ' - ' . $order->created_at->toDateString(),
             'orderIds' => $order->orderId,
         ]));
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         //\u4e0d\u652f\u6301\u7684ERP,\u8bf7\u8054\u7cfb\u5ba2\u670d
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
@@ -339,7 +339,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ])->json('GET', 'api/v3/outbound-orders/' . $order->orderId, [
             'erpName' => 'test',
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
         $order = factory(BulkOutboundOrder::class)->create([
@@ -577,7 +577,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             route('api.v3.outboundOrders.store'),
             $orderData
         );
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
         //错误的渠道shippingChannelKey
@@ -611,7 +611,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                             'count' => 1
                         ]
                     ],
-                    "labelImageFileBase64" => "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABjElEQVR42mNk",
+                    "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/test.png'))),
                     "trackingNumber" => "123456789",
                     "packageType" => "plastic"
                 ]
@@ -644,7 +644,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             route('api.v3.outboundOrders.store'),
             $orderData
         );
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
     }
@@ -760,7 +760,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             route('api.v3.outboundOrders.store'),
             $orderData
         );
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
     }
@@ -805,7 +805,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         ])->json('DELETE', 'api/v3/outbound-orders/' . $outboundOrder->orderId, [
             'erpName' => 'test',
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
     }
 
     /**
@@ -844,7 +844,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouseId' => '1',
             'erpName' => 'test',
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $responseData = json_decode($response->content(), true);
         $this->assertEquals('不支持的ERP, 请联系客服', $responseData['message']);
     }
@@ -904,7 +904,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'erpName' => 'test',
             'labelImageFileBase64' => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gIoSUNDX1BST0ZJTEUAAQEAAAIYAAAAAAIQAABtbnRyUkdCIFhZWiAAAAAAAAAAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAAHRyWFlaAAABZAAAABRnWFlaAAABeAAAABRiWFlaAAABjAAAABRyVFJDAAABoAAAAChnVFJDAAABoAAAAChiVFJDAAABoAAAACh3dHB0AAAByAAAABRjcHJ0AAAB3AAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAFgAAAAcAHMAUgBHAEIA'
         ]);
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         $message = $response->json('message');
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $message);
     }

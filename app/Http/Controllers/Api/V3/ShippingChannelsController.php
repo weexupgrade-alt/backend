@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Commodity;
-use App\Http\Requests\Api\V3\ShippingChargeCalculateRequest;
-use App\Services\InterfaceV3\ShippingChannelsService;
-use Illuminate\Http\JsonResponse;
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
-use App\User;
-use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Api\V3\Services\ShippingChannelsService;
+use App\Http\Requests\Api\V3\ShippingChargeCalculateRequest;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ShippingChannelsController extends ApiController
 {
@@ -27,20 +28,15 @@ class ShippingChannelsController extends ApiController
      * 若不提供，则返回所有渠道信息。
      * 运输渠道查询
      * path: /api/v3/shipping-channels
-     * @throws LogicException
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
         $shippingChannelKey = request('shippingChannelKey', '');
-        $erpName = request('erpName');
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
-        if (!$erpName) {
-            throw new LogicException('ERP名称必须填写');
-        }
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
-
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $channels = $this->shippingChannelsService->channelsList($shippingChannelKey, $warehouseId);
 
         return $this->response($channels);
@@ -51,17 +47,13 @@ class ShippingChannelsController extends ApiController
      * DateTime: 2024/12/6
      * @param ShippingChargeCalculateRequest $request
      * @return JsonResponse
-     * @throws LogicException
+     * @throws LogicException|ApiV3Exception
      * 运费计算
      */
     public function shippingChargeCalculate(ShippingChargeCalculateRequest $request): JsonResponse
     {
         $countryCode = $request->query('countryCode', $request['countryCode']);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
         $channelPrice = $this->shippingChannelsService->shippingChargeCalculate(
             $countryCode,
             $request->query('postalCode', $request['postalCode']),

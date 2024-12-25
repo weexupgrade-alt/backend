@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Api\V3;
 
 use App\Commodity;
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Controllers\Api\V3\Services\InboundOrderService;
 use App\Http\Requests\Api\V3\InboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\InboundOrderRequest;
 use App\InboundOrder;
-use App\Services\InterfaceV3\InboundOrderService;
-use App\User;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -29,8 +30,9 @@ class InboundOrderController extends ApiController
      * DateTime: 2024/12/8
      * @param InboundOrderRequest $request
      * @return JsonResponse
-     * @throws LogicException|ValidationException
      * 创建入库单
+     * @throws ApiV3Exception
+     * @throws LogicException
      */
     public function store(InboundOrderRequest $request): JsonResponse
     {
@@ -45,27 +47,28 @@ class InboundOrderController extends ApiController
      * @param InboundOrderIndexRequest $request
      * @return JsonResponse 头程入库单列表
      * 入库单列表
-     * @throws ValidationException|LogicException
+     * @throws ValidationException
+     * @throws ApiV3Exception
      */
     public function index(InboundOrderIndexRequest $request): JsonResponse
     {
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $multiEntryId = $request->input('entryId');
         if (isset($multiEntryId)) {
             $multiEntryId = explode(',', $multiEntryId);
             if (count($multiEntryId) > 50) {
-                throw new LogicException('入库单ID不能超过50个');
+                throw new ApiV3Exception('入库单ID不能超过50个');
             }
         }
         $multiTrackingNumbers = $request->input('multiTrackingNumbers');
         if (isset($multiTrackingNumbers)) {
             $multiTrackingNumbers = explode(',', $multiTrackingNumbers);
             if (count($multiTrackingNumbers) > 50) {
-                throw new LogicException('运单号或柜号不能超过50个');
+                throw new ApiV3Exception('运单号或柜号不能超过50个');
             }
-        }
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
         }
         $inboundOrderList = $this->inboundOrderService->index($request);
         return $this->response($inboundOrderList);
@@ -73,7 +76,7 @@ class InboundOrderController extends ApiController
 
     /**
      * @throws LogicException
-     * @throws ValidationException
+     * @throws ValidationException|ApiV3Exception
      * 参数校验，返回校验后的数据
      */
     public function validateRequest($request): array
@@ -87,18 +90,13 @@ class InboundOrderController extends ApiController
         $customsFileFile = $request->input('packingListFileBase64');
         $isTransport = $request->input('isTransport', false);
         $remark = $request->input('remark', '');
-        $erpName = $request->input('erpName', '');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
 
         $boxes = $params['boxes'];
         //处理$isOfficial为字符串
         $isOfficial = $isOfficial == 'true';
         if (!InboundOrder::supportEntryType($isOfficial, $entryType)) {
-            throw new LogicException('不支持的发货类型，请核对');
+            throw new ApiV3Exception('不支持的发货类型，请核对');
         }
         $boxes = collect($boxes)->filter(function ($value) {
             if (!isset($value['items']) || count($value['items']) < 1) {
@@ -112,7 +110,7 @@ class InboundOrderController extends ApiController
         })->all();
 
         if (count($boxes) < 1) {
-            throw new LogicException(__("exceptions.box-required"));
+            throw new ApiV3Exception(__("exceptions.box-required"));
         }
         //每个箱子中有相同的产品id 则合并
         $boxes = collect($boxes)->map(function ($value) {
@@ -159,7 +157,7 @@ class InboundOrderController extends ApiController
      * @param InboundOrderRequest $request
      * @return JsonResponse
      * @throws LogicException
-     * @throws ValidationException 更新入库单
+     * @throws ValidationException|ApiV3Exception 更新入库单
      */
     public function update($entryId, InboundOrderRequest $request): JsonResponse
     {
@@ -176,20 +174,14 @@ class InboundOrderController extends ApiController
      * @return JsonResponse
      * 查询入库单详情
      * @throws LogicException
-     * @throws ValidationException
+     * @throws ValidationException|ApiV3Exception
      */
     public function show($entryId, Request $request): JsonResponse
     {
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $inboundOrderInfo = $this->inboundOrderService->show($entryId);
         return $this->response($inboundOrderInfo);
     }
@@ -201,21 +193,14 @@ class InboundOrderController extends ApiController
      * @param $entryId
      * @param Request $request
      * @return JsonResponse
-     * @throws LogicException 删除入库单
-     * @throws ValidationException
+     * @throws ValidationException|ApiV3Exception
      */
     public function destroy($entryId, Request $request): JsonResponse
     {
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $this->inboundOrderService->destroy($entryId);
         return $this->response();
     }

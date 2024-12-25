@@ -1,9 +1,10 @@
 <?php
 
-namespace App\Services\InterfaceV3;
+namespace App\Http\Controllers\Api\V3\Services;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseShippingChannel;
@@ -195,7 +196,7 @@ class OutboundOrdersService
                 $from = Carbon::parse($startDate)->startOfDay();
                 $to = Carbon::parse($endDate)->endOfDay();
                 if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                    throw new LogicException('查询时间范围不能超过三个月');
+                    throw new ApiV3Exception('查询时间范围不能超过三个月');
                 }
             }
             $ordersQuery->whereBetween('created_at', [$from, $to]);
@@ -283,12 +284,12 @@ class OutboundOrdersService
      * @param string|null $orderId //通过id查询订单
      * @param string|null $erpOrderId //通过erpId查询订单
      * 查询出库单详情
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function show(string $orderId = null, string $erpOrderId = null)
     {
         if ($orderId === null && $erpOrderId === null) {
-            throw new LogicException('订单ID或者ERP订单ID必须传一个');
+            throw new ApiV3Exception('订单ID或者ERP订单ID必须传一个');
         }
         $order = OutboundOrder::query()
             ->withoutGlobalScope(OutboundOrderTypeScope::class)
@@ -301,7 +302,7 @@ class OutboundOrdersService
         }
         $order = $order->withTrashed()->first();
         if (!$order) {
-            throw new LogicException('找不到订单' . $orderId);
+            throw new ApiV3Exception('找不到订单' . $orderId);
         }
         $order->makeHidden(['price_table', 'user']);
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
@@ -350,7 +351,7 @@ class OutboundOrdersService
      * DateTime: 2024/12/8
      * @param array $requestParams
      * @param $orderType
-     * @throws LogicException
+     * @throws ApiV3Exception|LogicException
      * 创建出库单
      */
     public function store(array $requestParams, $orderType)
@@ -388,7 +389,7 @@ class OutboundOrdersService
                     );
 
                     if (!$shippingChannel) {
-                        throw new LogicException(
+                        throw new ApiV3Exception(
                             __('exceptions.invalid-shipping-channel', ['key' => $shippingChannelKey])
                         );
                     }
@@ -431,7 +432,7 @@ class OutboundOrdersService
                 foreach ($items as $item) {
                     $commodity = Commodity::where('id', $item['id'])->where('user_id', $userId)->first();
                     if (!$commodity) {
-                        throw new LogicException('产品ID不存在');
+                        throw new ApiV3Exception('产品ID不存在');
                     }
                     $orderItem = new OrderItem();
                     $orderItem->commodity_id = $item['id'];
@@ -447,7 +448,7 @@ class OutboundOrdersService
             $refNo = $requestParams['refNo'] ?? null;
             $deliveries = $requestParams['deliveries'] ?? [];
             if (!empty($deliveries) && count($deliveries) > 1) {
-                throw new LogicException('禁止创建多个发货单');
+                throw new ApiV3Exception('禁止创建多个发货单');
             }
             $boxes = $requestParams['boxes'] ?? [];
             DB::transaction(function () use (
@@ -489,6 +490,7 @@ class OutboundOrdersService
      * @param array $orderIds
      * @return void
      * @throws LogicException
+     * @throws ApiV3Exception
      * 取消出库单
      */
     public function cancel(array $orderIds)
@@ -497,18 +499,18 @@ class OutboundOrdersService
             foreach ($orderIds as $orderId) {
                 $order = OutboundOrder::query()->where('orderId', $orderId)->first();
                 if (!$order) {
-                    throw new LogicException('订单不存在: ' . $orderId);
+                    throw new ApiV3Exception('订单不存在: ' . $orderId);
                 }
 
                 if ($order->isTemuOrder()) {
-                    throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
+                    throw new ApiV3Exception('该订单目已发送至TEMU，请在TEMU中操作。');
                 }
                 $orderToDelete = $order->order_type ==
                 OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
                 if ($orderToDelete->canDelete()) {
                     $orderToDelete->delete();
                 } else {
-                    throw new LogicException('该订单目前状态已无法删除，请联系至美通。');
+                    throw new ApiV3Exception('该订单目前状态已无法删除，请联系至美通。');
                 }
             }
         });
@@ -520,7 +522,7 @@ class OutboundOrdersService
      * @param $trackingNo
      * @param $params
      * @return void
-     * @throws LogicException 更新Tracking
+     * @throws LogicException|ApiV3Exception 更新Tracking
      */
     public function updateTracking($trackingNo, $params)
     {
@@ -532,7 +534,7 @@ class OutboundOrdersService
             ->first();
 
         if (!$box) {
-            throw new LogicException('找不到订单(Box)，请重新确认Tracking');
+            throw new ApiV3Exception('找不到订单(Box)，请重新确认Tracking');
         }
         $year = date('Y');
         $month = date('m');
@@ -551,7 +553,7 @@ class OutboundOrdersService
                 $type = 'image/' . $extension;
             }
             if ($fileKey == '' || $type == '') {
-                throw new LogicException('不支持的文件类型');
+                throw new ApiV3Exception('不支持的文件类型');
             }
             $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type);
             $box->label_image_url = $labelImageUrl;
@@ -560,7 +562,7 @@ class OutboundOrdersService
 
         $delivery = $box->delivery;
         if (!$delivery) { /** @phpstan-ignore-line */
-            throw new LogicException('找不到订单(Delivery)，请重新确认Tracking');
+            throw new ApiV3Exception('找不到订单(Delivery)，请重新确认Tracking');
         }
 
         if (isset($params['packingSlipFileBase64'])) {
@@ -575,7 +577,7 @@ class OutboundOrdersService
                 $type = 'image/' . $extension;
             }
             if ($type == '') {
-                throw new LogicException('不支持的文件类型');
+                throw new ApiV3Exception('不支持的文件类型');
             }
             $packingSlipUrl = Helper::uploadOss($params['packingSlipFileBase64'], $fileKey, $type);
             $delivery->packing_slip_url = $packingSlipUrl;

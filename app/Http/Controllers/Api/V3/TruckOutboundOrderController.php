@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -14,20 +16,21 @@ class TruckOutboundOrderController extends ApiController
     protected $userId;
 
     /**
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function getUserId()
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new ApiV3Exception('尚未开通卡车服务');
         }
-        $erpName = request()->input('erpName');
-        if (!$erpName) {
-            throw new LogicException('erpName参数不能为空');
-        }
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的erpName');
+        $validator = validator(
+            request()->all(),
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        if ($validator->fails()) {
+            throw new ApiV3Exception($validator->errors()->first());
         }
         return $user->id;
     }
@@ -35,7 +38,6 @@ class TruckOutboundOrderController extends ApiController
     /**
      * @apiGroup 卡车服务
      * @apiName 获取操作条目详情
-     * @throws LogicException
      * @api {get} /api/v1/truck-service/outbound-orders/:id 获取操作条目详情
      *
      * @apiVersion 3.0.0
@@ -101,7 +103,7 @@ class TruckOutboundOrderController extends ApiController
             $order = $this->getOrder($id);
             return $this->response($order);
         } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 }

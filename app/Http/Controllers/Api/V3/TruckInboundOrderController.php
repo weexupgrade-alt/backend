@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\TruckInboundOrderTrait;
 use App\Models\TruckInboundOrder;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,24 +18,28 @@ class TruckInboundOrderController extends ApiController
 
     protected $userId;
 
+    /**
+     * @throws ApiV3Exception
+     */
     public function getUserId()
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new ApiV3Exception('尚未开通卡车服务');
         }
-        $erpName = request()->input('erpName');
-        if (!$erpName) {
-            throw new LogicException('erpName参数不能为空');
-        }
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的erpName');
+        $validator = validator(
+            request()->all(),
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        if ($validator->fails()) {
+            throw new ApiV3Exception($validator->errors()->first());
         }
         return $user->id;
     }
 
     /**
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function getPostOrder(string $inboundSnOrOrderId)
     {
@@ -41,10 +47,10 @@ class TruckInboundOrderController extends ApiController
         $order = TruckInboundOrder::query()->where('inbound_sn', $inboundSnOrOrderId)
                     ->orWhere('id', $inboundSnOrOrderId)->first();
         if (empty($order)) {
-            throw new LogicException("未找到该订单");
+            throw new ApiV3Exception("未找到该订单");
         }
         if ($order->user_id !== $userId) {
-            throw new LogicException("您不能操作这个订单");
+            throw new ApiV3Exception("您不能操作这个订单");
         }
         return $order;
     }
@@ -52,7 +58,7 @@ class TruckInboundOrderController extends ApiController
     /**
      * @apiGroup 卡车服务
      * @apiName 获取库内操作单列表
-     * @throws LogicException
+     * @throws LogicException|ApiV3Exception
      *
      * @apiVersion 3.0.0
      *
@@ -138,15 +144,15 @@ class TruckInboundOrderController extends ApiController
             $query = TruckInboundOrder::query();
             $res = $this->buildQuery($query, $request)->paginate(request('limit', 50));
             return $this->response($res);
-        } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+        } catch (LogicException | ApiV3Exception $e) {
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
     /**
      * @apiGroup 卡车服务
      * @apiName 获取库内操作单详情
-     * @throws LogicException
+     * @throws ApiV3Exception
      *
      * @apiVersion 3.0.0
      *
@@ -220,14 +226,13 @@ class TruckInboundOrderController extends ApiController
             $order->outboundOrders;
             return $this->response($order);
         } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
     /**
      * @apiGroup 卡车服务
      * @apiName 创建库内操作单
-     * @throws LogicException
      *
      * @apiVersion 3.0.0
      *
@@ -284,7 +289,7 @@ class TruckInboundOrderController extends ApiController
             $order = $this->createOrder($snakeCaseRequest);
             return $this->response($order);
         } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
     /**
@@ -304,10 +309,12 @@ class TruckInboundOrderController extends ApiController
         }
         return $converted;
     }
+
     /**
      * @apiGroup 卡车服务
      * @apiName 提交库内操作单
      * @throws LogicException
+     * @throws ApiV3Exception
      *
      * @apiVersion 3.0.0
      *
@@ -385,14 +392,15 @@ class TruckInboundOrderController extends ApiController
             $this->getUserId();
             $order = $this->getPostOrder($inboundSnOrOrderId);
             if ($order->currentState() !== TruckInboundOrder::STATE_DRAFT) {
-                throw new LogicException("该库内操作单已经提交过");
+                throw new ApiV3Exception("该库内操作单已经提交过");
             }
             $order->runEvent('submit');
             return $this->response($order);
-        } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+        } catch (LogicException | ApiV3Exception $e) {
+            throw new ApiV3Exception($e->getMessage());
         }
     }
+
     /**
      * @apiGroup 卡车服务
      * @apiName 作废库内操作单
@@ -405,6 +413,7 @@ class TruckInboundOrderController extends ApiController
      * {
      *      "message": "操作成功"
      *  }
+     * @throws ApiV3Exception
      */
     public function delete(string $inboundSnOrOrderId)
     {
@@ -415,7 +424,7 @@ class TruckInboundOrderController extends ApiController
             $order->address;
             return $this->response('操作成功');
         } catch (LogicException $e) {
-            return response()->json(['message' => $e->getMessage()], 400);
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 }

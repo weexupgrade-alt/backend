@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\TruckQueryOrderTrait;
 use App\Models\TruckQueryOrder;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,20 +19,21 @@ class TruckQueryOrderController extends ApiController
     protected $userId;
 
     /**
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function getUserId()
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new ApiV3Exception('尚未开通卡车服务');
         }
-        $erpName = request()->input('erpName');
-        if (!$erpName) {
-            throw new LogicException('erpName参数不能为空');
-        }
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的erpName');
+        $validator = validator(
+            request()->all(),
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        if ($validator->fails()) {
+            throw new ApiV3Exception($validator->errors()->first());
         }
         return $user->id;
     }
@@ -38,7 +41,7 @@ class TruckQueryOrderController extends ApiController
     /**
      * @param Request $request
      * @return JsonResponse
-     * @throws LogicException
+     * @throws ApiV3Exception
      * 询价单列表
      *
      * @apiVersion 3.0.0
@@ -94,7 +97,7 @@ class TruckQueryOrderController extends ApiController
             $queryOrders = $this->buildQuery($query, $request)->paginate(request('limit'));
             return $this->response($queryOrders);
         } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
@@ -168,14 +171,14 @@ class TruckQueryOrderController extends ApiController
             ];
             $validatorError = validator($data, TruckQueryOrder::$rules);
             if ($validatorError->fails()) {
-                throw new LogicException($validatorError->errors()->first());
+                throw new ApiV3Exception($validatorError->errors()->first());
             }
             $order = new TruckQueryOrder($data);
             $order->userId = $userId;
             $order->fillDefault()->checkDate()->save();
             return $this->response($order);
-        } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+        } catch (LogicException | ApiV3Exception $e) {
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
@@ -233,15 +236,15 @@ class TruckQueryOrderController extends ApiController
                     ->first();
             }
             if (!$order) {
-                throw new LogicException("没有找到这个订单");
+                throw new ApiV3Exception("没有找到这个订单");
             }
             if ($order->status != TruckQueryOrder::STATE_DRAFT) {
-                throw new LogicException("询价单已经提交过");
+                throw new ApiV3Exception("询价单已经提交过");
             }
             $order->runEvent('query');
             return $this->response($order);
-        } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+        } catch (LogicException | ApiV3Exception $e) {
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 }

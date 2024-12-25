@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Api\V3\ErpNameIsWareHouseIdRequest;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use App\Warehouse;
 use Illuminate\Http\JsonResponse;
@@ -17,49 +20,30 @@ class WarehousesController extends ApiController
      * DateTime: 2024/12/7
      * @return JsonResponse
      * 获取仓库列表
-     * @throws ValidationException|LogicException
+     * @throws ValidationException
      */
     public function index(Request $request): JsonResponse
     {
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $warehouses = Warehouse::getActiveWarehouses();
         return $this->response($warehouses);
     }
 
     /**
-     * @param Request $request
+     * @param ErpNameIsWareHouseIdRequest $request
      * @return JsonResponse
-     * @throws LogicException
+     * @throws ApiV3Exception
      * 设置用户默认仓库
      */
-    public function setDefault(Request $request): JsonResponse
+    public function setDefault(ErpNameIsWareHouseIdRequest $request): JsonResponse
     {
-        $this->validate($request, [
-            'warehouseId' => 'required|integer',
-            'erpName'     => 'required|string',
-        ], [
-            'warehouseId.required' => '目标仓库ID必须填写',
-            'warehouseId.integer'  => '目标仓库ID必须是整数',
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
         $warehouseId = $request->input('warehouseId');
         $warehouse = Warehouse::query()->find($warehouseId);
         if (!$warehouse) {
-            throw new LogicException('仓库不存在');
+            throw new ApiV3Exception('仓库不存在');
         }
         $user = Auth::user();
         $user->default_warehouse = $warehouseId;

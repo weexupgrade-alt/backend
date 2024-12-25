@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
 use Exception;
@@ -171,7 +172,7 @@ class Helper
             return $aliyunImg;
         } catch (\Exception $e) {
             Helper::writeLog('oss-upload-images-error', $e->getMessage());
-            throw new LogicException($e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 

@@ -4,6 +4,8 @@ namespace App\Http\Requests\Api\V3;
 
 use App\BulkOutboundOrder;
 use App\OutboundOrder;
+use App\Rules\ERPSupportedValidation;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class OutboundOrderIndexRequest extends FormRequest
@@ -27,8 +29,9 @@ class OutboundOrderIndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'erpName'            => 'required|string',//erp名称
-            'warehouseId'        => 'nullable|integer',//仓库Id
+            'erpName'            => ['required', 'string', new ERPSupportedValidation()],
+            'warehouseId'        =>
+                GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
             'multiOrderIds'      => 'nullable|string',//订单号/跟踪号
             'multiErpOrderIds'   => 'nullable|string',//erp订单号
             'multiBarCodeOrSKU'  => 'nullable|string',//SKU/条码
@@ -53,7 +56,6 @@ class OutboundOrderIndexRequest extends FormRequest
         return [
             'erpName.required'              => 'ERP名称必须填写',
             'erpName.string'                => 'ERP名称必须是字符串',
-            'warehouseId.integer'           => '仓库ID必须是整数',
             'multiOrderIds.string'          => '订单号/跟踪号必须是字符串',
             'multiErpOrderIds.string'       => 'erp订单号必须是字符串',
             'multiBarCodeOrSKU.string'      => 'SKU/条码必须是字符串',
@@ -70,6 +72,8 @@ class OutboundOrderIndexRequest extends FormRequest
             'isOutOfStock.bool'             => '是否缺货必须是布尔值',
             'isTransport.bool'              => '是否转运必须是布尔值',
             'isCustomChannel.bool'          => '是否自提必须是布尔值',
+            'warehouseId.integer'           => '仓库ID必须是整数',
+            'warehouseId.min'               => '仓库ID必须大于0',
         ];
     }
 }

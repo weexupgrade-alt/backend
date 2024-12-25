@@ -1,8 +1,9 @@
 <?php
 
-namespace App\Services\InterfaceV3;
+namespace App\Http\Controllers\Api\V3\Services;
 
 use App\Commodity;
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\ControllerHelpers;
@@ -44,7 +45,7 @@ class InboundOrderService
      * DateTime: 2024/12/8
      * 创建入库单
      * @param $request
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function store($request): void
     {
@@ -55,7 +56,7 @@ class InboundOrderService
                 /** @var Commodity $commodityModelName */
                 $commodityModelName::query()->find($item['id'])
                     ?:
-                throw new LogicException('商品id:' . $item['id'] . '不存在');
+                throw new ApiV3Exception('商品id:' . $item['id'] . '不存在');
             }
         }
         DB::transaction(function () use ($request) {
@@ -200,6 +201,7 @@ class InboundOrderService
      * @param $entryId
      * @return mixed
      * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function show($entryId)
     {
@@ -214,7 +216,7 @@ class InboundOrderService
             ->where(['entryId' => $entryId])
             ->first();
         if (!$inboundOrderInfo) {
-            throw new LogicException('入库单不存在');
+            throw new ApiV3Exception('入库单不存在');
         }
         $inboundOrderInfo->boxes->each(function ($box) {
             $box->items->each->setAppends([
@@ -236,16 +238,17 @@ class InboundOrderService
      * @param $request
      * @return mixed
      * @throws LogicException 更新入库单
+     * @throws ApiV3Exception
      */
     public function update($entryId, $request): mixed
     {
         $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inboundInfo) {
-            throw new LogicException('订单不存在，请核对');
+            throw new ApiV3Exception('订单不存在，请核对');
         }
 
         if ($inboundInfo->state != InboundOrder::STATE_DRAFT) {
-            throw new LogicException('订单非草稿状态，请核对');
+            throw new ApiV3Exception('订单非草稿状态，请核对');
         }
         DB::transaction(function () use ($inboundInfo, $request) {
             $inboundInfo->update($request);
@@ -286,13 +289,13 @@ class InboundOrderService
      * @param $entryId
      * 删除入库单
      * @return mixed
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function destroy($entryId): mixed
     {
         $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inboundInfo) {
-            throw new LogicException('入库单不存在');
+            throw new ApiV3Exception('入库单不存在');
         }
         $inboundInfo->delete();
         return $inboundInfo;
@@ -303,7 +306,7 @@ class InboundOrderService
      * DateTime: 2024/12/9
      * @param string $base64File
      * base64转文件[xlsx,xls]
-     * @throws LogicException
+     * @throws ApiV3Exception
      */
     public function base64toOssUrl(string $base64File, string $fileName)
     {
@@ -317,7 +320,7 @@ class InboundOrderService
             $type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         }
         if ($type == '') {
-            throw new LogicException('不支持的文件类型');
+            throw new ApiV3Exception('不支持的文件类型');
         }
         return Helper::uploadOss($base64File, $fileKey, $type, true);
     }

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Services\InterfaceV3;
+namespace App\Http\Controllers\Api\V3\Services;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
+use App\Exceptions\ApiV3Exception;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
@@ -229,6 +229,7 @@ class CommoditiesService
      * DateTime: 2024/12/7
      * @param string $barCodeOrSKU
      * 查询库存产品详情
+     * @throws ApiV3Exception
      */
     public function stockInfo(string $barCodeOrSKU, int $warehouseId)
     {
@@ -263,7 +264,7 @@ class CommoditiesService
             });
         $resources = $commodityQuery->first();
         if (!$resources) {
-            throw new LogicException('未找到产品');
+            throw new ApiV3Exception('未找到产品');
         }
         $commodityIds = [$resources->id];
         $countGroupByType = WarehouseStorage::getCountGroupByType($commodityIds, $warehouseId);

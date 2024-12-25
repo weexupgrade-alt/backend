@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Api\V3\Services\OutboundOrdersService;
+use App\Http\Requests\Api\V3\GetTrackStatusRequest;
 use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
 use App\OutboundOrder;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\InterfaceV3\OutboundOrdersService;
 use App\Services\Logistics\LogisticsService;
 use App\ShippingOrder;
-use App\User;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class OutboundOrdersController extends ApiController
@@ -31,18 +31,17 @@ class OutboundOrdersController extends ApiController
      * DateTime: 2024/12/8
      * @param OutboundOrderIndexRequest $request
      * @return JsonResponse
-     * @throws ValidationException|LogicException
+     * @throws ValidationException
      * @throws Exception
      * 查询出库单列表
      */
     public function index(OutboundOrderIndexRequest $request): JsonResponse
     {
-        $erpName = request('erpName');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $data = $this->outboundOrdersService->index($request);
-
         return $this->response($data);
     }
 
@@ -52,35 +51,32 @@ class OutboundOrdersController extends ApiController
      * @param $orderId
      * @param Request $request
      * @return JsonResponse
-     * @throws ValidationException
-     * @throws LogicException
+     * @throws ValidationException|ApiV3Exception
      * 查询出库单详情
      */
     public function show($orderId, Request $request): JsonResponse
     {
-        $erpName = request('erpName');
-        $this->validate($request, [
-            'erpName' => 'required|string',
-        ], [
-            'erpName.required' => 'ERP名称必须填写',
-            'erpName.string'   => 'ERP名称必须是字符串',
-        ]);
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
-        $data = $this->outboundOrdersService->show($orderId, null);
-
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        $data = $this->outboundOrdersService->show($orderId);
         return $this->response($data);
     }
 
     /**
      * @param $erpOrderId
+     * @param Request $request
      * @return JsonResponse
-     * @throws LogicException
-     * 查询出库单详情-通过erpOrderId查询
+     * @throws ApiV3Exception
+     * ERP查询出库单详情
      */
-    public function erpShow($erpOrderId): JsonResponse
+    public function erpShow($erpOrderId, Request $request): JsonResponse
     {
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         // 只支持店小秘的订单查询
         $data = $this->outboundOrdersService->show(null, $erpOrderId);
         return $this->response($data);
@@ -89,17 +85,13 @@ class OutboundOrdersController extends ApiController
 
     /**
      * User: Yan
-     * DateTime: 2024/12/8
      * @param OutboundOrderRequest $request
      * @return JsonResponse
-     * @throws LogicException
+     * @throws LogicException|ApiV3Exception
+     * 创建出库单
      */
     public function store(OutboundOrderRequest $request): JsonResponse
     {
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
         $requestData = $request->validated();
         switch ($request->input('orderType')) {
             # 一件代发单
@@ -125,10 +117,6 @@ class OutboundOrdersController extends ApiController
             # 三方 面单直连
             case ShippingOrder::TYPE_BILL_TO_THIRD:
                 $orderType = ShippingOrder::TYPE_BILL_TO_THIRD;
-                $erpName = $request->input('erpName', '');
-                if (!User::isERPSupported($erpName)) {
-                    throw new LogicException('不支持的ERP, 请联系客服');
-                }
                 // 字段格式转换
                 foreach ($requestData['deliveries'] as &$deliveriesInfo) {
                     // box 里面需要包材
@@ -157,7 +145,7 @@ class OutboundOrdersController extends ApiController
                 $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:
-                throw new LogicException('不支持的出库单类型');
+                throw new ApiV3Exception('不支持的出库单类型');
         }
         return $this->response();
     }
@@ -190,20 +178,14 @@ class OutboundOrdersController extends ApiController
      * @param Request $request
      * @return JsonResponse
      * @throws LogicException
-     * @throws ValidationException 作废订单
+     * @throws ValidationException|ApiV3Exception 作废订单
      */
     public function destroy($orderId, Request $request): JsonResponse
     {
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $this->outboundOrdersService->cancel([$orderId]);
         return $this->response();
     }
@@ -216,7 +198,7 @@ class OutboundOrdersController extends ApiController
      * @return JsonResponse
      * 更新Tracking
      * @throws LogicException
-     * @throws ValidationException
+     * @throws ValidationException|ApiV3Exception
      */
     public function updateTracking($trackingNo, Request $request): JsonResponse
     {
@@ -226,16 +208,10 @@ class OutboundOrdersController extends ApiController
             GeneralParameterValidationParams::$validateTrackingNo['rule'],
             GeneralParameterValidationParams::$validateTrackingNo['message'],
         );
-        $this->validate($request, [
-            'erpName'      => 'required|string',
-        ], [
-            'erpName.required'      => 'ERP名称必须填写',
-            'erpName.string'        => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
         $this->outboundOrdersService->updateTracking($trackingNo, $request->all());
         return $this->response();
     }
@@ -244,36 +220,18 @@ class OutboundOrdersController extends ApiController
     /**
      * User: Yan
      * DateTime: 2024/12/9
-     * @param Request $request
+     * @param GetTrackStatusRequest $request
      * @return JsonResponse
-     * @throws LogicException|ValidationException
-     * 获取物流信息
+     * @throws ApiV3Exception 获取物流信息
      */
-    public function getTrackStatus(Request $request): JsonResponse
+    public function getTrackStatus(GetTrackStatusRequest $request): JsonResponse
     {
-        //验证器
-        $this->validate($request, [
-            'shippingChannelKey'   => 'required|string',
-            'multiTrackingNumbers' => 'required|string',
-            'erpName'              => 'required|string',
-        ], [
-            'shippingChannelKey.required'   => '渠道必须填写',
-            'shippingChannelKey.string'     => '渠道必须是字符串',
-            'multiTrackingNumbers.required' => '订单号必须填写',
-            'multiTrackingNumbers.string'   => '订单号必须是字符串',
-            'erpName.required'              => 'ERP名称必须填写',
-            'erpName.string'                => 'ERP名称必须是字符串',
-        ]);
-        $erpName = $request->input('erpName', '');
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的ERP, 请联系客服');
-        }
         $shippingChannelKey = $request->json('shippingChannelKey');
         $multiTrackingNumbers = $request->json('multiTrackingNumbers');
         if (isset($multiTrackingNumbers)) {
             $multiTrackingNumbers = explode(',', $multiTrackingNumbers);
             if (count($multiTrackingNumbers) > 50) {
-                throw new LogicException('运单号不能超过50个');
+                throw new ApiV3Exception('运单号不能超过50个');
             }
         }
         $order = OutboundOrder::query();
@@ -307,7 +265,7 @@ class OutboundOrdersController extends ApiController
             }
         }
         if (!$data) {
-            throw new LogicException('渠道不可用 请选择其他渠道');
+            throw new ApiV3Exception('渠道不可用 请选择其他渠道');
         }
         return $this->response($data);
     }

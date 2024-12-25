@@ -2,30 +2,37 @@
 
 namespace App\Http\Controllers\Api\V3;
 
+use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\TruckDeliveryOrderTrait;
 use App\Models\TruckDeliveryOrder;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 
 class TruckDeliveryOrderController extends ApiController
 {
     use TruckDeliveryOrderTrait;
 
+    /**
+     * @throws ApiV3Exception
+     */
     public function getUserId()
     {
         $user = Auth::user();
         if (empty($user) || !$user->can_use_truck_service) {
-            throw new LogicException('尚未开通卡车服务');
+            throw new ApiV3Exception('尚未开通卡车服务');
         }
-        $erpName = request()->input('erpName');
-        if (!$erpName) {
-            throw new LogicException('erpName参数不能为空');
-        }
-        if (!User::isERPSupported($erpName)) {
-            throw new LogicException('不支持的erpName');
+        $validator = validator(
+            request()->all(),
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::$validateErpNameMessage
+        );
+        if ($validator->fails()) {
+            throw new ApiV3Exception($validator->errors()->first());
         }
         return $user->id;
     }
@@ -111,6 +118,7 @@ class TruckDeliveryOrderController extends ApiController
      *          }
      *      ]
      *  }
+     * @throws ValidationException|ApiV3Exception|LogicException
      */
     public function index(Request $request)
     {
@@ -119,8 +127,8 @@ class TruckDeliveryOrderController extends ApiController
             $query = TruckDeliveryOrder::query()->where('userId', $userId);
             $deliveryOrders = $this->buildQuery($query, $request)->paginate(request('limit'));
             return $this->response($deliveryOrders);
-        } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+        } catch (ApiV3Exception | LogicException $e) {
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 
@@ -217,7 +225,7 @@ class TruckDeliveryOrderController extends ApiController
             ];
             $validatorError = validator($data, TruckDeliveryOrder::$rules);
             if ($validatorError->fails()) {
-                throw new LogicException($validatorError->errors()->first());
+                throw new ApiV3Exception($validatorError->errors()->first());
             }
             $order = $this->createOrder($data);
             $base64 = $request->input('doFileBase64');
@@ -230,8 +238,8 @@ class TruckDeliveryOrderController extends ApiController
                 $order->save();
             }
             return $this->response($order);
-        } catch (LogicException $e) {
-            throw new LogicException($e->getMessage());
+        } catch (LogicException | ApiV3Exception $e) {
+            throw new ApiV3Exception($e->getMessage());
         }
     }
 }
