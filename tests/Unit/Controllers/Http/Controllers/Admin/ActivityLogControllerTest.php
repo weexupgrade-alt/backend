@@ -1,0 +1,45 @@
+<?php
+
+namespace Http\Controllers\Admin;
+
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
+use App\Services\DataCompass\DataCompassService;
+
+class ActivityLogControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+    use DatabaseTransactions;
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mock(DataCompassService::class, function ($mock) {
+            $mock->shouldReceive('activityLogList')->withAnyArgs();
+        });
+    }
+
+
+    /**
+     * @group activityLogControllerTest-testList
+     * @return void
+     */
+    public function testList(): void
+    {
+        $response = $this->adminSignIn()->json('get', 'admin/activity-logs/list', []);
+        $response->assertStatus(400);
+
+        $body = ['log_name' => 'abc', 'identifier' => 'SKU123'];
+        $response = $this->adminSignIn()->json('get', 'admin/activity-logs/list', $body);
+        $response->assertStatus(422);
+
+        $body = ['log_name' => 'commodity', 'identifier' => 'SKU123'];
+        $response = $this->adminSignIn()->json('get', 'admin/activity-logs/list', $body);
+        $response->assertStatus(200);
+    }
+}

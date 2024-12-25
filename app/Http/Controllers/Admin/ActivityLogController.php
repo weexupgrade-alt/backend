@@ -5,19 +5,21 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
+use App\Http\Requests\Admin\ActivityLogController\ListRequest;
 use App\InboundOrder;
 use App\Services\DataCompass\DataCompassService;
+use Illuminate\Support\Arr;
 
 class ActivityLogController extends BaseController
 {
     /**
      * 数据罗盘 用户操作日志接口
-     * @param Request $request
+     * @param ListRequest $request
      * @return \Illuminate\Http\JsonResponse
      * @throws LogicException
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function list(Request $request)
+    public function list(ListRequest $request)
     {
         $logNameTypeMaps = [
             'commodity' => [
@@ -27,20 +29,13 @@ class ActivityLogController extends BaseController
                 'subject_type' => InboundOrder::class,
             ]
         ];
-        $logName = $request->input('log_name','commodity');
+        $logName = $request->input('log_name', 'commodity');
         $identifier = $request->input('identifier');
         $causerType = $request->input('causer_type');
         $causerId = $request->input('causer_id');
         if (!isset($logNameTypeMaps[$logName])) {
             throw new LogicException("log_name参数暂不支持");
         }
-        $this->validate(request(), [
-            'perPage' => 'integer|min:1',
-            'page' => 'nullable|integer|min:1',
-            'identifier' => 'required|letters|min:1|max:50',
-            'causer_type' => 'nullable|string',
-            'causer_id' => 'nullable|number|gt:0'
-        ]);
         $subjectType = $logNameTypeMaps[$logName]['subject_type'];
         $page = $request->input('page', 1);
         $perPage = $request->input('perPage', 20);
@@ -49,6 +44,9 @@ class ActivityLogController extends BaseController
          */
         $dataCompassService = app(DataCompassService::class);
         $data = $dataCompassService->activityLogList($logName, $identifier, $subjectType, $page, $perPage, $causerType, $causerId);
-        return $this->response($data['data']);
+        if (Arr::get($data, 'code') != '200') {
+            throw new LogicException(Arr::get($data, 'message'));
+        }
+        return $this->response($data['data'] ?? []);
     }
 }
