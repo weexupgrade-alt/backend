@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V3\Services\OutboundOrdersService;
 use App\Http\Requests\Api\V3\GetTrackStatusRequest;
 use App\Http\Requests\Api\V3\OutboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\OutboundOrderRequest;
+use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Logistics\LogisticsService;
@@ -249,23 +250,23 @@ class OutboundOrdersController extends ApiController
             }
         }
         $order = $order->get();
-        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX'];
-        $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         $data = [];
         foreach ($order as $item) {
-            if (in_array($shippingChannelKey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
+            // 根据订单 id 获取订单的完整物流轨迹信息
+            $result = OutboundOrderLogistics::getFullOrderLogisticsByOrderId($item->id);
+            if (!$result) {// 如果没有则走在线查询
                 $channelKeys = $this->getChannelKeys();
                 $company = $channelKeys[$shippingChannelKey];
                 $result = LogisticsService::getTrackingStatusV2($company, $item->warehouse_id, $item->tracking_no);
-                if (isset($result[0]['event_cn_description']) && isset($result[0]['event_time'])) {
-                    $arr['delivery_description'] = $result[0]['event_time'];
-                    $arr['delivery_status'] = $result[0]['event_cn_description'];
-                    $data[] = $arr;
-                }
+            }
+            if (isset($result[0]['event_cn_description']) && isset($result[0]['event_time'])) {
+                $arr['delivery_description'] = $result[0]['event_time'];
+                $arr['delivery_status'] = $result[0]['event_cn_description'];
+                $data[] = $arr;
             }
         }
         if (!$data) {
-            throw new ApiV3Exception('渠道不可用 请选择其他渠道');
+            throw new ApiV3Exception('渠道不可用，请选择其他渠道');
         }
         return $this->response($data);
     }

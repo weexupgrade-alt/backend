@@ -42,8 +42,7 @@ class OutboundOrderRequest extends FormRequest
 
     public function outboundOrderRules(): array
     {
-        return [
-            'erpName'                      => ['required', 'string', new ERPSupportedValidation()],
+        return array_merge([
             'consigneeAddress'             => 'required|array',
             'consigneeAddress.contactName' => 'required|string',//联系人姓名
             'consigneeAddress.state'       => 'required|string',//省份/州
@@ -73,12 +72,12 @@ class OutboundOrderRequest extends FormRequest
             'shopName'            => 'string',//店铺名称
             'remark'              => 'string',//备注
             'warehouseId'         => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
-        ];
+        ], GeneralParameterValidationParams::validateErpName());
     }
 
     public function outboundOrderMessage(): array
     {
-        return [
+        return array_merge([
             'packageType.in'                         => '包材类型不合法',
             'consigneeAddress.contact_name.required' => '联系人姓名必填',
             'consigneeAddress.country.string'        => '国家必须是字符串',
@@ -92,9 +91,8 @@ class OutboundOrderRequest extends FormRequest
             'items.*.commodityId.required'           => '产品id必填',
             'items.*.count.required'                 => '产品数量必填',
             'items.*.count.integer'                  => '产品数量必须是整数',
-            'erpName.required'                       => 'ERP名称必填',
             'warehouseId.integer'                    => '仓库ID必须是整数',
             'warehouseId.min'                        => '仓库ID必须大于0',
-        ];
+        ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

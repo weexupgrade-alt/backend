@@ -3,14 +3,14 @@
 namespace App\Http\Requests\Api\V3;
 
 use App\Rules\ERPSupportedValidation;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ShippingChargeCalculateRequest extends FormRequest
 {
     public function rules(): array
     {
-        return [
-            'erpName'     => ['required', 'string', new ERPSupportedValidation()],
+        return array_merge([
             'countryCode' => 'required',
             'postalCode'  => 'required',
             'weight'      => 'required|numeric',
@@ -18,12 +18,12 @@ class ShippingChargeCalculateRequest extends FormRequest
             'height'      => 'required|numeric',
             'width'       => 'required|numeric',
             'state'       => 'required',
-        ];
+        ], GeneralParameterValidationParams::validateErpName());
     }
 
     public function messages(): array
     {
-        return [
+        return array_merge([
             'countryCode.required' => '国家代码为必填项',
             'postalCode.required'  => '邮政编码为必填项',
             'weight.required'      => '重量为必填项',
@@ -35,8 +35,6 @@ class ShippingChargeCalculateRequest extends FormRequest
             'width.required'       => '宽为必填项',
             'width.numeric'        => '宽必需是数字',
             'state.required'       => '州为必填项',
-            'erpName.required'     => 'ERP名称必需填写',
-            'erpName.string'       => 'ERP名称必需是字符串',
-        ];
+        ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

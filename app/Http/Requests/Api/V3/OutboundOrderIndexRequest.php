@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Api\V3;
 
-use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\Rules\ERPSupportedValidation;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -28,8 +27,7 @@ class OutboundOrderIndexRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'erpName'            => ['required', 'string', new ERPSupportedValidation()],
+        return array_merge([
             'warehouseId'        =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
             'multiOrderIds'      => 'nullable|string',//订单号/跟踪号
@@ -48,14 +46,12 @@ class OutboundOrderIndexRequest extends FormRequest
             'isOutOfStock'       => 'nullable|bool',//是否缺货
             'isTransport'        => 'nullable|bool',//是否转运
             'isCustomChannel'    => 'nullable|bool',//是否自提
-        ];
+        ], GeneralParameterValidationParams::validateErpName());
     }
 
     public function messages(): array
     {
-        return [
-            'erpName.required'              => 'ERP名称必须填写',
-            'erpName.string'                => 'ERP名称必须是字符串',
+        return array_merge([
             'multiOrderIds.string'          => '订单号/跟踪号必须是字符串',
             'multiErpOrderIds.string'       => 'erp订单号必须是字符串',
             'multiBarCodeOrSKU.string'      => 'SKU/条码必须是字符串',
@@ -74,6 +70,6 @@ class OutboundOrderIndexRequest extends FormRequest
             'isCustomChannel.bool'          => '是否自提必须是布尔值',
             'warehouseId.integer'           => '仓库ID必须是整数',
             'warehouseId.min'               => '仓库ID必须大于0',
-        ];
+        ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

@@ -10,8 +10,7 @@ class InboundOrderRequest extends FormRequest
 {
     public function rules(): array
     {
-        return [
-            'erpName'                     => ['required', 'string', new ERPSupportedValidation()],
+        return array_merge([
             'isOfficialShipper'           => 'required|boolean',
             'isTransport'                 => 'required|boolean',
             //partly:散卡 express:快递 full:整柜
@@ -28,12 +27,12 @@ class InboundOrderRequest extends FormRequest
             'boxes.*.items.*.count'       => 'required|integer|min:1',
             'warehouseId'                 =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
-        ];
+        ], GeneralParameterValidationParams::validateErpName());
     }
 
     public function messages(): array
     {
-        return [
+        return array_merge([
             'isOfficialShipper.required'              => '是否至美通承运必需填写',
             'isOfficialShipper.boolean'               => '是否至美通承运必需是布尔值',
             'isTransport.required'                    => '是否转运必需填写',
@@ -52,8 +51,6 @@ class InboundOrderRequest extends FormRequest
             'packingListFileBase64.required_if'       => '至美通承运必需提供装箱单',
             'packingListFileBase64.string'            => '装箱单必需是字符串',
             'packingListFileBase64.regex'             => '装箱单必需是base64编码',
-            'erpName.required'                        => 'ERP名称必需填写',
-            'erpName.string'                          => 'ERP名称必需是字符串',
             'boxes.required'                          => '箱子必需填写',
             'boxes.array'                             => '箱子必需是数组',
             'boxes.*.boxId.required'                  => '箱子ID必需填写',
@@ -67,6 +64,6 @@ class InboundOrderRequest extends FormRequest
             'boxes.*.items.*.count.min'               => '产品数量不能小于1',
             'warehouseId.integer'                     => '仓库ID必须是整数',
             'warehouseId.min'                         => '仓库ID必须大于0',
-        ];
+        ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

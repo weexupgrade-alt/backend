@@ -16,8 +16,7 @@ class OutboundOrderBillToThirdRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'erpName'                                  => ['required', 'string', new ERPSupportedValidation()],
+        return array_merge([
             'deliveries'                               => 'required|array',
             'deliveries.*.boxes'                       => 'required|array',
             'deliveries.*.boxes.*.items'               => 'required|array',
@@ -60,12 +59,12 @@ class OutboundOrderBillToThirdRequest extends FormRequest
 
             'warehouseId' =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
-        ];
+        ], GeneralParameterValidationParams::validateErpName());
     }
 
     public function messages(): array
     {
-        return [
+        return array_merge([
             'deliveries.required'                                                  => '发货信息必填',
             'deliveries.array'                                                     => '发货信息必须是数组',
             'deliveries.*.boxes.required'                                          => '箱子必填',
@@ -108,10 +107,8 @@ class OutboundOrderBillToThirdRequest extends FormRequest
             'deliveries.*.formData.shipTo.city.string'                             => '发货信息收货人城市必须是字符串',
             'deliveries.*.formData.shipTo.postalCode.required'                     => '发货信息收货人邮编必填',
             'deliveries.*.formData.shipTo.postalCode.string'                       => '发货信息收货人邮编必须是字符串',
-            'erpName.required'                                                     => 'ERP名称必填',
-            'erpName.string'                                                       => 'ERP名称必须是字符串',
             'warehouseId.integer'                                                  => '仓库ID必须是整数',
             'warehouseId.min'                                                      => '仓库ID必须大于0',
-        ];
+        ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }

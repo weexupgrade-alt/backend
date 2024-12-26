@@ -16,8 +16,7 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'erpName'                      => ['required', 'string', new ERPSupportedValidation()],
+        return array_merge([
             'boxes'                        => 'required|array',
             'boxes.*.boxId'                => 'required|int',
             'boxes.*.items'                => 'required|array',
@@ -38,12 +37,12 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'deliveries.reference1'        => 'string',
             'warehouseId'                  =>
                 GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
-        ];
+        ], GeneralParameterValidationParams::validateErpName());
     }
 
     public function messages(): array
     {
-        return [
+        return array_merge([
             'boxes.required'                        => '箱子必填',
             'boxes.array'                           => '箱子必须是数组',
             'boxes.*.boxId.required'                => '箱子id必填',
@@ -64,10 +63,8 @@ class OutboundOrderCustomerLabelRequest extends FormRequest
             'boxes.*.packageType.in'                => '箱子包材类型不合法',
             'deliveries.required'                   => '发货信息必填',
             'deliveries.reference1.string'          => '发货信息参考号必须是字符串',
-            'erpName.required'                      => 'ERP名称必填',
-            'erpName.string'                        => 'ERP名称必须是字符串',
             'warehouseId.integer'                   => '仓库ID必须是整数',
             'warehouseId.min'                       => '仓库ID必须大于0',
-        ];
+        ], GeneralParameterValidationParams::$validateErpNameMessage);
     }
 }
