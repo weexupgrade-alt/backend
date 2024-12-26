@@ -227,7 +227,6 @@ class OutboundOrdersController extends ApiController
      */
     public function getTrackStatus(GetTrackStatusRequest $request): JsonResponse
     {
-        $shippingChannelKey = $request->json('shippingChannelKey');
         $multiTrackingNumbers = $request->json('multiTrackingNumbers');
         if (isset($multiTrackingNumbers)) {
             $multiTrackingNumbers = explode(',', $multiTrackingNumbers);
@@ -264,33 +263,5 @@ class OutboundOrdersController extends ApiController
             throw new ApiV3Exception('渠道不可用，请选择其他渠道');
         }
         return $this->response($data);
-    }
-    private array $config_files = [
-        'us_dhl',
-        'us_fedex',
-        'us_osm',
-        'us_ups',
-        'us_exp',
-        'us_asendia',
-    ];
-    private function getChannelKeys(): array
-    {
-        $channel_keys = [];
-        foreach ($this->config_files as $config) {
-            $config_file = "channel_" . $config;
-            $shipping_config = config("shipping." . $config_file);
-            foreach ($shipping_config as $channel_key => $channel) {
-                if (isset($channel['disabled']) && $channel['disabled']) {
-                    continue; // 被禁用的渠道不查询
-                }
-                //如果配置为void则跳出
-                if ($channel['api'] == 'void') {
-                    continue;
-                }
-                $apiClass = config('shipping.api.' . $channel['api'])['class'];
-                $channel_keys[$channel_key] = $apiClass::CHANNEL_NAME;
-            }
-        }
-        return $channel_keys;
     }
 }
