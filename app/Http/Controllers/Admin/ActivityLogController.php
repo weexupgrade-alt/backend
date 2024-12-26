@@ -44,9 +44,6 @@ class ActivityLogController extends BaseController
          */
         $dataCompassService = app(DataCompassService::class);
         $data = $dataCompassService->activityLogList($logName, $identifier, $subjectType, $page, $perPage, $causerType, $causerId);
-        if (Arr::get($data, 'code') != '200') {
-            throw new LogicException(Arr::get($data, 'message'));
-        }
-        return $this->response($data['data'] ?? []);
+        return $this->response($data);
     }
 }
