@@ -165,6 +165,7 @@ class ScanOrderController extends BaseController
 
             // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
             // 因为出口易以客户传的重量扣费
+            // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量未扫描重量
             if ($order->shipping_channel_key == "ZIPTO_USPS" && $order->weight) {
                 $actualWeight = max($actualWeight, $order->weight);
             }

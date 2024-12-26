@@ -116,6 +116,7 @@ class OutboundOrderWriter extends DefaultWriter
                 true
             );
 
+            // 去掉渠道显性判断 zipto_exp 8. 是否格式化 delivered_time
             if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
                 $arr = explode(" ", trim(strtolower($item->delivered_time)));
                 $months = [

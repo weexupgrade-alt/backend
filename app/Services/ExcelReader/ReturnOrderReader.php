@@ -98,6 +98,7 @@ class ReturnOrderReader extends DefaultValueBinder implements WithColumnLimit, O
         $shippingChannelKey = $row['shippingChannelKey'];
 
 //        if (!in_array($shippingChannelKey, ['USPS_PM', 'USPS_FC_PACKAGE', 'PAC_SS'])) {
+        // 去掉渠道显性判断 PAC_SS 13. 是否支持退件
         if (!in_array($shippingChannelKey, ['UPS_GRD', 'PAC_SS'])) {
             throw new LogicException("Line: $rowIndex 不允许的退件物流渠道, 请检查后重新上传");
         }

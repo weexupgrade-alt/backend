@@ -993,6 +993,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isUserDefinedChannelOrder()
     {
+        // 去掉渠道显性判断 PAC_SS 3. 是否用户自定义渠道
         return $this->shipping_channel_key == 'PAC_SS';
     }
 
@@ -1003,6 +1004,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function canEditOrderManually()
     {
+        // 去掉渠道显性判断 PAC_SS 4. 是否可以手动修改订单
+        // 去掉渠道显性判断 ZIPTO_HD_LTL 3. 是否可以手动修改订单
         return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_HD_LTL';
     }
 

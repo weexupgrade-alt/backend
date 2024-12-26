@@ -459,6 +459,7 @@ class OutboundOrdersController extends ApiController
     public function getTrackStatus(Request $request)
     {
         $shippingChannelkey = $request->json('shipping_channel_key');
+        $shippingChannel = ShippingChannel::get($shippingChannelkey);
         $trackId = $request->json('track_id');
 
         $order = OutboundOrder::where('tracking_no', $trackId)->first();
@@ -466,8 +467,18 @@ class OutboundOrdersController extends ApiController
             throw new LogicException('订单不存在');
         }
 
+        // 去掉渠道显性判断 USPS_PM 1. 物流查询公司 shippingapis
+        // 去掉渠道显性判断 ZIPTO_PS 3. 物流查询公司 shippingapis
+        // 去掉渠道显性判断 ZIPTO_LTWT 4. 物流查询公司 shippingapis
         $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
+        // 去掉渠道显性判断 DHL_EC_EXP 2. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_EC_MAX 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PARCEL_INT_DIRECT_PLT 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PARCEL_INT_STANDARD_PLY 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PACKET_INT_PKY 1. 物流查询公司 dhl
         $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'DHL_PARCEL_INT_DIRECT_PLT','DHL_PARCEL_INT_STANDARD_PLY', 'DHL_PACKET_INT_PKY'];
+        // 去掉渠道显性判断 ZIPTO_EXP 5. 物流查询公司 osm
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 4. 物流查询公司 osm
         $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         if (in_array($shippingChannelkey, $uspsChannelkeys)) {
             $trackId = $order->tracking_no;

@@ -997,6 +997,11 @@ class ShippingChannel
 
     public function canTransformPackage()
     {
+        // 去掉渠道显性判断 DHL_EC_EXP 1. 是否可以转换渠道
+        // 去掉渠道显性判断 DHL_EC_EXP_PLUS 1. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_LTWT 1. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_EXP 2. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 1. 是否可以转换渠道
         return in_array($this->getAttribute('key'), static::packageChannelKeys());
     }
 
@@ -1076,6 +1081,7 @@ class ShippingChannel
 
     public function isZIPTOHDLTL()
     {
+        // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
         return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
     }
 
@@ -1086,6 +1092,7 @@ class ShippingChannel
 
     public function isUPSCAD()
     {
+        // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
         return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
     }
 
@@ -1096,6 +1103,7 @@ class ShippingChannel
     public function isPOSTCAD()
     {
         \App\Helper::deprecatedLog('ShippingChannel::isPOSTCAD');
+        // 去掉渠道显性判断 POST_CAD 1. 已废弃不做处理
         return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
     }
 
@@ -1109,11 +1117,13 @@ class ShippingChannel
         return 0 === strpos($this->getAttribute('key'), 'DHL');
     }
 
+    // 去掉渠道显性判断 FedEx_GRD 2. 未使用
     public function isFEDEX()
     {
         return $this->getAttribute('key') == 'FedEx_GRD';
     }
 
+    // 去掉渠道显性判断 isFEDEXLARGE 2. 未使用
     public function isFEDEXLARGE()
     {
         return $this->getAttribute('key') == 'FedEx_GRD_LARGE';

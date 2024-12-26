@@ -733,6 +733,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 原大宗的逻辑
         if ($this->isBulkOrder()) {
             foreach ($this->deliveries as $delivery) {
+                // 去掉渠道显性判断 UPS_GRD 2. 平台自提（直连）三方账号是否必填
                 if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
                     if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                         if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
@@ -930,6 +931,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
+        // 去掉渠道显性判断 PAC_SS 1. 渠道不需要扣费
         if ('PAC_SS' == $this->shipping_channel_key && !$this->getRawOriginal('price_table')) {
             return [];
         }
@@ -1783,6 +1785,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 true
             );
 
+            // 去掉渠道显性判断 zipto_exp 1. 方法已弃用，暂不处理
             if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
                 $arr = explode(" ", trim(strtolower($item->delivered_time)));
                 $months = [
@@ -2214,6 +2217,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
+                // 去掉渠道显性判断 UPS_GRD 3. 是否自动获取 label
                 if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
                     $delivery->getLabel();
                     $count++;

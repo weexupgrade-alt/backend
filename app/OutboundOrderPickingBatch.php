@@ -227,6 +227,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         $orderCount = 0;
         $commodityCount = 0;
         $commodityList = [];
+        // 去掉渠道显性判断 PAC_SS 2. 渠道不需要打印标签
         // 如果小包分拣批次中包含PAC_SS订单，则该批次隐藏打印标签按钮
         // https://github.com/zipto/backend-app/issues/1933
         $pacSSCount = 0;

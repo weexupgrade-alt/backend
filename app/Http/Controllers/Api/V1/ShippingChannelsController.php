@@ -122,6 +122,7 @@ class ShippingChannelsController extends ApiController
         )->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('disabled') != 'true';
         })->filter(function (ShippingChannel $channel) {
+            // 去掉渠道显性判断 PAC_SS 8. 是否用户自定义渠道
             return $channel->getAttribute('key') !== 'PAC_SS';
         });
 

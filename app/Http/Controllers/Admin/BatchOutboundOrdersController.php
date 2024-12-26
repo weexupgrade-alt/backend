@@ -618,6 +618,8 @@ class BatchOutboundOrdersController extends BaseController
      */
     private function verifyShippingChannelExclusivity($orders)
     {
+        // 去掉渠道显性判断 PAC_SS 6. 统计不能和其他渠道一起分拣的订单数量
+        // 去掉渠道显性判断 ZIPTO_HD_LTL 5. 统计不能和其他渠道一起分拣的订单数量
         $orderShippingChannelKeys = $orders->map(function ($order) {
             return $order->shipping_channel_key;
         });
