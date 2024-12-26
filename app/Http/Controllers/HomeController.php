@@ -27,8 +27,12 @@ class HomeController extends BaseController
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
 
-        $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 999, true);
-        $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        $unreadMessageCount = min($unreadMessageCount, 99);
 
         $notifications = config('system_notification');
         // TODO 缺英语通知
@@ -103,10 +107,11 @@ class HomeController extends BaseController
         $credit = $user['credit'];
 
         $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
             ->where('recipient_id', \Auth::user()->id)
             ->where('status', Message::STATUS_UNREAD)
             ->count();
-        $unreadMessageCount = $unreadMessageCount > 99 ? 99 : $unreadMessageCount;
+        $unreadMessageCount = min($unreadMessageCount, 99);
         return $this->response(compact('unreadMessageCount', 'balance', 'credit'));
     }
 

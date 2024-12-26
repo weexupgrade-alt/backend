@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $recipient_id
  * @property string $recipient_type
  * @property int $warehouse_id
+ * @property string $read_at
  * @property string $namespace
  * @property string $status
  */

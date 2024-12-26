@@ -160,6 +160,7 @@ trait MessagesController
             ->get()
             ->each(function ($message) {
                 $message->status = Message::STATUS_READ;
+                $message->read_at = now();
                 $message->save();
             });
 
@@ -173,6 +174,7 @@ trait MessagesController
         $message = Message::query()->find($id);
 
         $message->status = Message::STATUS_READ;
+        $message->read_at = now();
         $message->save();
         return $this->response($message);
     }

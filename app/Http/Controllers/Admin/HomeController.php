@@ -15,9 +15,11 @@ class HomeController extends BaseController
     public function index()
     {
         $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
             ->where('recipient_id', \Auth::user()->id)
             ->where('status', Message::STATUS_UNREAD)
             ->count();
+        $unreadMessageCount = min($unreadMessageCount, 99);
 
         $messages = [];
 

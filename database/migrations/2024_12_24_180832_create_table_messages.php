@@ -26,14 +26,11 @@ return new class extends Migration
             $table->dateTime('read_at')->nullable()->comment('已读时间');
             $table->timestamps();
             $table->softDeletes();
+
+            $table->index(['recipient_id', 'status']);
         });
 
         DB::statement("CREATE INDEX idx_messages_content_gin ON messages USING gin (content);");
-//        DB::statement("CREATE INDEX messages_commodity_id_idx ON messages ((content->>'commodity_id'));");
-
-//        Schema::table('messages', function (Blueprint $table) {
-//            $table->index('content', null, 'gin');
-//        });
     }
 
     /**

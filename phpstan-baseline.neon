@@ -516,11 +516,6 @@ parameters:
 			path: app/Http/Controllers/Admin/InventoryLogsController.php
 
 		-
-			message: "#^Access to an undefined property object\\:\\:\\$position\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/MessagesController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OrderItemsController.php
@@ -951,11 +946,6 @@ parameters:
 			path: app/Http/Controllers/Home/InventoryLogsController.php
 
 		-
-			message: "#^Access to an undefined property object\\:\\:\\$position\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/MessagesController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/OutboundOrderDeliveriesController.php
@@ -1289,11 +1279,6 @@ parameters:
 			message: "#^Call to an undefined static method App\\\\LockableOrder\\:\\:restored\\(\\)\\.$#"
 			count: 1
 			path: app/LockableOrder.php
-
-		-
-			message: "#^Class App\\\\Helper referenced with incorrect case\\: APP\\\\Helper\\.$#"
-			count: 1
-			path: app/Message.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$stocktake\\.$#"
