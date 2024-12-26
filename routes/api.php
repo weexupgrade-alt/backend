@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V3\TruckInboundOrderController;
 use App\Http\Controllers\Api\V3\TruckOutboundOrderController;
 use App\Http\Controllers\Api\V3\TruckQueryOrderController;
 use App\Http\Controllers\Api\V3\WarehousesController;
+use App\Http\Middleware\V3ApiModifyRequestResponseMiddleware;
 use App\Http\Requests\Api\V3\OutboundOrderCustomerLabelRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -169,8 +170,10 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
  * V3版本接口
  */
 Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], function () {
-    Route::group(['middleware' => 'auth.guard:api'], function () {
-
+    Route::group(['middleware' => [
+        'auth.guard:api',
+        V3ApiModifyRequestResponseMiddleware::class,
+    ]], function () {
         # 仓库
         Route::prefix('warehouses')->group(function () {
             # 获取仓库列表
