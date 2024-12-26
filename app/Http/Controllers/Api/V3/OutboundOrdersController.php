@@ -254,11 +254,6 @@ class OutboundOrdersController extends ApiController
         foreach ($order as $item) {
             // 根据订单 id 获取订单的完整物流轨迹信息
             $result = OutboundOrderLogistics::getFullOrderLogisticsByOrderId($item->id);
-            if (!$result) {// 如果没有则走在线查询
-                $channelKeys = $this->getChannelKeys();
-                $company = $channelKeys[$shippingChannelKey];
-                $result = LogisticsService::getTrackingStatusV2($company, $item->warehouse_id, $item->tracking_no);
-            }
             if (isset($result[0]['event_cn_description']) && isset($result[0]['event_time'])) {
                 $arr['delivery_description'] = $result[0]['event_time'];
                 $arr['delivery_status'] = $result[0]['event_cn_description'];
