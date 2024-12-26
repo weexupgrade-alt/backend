@@ -4,10 +4,9 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\InboundOrderStocktakeItem;
 use App\OrderItem;
 use App\ReturnOrder;
-use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
 
 class ReturnOrderStockTakeManager extends StockTakeManager
 {

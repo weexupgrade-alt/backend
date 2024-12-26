@@ -5,9 +5,9 @@ namespace Tests\Feature\Home;
 use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
 use App\User;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ShippingChargeCalculateControllerTest extends FeatureTestCase
 {

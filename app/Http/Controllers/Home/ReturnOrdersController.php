@@ -2,29 +2,27 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
 use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
+use App\InboundOrderStocktake;
+use App\OrderAddress;
+use App\OrderItem;
+use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
+use App\Services\ExcelReader\ReturnOrderReader;
 use App\Services\ExcelWriter\ReturnOrderWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\InboundOrderStocktake;
-use Excel;
 use Carbon\Carbon;
-use App\Commodity;
-use App\OrderAddress;
-use App\OrderItem;
-use App\ReturnOrder;
 use Exception;
 use Illuminate\Http\Request;
-use App\Exceptions\LogicException;
-use App\Services\ExcelReader\ReturnOrderReader;
-use App\Services\ExcelReader\MutipleSheetReader;
 use Illuminate\Support\Facades\Auth;
 
 class ReturnOrdersController extends BaseController
@@ -226,7 +224,9 @@ class ReturnOrdersController extends BaseController
             $order->update($orderData);
             $order->shipFrom->update($addressData);
 
-            $order->items()->delete();
+            $order->items()->each(function ($returnOrderItem) {
+                $returnOrderItem->delete();
+            });
 
             foreach ($items as $item) {
                 $id = $item['key'];

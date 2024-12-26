@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -44,7 +45,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $target_app_key
  * @property string $scene_id
  * @property int $status
- * @property TemuQueryBulkBatchOrderList $bulkOrderList
+ * @property string $origin_tracking_number
+ * @property Collection<TemuQueryBulkBatchOrderList> $bulkOrderList
  */
 class TemuQueryBulkBatchOrder extends Model implements Auditable
 {
@@ -89,7 +91,8 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         'interface_type',
         'source_app_key',
         'target_app_key',
-        'scene_id'
+        'scene_id',
+        'origin_tracking_number'
     ];
 
 
@@ -229,6 +232,9 @@ class TemuQueryBulkBatchOrder extends Model implements Auditable
         return self::getStateMapCode($this->currentState());
     }
 
+    /**
+     * @return HasMany
+     */
     public function bulkOrderList(): HasMany
     {
         return $this->hasMany(TemuQueryBulkBatchOrderList::class, 'bulk_batch_id', 'id');

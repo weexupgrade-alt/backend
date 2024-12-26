@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Commodity;
-use App\Models\WarehouseShippingChannel;
-use App\Warehouse;
-use Auth;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 use App\User;
+use App\Warehouse;
+use Auth;
 use Illuminate\Http\Request;
 
 class ShippingChannelsController extends ApiController

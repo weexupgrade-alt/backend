@@ -2,17 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
-use App\User;
 use App\Commodity;
-use App\CommodityPlan;
-use App\Warehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 class WarehouseEntriesControllerTest extends FeatureTestCase

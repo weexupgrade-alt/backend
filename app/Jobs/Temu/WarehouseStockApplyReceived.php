@@ -3,14 +3,13 @@
 namespace App\Jobs\Temu;
 
 use App\Commodity;
+use App\InboundOrder;
 use App\Jobs\Temu\Http\TemuHttp;
 use App\Jobs\Temu\Log\LogService;
 use App\Models\Temu\TemuQueryEntries;
 use App\Services\Temu\Tools\TemuTools;
 use App\Warehouse;
-use App\InboundOrder;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -63,7 +62,6 @@ class WarehouseStockApplyReceived implements ShouldQueue
         // 查询回写的 real_count
         $commodity = InboundOrder::where(['id' => $this->data['id']])
             ->with([
-                /** @phpstan-ignore-line */
                 'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityId)->select(['real_count', 'box_id', 'commodity_id'])
             ])
             ->select(['id', 'trackingNumber', 'warehouse_id'])

@@ -3,8 +3,8 @@
 namespace App\Services\Charge\Manager;
 
 use App\Helper;
-use App\Warehouse;
 use App\Services\Charge\ChargeItem;
+use App\Warehouse;
 
 class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 {

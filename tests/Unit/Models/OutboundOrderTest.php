@@ -3,7 +3,6 @@
 namespace Tests\Unit\Models;
 
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\InventoryLog;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
@@ -15,12 +14,12 @@ use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

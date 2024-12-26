@@ -4,13 +4,13 @@ namespace App\Console\Commands\Sys\Check;
 
 use App\Commodity;
 use App\Helper;
-use App\Services\Notify\Feishu;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
+use App\Services\Notify\Feishu;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -149,7 +149,6 @@ class StorageRelationCheck extends Command
 
     /**
      * 储位表和储位历史关联是否有异常
-     * @param string $dataType
      * @return array
      */
     private function checkHistoryStorage()
@@ -158,7 +157,6 @@ class StorageRelationCheck extends Command
         $storageHistoriesTable = $this->tabels[self::TABLE_STORAGE_HISTORIES_NAME];
 
         //储位表和储位历史关联是否有异常
-        //大宗小包合并后需要把data_type字段去除
         $sql = "select *
             from {$warehousesStoragesTable} as s
                  left join {$storageHistoriesTable} as b on b.container_id = s.id and b.released_at is null
@@ -181,14 +179,12 @@ class StorageRelationCheck extends Command
 
     /**
      * 非转运检查储位箱子物品表和储位表是否有异常
-     * @param string $dataType
      * @return array
      */
     private function checkStorageBoxCommoditiesNoTransport()
     {
         $warehousesStoragesTable = $this->tabels[self::TABLE_WAREHOUSE_STORAGES_NAME];
         $storageBoxCommoditiesTable = $this->tabels[self::TABLE_STORAGE_BOX_COMMODITIES_NAME];
-        //大宗小包合并后需要把data_type字段去除
         $sql = "select *
             from {$storageBoxCommoditiesTable} as sbc
                 left join {$warehousesStoragesTable} as s
@@ -239,7 +235,6 @@ class StorageRelationCheck extends Command
         $storageBoxTable = $this->tabels[self::TABLE_STORAGE_BOX_NAME];
         $storageBoxCommoditiesTable = $this->tabels[self::TABLE_STORAGE_BOX_COMMODITIES_NAME];
         //-- 检查储位表和箱子表关联是否有异常
-        //大宗小包合并后需要把data_type字段去除
         $sql = "select *
             from {$warehousesStoragesTable} as s
                  left join {$storageBoxTable} as b on b.container_id = s.id and b.deleted_at is null
@@ -254,7 +249,7 @@ class StorageRelationCheck extends Command
         //非转运下储位箱子表和储位应为一一关联，分组总数container_id总数正常都是1个
         $sql = "select b.container_id,count(*) from {$storageBoxTable} as b
                  join {$warehousesStoragesTable} as s on b.container_id=s.id and s.release_at is null
-                 where s.commodity_id > 0 and deleted_at is null and s.is_transport=false group by b.container_id having count(*)!=1";
+                 where s.commodity_id > 0 and b.deleted_at is null and s.is_transport=false group by b.container_id having count(*)!=1";
         $tables = [
             $warehousesStoragesTable,
             $storageBoxTable

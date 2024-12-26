@@ -6,8 +6,6 @@ use App\Commodity;
 use App\CommodityWarehouse;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Helper;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseStorage;
 
@@ -264,7 +262,6 @@ class PutAwayValidateManager
                 if ($this->commodityStorageArea->storage_area == Warehouse::AREA_RACK) {
                     // 判断是否没有密集区
                     $exits = WarehouseStorage::query()
-                        ->withoutGlobalScope(DataTypeScope::class)
                         ->where([
                             'warehouse_id' => $this->warehouseId,
                             'commodity_id' => $this->commodityId,
@@ -274,7 +271,6 @@ class PutAwayValidateManager
                     if (!$exits) {
                         // 那么这时候 需要验证下， 本次上架是否给流通区放满了，不然不能上密集区
                         $containerRack = WarehouseStorage::query()
-                            ->withoutGlobalScope(DataTypeScope::class)
                             ->where('warehouse_id', $this->warehouseId)
                             ->where('commodity_id', $this->commodityId)
                             ->where('storage_area', Warehouse::AREA_RACK)
@@ -331,7 +327,6 @@ class PutAwayValidateManager
                 // 首先，转运上架的储位必须存在
                 // 其次上架的储位必须是未放满的状态
                 $storage = WarehouseStorage::query()
-                    ->withoutGlobalScope(DataTypeScope::class)
                     ->where([
                         'storage_area' => $this->storageArea,
                         'container_id' => $this->containerId,
@@ -391,7 +386,6 @@ class PutAwayValidateManager
         // 批量查询本次需要上架的储位，减少查询次数
         // 分为两次查询，一种是密集区的储位批量查询，一种是流通区储位批量查询
         $warehouseStorageContainerRackList = WarehouseStorage::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'warehouse_id' => $this->warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
@@ -405,7 +399,6 @@ class PutAwayValidateManager
             ->get()
             ->keyBy('container_id');
         $warehouseStorageContainerStackList = WarehouseStorage::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'warehouse_id' => $this->warehouseId,
                 'storage_area' => Warehouse::AREA_STACK,
@@ -421,7 +414,6 @@ class PutAwayValidateManager
 
         // 批量查询是否是首次上架，减少查询次数
         $isFirstPutList = WarehouseStorage::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $this->warehouseId)
             ->whereIn('commodity_id', collect($this->shelvesData)->pluck('commodity_id')->toArray())
             ->get()

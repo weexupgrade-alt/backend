@@ -2,13 +2,7 @@
 
 namespace Tests\Api\Temu;
 
-use App\Commodity;
-use App\Models\Temu\TemuQueryBatchOrder;
-use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
-use App\OrderAddress;
-use App\OrderItem;
-use App\OutboundOrder;
 use App\Services\Temu\Tools\TemuTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

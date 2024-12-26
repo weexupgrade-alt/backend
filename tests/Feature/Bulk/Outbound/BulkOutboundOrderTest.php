@@ -2,28 +2,27 @@
 
 namespace Tests\Feature\Bulk\Outbound;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryItem;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageBoxCommodity;
-use App\InboundOrderWarehouseStorageBoxMap;
+use App\Commodity;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
-use App\WarehouseInventoryLog;
-use App\WarehouseStorage;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Jobs\Inventory\CheckingOrderInventoryJob;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
-use App\CommodityWarehouse;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

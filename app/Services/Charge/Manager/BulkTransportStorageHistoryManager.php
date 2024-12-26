@@ -2,17 +2,17 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\WarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
+use App\InboundOrder;
 use App\InventoryLog;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\Warehouse;
-use App\InboundOrder;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 
 class BulkTransportStorageHistoryManager extends ChargeManager

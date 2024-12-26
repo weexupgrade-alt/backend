@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands\Manuals\Export;
 
-use App\User;
-use App\Helper;
-use App\Warehouse;
 use App\Commodity;
+use App\Helper;
+use App\User;
+use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
@@ -61,6 +61,7 @@ class NewExportCommodityStorage extends Command
 
         $this->logAndInfo('开始导出产品库存');
         $warehouseCode = null;
+        $warehouseId = null;
         do {
             $warehouseCode = $this->ask("请输入仓库名称，all 代表所有", 'IL1');
             if (!$this->validWarehouseCode($warehouseCode)) {

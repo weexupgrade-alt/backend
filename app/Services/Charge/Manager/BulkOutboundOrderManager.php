@@ -2,12 +2,12 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Charge\ChargeItem;
-use App\BulkOutboundOrder;
 use App\Services\Charge\ChargeItemWithReduce;
 use App\Warehouse;
 use Carbon\Carbon;

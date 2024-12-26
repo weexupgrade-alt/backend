@@ -2,18 +2,16 @@
 
 namespace App\Models;
 
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\WarehouseStorage;
-use App\Traits\StateMachine;
-use App\Traits\HasSnowflakePrimary;
 use App\Services\Notify\NotifyServer;
-use App\InboundOrderStocktakeItem;
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\WarehouseStorage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class RobotPutawayJobTask extends Model implements Auditable
 {
@@ -189,8 +187,7 @@ class RobotPutawayJobTask extends Model implements Auditable
     public function warehouseStorage()
     {
         // 包含大宗和小包储位
-        return WarehouseStorage::withoutGlobalScope(DataTypeScope::class)
-        ->where('container_id', $this->container_id)
+        return WarehouseStorage::where('container_id', $this->container_id)
         ->where('storage_area', $this->storage_area)
         ->where('warehouse_id', $this->warehouse_id)
         ->first();

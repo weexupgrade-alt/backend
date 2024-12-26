@@ -3,7 +3,6 @@
 namespace App\Services\SingletonPool;
 
 use App\Warehouse;
-use Exception;
 
 class PoolWarehouse extends SingletonPoolAbstract
 {

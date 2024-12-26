@@ -2,11 +2,9 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Manager\PutCommodityBatchManager;
 use App\PutawayWarehouseCommodityBatch;
-use App\WarehouseStorageBoxCommodity;
+use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Charge\Manager\PutCommodityBatchManager;
 
 class ScheduleCommodityStorage extends ScheduleServer
 {

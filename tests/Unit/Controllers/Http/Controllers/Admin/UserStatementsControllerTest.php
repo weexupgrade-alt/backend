@@ -3,12 +3,12 @@
 namespace Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
+use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\User;
 use App\Warehouse;
-use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

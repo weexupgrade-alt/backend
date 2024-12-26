@@ -2,36 +2,19 @@
 
 namespace Tests\Unit\Models;
 
-use App\OutboundOrderPickingBatch;
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
-use App\InventoryLog;
-use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
-use Mockery;
-use Tests\FeatureTestCase;
-use Tests\TestCase;
-use Mockery\MockInterface;
-use Illuminate\Foundation\Testing\WithFaker;
-use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobTask;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use SebastianBergmann\RecursionContext\InvalidArgumentException;
-use PHPUnit\Framework\ExpectationFailedException;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 /**
  * LockableOrder 的测试用例

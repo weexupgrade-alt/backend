@@ -5,7 +5,6 @@ namespace Http\Controllers\Home;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\UserPanel\UserPanelService;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

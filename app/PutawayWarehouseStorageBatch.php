@@ -3,8 +3,6 @@
 namespace App;
 
 use App\Observers\UserDisableObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -39,8 +37,6 @@ class PutawayWarehouseStorageBatch extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
     }
-
 }

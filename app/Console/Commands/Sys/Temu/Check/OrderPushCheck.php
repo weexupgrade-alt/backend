@@ -15,6 +15,9 @@ class OrderPushCheck extends Command
 
     protected $description = '检查temu订单推送情况';
 
+    // 30秒内变更状态的订单，推送通知可能还在队列中，不检查
+    public $gapTime = 30;
+
     public function handle()
     {
         $error = [];
@@ -32,6 +35,10 @@ class OrderPushCheck extends Command
 
                     if (!$order) {
                         // 这种情况会在另外一个脚本里面判断
+                        continue;
+                    }
+                    // 一定时间内更新的数据，推送可能尚未完成，不进行判断
+                    if (now()->diffInSeconds($order->updated_at) < $this->gapTime) {
                         continue;
                     }
 
@@ -170,6 +177,10 @@ SQL;
                         ->first();
                     if (!$order) {
                         // 这种情况会在另外一个脚本里面判断
+                        continue;
+                    }
+                   // 一定时间内更新的数据，推送可能尚未完成，不进行判断
+                    if (now()->diffInSeconds($order->updated_at) < $this->gapTime) {
                         continue;
                     }
 

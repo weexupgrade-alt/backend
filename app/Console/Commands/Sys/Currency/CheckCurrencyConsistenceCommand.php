@@ -6,16 +6,16 @@ use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
 use App\OutboundOrder;
 use App\PackingMaterial;
+use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
 use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
-use App\InboundOrder;
-use App\PutawayWarehouseCommodityBatch;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
@@ -216,7 +216,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
             if ($row->package_id > 0) {
                 $checkPackageIds[] = $row->package_id;
             }
-        } else if ($classModel == BulkOutboundOrder::class) {
+        } elseif ($classModel == BulkOutboundOrder::class) {
             $boxes = $row->deliveryBoxes();
             foreach ($boxes as $boxRow) {
                 if ($boxRow->packing_material_id > 0) {

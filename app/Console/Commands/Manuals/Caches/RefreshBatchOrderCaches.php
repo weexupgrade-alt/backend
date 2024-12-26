@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands\Manuals\Caches;
 
-use App\OutboundOrderPickingBatch;
 use App\Helper;
+use App\OutboundOrderPickingBatch;
 use Illuminate\Console\Command;
 
 class RefreshBatchOrderCaches extends Command

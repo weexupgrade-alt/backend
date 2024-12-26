@@ -10,14 +10,12 @@ use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\InboundOrderStocktake;
 use App\ReturnPlanEntryBox;
 use App\Services\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Payment\JoinPaySDK\entity\Request;
-use App\InboundOrderStocktake;
 use Illuminate\Http\JsonResponse;
-use PhpParser\Builder\Class_;
 
 class WarehouseStorageController extends BaseController
 {
@@ -99,7 +97,7 @@ class WarehouseStorageController extends BaseController
         }
 
         //source = entries 的，是需要包含 entries ， bulk_entries_transport 和bulk_entries_non_transport 这三种都能查出来
-        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+        if (in_array($sourceType, InboundOrderStocktake::getEntrySourceList())) {
             $whereInSource = InboundOrderStocktake::getEntrySourceList();
         } else {
             $whereInSource = [

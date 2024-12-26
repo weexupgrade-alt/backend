@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Helper;
 use Illuminate\Http\Request;
 
-
 /**
  * @deprecated 该文件未发现有引用到
  * 在几个函数中记录了调用日志，届时根据日志确认进行删除

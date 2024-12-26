@@ -2,23 +2,21 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
+use App\OrderAddress;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\OutboundOrderDeliveryItem;
-use App\CommodityWarehouse;
-use App\Models\WarehouseStorageCommodityBacklog;
-use App\OrderAddress;
-use App\OutboundOrder;
 use App\PackingMaterial;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;

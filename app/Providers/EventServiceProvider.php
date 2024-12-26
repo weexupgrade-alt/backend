@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use App\Observers\DimensionsObserver;
 use App\Commodity;
+use App\Observers\DimensionsObserver;
 use App\PackingMaterial;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 

@@ -3,20 +3,10 @@
 namespace Http\Controllers\Home\WarehouseEntriesControllerTest;
 
 use App\Commodity;
-use App\User;
-use App\Warehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
 use App\InboundOrder;
-use App\WarehouseStorage;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Http\UploadedFile;
-use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithMultipleSheets;
-use Maatwebsite\Excel\Concerns\WithTitle;
-use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 

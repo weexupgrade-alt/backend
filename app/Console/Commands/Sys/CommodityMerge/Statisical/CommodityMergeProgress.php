@@ -5,9 +5,7 @@ namespace App\Console\Commands\Sys\CommodityMerge\Statisical;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Helper;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\User;
 use App\Warehouse;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -28,7 +26,6 @@ class CommodityMergeProgress extends Command
             ->get();
         // 计算剩余需要合并的数量
         $commodity = Commodity::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->whereRaw('
                 (
                     (user_id, "SKU") IN (

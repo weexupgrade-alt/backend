@@ -3,11 +3,11 @@
 namespace Tests\Unit\Controllers\Traits;
 
 use App\Commodity;
-use App\WarehouseInventoryLog;
-use App\WarehouseStorage;
 use App\Http\Controllers\Traits\MessagesController;
 use App\InventoryLog;
 use App\User;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 

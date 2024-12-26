@@ -6,14 +6,9 @@ use App\Helper;
 use App\Http\Requests\Admin\HomeController\RevisionableRequest;
 use App\Message;
 use App\OutboundOrder;
-use App\ReturnPlanEntry;
-use App\ReturnPlanEntryBoxItem;
 use App\Manifest;
-use App\Audit;
-use Excel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class HomeController extends BaseController
 {

@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Home;
 
 use App\AdminUser;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -15,28 +13,24 @@ use App\Http\Requests\Home\OutboundOrdersController\EditRequest;
 use App\Http\Requests\Home\OutboundOrdersController\IndexRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\OutboundOrderRequest;
-use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelReader\OutboundOrdersExcelReader;
 use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrderBoxExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
 use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\ExcelReader\BulkOutboundOrderBillToThirdReader;
 use App\Services\ExcelReader\BulkOutboundOrderCustomerLabelReader;
 use App\Services\ExcelReader\BulkOutboundOrderTransferReader;
-use App\Services\ExcelReader\MutipleSheetReader;
 use App\Services\ExcelReader\OutboundOrderReader;
 use App\Services\ExcelWriter\BulkOutboundOrderBoxWriter;
 use App\Services\ExcelWriter\OutboundOrderWriter;
@@ -51,11 +45,9 @@ use Exception;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
-
-use function Ramsey\Uuid\v1;
 
 class OutboundOrdersController extends BaseController
 {
@@ -757,7 +749,9 @@ class OutboundOrdersController extends BaseController
                 $order->update($orderData);
                 $order->shipTo->update($addressData);
 
-                $order->items()->delete();
+                $order->items()->each(function ($item) {
+                    $item->delete();
+                });
 
                 foreach ($items as $item) {
                     $id = $item['key'];
@@ -804,7 +798,9 @@ class OutboundOrdersController extends BaseController
 
                 $order->save();
 
-                $order->deliveries()->delete();
+                $order->deliveries()->each(function ($delivery) {
+                    $delivery->delete();
+                });
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
                     $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
@@ -955,7 +951,7 @@ class OutboundOrdersController extends BaseController
                 ],
                 'reference_1' =>  $delivery->reference_1,
                 'reference_2' =>  null,
-                'warehouseId' => $delivery->warehouse_id,
+                'warehouseId' => $originOrder->warehouse_id,
             ];
 
             // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
@@ -1371,7 +1367,7 @@ class OutboundOrdersController extends BaseController
             return $this->response(['total' => $query->count()]);
         }
 
-        /** @var Collection $orders */
+        /** @var Collection<OutboundOrder> $orders */
         $orders = $query->orderBy('created_at', 'desc')
             ->paginate(request('perPage', 50));
         if ($orders->isNotEmpty()) {

@@ -8,10 +8,10 @@ use App\Message;
 use Illuminate\Http\Request;
 use App\Models\SystemNotificationRecord;
 use App\Models\TemuSkuMap;
+use App\Services\Logic\Common\UserIndexLogic;
 use App\User;
 use App\Warehouse;
 use Illuminate\Support\Facades\Auth;
-use App\Services\Logic\Common\UserIndexLogic;
 
 class HomeController extends BaseController
 {

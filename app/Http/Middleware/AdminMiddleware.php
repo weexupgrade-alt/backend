@@ -2,16 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\AdminRolePermission;
 use App\AdminUserPermission;
+use App\Http\Controllers\Traits\ResponseJSON;
 use App\Models\AdminLogin;
 use App\Models\AdminVersion;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use App\Services\Inventory\StorageManager\StorageManager;
-use App\AdminRolePermission;
 use Closure;
-use App\Http\Controllers\Traits\ResponseJSON;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 use Tymon\JWTAuth\Facades\JWTAuth;
 
 class AdminMiddleware

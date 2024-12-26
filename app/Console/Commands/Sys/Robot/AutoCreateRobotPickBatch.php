@@ -2,19 +2,19 @@
 
 namespace App\Console\Commands\Sys\Robot;
 
-use App\Helper;
+use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Helper;
+use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\OrderItem;
-use App\Warehouse;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\BulkOutboundOrder;
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
-use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\Notify\Feishu;
+use App\Warehouse;
 use Barryvdh\Reflection\DocBlock\Type\Collection;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 
 class AutoCreateRobotPickBatch extends Command
 {

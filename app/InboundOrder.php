@@ -7,8 +7,6 @@ use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
 use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Traits\CurrencyStorage;
@@ -30,7 +28,11 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $created_at
  * @property User $user
  * @property Collection|null $items
+ * @property Warehouse $warehouse
+ * @property Carbon $created_at
+ * @property string $put_on_at
  * @property \Illuminate\Database\Eloquent\Collection|\App\InboundOrder|\App\InboundOrderBox[] $boxes
+ * @method static InboundOrder orderIdPrefix()
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -100,7 +102,8 @@ class InboundOrder extends AppModel implements Auditable
         'total_items_mounted_count',
         'total_items_real_count',
         'total_items_put_count', // 以上架商品数量
-        'show_state'
+        'show_state',
+        'actions',
     ];
 
     public $arrivedTruckCount; // 卡车实到卡板数量
@@ -222,7 +225,87 @@ class InboundOrder extends AppModel implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
-    // 关联清点表
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // export 导出
+        // print 打印
+        // edit-transport 编辑(转运)
+        // reserve 预约
+        // cancel-reserved 取消预约
+        // accept 审核通过
+        // reject 拒绝通过审核
+        // delete 删除
+        // confirm 确认订单
+        // edit 编辑(头程单)
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = ['view','export','print'];
+
+        if (!empty($this->deleted_at)) {
+            // 已删除的情况下，跳过后续逻辑
+            return $actions;
+        }
+
+        if ($this->is_official_shipper && $this->state == static::STATE_CONFIRMED) {
+            $actions = array_merge($actions, ['accept','reject']);
+        }
+
+        if ($this->state == static::STATE_RESERVED) {
+            $actions = array_merge($actions, ['cancel-reserved']);
+        }
+
+        if ($this->state == static::STATE_DRAFT || $this->state == static::STATE_CONFIRMED) {
+            $actions = array_merge($actions, ['edit-transport']);
+        }
+
+        if ($this->entry_type != static::TYPE_EXPRESS && $this->state == static::STATE_SHIPPING) {
+            $actions = array_merge($actions, ['reserve']);
+        }
+
+        if (in_array($this->state, $this->adminCanDeleteStates())) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = ['view','export','print'];
+
+        if (!empty($this->deleted_at)) {
+            // 已删除的情况下，跳过后续逻辑
+            return $actions;
+        }
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit','confirm','delete']);
+        }
+
+        if ($this->state == static::STATE_SHIPPING) {
+            $actions = array_merge($actions, ['edit']);
+        }
+
+        if ($this->state == static::STATE_CONFIRMED) {
+            $actions = array_merge($actions, ['edit']);
+        }
+        return $actions;
+    }
+
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * 关联清点表
+     */
     public function stockTake()
     {
         return $this->hasMany(InboundOrderStocktake::class, 'source_id', 'id')
@@ -273,6 +356,9 @@ class InboundOrder extends AppModel implements Auditable
         return $this->morphOne(InboundOrderReservation::class, 'reservable');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphOne
+     */
     public function temuEntry()
     {
         return $this->morphOne(TemuQueryEntries::class, 'entryable');
@@ -827,12 +913,6 @@ class InboundOrder extends AppModel implements Auditable
             $model->performWarehouseHandleItems();
         });
 
-        //只有调用类为当前类则注册DataTypeObserver。防止子类继承也直接注册上
-        //注意ReturnPlanEntry也继承此类。而ReturnPlanEntry是不需要注册DataTypeObserver的
-        if (in_array(get_called_class(), [InboundOrder::class])) {
-            self::observe(CreateDataTypeObserver::class);
-        }
         self::observe(UserDisableObserver::class);
     }
-
 }

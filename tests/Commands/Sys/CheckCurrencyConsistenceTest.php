@@ -2,11 +2,9 @@
 
 namespace Tests\Commands\Sys;
 
-use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
 use App\ChargeDetail;
 use App\Commodity;
+use App\InboundOrder;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
@@ -14,10 +12,9 @@ use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\InboundOrder;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;

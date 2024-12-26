@@ -2,21 +2,22 @@
 
 namespace App;
 
-use App\Services\Inventory\WarehouseManager;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\BulkCommodityDiscardRecord;
-use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
-use App\MessageHelper;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
-use App\Warehouse;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @deprecated
+ * @deprecated 已作废，bulk_commodity_discards表已删除
  * @property int $count
+ * @property int $state
+ * @property int $user_id
+ * @property int $warehouse_id
+ * @property int $commodity_id
+ * @property Commodity $commodity
  */
 class BulkCommodityDiscard extends AppModel implements Auditable
 {

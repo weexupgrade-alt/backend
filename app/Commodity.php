@@ -10,7 +10,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
@@ -42,7 +41,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $user_id
  * @property mixed $platformBarCodes
  * @property mixed $platformSKUs
+ * @property User $user
  * @package App
+ * @property int|null $unique_commodity_id
  */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
@@ -386,7 +387,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->whereNull('new_barcode')
                 ->get();
 
-            if (!$entryErrors) {
+            if ($entryErrors->isEmpty()) {
                 return;
             }
 
@@ -880,7 +881,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 //                        'id',
 //                        'SKU',
 //                        'barCode',
-//                        'data_type',
 //                        'created_at',
 //                        'updated_at',
 //                        'deleted_at',
@@ -1194,6 +1194,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where($entryTableName . '.warehouse_id', $warehouseId)
             ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
+            ->whereNull($itemTableName . '.deleted_at')
             ->where(function ($query) use ($itemTableName) {
                 // 头程箱子清点数量是否等于上架数量
                 $query->orWhereRaw("{$itemTableName}.count = {$itemTableName}.mounted_count")
@@ -1285,7 +1286,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function commodityWarehouse($warehouseId, $lockForUpdate = false)
     {
         $query = $this->warehouses()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $warehouseId);
         if ($lockForUpdate) {
             $query->lockForUpdate();
@@ -1311,14 +1311,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $warehouse->total_mounted_count ?? 0;
     }
 
-    /**
-     * commodityPlan
-     * @return HasOne
-     */
-//    public function commodityPlan()
-//    {
-//        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
-//    }
+
     /**
      * 从占据储位的storageCommodity实时累加出来的库存总数
      */

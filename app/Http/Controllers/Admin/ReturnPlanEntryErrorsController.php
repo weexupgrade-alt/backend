@@ -5,13 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\Manager\BulkReturnErrorMatchedManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -35,7 +35,9 @@ class ReturnPlanEntryErrorsController extends BaseController
         if ($warehouseId) {
             $errorsQuery->join('return_plan_entry_boxes', 'return_plan_entry_errors.tracking', '=', 'return_plan_entry_boxes.trackingNumber')
                 ->join('return_plan_entries', 'return_plan_entry_boxes.entry_id', '=', 'return_plan_entries.id')
-                ->where('return_plan_entries.warehouse_id', $warehouseId);
+                ->where('return_plan_entries.warehouse_id', $warehouseId)
+                ->whereNull('return_plan_entry_boxes.deleted_at')
+                ->whereNull('return_plan_entries.deleted_at');
         }
 
         if ($queryTrackingNo) {

@@ -2,16 +2,12 @@
 
 namespace Http\Controllers\Admin;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\OutboundOrderDeliveryItem;
-use App\OutboundOrderDeliveryTempItem;
-use App\OrderItem;
-use App\OutboundOrder;
-use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Log;

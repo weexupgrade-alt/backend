@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\Commodity;
-use App\Traits\StateMachine;
 use App\InboundOrderStocktake;
-use App\Traits\HasSnowflakePrimary;
-use Illuminate\Support\Facades\Cache;
 use App\Services\Lock\SimpleRoughLock;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**

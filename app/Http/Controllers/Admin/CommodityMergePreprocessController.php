@@ -3,17 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\AdminUser;
-use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
-use App\PendingCommodity;
-use App\Services\CommodityMerge\BaseData;
-use App\Services\DataType\Scopes\DataTypeScope;
-use App\UniqueCommodity;
-use App\Warehouse;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 class CommodityMergePreprocessController extends BaseController
 {

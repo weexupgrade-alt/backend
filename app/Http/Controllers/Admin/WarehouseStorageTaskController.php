@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
@@ -16,8 +14,9 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\Rules\IntegerArray;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -119,20 +118,23 @@ class WarehouseStorageTaskController extends BaseController
         foreach ($tasks as $task) {
             $task['backlogs'] = $task->backLogsGroupByContainer();
             // 订单补货，返回 item_id 给前端，方便继续处理
-            if (in_array($task->source_type, [
+            if (
+                in_array($task->source_type, [
                 WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                 WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER
-            ])) {
+                ])
+            ) {
                 $order = OutboundOrder::withTrashed()->find($task->source_id);
                 if ($order->isSmallOrder()) {
                     $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
                 } else {
-                    $itemTable = (new OutboundOrderDeliveryItem)->getTable();
+                    $itemTable = (new OutboundOrderDeliveryItem())->getTable();
                     $deliveryTable = (new OutboundOrderDelivery())->getTable();
                     $orderItem = OutboundOrderDeliveryItem::query()
                         ->select("{$itemTable}.id")
                         ->join($deliveryTable, "{$deliveryTable}.id", '=', "{$itemTable}.delivery_id")
+                        ->whereNull("{$deliveryTable}.deleted_at")
                         ->where("{$deliveryTable}.order_id", $task->source_id)
                         ->where("{$itemTable}.commodity_id", $task->commodity_id)->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
@@ -212,11 +214,13 @@ class WarehouseStorageTaskController extends BaseController
             ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id) + COUNT({$deliveryJoinTable}.id)) AS wait_supply_order")
             ->leftJoin($orderItemJoinTable, function ($join) use ($orderItemJoinTable, $storageTable) {
                 $join->on("{$orderItemJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY);
+                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
+                    ->whereNull("{$orderItemJoinTable}.deleted_at");
             })
             ->leftJoin($deliveryJoinTable, function ($join) use ($deliveryJoinTable, $storageTable) {
                 $join->on("{$deliveryJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$deliveryJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY);
+                    ->where("{$deliveryJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
+                    ->whereNull("{$deliveryJoinTable}.deleted_at");
             })
             ->groupBy("{$storageTable}.commodity_id")->get()->keyBy('commodity_id');
 
@@ -706,7 +710,6 @@ class WarehouseStorageTaskController extends BaseController
         $storageClass = WarehouseStorage::class;
         /** @var WarehouseStorage|null $targetContainer */
         $targetContainer = $storageClass::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where([
                 'container_id' => $containerId,
                 'storage_area' => $storageArea,

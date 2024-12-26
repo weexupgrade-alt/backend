@@ -4,9 +4,9 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
 
 /**
  * 大宗非转运头程的清点逻辑

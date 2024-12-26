@@ -2,13 +2,20 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\WarehouseEntryExcelReader;
-use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\ClientWarehouseEntryExcelWriter;
 use App\Services\AsyncTask\ExcelWriter\WarehouseEntryShowExcelWriter;
 use App\Services\ExcelReader\WarehouseEntryReader;
@@ -18,23 +25,12 @@ use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\InboundOrderStocktake;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
-use App\Commodity;
-use App\ReturnPlanEntryBoxItem;
-use App\InboundOrder;
-use App\InboundOrderBoxItem;
-use App\InboundOrderBox;
-use App\ReturnPlanEntryBox;
-use App\Services\ExcelReader\MutipleSheetReader;
-use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
 
 trait WarehouseEntriesController
 {
@@ -479,8 +475,12 @@ trait WarehouseEntriesController
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
-            $warehouseEntry->items()->delete();
-            $warehouseEntry->boxes()->delete();
+            $warehouseEntry->items()->each(function ($item) {
+                $item->delete();
+            });
+            $warehouseEntry->boxes()->each(function ($box) {
+                $box->delete();
+            });
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
@@ -561,8 +561,12 @@ trait WarehouseEntriesController
             $warehouseEntry->update($data);
 
             if (array_key_exists('boxes', $data)) {
-                $warehouseEntry->items()->delete();
-                $warehouseEntry->boxes()->delete();
+                $warehouseEntry->items()->each(function ($item) {
+                    $item->delete();
+                });
+                $warehouseEntry->boxes()->each(function ($box) {
+                    $box->delete();
+                });
 
                 $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
                 $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();

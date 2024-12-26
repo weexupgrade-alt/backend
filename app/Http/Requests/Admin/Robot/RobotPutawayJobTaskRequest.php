@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
-use Illuminate\Foundation\Http\FormRequest;
 use App\Models\RobotPutawayJobTask;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class RobotPutawayJobTaskRequest extends FormRequest

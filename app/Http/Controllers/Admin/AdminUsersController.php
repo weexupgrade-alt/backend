@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\AdminRole;
 use App\AdminUser;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\AdminUsersController\AssignedUsersRequest;
 use App\Http\Requests\Admin\AdminUsersController\AssignUserRequest;
 use App\Http\Requests\Admin\AdminUsersController\EditRequest;
 use App\User;
-use App\AdminRole;
-use App\Exceptions\LogicException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 

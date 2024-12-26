@@ -2,15 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Helper;
+use App\Commodity;
 use App\Http\Requests\Admin\DailyOrdersController\IndexRequest;
 use App\OutboundOrder;
-use App\StateMachineLog;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use App\Commodity;
-use DB;
 
 class DailyOrdersController extends BaseController
 {
@@ -30,7 +26,8 @@ class DailyOrdersController extends BaseController
                         'commodities.*',
                     )->leftJoin("{$warehousesStorageBoxCommoditiesTable}", function ($join) use ($warehouseId, $warehousesStorageBoxCommoditiesTable) {
                         $join->on("{$warehousesStorageBoxCommoditiesTable}.commodity_id", '=', 'commodities.id')
-                            ->where("{$warehousesStorageBoxCommoditiesTable}.warehouse_id", $warehouseId);
+                            ->where("{$warehousesStorageBoxCommoditiesTable}.warehouse_id", $warehouseId)
+                            ->whereNull("{$warehousesStorageBoxCommoditiesTable}.deleted_at");
                     });
                 }
             ])

@@ -6,6 +6,9 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\Helper;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -15,12 +18,9 @@ use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
 use App\Services\ExcelWriter\WarehouseCommodityWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\WarehouseStorageBox;
 use App\Warehouse;
-use App\InboundOrder;
-use App\InboundOrderBox;
-use App\InboundOrderBoxItem;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -346,7 +346,8 @@ trait WarehouseCommoditiesTrait
             ->leftJoin($commodityWarehousesTable, function ($join) use ($warehouseId, $commodityWarehousesTable, $commodityTable) {
                 $join->on($commodityWarehousesTable . '.commodity_id', '=', $commodityTable . '.id')
                     ->where($commodityWarehousesTable . '.warehouse_id', $warehouseId)
-                    ->whereNull($commodityTable . '.deleted_at');
+                    ->whereNull($commodityTable . '.deleted_at')
+                    ->whereNull($commodityWarehousesTable . '.deleted_at');
             })->select([
                 "{$commodityTable}.id",
                 "{$commodityTable}.SKU",
@@ -489,6 +490,8 @@ trait WarehouseCommoditiesTrait
             ->join($entryBoxesTable, "{$entryTable}.id", '=', "{$entryBoxesTable}.entry_id")
             ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")
             ->whereNull("{$entryTable}.deleted_at") // 联表查询需要排除已删除的数据
+            ->whereNull("{$entryBoxesTable}.deleted_at")
+            ->whereNull("{$entryBoxItemsTable}.deleted_at")
             ->where("{$entryTable}.warehouse_id", $warehouseId)
             ->whereIn("{$entryTable}.state", InboundOrder::userShippingState())
             ->whereIn("{$entryBoxItemsTable}.commodity_id", $commodityIds)
@@ -507,6 +510,9 @@ trait WarehouseCommoditiesTrait
             ->leftJoin('outbound_order_deliveries', 'outbound_orders.id', '=', 'outbound_order_deliveries.order_id')
             ->leftJoin('outbound_order_delivery_items', 'outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
             ->whereNull('outbound_orders.deleted_at')
+            ->whereNull('order_items.deleted_at')
+            ->whereNull('outbound_order_deliveries.deleted_at')
+            ->whereNull('outbound_order_delivery_items.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->whereIn('outbound_orders.state', [
                 OutboundOrder::STATE_WAITING_FOR_SORT,

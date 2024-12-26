@@ -164,7 +164,7 @@ class CommoditiesController extends TemuController
     /**
      * @desc 更新 temu_sku_maps 映射表
      * @param int $userId
-     * @param mixed $commodities
+     * @param array $commodities
      * @return void
      */
     private function updateSkuMaps(int $userId, array $commodities): void

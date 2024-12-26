@@ -3,7 +3,6 @@
 namespace App\Services\SingletonPool;
 
 use App\DataCaches;
-use Exception;
 
 class PoolDataCaches extends SingletonPoolAbstract
 {

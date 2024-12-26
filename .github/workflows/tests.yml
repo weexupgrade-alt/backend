@@ -22,7 +22,7 @@ jobs:
         testsuite: [ Api, Feature, Feature-Http, Commands, Unit-Models-Default, Unit-Models-HttpControllers-Default, Unit-Models-HttpControllers-Admin, Unit-Services ]
 
     name: "Zipto Unit Test"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     # postgres,redis install
     services:
@@ -100,7 +100,7 @@ jobs:
           branch=$(echo "${{ github.ref }}" | sed -e 's,refs/heads/\(.*\),\1,')
           echo "value=$branch" >> $GITHUB_OUTPUT
       - name: Run Unit test suite
-        run: php artisan test -c phpunit.xml --testsuite ${{ matrix.testsuite }} --log-junit ./results/junit/results${{ matrix.testsuite }}.xml  --coverage-clover ./results/coverage/coverage${{ matrix.testsuite }}.xml
+        run: php artisan test -c phpunit.xml --testsuite ${{ matrix.testsuite }} --log-junit ./results/junit/results${{ matrix.testsuite }}.xml  --coverage-clover ./results/coverage${{ matrix.testsuite }}.xml
         env:
           DB_DATABASE: zipto_testing
           DB_HOST: localhost
@@ -157,7 +157,7 @@ jobs:
       - name: Merge junit files
         run: |
           yarn global add junit-merge
-          $(yarn global bin)/junit-merge --recursive --dir results/junit --out results/results.xml
+          $(yarn global bin)/junit-merge --recursive --dir $GITHUB_WORKSPACE/results/junit --out $GITHUB_WORKSPACE/results/results.xml
 
       - name: Get sonar projectKey
         id: get_sonar_project_key
@@ -182,8 +182,12 @@ jobs:
       - name: Set coverage list
         id: coverage
         run: |
-          SONAR_COVERAGE=$(ls -m --format=comma results/coverage/coverage*.xml | sed -e ':a;N;$!ba;s/\n//g; s/ //g;')
+          SONAR_COVERAGE=$(ls -m --format=comma results/coverage*.xml | sed -e ':a;N;$!ba;s/\n//g; s/ //g;')
           echo "list=$SONAR_COVERAGE" >> $GITHUB_OUTPUT
+
+      - name: ls-results
+        run: |
+          ls -l results/
 
       - name: Get sonar token
         id: get_sonar_token
@@ -193,7 +197,7 @@ jobs:
           prop_path: '${{ github.repository}}.sonar_token'
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@master
+        uses: SonarSource/sonarqube-scan-action@v2.3.0
         env:
           SONAR_HOST_URL: http://sonar.iannil.net/
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -201,5 +205,5 @@ jobs:
         with:
           args: |
             -Dsonar.projectVersion=${{ steps.version.outputs.value }}
-            -Dsonar.php.tests.reportPath=./results/results.xml
+            -Dsonar.php.tests.reportPath=results/results.xml
             -Dsonar.php.coverage.reportPaths=${{ steps.coverage.outputs.list }}

@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\Exceptions\InventoryException;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
 
 class InventoryManager
@@ -12,8 +11,6 @@ class InventoryManager
     protected $warehouseManager = null;
     protected $bulkWarehouseManager = null;
     protected $inventoryOwner = null;
-
-    protected BulkWarehouseInventoryBuilder $loggerBuilder;
 
     protected $meta = [];
     protected $externalData = [];
