@@ -128,7 +128,9 @@ class ReturnOrdersController extends TemuController
         try {
             DB::beginTransaction();
             // 删除之前的退单数据
-            $old->returnOrderable->items()->delete();
+            $old->returnOrderable->items()->each(function ($returnOrderItem) {
+                $returnOrderItem->delete();
+            });
             $old->returnOrderable->shipFrom()->delete();
             $old->returnOrderable->delete();
             // 更新退单数据
@@ -215,7 +217,9 @@ class ReturnOrdersController extends TemuController
             DB::beginTransaction();
             $temuQueryReturnOrder->runEvent('cancel');
             $temuQueryReturnOrder->delete();
-            $returnOrder->items()->delete();
+            $returnOrder->items()->each(function ($returnOrderItem) {
+                $returnOrderItem->delete();
+            });
             $returnOrder->shipFrom()->delete();
             $returnOrder->delete();
             DB::commit();

@@ -13,7 +13,6 @@ class CommodityChangeLog extends AppModel
     protected $table = 'commodity_change_logs';
 
     protected $fillable = [
-        'data_type',
         'commodity_id',
         'user_type',
         'user_id',
