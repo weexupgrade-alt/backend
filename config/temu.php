@@ -6,7 +6,7 @@ return [
     'test' => [
         'us' => [
             'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
-            'url' => 'https://openapi-b-us.temudemo.com/ark/router',
+            'url' => 'https://openapi-b-global.temudemo.com/ark/router',
         ],
         'eu' => [
             'url' => 'https://openapi-b-eu.temudemo.com/ark/router',
@@ -19,7 +19,7 @@ return [
     'prod' => [
         'us' => [
             'dispatch' => 'https://api.ziptousa.com/transfer?a=',
-            'url' => 'https://openapi-b-us.temu.com/ark/router',
+            'url' => 'https://openapi-b-global.temu.com/ark/router',
         ],
         'eu' => [
             'url' => 'https://openapi-b-eu.temu.com/ark/router',
