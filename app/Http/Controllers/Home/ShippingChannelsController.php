@@ -7,6 +7,7 @@ use App\Http\Requests\Home\ShippingChannelsController\AllRequest;
 use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
 use App\ShippingOrder;
+use App\OutboundOrder;
 use App\Warehouse;
 use Auth;
 use Illuminate\Http\Request;
@@ -62,6 +63,7 @@ class ShippingChannelsController extends BaseController
         $queryData = $request->json('items');
         $country = $request->json('country');
         $orderType = $request->json('orderType');
+        $packageType = $request->json('packageType');
         $warehouseId = $request->json('warehouseId', Commodity::currentWarehouse());
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
@@ -93,6 +95,10 @@ class ShippingChannelsController extends BaseController
         $items = collect($items);
 
         $weight = ShippingOrder::itemsSumWeight($items);
+
+        if ($orderType == ShippingOrder::TYPE_OUTBOUND_ORDER && $packageType != null) {
+            $weight = ShippingOrder::itemsSumWeightWithPackage($items, $packageType, $warehouse);
+        }
 
         $stdClass = new stdClass();
         $stdClass->items = $items;

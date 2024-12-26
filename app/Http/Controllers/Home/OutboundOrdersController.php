@@ -737,6 +737,15 @@ class OutboundOrdersController extends BaseController
 
             DB::transaction(function () use ($orderData, $items, $addressData, $order) {
                 $shippingChannelKey = $orderData['shipping_channel_key'];
+                $userId = \auth()->id();
+                $warehouseId = Auth::user()->default_warehouse;
+
+                $shippingChannel = ShippingChannel::get(
+                    $shippingChannelKey,
+                    $userId,
+                    $warehouseId,
+                    true
+                );
                 $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
                 // 校验仓库是否可用该渠道
                 WarehouseShippingChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
@@ -763,6 +772,7 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
+                $shippingChannel->verifyOrderShippingLimits($order);
             });
         } else {
             // 大宗订单的更新
@@ -1114,6 +1124,8 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
+
+                $shippingChannel->verifyOrderShippingLimits($order);
             });
             return $this->response();
         } else {
