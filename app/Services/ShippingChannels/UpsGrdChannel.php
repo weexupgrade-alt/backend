@@ -15,6 +15,8 @@ class UpsGrdChannel extends ShippingChannel
         // 自定义特殊配置
         // 是否收取旺季住宅地址收费
         $attributes['support_residential_extra_price'] = 'true';
+        // delivery 下的 box 的 label_image_url 有值时，不允许修改地址
+        $attributes['cant_change_address_when_box_label_not_null'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;

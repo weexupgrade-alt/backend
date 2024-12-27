@@ -1117,7 +1117,7 @@ class ShippingChannel
         return 0 === strpos($this->getAttribute('key'), 'DHL');
     }
 
-    // 去掉渠道显性判断 FedEx_GRD 2. 未使用
+    // 去掉渠道显性判断 FedEx_GRD 3. 未使用不做处理
     public function isFEDEX()
     {
         return $this->getAttribute('key') == 'FedEx_GRD';

@@ -341,7 +341,7 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         }
 
         // 去掉渠道显性判断 UPS_GRD 5. 平台自提（直连）三方账号是否必填
-        // 去掉渠道显性判断 FedEx_GRD 1. 平台自提（直连）三方账号是否必填
+        // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
         // 去掉渠道显性判断 FedEx_GRD_LARGE 1. 平台自提（直连）三方账号是否必填
         if ($this->isFedExChannel() || $this->isUPSChannel()) {
             if ($this->order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
