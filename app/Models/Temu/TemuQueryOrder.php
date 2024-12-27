@@ -45,7 +45,8 @@ class TemuQueryOrder extends OutboundOrder
     public function chargeItems()
     {
         // 去掉渠道显性判断 PAC_SS 12. 是否用户自定义渠道
-        if ('PAC_SS' == $this->shipping_channel_key && !$this->getRawOriginal('price_table')) {
+        $shippingChannel = $this->getShippingChannel();
+        if ($shippingChannel->getAttribute('is_user_defined', false) && !$this->getRawOriginal('price_table')) {
             return [];
         }
         return $this->getChargeManager()->chargeItemsSelected();

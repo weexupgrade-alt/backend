@@ -179,7 +179,8 @@ class RobotOrderJobsAdminController extends Controller
 
                     // 去掉渠道显性判断 PAC_SS 11. 是否用户自定义渠道
                     // PAC_SS 渠道,未填写价格不允许执行扣费
-                    if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
+                    $shippingChannel = $order->getShippingChannel();
+                    if ($shippingChannel->getAttribute('is_user_defined', false) && !$order->getRawOriginal('price_table')) {
                         throw new LogicException("订单：{$order->orderId} 为 PAC_SS 渠道，未添加费用，不能扫描出库。");
                     }
                 } catch (LogicException $e) {

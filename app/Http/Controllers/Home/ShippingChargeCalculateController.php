@@ -50,8 +50,8 @@ class ShippingChargeCalculateController extends BaseController
             Auth::user()->id,
             $warehouseId
         )->filter(function (ShippingChannel $channel) {
-            // 去掉渠道显性判断 PAC_SS 10. 是否用户自定义渠道
-            return $channel->getAttribute('disabled') != 'true' && $channel->getAttribute('key') !== 'PAC_SS';
+            // 去掉渠道显性判断 PAC_SS 10. 是否用户自定义渠道 否
+            return $channel->getAttribute('disabled') != 'true' && !$channel->getAttribute('is_user_defined', false);
         });
 
         // 根据当前仓库拿取对应仓库绑定的渠道

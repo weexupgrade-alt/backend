@@ -584,6 +584,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
+            'shipping_channel_key' => 'PAC_SS',
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
