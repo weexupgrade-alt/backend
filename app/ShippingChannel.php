@@ -1092,11 +1092,12 @@ class ShippingChannel
     //     return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
     // }
 
-    public function isUPSCAD()
-    {
-        // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
-        return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
-    }
+    // 废弃
+    // public function isUPSCAD()
+    // {
+    //     // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
+    //     return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
+    // }
 
     /**
      * @return bool
