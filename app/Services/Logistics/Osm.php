@@ -58,9 +58,10 @@ class Osm extends LogisticsService
         ];
 
         // 部分产品发osm渠道需要合规 https://github.com/zipto/backend-app/issues/3453
-        // 去掉渠道显性判断 ZIPTO_EXP 9. 是否需要合规
-        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 8. 是否需要合规
-        if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'])) {
+        // 去掉渠道显性判断 ZIPTO_EXP 9. osm 是否需要合规
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 8. osm 是否需要合规
+        $shippingChannel = $this->order->getShippingChannel();
+        if ($shippingChannel->getAttribute('osm_need_compliance', false)) {
             $hazardous = 0;
             $this->order->items()->each(function ($item) use (&$hazardous) {
                 if ($item->commodity->category_id == 19) {

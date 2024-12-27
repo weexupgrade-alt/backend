@@ -17,6 +17,8 @@ class ZipToExpPlusChannel extends ShippingChannel
         $attributes['can_transform_package'] = true;
         // 是否 osm 渠道
         $attributes['osm_channel'] = true;
+        // osm 是否需要合规
+        $attributes['osm_need_compliance'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;
