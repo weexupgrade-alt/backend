@@ -693,4 +693,135 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('commodity', $delivery['items'][0]);
         $this->assertArrayHasKey('ship_to', $delivery);
     }
+
+    /**
+     * 大宗出库单-确认
+     * @test
+     * @group feature/bulk
+     */
+    public function testConfirmBulkOutboundOrdersBillToThird()
+    {
+        $this->commodityWarehouseCreateOrUpdate([
+            'commodity_id' => $this->bulkCommodity->id,
+            'warehouse_id' => $this->warehouse->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $container = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => $this->warehouse->id,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $this->bulkCommodity->id,
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        $storageBox = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $container,
+        ]);
+
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $this->bulkCommodity->id,
+            'box_id' => $storageBox->id,
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => $this->warehouse->id,
+        ]);
+        $container->take_batch_time = $item->put_on_at;
+        $container->take_batch_id = $item->id;
+        $container->save();
+
+        $commodityWarehouse = $this->bulkCommodity->commodityWarehouse(1);
+        $commodityWarehouse->total_mounted_count = 100;
+        $commodityWarehouse->save();
+
+        $formData = [
+            'deliveries' => [
+                [
+                    'boxes' => [
+                        [
+                            '_id' => '484911874228490240',
+                            'items' => [
+                                [
+                                    'id' => $this->bulkCommodity->id,
+                                    'count' => 1,
+                                ],
+                            ],
+                            'label_image_url' => null,
+                            'tracking_no' => null,
+                        ],
+                    ],
+                    'formData' => [
+                        'ship_from' => [
+                            'phone' => null,
+                            'contact_name' => null,
+                        ],
+                        'reference_1' => '1843373',
+                        'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
+                        'shipping_channel_key' => 'UPS_GRD',
+                        'billThirdParty' => [
+                            'bill_third_party_account' => 'R863V3',
+                            'bill_third_party_postal_code' => '29180',
+                        ],
+                        'ship_to' => [
+                            'contact_name' => 'Verol Simon',
+                            'phone' => '(214) 668-8076',
+                            'email' => null,
+                            'street1' => '3128 Crest Ridge Dr',
+                            'street2' => null,
+                            'country' => 'US',
+                            'state' => 'TX',
+                            'city' => 'Dallas',
+                            'postal_code' => '75228',
+                        ],
+                    ],
+                ],
+            ],
+            'billThirdParty' => [
+                'bill_third_party_account' => 'R863V3',
+                'bill_third_party_postal_code' => '29180',
+            ],
+            'orderType' => 'bill_to_third',
+        ];
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+
+        $testResponse = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.change-state', ['id' => $order->id]),
+            [
+                'event' => 'confirm'
+            ]
+        );
+        $testResponse->assertStatus(400);
+
+        $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD';
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+
+        $testResponse = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.change-state', ['id' => $order->id]),
+            [
+                'event' => 'confirm'
+            ]
+        );
+        $testResponse->assertStatus(400);
+
+        $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD_LARGE';
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+
+        $testResponse = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.change-state', ['id' => $order->id]),
+            [
+                'event' => 'confirm'
+            ]
+        );
+        $testResponse->assertStatus(400);
+    }
 }
