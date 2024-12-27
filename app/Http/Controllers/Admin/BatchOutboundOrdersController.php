@@ -620,20 +620,24 @@ class BatchOutboundOrdersController extends BaseController
     {
         // 去掉渠道显性判断 PAC_SS 6. 统计不能和其他渠道一起分拣的订单数量
         // 去掉渠道显性判断 ZIPTO_HD_LTL 5. 统计不能和其他渠道一起分拣的订单数量
-        $orderShippingChannelKeys = $orders->map(function ($order) {
+        $exclusivityCount = 0;
+        $exclusivityChannel = [];
+        $orderShippingChannelKeys = $orders->map(function ($order) use (&$exclusivityCount, &$exclusivityChannel) {
+            $shippingChannel = $order->getShippingChannel();
+            if ($shippingChannel->getAttribute('cant_sort_with_other_channel')) {
+                $exclusivityChannel[] = $order->shipping_channel_key;
+                $exclusivityCount++;
+            }
             return $order->shipping_channel_key;
         });
 
         // 如果存在多个渠道
         if ($orderShippingChannelKeys->unique()->count() > 1) {
             // #1979  PAC_SS 自定义渠道不能和非自定义渠道订单一起分拣
-            if ($orderShippingChannelKeys->contains('PAC_SS')) {
-                throw new LogicException('PAC_SS 自定义渠道不能和其它非自定义渠道订单一起分拣');
-            }
-
             // #1979 ZIPTO_HD_LTL 不能和其它渠道订单一起分拣
-            if ($orderShippingChannelKeys->contains('ZIPTO_HD_LTL')) {
-                throw new LogicException('ZIPTO_HD_LTL 渠道不能和其它渠道订单一起分拣');
+            if ($exclusivityCount > 0) {
+                $exclusivityChannelStr = implode(',', array_unique($exclusivityChannel));
+                throw new LogicException($exclusivityChannelStr . ' 渠道不能和其它渠道订单一起分拣');
             }
         }
     }
