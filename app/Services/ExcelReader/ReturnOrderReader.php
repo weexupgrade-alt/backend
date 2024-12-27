@@ -9,6 +9,7 @@ use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
 use App\Services\AsyncTask\ExcelReader\ReturnOrderExcelReader;
 use App\Services\BackendTask\BackendTaskService;
+use App\ShippingChannel;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Collection;
@@ -46,6 +47,7 @@ class ReturnOrderReader extends DefaultValueBinder implements WithColumnLimit, O
         '联系电话' => 'phone',
         '物流渠道' => 'shippingChannelKey',
     ];
+    public $supportChannelKeys = [];
 
     public function __construct($userId)
     {
@@ -59,6 +61,16 @@ class ReturnOrderReader extends DefaultValueBinder implements WithColumnLimit, O
         HeadingRowFormatter::extend('custom', function ($value) {
             return $this->map[$value] ?? null;
         });
+
+        $supportChannelKeys = [];
+        ShippingChannel::all()
+            ->map(function (ShippingChannel $channel) use (&$supportChannelKeys) {
+                if ($channel->getAttribute('support_return_order', false)) {
+                    $supportChannelKeys[] = $channel->getAttribute('key');
+                }
+            });
+
+        $this->supportChannelKeys = $supportChannelKeys;
     }
 
     /**
@@ -99,7 +111,8 @@ class ReturnOrderReader extends DefaultValueBinder implements WithColumnLimit, O
 
 //        if (!in_array($shippingChannelKey, ['USPS_PM', 'USPS_FC_PACKAGE', 'PAC_SS'])) {
         // 去掉渠道显性判断 PAC_SS 13. 是否支持退件
-        if (!in_array($shippingChannelKey, ['UPS_GRD', 'PAC_SS'])) {
+        // 去掉渠道显性判断 UPS_GRD 13. 是否支持退件
+        if (!in_array($shippingChannelKey, $this->supportChannelKeys)) {
             throw new LogicException("Line: $rowIndex 不允许的退件物流渠道, 请检查后重新上传");
         }
 

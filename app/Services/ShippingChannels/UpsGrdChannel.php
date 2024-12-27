@@ -23,6 +23,8 @@ class UpsGrdChannel extends ShippingChannel
         $attributes['is_auto_get_lable'] = true;
         // 是否为 api 设置 bill thrid party 信息
         $attributes['set_bill_third_party_in_api'] = true;
+        // 是否支持退件
+        $attributes['support_return_order'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;
