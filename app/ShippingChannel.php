@@ -1118,16 +1118,18 @@ class ShippingChannel
     }
 
     // 去掉渠道显性判断 FedEx_GRD 3. 未使用不做处理
-    public function isFEDEX()
-    {
-        return $this->getAttribute('key') == 'FedEx_GRD';
-    }
+    // 废弃
+    // public function isFEDEX()
+    // {
+    //     return $this->getAttribute('key') == 'FedEx_GRD';
+    // }
 
-    // 去掉渠道显性判断 isFEDEXLARGE 2. 未使用
-    public function isFEDEXLARGE()
-    {
-        return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
-    }
+    // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 未使用
+    // 废弃
+    // public function isFEDEXLARGE()
+    // {
+    //     return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
+    // }
 
     /**
      * @param $weight

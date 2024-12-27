@@ -562,9 +562,10 @@ class OutboundOrdersController extends BaseController
                 $targetNotOsm = [];
                 // 去掉渠道显性判断 ZIPTO_EXP 7. 筛选 osm 渠道 keys
                 // 去掉渠道显性判断 ZIPTO_EXP_PLUS 6. 筛选 osm 渠道 keys
-                $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+                // $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
                 foreach ($originTargetList as $_oriTarget) {
-                    if (in_array($_oriTarget->shipping_channel_key, $osmChannels)) {
+                    $shippingChannel = $_oriTarget->getShippingChannel();
+                    if ($shippingChannel->getAttribute('osm_channel', false)) {
                         $targetOsm[] = $_oriTarget->id;
                     } else {
                         $targetNotOsm[] = $_oriTarget->id;

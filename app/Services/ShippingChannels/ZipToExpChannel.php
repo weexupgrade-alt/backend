@@ -15,6 +15,8 @@ class ZipToExpChannel extends ShippingChannel
         $attributes['tracking_query_company'] = 'osm';
         // 是否可以转换渠道
         $attributes['can_transform_package'] = true;
+        // 是否 osm 渠道
+        $attributes['osm_channel'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;
