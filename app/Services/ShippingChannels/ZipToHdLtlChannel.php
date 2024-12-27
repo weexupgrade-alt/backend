@@ -11,6 +11,8 @@ class ZipToHdLtlChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
+        // 是否可以手动修改订单
+        $attributes['can_edit_order_manually'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;

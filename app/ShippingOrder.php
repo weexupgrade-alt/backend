@@ -1008,7 +1008,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         // 去掉渠道显性判断 PAC_SS 4. 是否可以手动修改订单
         // 去掉渠道显性判断 ZIPTO_HD_LTL 3. 是否可以手动修改订单
-        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_HD_LTL';
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel->getAttribute('can_edit_order_manually', false);
     }
 
     public function getPricesTableAttribute()
