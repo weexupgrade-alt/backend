@@ -284,4 +284,48 @@ class ScanOrderControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    /**
+     * @return void
+     */
+    public function testUpdateCanTransformPackageChannel()
+    {
+        $this->mockUserPanel([
+            'credit' => 1000,
+            'balance' => 1000,
+        ]);
+
+        $orders = [];
+        $channels = [
+            'DHL_EC_EXP'        => 400,
+            'DHL_EC_EXP_PLUS'   => 500,
+            'ZIPTO_EXP'         => 400,
+            'ZIPTO_EXP_PLUS'    => 500
+        ];
+        foreach ($channels as $channnel => $actual_weight) {
+            $order = factory(OutboundOrder::class)->create([
+                'user_id' => 80000,
+                'warehouse_id' => 1,
+                'shipping_channel_key' => $channnel,
+            ]);
+            // 发货地址
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $order->id
+            ]);
+            $order->changeState(OutboundOrder::STATE_SORTED);
+            $order->actual_weight = $actual_weight;
+            $orders[] = $order;
+        }
+
+        foreach ($orders as $order) {
+            $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
+                'actual_weight' => $order->actual_weight,
+                'actual_height' => null,
+                'actual_length' => null,
+                'actual_width' => null,
+                'material_id' => null,
+            ]);
+            $response->assertStatus(200);
+        }
+    }
 }

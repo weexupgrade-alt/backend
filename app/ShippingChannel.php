@@ -1002,7 +1002,7 @@ class ShippingChannel
         // 去掉渠道显性判断 ZIPTO_LTWT 1. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_EXP 2. 是否可以转换渠道
         // 去掉渠道显性判断 ZIPTO_EXP_PLUS 1. 是否可以转换渠道
-        return in_array($this->getAttribute('key'), static::packageChannelKeys());
+        return $this->getAttribute('can_transform_package', false);
     }
 
     public static function packageChannelKeys()
