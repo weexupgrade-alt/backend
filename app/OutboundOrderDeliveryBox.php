@@ -222,7 +222,10 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             $prefix = route('images-to-pdf') . '?image-urls[]=';
         }
 
-        if ($delivery->isFedExChannel()) {
+        // 去掉渠道显性判断 FedEx_GRD 6. 获取 label image 时是否裁剪图片 是
+        // 去掉渠道显性判断 FedEx_GRD_LARGE 5. 获取 label image 时是否裁剪图片 是
+        $shippingChannel = $delivery->getShippingChannel();
+        if ($shippingChannel->getAttribute('resize_when_get_label_image', false)) {
             return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
         }
 

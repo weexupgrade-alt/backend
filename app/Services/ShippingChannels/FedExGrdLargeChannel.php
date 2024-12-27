@@ -19,6 +19,8 @@ class FedExGrdLargeChannel extends ShippingChannel
         $attributes['bill_third_party_account_required'] = true;
         // 是否自动获取 label
         $attributes['is_auto_get_lable'] = true;
+        // 获取 label image 时是否裁剪图片
+        $attributes['resize_when_get_label_image'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;

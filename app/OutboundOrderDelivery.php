@@ -316,10 +316,11 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         // return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_UPS;
     // }
 
-    public function isFedExChannel()
-    {
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX || $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX_LARGE;
-    }
+    // 弃用
+    // public function isFedExChannel()
+    // {
+    //     return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX || $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX_LARGE;
+    // }
 
     public function isTruckChannel()
     {
@@ -343,8 +344,8 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         }
 
         // 去掉渠道显性判断 UPS_GRD 5. 平台自提（直连）三方账号是否必填
-        // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
-        // 去掉渠道显性判断 FedEx_GRD_LARGE 1. 平台自提（直连）三方账号是否必填
+        // 去掉渠道显性判断 FedEx_GRD 5. 平台自提（直连）三方账号是否必填
+        // 去掉渠道显性判断 FedEx_GRD_LARGE 4. 平台自提（直连）三方账号是否必填
         if ($shippingChannel->getAttribute('bill_third_party_account_required', false)) {
             if ($this->order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
                 if (!$this->order->bill_third_party_account || !$this->order->bill_third_party_postal_code) {
