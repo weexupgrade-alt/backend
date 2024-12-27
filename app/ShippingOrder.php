@@ -1045,6 +1045,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isBillThirdParty()
     {
+        // 去掉渠道显性判断 UPS_GRD 6. 是否 ups_grd 渠道
         // FBA或Other 且订单来自2号或3号仓库
         if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $this->isUPSGrdChannelOrder()) {
             return true;

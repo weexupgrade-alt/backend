@@ -2220,8 +2220,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                // 去掉渠道显性判断 UPS_GRD 3. 是否自动获取 label
-                if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
+                // 去掉渠道显性判断 UPS_GRD 3. 是否自动获取 label 是
+                // 去掉渠道显性判断 FedEx_GRD 3. 是否自动获取 label 是
+                // 去掉渠道显性判断 FedEx_GRD_LARGE 3. 是否自动获取 label 是
+                $shippingChannel = $delivery->getShippingChannel();
+                if ($shippingChannel->getAttribute('is_auto_get_lable', false) && !$delivery->isCustomChannel()) {
                     $delivery->getLabel();
                     $count++;
                 } elseif ($delivery->isCustomChannel()) {

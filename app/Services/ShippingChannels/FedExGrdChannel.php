@@ -17,6 +17,8 @@ class FedExGrdChannel extends ShippingChannel
         $attributes['cant_change_address_when_box_label_not_null'] = true;
         //  平台自提（直连）三方账号是否必填
         $attributes['bill_third_party_account_required'] = true;
+        // 是否自动获取 label
+        $attributes['is_auto_get_lable'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;
