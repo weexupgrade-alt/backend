@@ -318,7 +318,7 @@ class OutboundOrderManager extends ChargeManager
             $shippingChannel = $this->chargeable->getShippingChannel();
 
             // 去掉渠道显性判断 ZIPTO_HD_LTL 2. 是否单独计算燃油附加费
-            if ($shippingChannel->isZIPTOHDLTL()) {
+            if ($shippingChannel->getAttribute('calc_fuel_surcharge_separate', false)) {
                 // 运费
                 $shippingCharge = $this->getShippingCharge()->price() ?? 0;
                 // 纽约城区政府附加费

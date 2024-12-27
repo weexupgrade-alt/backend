@@ -1079,16 +1079,18 @@ class ShippingChannel
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
 
-    public function isZIPTOHDLTL()
-    {
-        // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
-        return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
-    }
+    // 废弃
+    // public function isZIPTOHDLTL()
+    // {
+    //     // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
+    //     return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
+    // }
 
-    public function isUPS()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
-    }
+    // 未使用，废弃
+    // public function isUPS()
+    // {
+    //     return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
+    // }
 
     public function isUPSCAD()
     {
