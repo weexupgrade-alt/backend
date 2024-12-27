@@ -997,10 +997,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->shipping_channel_key == 'PAC_SS';
     }
 
-    public function isUPSGrdChannelOrder()
-    {
-        return $this->shipping_channel_key == 'UPS_GRD';
-    }
+    // 弃用
+    // public function isUPSGrdChannelOrder()
+    // {
+    //     return $this->shipping_channel_key == 'UPS_GRD';
+    // }
 
     public function canEditOrderManually()
     {
@@ -1045,9 +1046,10 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isBillThirdParty()
     {
-        // 去掉渠道显性判断 UPS_GRD 6. 是否 ups_grd 渠道
+        $shippingChannel = $this->getShippingChannel();
+        // 去掉渠道显性判断 UPS_GRD 6. 是否为 api 设置 bill thrid party 信息 是
         // FBA或Other 且订单来自2号或3号仓库
-        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $this->isUPSGrdChannelOrder()) {
+        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $shippingChannel->getAttribute('set_bill_third_party_in_api', false)) {
             return true;
         }
 
