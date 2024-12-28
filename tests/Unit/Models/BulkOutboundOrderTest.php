@@ -28,6 +28,7 @@ class BulkOutboundOrderTest extends TestCase
 
         $this->mock('user_panel', function (MockInterface $mock) use ($userInfo) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
 
         $user = factory(User::class)->create();
@@ -65,6 +66,7 @@ class BulkOutboundOrderTest extends TestCase
     {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
                 'balance' => 10,
                 'credit' => 10,

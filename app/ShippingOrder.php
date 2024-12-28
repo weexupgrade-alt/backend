@@ -995,7 +995,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         // 去掉渠道显性判断 PAC_SS 3. 是否用户自定义渠道
         $shippingChannel = $this->getShippingChannel();
-        return $shippingChannel->getAttribute('is_user_defined', false);
+        return $shippingChannel && $shippingChannel->getAttribute('is_user_defined', false);
     }
 
     // 弃用
