@@ -727,9 +727,49 @@ class Helper
             ]]);
             $tagsRequests = config($uuidRequestUuidKey);
         }
-        return array_merge($tagsRequests, [
-            'user_name' => Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '',
-            'role_name' => Auth::user()?->role?->name,
-        ]);
+        // 判断是否是命令行、job中运行
+        if (app()->runningInConsole()) {
+            $userName = $tagsRequests['user_name'] ?? '';
+            $roleName = $tagsRequests['role_name'] ?? '';
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+            $roleName = Auth::user()?->role?->name;
+        }
+        $tagsRequests['user_name'] = $userName;
+        $tagsRequests['role_name'] = $roleName;
+        return $tagsRequests;
+    }
+
+    /**
+     * 结合 getCurrentRequestUUidAndUserAndRoleName 方法配合使用。此方法为重新设置当前请求的批次uuid和登录用户和角色到tags里
+     * @param array $data
+     * @param $isForce
+     * @return array
+     */
+    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        $tagsRequests = config($uuidRequestUuidKey);
+        $userName = '';
+        if (isset($data['user_name'])) {
+            $userName = $data['user_name'];
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+        }
+        $roleName = '';
+        if (isset($data['role_name'])) {
+            $roleName = $data['role_name'];
+        } else {
+            $roleName = Auth::user()?->role?->name ?? '';
+        }
+        if ((!$tagsRequests || $isForce) && isset($data['uuid'])) {
+            config([$uuidRequestUuidKey => [
+                'uuid' => $data['uuid'],
+                'user_name' => $userName,
+                'role_name' => $roleName,
+            ]]);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        return $tagsRequests;
     }
 }

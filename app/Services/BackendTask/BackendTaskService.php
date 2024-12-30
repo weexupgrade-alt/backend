@@ -353,6 +353,10 @@ abstract class BackendTaskService
             $targets[$targetId] = [
             ];
         }
+        $originAudit = [
+            'request_audit' => \Helper::getCurrentRequestUUidAndUserAndRoleName(),
+        ];
+        $originParams = array_merge($originParams , $originAudit);
         return [$targets, $originParams, count($targets)];
     }
 
@@ -573,9 +577,11 @@ abstract class BackendTaskService
         return $this->model->progress_total;
     }
 
-    public function getDetails()
+    public function getDetails($isDecorateTask = true)
     {
-        BackendTask::decorateTask($this->model);
+        if ($isDecorateTask) {
+            BackendTask::decorateTask($this->model);
+        }
         $details = $this->model->toArray();
         $details['failedDetails'] = [];
         foreach ($this->model->targets as $tId => $t) {

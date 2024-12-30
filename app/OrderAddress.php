@@ -31,6 +31,16 @@ class OrderAddress extends Model implements Auditable
         'postal_code',
     ];
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->order?->orderId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public static function fullStateToAbbr($fullState)
     {
         $data = config('shipping.state_abbr');
@@ -81,6 +91,7 @@ class OrderAddress extends Model implements Auditable
         $postalCode = str_replace(' ', '', $postalCode); // 去除邮编中间的空格
         return trim(str_replace('-', '', $postalCode), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
+
 
     public function order()
     {

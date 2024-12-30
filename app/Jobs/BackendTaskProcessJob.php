@@ -52,6 +52,11 @@ class BackendTaskProcessJob implements ShouldQueue
         }
 
         $service = BackendTaskService::makeFromExisted($taskId);
+        $details = $service->getDetails(false);
+        Helper::WriteLog(BackendTaskService::$logFile, 'Process job getDetails: ' .json_encode($details));
+        if (isset($details['params']['request_audit']) && !empty($details['params']['request_audit'])) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($details['params']['request_audit']);
+        }
         $service->processJob($targetId);
     }
 
