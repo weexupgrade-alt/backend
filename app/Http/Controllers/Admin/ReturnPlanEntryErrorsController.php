@@ -352,6 +352,8 @@ class ReturnPlanEntryErrorsController extends BaseController
         $images = [];
 
         foreach ($request->photos as $photo) {
+            // 前端传过来的是oss相对路径，已经确认但是也先加上
+            $photo = Helper::ossPath($photo);
             $images[] = $photo;
         }
 

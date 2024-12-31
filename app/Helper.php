@@ -47,18 +47,60 @@ class Helper
         return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
-    public static function ossUrl($originUrl)
+    /**
+     * @desc 转换相对路径为oss路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossUrl(?string $originUrl): ?string
     {
         if (empty($originUrl)) {
-            return '';
+            return $originUrl;
         }
-        $originUrl = config('filesystems.disks.oss.domains') . '/' . ltrim($originUrl, '/');
-        if (!starts_with($originUrl, 'https://')) {
+
+        $configDomains = config('filesystems.disks.oss.domains');
+        $domain = parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST);
+        $originUrl = $domain . '/' . ltrim($originUrl, '/');
+
+        if (!str_starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
         }
 
         return $originUrl;
     }
+
+    /**
+     * @desc 转换oss路径为相对路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossPath(?string $originUrl): ?string
+    {
+        // 兼容处理null值以及空值
+        if (empty($originUrl)) {
+            return $originUrl;
+        }
+        // 定义当前环境允许的oss域名 标准化处理配置文件中的oss域名
+        $configDomains = config('filesystems.disks.oss.domains');
+        $acceptDomains = [parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST)];
+        // 判断是否为http开头
+        if (starts_with($originUrl, 'http')) {
+            $domain = parse_url($originUrl, PHP_URL_SCHEME) . '://' . parse_url($originUrl, PHP_URL_HOST);
+            if (in_array($domain, $acceptDomains)) {
+                // 解析url，去除域名部分
+                $originUrl = ltrim(str_replace($domain, '', $originUrl), '/');
+            } else {
+                Feishu::sendNotifyText('非法的oss域名: ' . $originUrl . ' /n ' . json_encode(debug_backtrace()), Feishu::LEVEL_WARN, [Feishu::TAG_OSS_PATH]);
+                return $originUrl;
+            }
+        } else {
+            // 去掉前面的/
+            $originUrl = ltrim($originUrl, '/');
+        }
+
+        return $originUrl;
+    }
+
 
     /**
      * oss图片水印处理
