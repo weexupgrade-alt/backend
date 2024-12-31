@@ -285,8 +285,6 @@ class MessageHelper
 
     public static function doSendMessage($template, $userId, $params, $recipientType, $warehouseId = 0)
     {
-        $message = new Message();
-
         if (!is_array($userId)) {
             $userIds = [$userId];
         } else {
@@ -294,6 +292,8 @@ class MessageHelper
         }
 
         foreach ($userIds as $userId) {
+            $message = new Message();
+
             $message->template = $template;
             $message->content = $params;
             $message->recipient_id = $userId;
@@ -310,9 +310,7 @@ class MessageHelper
     public static function adminIds()
     {
         $role = AdminRole::query()->where('name', '超级管理')->first();
-        $userIds = AdminUser::query()->where('role_id', $role->id)->groupBy('id')->select('id')->get()->map(function ($user) {
-            return $user->id;
-        })->values()->toArray();
+        $userIds = AdminUser::query()->where('role_id', $role->id)->pluck('id')->toArray();
 
         return $userIds;
     }

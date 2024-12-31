@@ -61,7 +61,7 @@ trait MessagesController
                     ->orWhereIn(DB::raw("content->>'origin_sku'"), $skuOrBarcodeArray)
                     ->orWhereIn(DB::raw("content->>'sku'"), $skuOrBarcodeArray);
             })
-            ->orderByDesc('id');
+            ->orderByDesc('created_at');
 
         $perPage = $request->input('perPage', 25);
         $paginated  = $query->paginate($perPage);
