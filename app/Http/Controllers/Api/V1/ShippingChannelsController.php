@@ -264,6 +264,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
      */
     private $state;
     public $user_id;
+    public $total_volume;
 
     public function __construct($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel)
     {
@@ -273,6 +274,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         $this->length = $length;
         $this->postalCode = $postalCode;
         $this->channel = $channel;
+        $this->total_volume = $height * $width * $length;
 
         $this->state = $state;
         $this->countryCode = $countryCode;

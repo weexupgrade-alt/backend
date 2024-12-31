@@ -15,6 +15,8 @@ use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
 use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
+use App\PackingMaterial;
+use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
@@ -1162,6 +1164,27 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             $weight = $item->commodity ? $item->commodity->weight : 0;
             return ($weight * $item->count) + $carry;
         }, 0);
+    }
+
+    /**
+     * @param $items Collection
+     * @param $packageType string
+     * @param $warehouse App\Warehouse
+     * @return float
+     */
+    public static function itemsSumWeightWithPackage($items, $packageType, $warehouse)
+    {
+        $itemsWeight = static::itemsSumWeight($items);
+        $packingMaterialsConfig = config('packing_materials');
+        $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
+        if ($packingMaterialBarcode) {
+            $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
+                return PackingMaterial::all(); // 从数据库中获取所有包材
+            });
+            $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
+            $itemsWeight += $packingMaterial ? floatval($packingMaterial->weight) : 0;
+        }
+        return $itemsWeight;
     }
 
 

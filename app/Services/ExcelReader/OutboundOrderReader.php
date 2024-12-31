@@ -323,6 +323,11 @@ class OutboundOrderReader extends DefaultValueBinder implements WithColumnLimit,
                     'count'        => $row['count']
                 ]);
             }
+
+            if (isset($shippingChannel)) {
+                $shippingChannel->verifyOrderShippingLimits($this->order);
+            }
+
             $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {

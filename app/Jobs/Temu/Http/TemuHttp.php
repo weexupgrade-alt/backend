@@ -130,18 +130,27 @@ trait TemuHttp
     private function getHost(): array
     {
         // 根据环境选择不同的url
-        if (config('temu.env') !== 'production') {
+        $env = config('temu.env');
+        $testEnv = config('temu.test.environment_value_enum');
+        $prodEnv = config('temu.prod.environment_value_enum');
+
+        if (in_array($env, $testEnv)) {
             $temuUrl = config('temu.test.us.url');
-            $temuHost = $temuUrl;
-            $host = config('temu.test.us.dispatch') . encrypt(urlencode($temuHost));
-        } else {
+            $dispatch = config('temu.test.us.dispatch');
+        } elseif (in_array($env, $prodEnv)) {
             $temuUrl = config('temu.prod.us.url');
-            $temuHost = $temuUrl;
-            $host = config('temu.prod.us.dispatch') . encrypt(urlencode($temuHost));
+            $dispatch = config('temu.prod.us.dispatch');
+        } else {
+            // testing 环境不推送
+            $temuUrl = '';
+            $dispatch = '';
         }
+        $temuHost = $temuUrl;
+        $host = $dispatch . encrypt(urlencode($temuHost));
+
         return [
             'host' => $host,
-            'temu_host' => $temuHost
+            'temu_host' => $temuHost,
         ];
     }
 }

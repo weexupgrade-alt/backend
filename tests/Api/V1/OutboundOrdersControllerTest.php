@@ -78,7 +78,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
     public function testOutboundOrdersStoreWithPackageType()
     {
-        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'weight' => 300,
+            'length' => 5,
+            'width' => 5,
+            'height' => 1,
+        ]);
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
             'warehouse_id' => 1,
@@ -102,7 +108,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1
                 ],
             ],
         ];

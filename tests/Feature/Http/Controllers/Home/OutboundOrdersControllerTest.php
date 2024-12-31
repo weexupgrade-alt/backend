@@ -395,7 +395,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $shippingChannels = [
             'FedEx_GRD',
             'UPS_GRD',
-            'ZIPTO_EXP_PLUS',
             'ZIPTO_EXP',
         ];
         foreach ($shippingChannels as $shippingChannels) {
@@ -404,6 +403,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'channel_key' => $shippingChannels,
             ]);
         }
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'width' => 1,
+            'length' => 1,
+            'height' => 1,
+            'weight' => 1
+        ]);
 
         $bodyList = array(
             0 =>
@@ -426,7 +433,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             0 =>
                                 array(
                                     'count' => 1,
-                                    'key' => factory(Commodity::class)->create(['user_id' => 80000])->id,
+                                    'key' => $commodity->id,
                                 ),
                         ),
                     'orderType' => 'outbound_order',
@@ -450,7 +457,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             0 =>
                                 array(
                                     'count' => 1,
-                                    'key' => factory(Commodity::class)->create(['user_id' => 80000])->id,
+                                    'key' => $commodity->id,
                                 ),
                         ),
                     'orderType' => 'outbound_order',
@@ -475,7 +482,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             0 =>
                                 array(
                                     'count' => 1,
-                                    'key' => factory(Commodity::class)->create(['user_id' => 80000])->id,
+                                    'key' => $commodity->id,
                                 ),
                         ),
                     'orderType' => 'outbound_order',
@@ -492,7 +499,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             'postal_code' => '48185',
                             'phone' => '+1 415-851-9136 ext. 74478',
                         ),
-                    'shipping_channel_key' => 'ZIPTO_EXP_PLUS',
+                    'shipping_channel_key' => 'ZIPTO_EXP',
                     'is_sigcon' => false,
                     'ref_no' => 'Crystiles + Krystal Strong-Holtz',
                     'shop_name' => 'Crystiles',
@@ -502,7 +509,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             0 =>
                                 array(
                                     'count' => 1,
-                                    'key' => factory(Commodity::class)->create(['user_id' => 80000])->id,
+                                    'key' => $commodity->id,
                                 ),
                         ),
                     'orderType' => 'outbound_order',
@@ -525,7 +532,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             0 =>
                                 array(
                                     'count' => 1,
-                                    'key' => factory(Commodity::class)->create(['user_id' => 80000])->id,
+                                    'key' => $commodity->id,
                                 ),
                         ),
                     'orderType' => 'outbound_order',
@@ -553,7 +560,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             0 =>
                                 array(
                                     'count' => 1,
-                                    'key' => factory(Commodity::class)->create(['user_id' => 80000])->id,
+                                    'key' => $commodity->id,
                                 ),
                         ),
                     'orderType' => 'outbound_order',
@@ -618,7 +625,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
         factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $outboundOrder->warehouse_id,
-            'channel_key' => 'ZIPTO_EXP_PLUS',
+            'channel_key' => 'ZIPTO_EXP',
+        ]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'width' => 1,
+            'length' => 1,
+            'height' => 1,
+            'weight' => 1
         ]);
         $outboundOrder->shipTo()->save($address);
         $bodyList = array(
@@ -628,7 +642,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'shop_name' => null,
                     'remark' => null,
                     'is_package' => true,
-                    'shipping_channel_key' => 'ZIPTO_EXP_PLUS',
+                    'shipping_channel_key' => 'ZIPTO_EXP',
                     'is_sigcon' => false,
                     'consigneeAddress' =>
                         array(
@@ -647,7 +661,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                             0 =>
                                 array(
                                     'count' => 1,
-                                    'key' => factory(Commodity::class)->create(['user_id' => 80000])->id,
+                                    'key' => $commodity->id,
                                 ),
                         ),
                     'orderType' => 'outbound_order',
