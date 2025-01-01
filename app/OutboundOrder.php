@@ -3365,4 +3365,95 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $numbers[0]; //最大装箱数
         }
     }
+
+    /**
+     * 按照大宗层级简化的逻辑，将delivery数据合并到outbound层，以及合并 item 和 box 数据
+     * 对外屏蔽简化后的差异
+     *
+     * @return $this
+     */
+    public function mergeDeliveryToOutbound()
+    {
+        // 如果不是大宗订单,直接返回
+        if (!$this->isBulkOrder()) {
+            return $this;
+        }
+
+        // 如果没有delivery数据,直接返回
+        if (!$this->deliveries || $this->deliveries->isEmpty()) {
+            return $this;
+        }
+
+        // 只取第一个delivery
+        $delivery = $this->deliveries->first();
+
+        // 1. 合并delivery数据到outbound,除了废弃的字段
+        $fieldsToMerge = [
+            'shipping_channel_key',
+            'warehouse_code',
+            'reference_1',
+            'reference_2',
+            'third_part_order_id',
+            'packing_slip_url',
+            'meta',
+            'bill_of_landing',
+            'sub_box_type',
+            'ship_from',
+            'custom_channel'
+        ];
+
+        foreach ($fieldsToMerge as $field) {
+            if (!empty($delivery->$field)) {
+                $this->$field = $delivery->$field;
+            }
+        }
+
+        // 2. 合并delivery_items到items
+        if ($delivery->items) {
+            foreach ($delivery->items as $item) {
+                $orderItem = new OrderItem([
+                    'orderable_id' => $this->id,
+                    'orderable_type' => static::class,
+                    'commodity_id' => $item->commodity_id,
+                    'count' => $item->count,
+                    'lock_status' => $item->lock_status ?? null
+                ]);
+
+                // 如果有新条码信息,也要合并
+                if ($item->newBarcodes) {
+                    $orderItem->newBarcodes = $item->newBarcodes;
+                }
+
+                $this->items->push($orderItem);
+            }
+        }
+
+        // 3. 合并boxes信息(非第三方订单)
+        $isThirdParty = in_array($this->order_type, [
+            OutboundOrder::TYPE_BILL_TO_THIRD,
+            OutboundOrder::TYPE_CUSTOMER_LABEL
+        ]);
+
+        if (!$isThirdParty && $delivery->boxes) {
+            if (!isset($this->boxes)) {
+                $this->boxes = collect();
+            }
+            foreach ($delivery->boxes as $box) {
+                unset($box->delivery_id); // 删除delivery_id
+                $box->order_id = $this->id;
+                $this->boxes->push($box);
+            }
+        }
+
+        // 4. 删除delivery关联
+        unset($this->deliveries);
+        unset($this->delivery_items);
+
+        // 5. 如果是第三方订单,删除boxes信息
+        if ($isThirdParty) {
+            unset($this->boxes);
+        }
+
+        return $this;
+    }
 }
