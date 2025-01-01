@@ -144,11 +144,8 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
             // 创建箱子
             $this->box = $this->createBoxes($this->delivery, $row, $data['identifier']);
             // 每次创建新订单， 清空订单商品数据
-            $commodityArr = [];
-
             foreach ($data['commodities'] as $commodity) {
-                $commodityArr[] = $commodity['barCode'];
-                $this->addCommodity($this->delivery, $this->box, $commodityArr, $data['identifier'], $userId);
+                $this->addCommodity($this->delivery, $this->box, $commodity, $data['identifier'], $userId);
             }
             $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);

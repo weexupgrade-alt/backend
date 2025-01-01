@@ -50,6 +50,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
             return $this->map[$value] ?? null;
         });
     }
+
     public function header(): array
     {
         return $this->map;
@@ -59,6 +60,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
     {
         return OutboundOrderCustomerLabelExcelReader::class;
     }
+
     /**
      * 限制读取的最大列，优化导入速度
      * @link https://github.com/zipto/backend-app/issues/2853
@@ -164,6 +166,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 $this->box->type = 'box';
                 $this->box->tracking_no = Helper::removeBlank($row['tracking_no']);
                 $this->box->package_type = $this->setPackageType($row, $data['identifier']);
+                $this->delivery->boxes()->save($this->box);
             }
 
             foreach ($data['commodities'] as $subordinate) {
@@ -177,7 +180,7 @@ class OutboundOrderCustomerLabelReader extends ExcelReader implements WithColumn
                 }
                 $deliveryItem = new OutboundOrderDeliveryItem([
                     'commodity_id' => $commodity->id,
-                    'count' => $subordinate['count']
+                    'count'        => $subordinate['count']
                 ]);
                 /** @psalm-suppress InvalidArgument */
                 $this->delivery->items()->save($deliveryItem);
