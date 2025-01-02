@@ -5,6 +5,7 @@ namespace App\Services\ShippingChannels;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
 use App\ShippingChannel;
 
 class FedExGrdLargeChannel extends ShippingChannel
@@ -16,8 +17,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         // 自定义特殊配置
         // 是否收取旺季住宅地址收费
         $attributes['support_residential_extra_price'] = 'true';
-        // delivery 下的 box 的 label_image_url 有值时，不允许修改地址
-        $attributes['cant_change_address_when_box_label_not_null'] = true;
+
         // 是否自动获取 label
         $attributes['is_auto_get_lable'] = true;
         // 获取 label image 时是否裁剪图片
@@ -38,6 +38,22 @@ class FedExGrdLargeChannel extends ShippingChannel
                 throw new LogicException('bill third party account required.');
             }
             return true;
+        }
+
+        return true;
+    }
+
+    /**
+     * 是否允许修改地址
+     * 默认允许，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canChangeAddress(OutboundOrderDelivery $delivery): bool
+    {
+        foreach ($delivery->boxes as $box) {
+            if ($box->label_image_url) {
+                return false;
+            }
         }
 
         return true;
