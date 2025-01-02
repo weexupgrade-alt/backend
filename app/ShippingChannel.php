@@ -1588,4 +1588,14 @@ class ShippingChannel
     {
         return true;
     }
+
+    /**
+     * 是否自动获取 label
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isAutoGetLable(): bool
+    {
+        return false;
+    }
 }

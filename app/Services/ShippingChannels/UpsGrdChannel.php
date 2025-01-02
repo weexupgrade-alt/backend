@@ -20,8 +20,6 @@ class UpsGrdChannel extends ShippingChannel
         // 是否收取旺季住宅地址收费
         $attributes['support_residential_extra_price'] = 'true';
 
-        // 是否自动获取 label
-        $attributes['is_auto_get_lable'] = true;
         // 是否为 api 设置 bill thrid party 信息
         $attributes['set_bill_third_party_in_api'] = true;
         // 是否支持退件
@@ -73,6 +71,16 @@ class UpsGrdChannel extends ShippingChannel
             }
         }
 
+        return true;
+    }
+
+    /**
+     * 是否自动获取 label
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isAutoGetLable(): bool
+    {
         return true;
     }
 }
