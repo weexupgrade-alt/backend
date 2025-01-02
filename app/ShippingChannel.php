@@ -1568,4 +1568,14 @@ class ShippingChannel
 
         return 'passed';
     }
+
+    /**
+     * 验证第三方账号
+     * 默认通过，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
+    {
+        return true;
+    }
 }
