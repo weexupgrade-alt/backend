@@ -10,7 +10,7 @@ class V3ApiUserSetStrategy implements ModifyStrategy
         return $request; // 默认不修改
     }
 
-    public function modifyResponse(array $response): array
+    public function modifyResponse($response)
     {
         $response['test_strategies2'] = 'response_test2';
         return $response; // 默认不修改

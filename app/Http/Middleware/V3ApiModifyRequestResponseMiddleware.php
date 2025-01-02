@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use App\Http\Controllers\Api\V3\Strategy\StrategyManager;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class V3ApiModifyRequestResponseMiddleware
 {
@@ -31,14 +32,28 @@ class V3ApiModifyRequestResponseMiddleware
             }
         }
 
-        $response = $next($request);
+        try {
+            $response = $next($request);
+        } catch (\Exception $e) {
+            Log::error('Error in $next($request): ' . $e->getMessage(), [
+                'exception' => $e,
+            ]);
+            throw $e;
+        }
 
         // 修改响应
         foreach ($strategies as $strategy) {
-            if (method_exists($strategy, 'modifyResponse')) {
-                $content = json_decode($response->getContent(), true);
-                $modifiedContent = $strategy->modifyResponse($content);
-                $response->setContent(json_encode($modifiedContent));
+            try {
+                if (method_exists($strategy, 'modifyResponse')) {
+                    $content = json_decode($response->getContent(), true);
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        $modifiedContent = $strategy->modifyResponse($content);
+                        $response->setContent(json_encode($modifiedContent));
+                    }
+                }
+            } catch (\Exception $e) {
+                Log::error('Error in modifyResponse: ' . $e->getMessage());
+                throw $e;
             }
         }
 

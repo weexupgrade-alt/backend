@@ -105,44 +105,39 @@ class OutboundOrdersController extends ApiController
             case ShippingOrder::TYPE_CUSTOMER_LABEL:
                 $orderType = ShippingOrder::TYPE_CUSTOMER_LABEL;
                 //字段格式转换
-                foreach ($requestData['boxes'] as &$box) {
-                    $box['label_image_base64'] = $box['labelImageFileBase64'];
-                    $box['tracking_no'] = $box['trackingNumber'];
-                    $box['package_type'] = $box['packageType'];
-                    $box['items'] = $this->mergeBoxItems($box['items']);
-                }
-                $requestData['deliveries']['reference_1'] = $requestData['deliveries']['reference1'] ?? '';
-                unset($requestData['deliveries']['reference1']);
-                $this->outboundOrdersService->store($requestData, $orderType);
+                $requestArr['deliveries']['reference_1'] = $requestData['reference1'] ?? '';
+                $requestArr['boxes'] = [
+                    'items' => $this->mergeBoxItems($requestData['items']),
+                    'label_image_base64' => $requestData['labelImageFileBase64'],
+                    'tracking_no' => $requestData['trackingNumber'],
+                    'package_type' => $requestData['packageType'],
+                ];
+                $requestArr['warehouseId'] = $requestData['warehouseId'];
+                $this->outboundOrdersService->store($requestArr, $orderType);
                 break;
             # 三方 面单直连
             case ShippingOrder::TYPE_BILL_TO_THIRD:
                 $orderType = ShippingOrder::TYPE_BILL_TO_THIRD;
                 // 字段格式转换
-                foreach ($requestData['deliveries'] as &$deliveriesInfo) {
-                    // box 里面需要包材
-                    foreach ($deliveriesInfo['boxes'] as &$box) {
-                        $box['package_type'] = $box['packageType'];
-                        $box['items'] = $this->mergeBoxItems($box['items']);
-                    }
-                    //formData处理
-                    $deliveriesInfo['formData']['reference_1'] = $deliveriesInfo['formData']['reference1'] ?? '';
-                    $deliveriesInfo['formData']['reference_2'] = $deliveriesInfo['formData']['reference2'] ?? '';
-                    $deliveriesInfo['formData']['shipping_channel_key'] =
-                        $deliveriesInfo['formData']['shippingChannelKey'] ?? '';
-                    $deliveriesInfo['formData']['ship_to'] = $deliveriesInfo['formData']['shipTo'];
-                    $deliveriesInfo['formData']['ship_from'] = $deliveriesInfo['formData']['shipFrom'];
-                    $deliveriesInfo['formData']['ship_from']['contact_name'] =
-                        $deliveriesInfo['formData']['ship_from']['contactName'] ?? '';
-                    $deliveriesInfo['formData']['ship_to']['contact_name'] =
-                        $deliveriesInfo['formData']['ship_to']['contactName'];
-                    $deliveriesInfo['formData']['ship_to']['postal_code'] =
-                        $deliveriesInfo['formData']['ship_to']['postalCode'];
-                    $deliveriesInfo['formData']['billThirdParty']['bill_third_party_account'] =
-                        $deliveriesInfo['formData']['billThirdParty']['billThirdPartyAccount'] ?? '';
-                    $deliveriesInfo['formData']['billThirdParty']['bill_third_party_postal_code'] =
-                        $deliveriesInfo['formData']['billThirdParty']['billThirdPartyPostalCode'] ?? '';
-                }
+                $requestData['deliveries'][0]['boxes'][0]['items'] = $this->mergeBoxItems($requestData['items']);
+                $requestData['deliveries'][0]['boxes'][0]['package_type'] = $requestData['packageType'];
+                //formData处理
+                $requestData['deliveries'][0]['formData']['reference_1'] = $requestData['formData']['reference1'] ?? '';
+                $requestData['deliveries'][0]['formData']['reference_2'] = $requestData['formData']['reference2'] ?? '';
+                $requestData['deliveries'][0]['formData']['shipping_channel_key'] =
+                    $requestData['formData']['shippingChannelKey'] ?? '';
+                $requestData['deliveries'][0]['formData']['ship_to'] = $requestData['formData']['shipTo'];
+                $requestData['deliveries'][0]['formData']['ship_from'] = $requestData['formData']['shipFrom'];
+                $requestData['deliveries'][0]['formData']['ship_from']['contact_name'] =
+                    $requestData['formData']['ship_from']['contactName'] ?? '';
+                $requestData['deliveries'][0]['formData']['ship_to']['contact_name'] =
+                    $requestData['formData']['shipTo']['contactName'];
+                $requestData['deliveries'][0]['formData']['ship_to']['postal_code'] =
+                    $requestData['formData']['shipTo']['postalCode'];
+                $requestData['deliveries'][0]['formData']['billThirdParty']['bill_third_party_account'] =
+                    $requestData['formData']['billThirdParty']['billThirdPartyAccount'] ?? '';
+                $requestData['deliveries'][0]['formData']['billThirdParty']['bill_third_party_postal_code'] =
+                    $requestData['formData']['billThirdParty']['billThirdPartyPostalCode'] ?? '';
                 $this->outboundOrdersService->store($requestData, $orderType);
                 break;
             default:

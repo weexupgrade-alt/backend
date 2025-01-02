@@ -39,6 +39,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
 
     /**
      * @group v3
+     * @group outbound
      * @group osm
      * 查询物流
      */
@@ -118,6 +119,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * DateTime: 2024/12/10
      * @return void
      * @group v3
+     * @group outbound
      * 查询出库单列表
      */
     public function testIndex()
@@ -298,6 +300,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * DateTime: 2024/12/10
      * @return void
      * @group v3
+     * @group outbound
      * 查询出库单详情
      */
     public function testShow()
@@ -391,6 +394,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * @return void
      * 查询大宗出库单
      * @group v3
+     * @group outbound
      */
     public function testBulkShow()
     {
@@ -436,6 +440,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     /**
      * User: Yan
      * @group v3
+     * @group outbound
      * 查询ERP出库单详情
      */
     public function testErpShow()
@@ -504,6 +509,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     /**
      * @return void
      * @group v3
+     * @group outbound
      * 创建出库单
      * @group outboundOrdersStore
      */
@@ -595,6 +601,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     /**
      * @return void
      * @group v3
+     * @group outbound
      * /api/v3/outbound-orders
      * 创建平台自提（上传）单
      */
@@ -602,40 +609,34 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         $orderData = [
-            'boxes' => [
+            'items'                =>
                 [
-                    'boxId' => 1,
-                    'items' => [
-                        [
-                            'commodityId' => $commodity->id,
-                            'count' => 1
-                        ]
-                    ],
-                    "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/test.png'))),
-                    "trackingNumber" => "123456789",
-                    "packageType" => "plastic"
-                ]
-            ],
-            'deliveries' => [
-                'reference1' => '987654321'
-            ],
-            'warehouseId' => 1,
-            'erpName' => User::ERP_MABANG,
-            'orderType' => 'customer_label'
+                    [
+                        'commodityId' => $commodity->id,
+                        'count'       => 1
+                    ]
+                ],
+            "labelImageFileBase64" => 'data:image/png;base64,' . base64_encode(file_get_contents(base_path('tests/files/test.png'))),
+            "trackingNumber"       => "123456789",
+            "packageType"          => "plastic",
+                'reference1' => '987654321',
+            'warehouseId'          => 1,
+            'erpName'              => User::ERP_MABANG,
+            'orderType'            => 'customer_label'
         ];
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
         $response->assertStatus(200);
         //不传erp
-        $orderData['shippingChannelKey'] = 'ZIPTO_EXP';
+        $orderData['erpName'] = '';
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->postJson(
             route('api.v3.outboundOrders.store'),
             $orderData
         );
-        $response->assertStatus(422);
+        $response->assertStatus(400);
         //错误的erp
         $orderData['erpName'] = 'test';
         $response = $this->withHeaders([
@@ -653,50 +654,42 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * api.v3.outboundOrders.storeBillToThird
      * 创建出库单-第三方账单
      * @group v3
+     * @group outbound
      */
     public function testBillToThird()
     {
         $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         $orderData = [
-            'deliveries' => [
+            'items'       => [
                 [
-                    'boxes' => [
-                        [
-                            'boxId' => 1,
-                            'items' => [
-                                [
-                                    'commodityId' => $commodity->id,
-                                    'count' => 1
-                                ]
-                            ],
-                            'packageType' => 'custom'
-                        ]
-                    ],
-                    'formData' => [
-                        'shipFrom' => [
-                            'contactName' => 'fahuoxin',
-                            'phone' => 'dianhua'
-                        ],
-                        'reference_1' => 'C1',
-                        'reference_2' => 'C2',
-                        'shippingChannelKey' => 'FedEx_GRD',
-                        'billThirdParty' => [
-                            'billThirdPartyAccount' => 'zhanghao',
-                            'billThirdPartyPostalCode' => 'youbian'
-                        ],
-                        'shipTo' => [
-                            'contactName' => 'zs',
-                            'phone' => '13111111111',
-                            'email' => "12@qq.com",
-                            'street1' => '1111',
-                            'street2' => '22222',
-                            'country' => 'US',
-                            'state' => 'Z',
-                            'city' => 'CS',
-                            'postalCode' => '40000'
-                        ],
-                    ],
+                    'commodityId' => $commodity->id,
+                    'count'       => 1
                 ]
+            ],
+            'packageType' => 'custom',
+            'formData'    => [
+                'shipFrom'           => [
+                    'contactName' => 'fahuoxin',
+                    'phone'       => 'dianhua'
+                ],
+                'reference_1'        => 'C1',
+                'reference_2'        => 'C2',
+                'shippingChannelKey' => 'FedEx_GRD',
+                'billThirdParty'     => [
+                    'billThirdPartyAccount'    => 'zhanghao',
+                    'billThirdPartyPostalCode' => 'youbian'
+                ],
+                'shipTo'             => [
+                    'contactName' => 'zs',
+                    'phone'       => '13111111111',
+                    'email'       => "12@qq.com",
+                    'street1'     => '1111',
+                    'street2'     => '22222',
+                    'country'     => 'US',
+                    'state'       => 'Z',
+                    'city'        => 'CS',
+                    'postalCode'  => '40000'
+                ],
             ],
             'warehouseId' => 1,
             'erpName' => User::ERP_MABANG,
@@ -707,51 +700,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('POST', 'api/v3/outbound-orders', $orderData);
         $response->assertStatus(200);
-        //禁止创建多个发货单
-        $orderData['deliveries'][] = [
-            'boxes' => [
-                [
-                    'boxId' => 1,
-                    'items' => [
-                        [
-                            'commodityId' => $commodity->id,
-                            'count' => 1
-                        ]
-                    ],
-                    'packageType' => 'custom'
-                ]
-            ],
-            'formData' => [
-                'shipFrom' => [
-                    'contactName' => 'fahuoxin',
-                    'phone' => 'dianhua'
-                ],
-                'reference_1' => 'C1',
-                'reference_2' => 'C2',
-                'shippingChannelKey' => 'FedEx_GRD',
-                'billThirdParty' => [
-                    'billThirdPartyAccount' => 'zhanghao',
-                    'billThirdPartyPostalCode' => 'youbian'
-                ],
-                'shipTo' => [
-                    'contactName' => 'zs',
-                    'phone' => '13111111111',
-                    'email' => "12@qq.com",
-                    'street1' => '1111',
-                    'street2' => '22222',
-                    'country' => 'US',
-                    'state' => 'Z',
-                    'city' => 'CS',
-                    'postalCode' => '40000'
-                ],
-            ],
-        ];
-        $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->json('POST', 'api/v3/outbound-orders', $orderData);
-        $response->assertStatus(422);
-        $message = $response->json('message');
-        $this->assertStringContainsString('禁止创建多个发货单', $message);
         //错误的erp
         $orderData['erpName'] = 'test';
         $response = $this->withHeaders([
@@ -769,6 +717,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * @return void
      * 取消订单
      * @group v3
+     * @group outbound
      */
     public function testCancelOrders()
     {
@@ -813,6 +762,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * DateTime: 2024/12/17
      * 运费计算
      * @group v3
+     * @group outbound
      */
     public function testShippingChargeCalculate()
     {
@@ -854,6 +804,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
      * @return void
      * @group v3
      * 更新物流信息
+     * @group outbound
      */
     public function testUpdateTracking()
     {

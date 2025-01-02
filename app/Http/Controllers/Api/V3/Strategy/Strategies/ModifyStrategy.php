@@ -8,5 +8,5 @@ interface ModifyStrategy
     public function modifyRequest(array $request): array;
 
     // 响应处理
-    public function modifyResponse(array $response): array;
+    public function modifyResponse($response);
 }

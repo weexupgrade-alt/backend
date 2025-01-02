@@ -3446,12 +3446,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         // 4. 删除delivery关联
-        unset($this->deliveries);
-        unset($this->delivery_items);
+        $this->makeHidden(['deliveries', 'deliveryItems']);
 
         // 5. 如果是第三方订单,删除boxes信息
         if ($isThirdParty) {
-            unset($this->boxes);
+            $this->makeHidden(['boxes']);
         }
 
         return $this;

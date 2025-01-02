@@ -42,6 +42,11 @@ class GeneralParameterValidationParams
         'rule' => [
             'warehouseId' => 'nullable|integer|min:1',
         ],
+        'message' => [
+            'warehouseId.required' => '仓库编号必填',
+            'warehouseId.integer'  => '仓库编号格式错误',
+            'warehouseId.min'      => '仓库编号格式错误',
+        ]
     ];
 
     // 验证admin_user_id 参数通用规则

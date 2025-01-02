@@ -9,7 +9,7 @@ class V3ApiDefaultStrategy implements ModifyStrategy
         return $request; // 默认不修改
     }
 
-    public function modifyResponse(array $response): array
+    public function modifyResponse($response)
     {
         return $response; // 默认不修改
     }

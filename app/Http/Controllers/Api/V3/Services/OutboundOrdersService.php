@@ -251,7 +251,7 @@ class OutboundOrdersService
 
         $pagination = $this->baseQuery->paginate($request->input('limit', 50));
         $orders = $pagination->getCollection();
-        foreach ($orders as $order) {
+        foreach ($orders as &$order) {
             $trackingArr = $order->makeCachedTrackings(true);
             // 转化为前端使用的格式
             $order->trackings = $order->trackings(true, 2, $trackingArr);
@@ -273,9 +273,9 @@ class OutboundOrdersService
                     $order->deliveries->first()->shipping_channel_key : '';
                 $order->ship_to = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->ship_to : '';
             }
+            $order = $order->mergeDeliveryToOutbound();
         }
-        $pagination->setCollection($orders);
-        return $pagination;
+        return  $pagination->setCollection($orders);
     }
 
     /**
@@ -334,15 +334,7 @@ class OutboundOrdersService
             });
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
-            // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
-            $order = json_encode($order);
-            $order = json_decode($order, true);
-            // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
-            foreach ($order['deliveries'] as $key => $delivery) {
-                unset($order['deliveries'][$key]['boxes']);
-                $order['deliveries'][$key]['boxes'] = [];
-            }
-            return ['order' => $order, 'meta' => compact('packingMaterials')];
+            return ['order' => $order->mergeDeliveryToOutbound(), 'meta' => compact('packingMaterials')];
         }
     }
 
@@ -447,10 +439,7 @@ class OutboundOrdersService
             $billThirdParty = $requestParams['billThirdParty'] ?? [];
             $refNo = $requestParams['refNo'] ?? null;
             $deliveries = $requestParams['deliveries'] ?? [];
-            if (!empty($deliveries) && count($deliveries) > 1) {
-                throw new ApiV3Exception('禁止创建多个发货单');
-            }
-            $boxes = $requestParams['boxes'] ?? [];
+            $boxes[0] = $requestParams['boxes'] ?? [];
             DB::transaction(function () use (
                 $warehouseId,
                 $deliveries,
