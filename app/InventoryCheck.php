@@ -8,6 +8,9 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @deprecated 已作废，inventory_checks表已删除
+ */
 class InventoryCheck extends Model implements Auditable
 {
     use HasSnowflakePrimary;

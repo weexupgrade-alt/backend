@@ -44,13 +44,13 @@ class OrdersControllerTest extends FeatureTestCase
         Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
         $commodity = factory(Commodity::class)->create([
-            'width' => 10,
-            'length' => 10,
-            'height' => 10,
-            'weight' => 10,
+            'width' => 1,
+            'length' => 1,
+            'height' => 1,
+            'weight' => 1,
             'user_id' => $this->userId
         ]);
-        $channelKey = $this->faker->randomElement(config('temu.supported_shipping_channels.IL1'));
+        $channelKey = 'ZIPTO_EXP';
         $warehouse = Warehouse::first();
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => $channelKey]);
 
@@ -81,16 +81,6 @@ class OrdersControllerTest extends FeatureTestCase
                 [
                     "cwSkuCode" => (string)$commodity->SKU,
                     "orderSn" => "o00001",
-                    "qty" => 2
-                ],
-                [
-                    "cwSkuCode" => (string)$commodity->SKU,
-                    "orderSn" => "o00002",
-                    "qty" => 2
-                ],
-                [
-                    "cwSkuCode" => (string)$commodity->SKU,
-                    "orderSn" => "o00002",
                     "qty" => 2
                 ],
             ],

@@ -134,6 +134,7 @@ class WarehouseStorageTaskController extends BaseController
                     $orderItem = OutboundOrderDeliveryItem::query()
                         ->select("{$itemTable}.id")
                         ->join($deliveryTable, "{$deliveryTable}.id", '=', "{$itemTable}.delivery_id")
+                        ->whereNull("{$deliveryTable}.deleted_at")
                         ->where("{$deliveryTable}.order_id", $task->source_id)
                         ->where("{$itemTable}.commodity_id", $task->commodity_id)->first();
                     $task['item_id'] = $orderItem ? $orderItem->id : null;
@@ -213,11 +214,13 @@ class WarehouseStorageTaskController extends BaseController
             ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id) + COUNT({$deliveryJoinTable}.id)) AS wait_supply_order")
             ->leftJoin($orderItemJoinTable, function ($join) use ($orderItemJoinTable, $storageTable) {
                 $join->on("{$orderItemJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY);
+                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
+                    ->whereNull("{$orderItemJoinTable}.deleted_at");
             })
             ->leftJoin($deliveryJoinTable, function ($join) use ($deliveryJoinTable, $storageTable) {
                 $join->on("{$deliveryJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$deliveryJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY);
+                    ->where("{$deliveryJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
+                    ->whereNull("{$deliveryJoinTable}.deleted_at");
             })
             ->groupBy("{$storageTable}.commodity_id")->get()->keyBy('commodity_id');
 

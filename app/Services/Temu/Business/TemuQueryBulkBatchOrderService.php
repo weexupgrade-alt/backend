@@ -49,8 +49,8 @@ class TemuQueryBulkBatchOrderService extends TemuService
         $preData = Helper::arrayKeyToSnake($preData);
 
         $rules = self::getValidateRules(self::$rules);
-        $data = validator($preData, $rules)->validate();
-
+        $validatedData = validator($preData, $rules)->validate();
+        $data = self::fixTrackingNumber($validatedData);
         $batchOrder = new TemuQueryBulkBatchOrder($data);
         $batchOrder->save();
 
@@ -63,5 +63,20 @@ class TemuQueryBulkBatchOrderService extends TemuService
             $orderList->save();
         }
         return $batchOrder;
+    }
+
+    /**
+     * @desc 修复tracking number && 多记录一份origin_tracking_number
+     * @param $validatedData
+     * @return array
+     */
+    public static function fixTrackingNumber($validatedData): array
+    {
+        $validatedData['origin_tracking_number'] = $validatedData['tracking_number'];
+        // temu传过来的FedEx Ground Economy全部是以62开头 tracking number 需要加上92
+        if (strtolower($validatedData['carrier_service']) == strtolower('FedEx Ground Economy') && !starts_with($validatedData['tracking_number'], '92')) {
+            $validatedData['tracking_number'] = '92' . $validatedData['tracking_number'];
+        }
+        return $validatedData;
     }
 }

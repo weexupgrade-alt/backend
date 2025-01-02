@@ -737,6 +737,15 @@ class OutboundOrdersController extends BaseController
 
             DB::transaction(function () use ($orderData, $items, $addressData, $order) {
                 $shippingChannelKey = $orderData['shipping_channel_key'];
+                $userId = \auth()->id();
+                $warehouseId = Auth::user()->default_warehouse;
+
+                $shippingChannel = ShippingChannel::get(
+                    $shippingChannelKey,
+                    $userId,
+                    $warehouseId,
+                    true
+                );
                 $shippingChannelMeta = $this->getShippingChannelMeta($shippingChannelKey, $orderData);
                 // 校验仓库是否可用该渠道
                 WarehouseShippingChannel::checkWarehouseBindChannelValid($order->warehouse_id, $shippingChannelKey);
@@ -749,7 +758,9 @@ class OutboundOrdersController extends BaseController
                 $order->update($orderData);
                 $order->shipTo->update($addressData);
 
-                $order->items()->delete();
+                $order->items()->each(function ($item) {
+                    $item->delete();
+                });
 
                 foreach ($items as $item) {
                     $id = $item['key'];
@@ -761,6 +772,7 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
+                $shippingChannel->verifyOrderShippingLimits($order);
             });
         } else {
             // 大宗订单的更新
@@ -796,7 +808,9 @@ class OutboundOrdersController extends BaseController
 
                 $order->save();
 
-                $order->deliveries()->delete();
+                $order->deliveries()->each(function ($delivery) {
+                    $delivery->delete();
+                });
 
                 if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
                     $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
@@ -1110,6 +1124,8 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
+
+                $shippingChannel->verifyOrderShippingLimits($order);
             });
             return $this->response();
         } else {

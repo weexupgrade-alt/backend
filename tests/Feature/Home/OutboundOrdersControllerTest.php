@@ -199,7 +199,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersStoreSuccess()
     {
         $user = User::find(80000);
-        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         $items = [
             [
                 'key' => $commodity->id,
@@ -245,7 +251,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersStoreWithPackageType()
     {
-        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         $orderData = [
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),
@@ -265,7 +277,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1 ,
                 ],
             ],
         ];
@@ -308,7 +320,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
         $user = $order->user;
-        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         // 绑定仓库对应渠道
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $this->signIn($user)->patchJson(
@@ -333,7 +351,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'items' => [
                     [
                         'key' => $commodity->id,
-                        'count' => $this->faker->numberBetween(1, 100)
+                        'count' => 1,
                     ],
                 ],
             ]
@@ -413,7 +431,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
         $user = $order->user;
-        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         // 绑定仓库对应渠道
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
@@ -435,7 +459,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1,
                 ],
             ],
         ];

@@ -8,6 +8,7 @@ use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
 use Webit\Util\EvalMath\EvalMath;
+use App\Services\Notify\Feishu;
 
 class ShippingChannel
 {
@@ -1455,5 +1456,60 @@ class ShippingChannel
         }
 
         return collect($channels);
+    }
+
+    /**
+     * 检测订单的产品与包材重量是否符合渠道限制
+     * @return string|LogicException
+     */
+    public function verifyOrderShippingLimits($order)
+    {
+
+        $packingMaterialsConfig = config('packing_materials');
+
+        // 仅一件代发订单进行检测
+        if ($order->order_type != null && !in_array($order->order_type, $packingMaterialsConfig['order_type'])) {
+            return 'skipped';
+        }
+
+        $warehouse = Warehouse::query()->find($order->getWarehouseId());
+
+        $weight = ShippingOrder::itemsSumWeightWithPackage($order->items, $order->package_type, $warehouse);
+
+        $dimensions = ShippingOrder::getDimensions($order);
+        $length = $dimensions['length'];
+        $width  = $dimensions['width'];
+        $height = $dimensions['height'];
+
+        $weight = $this->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
+
+        $errors = $this->available($weight, $length, $width, $height);
+
+        if (!empty($errors)) {
+            $errorMsg = "errors:" . json_encode($errors, JSON_UNESCAPED_UNICODE);
+            $errorMsg .= ",shipping_channel_key:" . $order->shipping_channel_key;
+            $errorMsg .= ",weight:{$weight}, length:{$length}, width:{$width}, height:{$height}";
+            $errorMsg .= ",user_id:{$order->user_id},warehouse_id:{$order->warehouse_id},package_type:{$order->package_type},items:";
+
+            $commodities = array_map(function ($item) {
+                return [
+                    'count' => $item['count'],
+                    'id' => $item['commodity']['id'],
+                    'SKU' => $item['commodity']['SKU'],
+                    'barCode' => $item['commodity']['barCode'],
+                    'weight' => $item['commodity']['weight'],
+                    'length' => $item['commodity']['length'],
+                    'width' => $item['commodity']['width'],
+                    'height' => $item['commodity']['height'],
+                ];
+            }, $order->items->toArray());
+
+            $errorMsg .= json_encode($commodities);
+            \App\Helper::writeLog('outbound-order-shipping-channel-verify-erros', $errorMsg);
+            Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制，错误信息：' . $errorMsg);
+            throw new LogicException('产品与包材的尺寸重量超过渠道限制');
+        }
+
+        return 'passed';
     }
 }

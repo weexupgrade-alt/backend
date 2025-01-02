@@ -1201,6 +1201,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where($entryTableName . '.warehouse_id', $warehouseId)
             ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
+            ->whereNull($itemTableName . '.deleted_at')
             ->where(function ($query) use ($itemTableName) {
                 // 头程箱子清点数量是否等于上架数量
                 $query->orWhereRaw("{$itemTableName}.count = {$itemTableName}.mounted_count")
