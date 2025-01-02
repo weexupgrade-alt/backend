@@ -46,4 +46,18 @@ class PacSsChannel extends ShippingChannel
 
         return false;
     }
+
+    /**
+     * 是否允许执行扣费
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canExecCharge(OutboundOrder $order): bool
+    {
+        if (!$order->getRawOriginal('price_table')) {
+            return false;
+        }
+
+        return true;
+    }
 }
