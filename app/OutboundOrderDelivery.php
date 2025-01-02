@@ -332,7 +332,7 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->getShippingChannel();
         // 去掉渠道显性判断 UPS_GRD 4. 是否为 api 设置 bill thrid party 信息 是
-        if ($shippingChannel->getAttribute('set_bill_third_party_in_api', false)) {
+        if ($shippingChannel->isSetBillThirdPartyInApi()) {
             if ($this->order->order_type == BulkOutboundOrder::TYPE_VC) {
                 return true;
             }

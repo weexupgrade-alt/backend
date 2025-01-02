@@ -1618,4 +1618,14 @@ class ShippingChannel
     {
         return null;
     }
+
+    /**
+     * 是否为 api 设置 bill thrid party 信息
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isSetBillThirdPartyInApi(): bool
+    {
+        return false;
+    }
 }
