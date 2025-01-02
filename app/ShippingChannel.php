@@ -1598,4 +1598,14 @@ class ShippingChannel
     {
         return false;
     }
+
+    /**
+     * 获取 label image 时是否裁剪图片
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isResizeWhenGetLabelImage(): bool
+    {
+        return false;
+    }
 }

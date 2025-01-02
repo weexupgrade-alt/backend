@@ -18,9 +18,6 @@ class FedExGrdChannel extends ShippingChannel
         // 是否收取旺季住宅地址收费
         $attributes['support_residential_extra_price'] = 'true';
 
-        // 获取 label image 时是否裁剪图片
-        $attributes['resize_when_get_label_image'] = true;
-
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -63,6 +60,16 @@ class FedExGrdChannel extends ShippingChannel
      * @return bool
      */
     public function isAutoGetLable(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 获取 label image 时是否裁剪图片
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isResizeWhenGetLabelImage(): bool
     {
         return true;
     }
