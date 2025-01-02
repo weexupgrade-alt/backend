@@ -11,12 +11,21 @@ class DhlEcExpChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        // 物流查询公司
-        $attributes['tracking_query_company'] = 'dhl';
+
         // 是否可以转换渠道
         $attributes['can_transform_package'] = true;
 
         // 将配置应用到渠道
         $this->attributes = $attributes;
+    }
+
+    /**
+     * 获取物流查询公司
+     * 默认 null，子类可根据具体渠道需求重写
+     * @return string|null
+     */
+    public function getTrackingQueryCompany(): ?string
+    {
+        return 'dhl';
     }
 }

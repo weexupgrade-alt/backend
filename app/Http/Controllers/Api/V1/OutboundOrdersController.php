@@ -460,6 +460,7 @@ class OutboundOrdersController extends ApiController
     public function getTrackStatus(Request $request)
     {
         $shippingChannelkey = $request->json('shipping_channel_key');
+        /** @var ShippingChannel $shippingChannel */
         $shippingChannel = ShippingChannel::get($shippingChannelkey);
         $trackId = $request->json('track_id');
 
@@ -481,7 +482,8 @@ class OutboundOrdersController extends ApiController
         // 去掉渠道显性判断 ZIPTO_EXP 5. 物流查询公司 osm
         // 去掉渠道显性判断 ZIPTO_EXP_PLUS 4. 物流查询公司 osm
         // $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
-        $trackingQueryCompany = $shippingChannel->getAttribute('tracking_query_company');
+        // $trackingQueryCompany = $shippingChannel->getAttribute('tracking_query_company');
+        $trackingQueryCompany = $shippingChannel->getTrackingQueryCompany();
         if ('shippingapis' == $trackingQueryCompany) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
