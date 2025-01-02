@@ -2,6 +2,7 @@
 
 namespace App\Services\ShippingChannels;
 
+use App\OutboundOrder;
 use App\ShippingChannel;
 
 class PacSsChannel extends ShippingChannel
@@ -30,5 +31,19 @@ class PacSsChannel extends ShippingChannel
     public function isSupportReturnOrder(): bool
     {
         return true;
+    }
+
+    /**
+     * 费用项目是否为空
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isChargeEmpty(OutboundOrder $order): bool
+    {
+        if (!$order->getRawOriginal('price_table')) {
+            return true;
+        }
+
+        return false;
     }
 }

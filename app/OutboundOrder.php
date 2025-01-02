@@ -932,9 +932,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
-        // 去掉渠道显性判断 PAC_SS 1. 是否用户自定义渠道
+        // 去掉渠道显性判断 PAC_SS 1. 费用项目是否为空
+        /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->getShippingChannel();
-        if ($shippingChannel && $shippingChannel->getAttribute('is_user_defined', false) && !$this->getRawOriginal('price_table')) {
+
+        if ($shippingChannel && $shippingChannel->isChargeEmpty($this)) { /** @phpstan-ignore-line */
             return [];
         }
         return $this->getChargeManager()->chargeItemsSelected();
