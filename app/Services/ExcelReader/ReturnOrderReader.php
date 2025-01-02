@@ -65,7 +65,7 @@ class ReturnOrderReader extends DefaultValueBinder implements WithColumnLimit, O
         $supportChannelKeys = [];
         ShippingChannel::all()
             ->map(function (ShippingChannel $channel) use (&$supportChannelKeys) {
-                if ($channel->getAttribute('support_return_order', false)) {
+                if ($channel->isSupportReturnOrder()) {
                     $supportChannelKeys[] = $channel->getAttribute('key');
                 }
             });

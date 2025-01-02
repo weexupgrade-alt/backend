@@ -20,9 +20,6 @@ class UpsGrdChannel extends ShippingChannel
         // 是否收取旺季住宅地址收费
         $attributes['support_residential_extra_price'] = 'true';
 
-        // 是否支持退件
-        $attributes['support_return_order'] = true;
-
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -88,6 +85,16 @@ class UpsGrdChannel extends ShippingChannel
      * @return bool
      */
     public function isSetBillThirdPartyInApi(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否支持退件
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isSupportReturnOrder(): bool
     {
         return true;
     }
