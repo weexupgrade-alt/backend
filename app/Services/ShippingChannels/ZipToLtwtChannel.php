@@ -12,9 +12,6 @@ class ZipToLtwtChannel extends ShippingChannel
     {
         // 自定义特殊配置
 
-        // 是否可以转换渠道
-        $attributes['can_transform_package'] = true;
-
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -27,5 +24,15 @@ class ZipToLtwtChannel extends ShippingChannel
     public function getTrackingQueryCompany(): ?string
     {
         return 'shippingapis';
+    }
+
+    /**
+     * 是否可以转换渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canTransformPackage(): bool
+    {
+        return true;
     }
 }

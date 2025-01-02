@@ -11,8 +11,7 @@ class ZipToExpPlusChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-        // 是否可以转换渠道
-        $attributes['can_transform_package'] = true;
+
         // 是否 osm 渠道
         $attributes['osm_channel'] = true;
         // osm 是否需要合规
@@ -30,5 +29,15 @@ class ZipToExpPlusChannel extends ShippingChannel
     public function getTrackingQueryCompany(): ?string
     {
         return 'osm';
+    }
+
+    /**
+     * 是否可以转换渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canTransformPackage(): bool
+    {
+        return true;
     }
 }
