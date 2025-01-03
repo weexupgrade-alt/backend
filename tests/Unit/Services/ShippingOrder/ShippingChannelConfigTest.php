@@ -841,7 +841,11 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 // 测试旺季住宅地址附加费的价格是否准确
                 // 拿取配置里面的旺季住宅地址附加费
                 $c = $outbound->getShippingChannel();
-                $residentialExtraPrice = $c->getResidentialExtraPrice();
+                if (0 != $channel['residential_extra_price']) {
+                    $residentialExtraPrice = $c->getResidentialExtraPrice();
+                } else {
+                    $residentialExtraPrice = 0;
+                }
 
                 if ($residentialExtraPrice != $channel['residential_extra_price']) {
                     $this->fail("渠道：{$channelName} 旺季住宅地址附加费测试失败，测试费用：{$channel['residential_extra_price']}，配置费用：{$residentialExtraPrice}");

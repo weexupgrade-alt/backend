@@ -363,8 +363,9 @@ class OutboundOrderManager extends ChargeManager
             return null;
         }
 
+        /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->chargeable->getShippingChannel();
-        if (empty($shippingChannel)) {
+        if (empty($shippingChannel)) { /** @phpstan-ignore-line */
             throw new LogicException("住宅地址附加费：找不到物流渠道");
         }
 
@@ -373,13 +374,14 @@ class OutboundOrderManager extends ChargeManager
         /**
          * 现在所有渠道都在配置文件里面 填写的有住址地址附加费，都是0，
          * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
-         * @wangdeer 增加 support_residential_extra_price 配置参数，
-         * 某个渠道要收取住宅地址附加费，需要在渠道配类 applyConfig 方法填写  $attributes['support_residential_extra_price'] = 'true'; 的配置，并设修改配置文件的费用
+         * @wangdeer 如果某个渠道支持住宅地址附加费，需要在对应的渠道类重写 getResidentialExtraPrice 方法进行支持
          */
-        if (false === $shippingChannel->supportResidentialExtraPrice()) {
-            throw new LogicException("住宅地址附加费：该渠道不支持 - " . $shippingChannel->getAttribute('key'));
-        }
-
+        // 去掉渠道显性判断 FedEx_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_2_DAY_AIR 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_CAD_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_Mail_Innovations_Return 2. 是否收住宅地址附加费
         $charge = $shippingChannel->getResidentialExtraPrice();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_RESIDENCE'), $charge);

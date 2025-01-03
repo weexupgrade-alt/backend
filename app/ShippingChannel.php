@@ -1050,14 +1050,6 @@ class ShippingChannel
     }
 
     /**
-     * 是否收取住宅地址旺季附加费
-     */
-    public function supportResidentialExtraPrice()
-    {
-        return $this->getAttribute('support_residential_extra_price', 'false') == 'true' ? : false;
-    }
-
-    /**
      * 住宅地址旺季附加费收费时间段
      */
     public function getResidentialExtraTime()
@@ -1067,10 +1059,13 @@ class ShippingChannel
 
     /**
      * 获取住宅地址旺季附加费收费金额
+     * 默认不支持，其他渠道如果支持需要重写该方法进行支持
+     * @return mixed
+     * @throws LogicException
      */
     public function getResidentialExtraPrice()
     {
-        return $this->getAttribute('residential_extra_price');
+        throw new LogicException("住宅地址附加费：该渠道不支持 - " . $this->getAttribute('key'));
     }
 
     public function getSigconPrice()
