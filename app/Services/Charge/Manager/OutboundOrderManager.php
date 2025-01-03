@@ -8,6 +8,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
+use App\ShippingChannel;
 use App\Warehouse;
 
 class OutboundOrderManager extends ChargeManager
@@ -315,10 +316,11 @@ class OutboundOrderManager extends ChargeManager
              * 计算公式为：(运费+服务费+偏远地址附加费+加州地区附加费)*燃油费费率
              * 运费，服务费使用折扣后的最终金额计算
              */
+            /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $this->chargeable->getShippingChannel();
 
             // 去掉渠道显性判断 ZIPTO_HD_LTL 2. 是否单独计算燃油附加费
-            if ($shippingChannel->getAttribute('calc_fuel_surcharge_separate', false)) {
+            if ($shippingChannel && $shippingChannel->calcFuelSurchargeSeparate()) { /** @phpstan-ignore-line */
                 // 运费
                 $shippingCharge = $this->getShippingCharge()->price() ?? 0;
                 // 纽约城区政府附加费

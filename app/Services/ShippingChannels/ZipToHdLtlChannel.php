@@ -12,9 +12,6 @@ class ZipToHdLtlChannel extends ShippingChannel
     {
         // 自定义特殊配置
 
-        // 是否单独计算燃油附加费
-        $attributes['calc_fuel_surcharge_separate'] = true;
-
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -37,5 +34,15 @@ class ZipToHdLtlChannel extends ShippingChannel
     public function canSortWithOhterChannel(): bool
     {
         return false;
+    }
+
+    /**
+     * 是否单独计算燃油附加费
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function calcFuelSurchargeSeparate(): bool
+    {
+        return true;
     }
 }
