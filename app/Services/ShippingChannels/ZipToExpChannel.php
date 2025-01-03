@@ -12,9 +12,6 @@ class ZipToExpChannel extends ShippingChannel
     {
         // 自定义特殊配置
 
-        // osm 是否需要合规
-        $attributes['osm_need_compliance'] = true;
-
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
@@ -45,6 +42,16 @@ class ZipToExpChannel extends ShippingChannel
      * @return bool
      */
     public function isOsmChannel(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否需要合规
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function needCompliance(): bool
     {
         return true;
     }

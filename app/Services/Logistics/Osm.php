@@ -5,6 +5,7 @@ namespace App\Services\Logistics;
 use App\DimensionWithUnit;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\ShippingChannel;
 use App\WeightConverter;
 
 /**
@@ -58,10 +59,11 @@ class Osm extends LogisticsService
         ];
 
         // 部分产品发osm渠道需要合规 https://github.com/zipto/backend-app/issues/3453
-        // 去掉渠道显性判断 ZIPTO_EXP 9. osm 是否需要合规
-        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 8. osm 是否需要合规
+        // 去掉渠道显性判断 ZIPTO_EXP 9. 是否需要合规 是
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 8. 是否需要合规 是
+        /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->order->getShippingChannel();
-        if ($shippingChannel->getAttribute('osm_need_compliance', false)) {
+        if ($shippingChannel && $shippingChannel->needCompliance()) { /** @phpstan-ignore-line */
             $hazardous = 0;
             $this->order->items()->each(function ($item) use (&$hazardous) {
                 if ($item->commodity->category_id == 19) {
