@@ -12,8 +12,6 @@ class ZipToExpPlusChannel extends ShippingChannel
     {
         // 自定义特殊配置
 
-        // 是否 osm 渠道
-        $attributes['osm_channel'] = true;
         // osm 是否需要合规
         $attributes['osm_need_compliance'] = true;
 
@@ -37,6 +35,16 @@ class ZipToExpPlusChannel extends ShippingChannel
      * @return bool
      */
     public function canTransformPackage(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否 osm 渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isOsmChannel(): bool
     {
         return true;
     }
