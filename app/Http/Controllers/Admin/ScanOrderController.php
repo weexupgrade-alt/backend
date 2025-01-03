@@ -16,6 +16,7 @@ use App\PackingMaterial;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\WeChatService;
+use App\ShippingChannel;
 use App\WxUser;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -166,9 +167,10 @@ class ScanOrderController extends BaseController
             // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
             // 因为出口易以客户传的重量扣费
             // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
+            /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel->getAttribute('lager_weight_as_scan_weight', false) && $order->weight) {
-                $actualWeight = max($actualWeight, $order->weight);
+            if ($shippingChannel) { /** @phpstan-ignore-line */
+                $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
             }
 
             $actualLength = $request->json('actual_length');

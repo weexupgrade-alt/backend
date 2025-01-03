@@ -1723,4 +1723,14 @@ class ShippingChannel
     {
         return false;
     }
+
+    /**
+     * 计算扫描「实际」重量
+     * 默认返回原始重量，子类可根据具体渠道需求重写
+     * @return mixed
+     */
+    public function calcActualWeight(OutboundOrder $order, $actualWeight): mixed
+    {
+        return $actualWeight;
+    }
 }
