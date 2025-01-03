@@ -839,6 +839,7 @@ class WarehouseStorage extends Storage implements Auditable
             ->join($storageBoxCommodityTable, "{$storageBoxCommodityTable}.box_id", '=', "{$storageBoxesTable}.id")
             ->join($commodityWarehousesTable, "{$storageBoxCommodityTable}.commodity_id", '=', "{$commodityWarehousesTable}.commodity_id")
             ->where("{$storageBoxesTable}.deleted_at", null)
+            ->where("{$commodityWarehousesTable}.deleted_at", null)
             ->whereIn("{$storageBoxCommodityTable}.commodity_id", $commodityIds)
             ->where("{$storageTable}.warehouse_id", $warehouseId)
             ->where("{$storageBoxCommodityTable}.mounted_count", '>', 0)

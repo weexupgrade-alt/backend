@@ -35,7 +35,9 @@ class ReturnPlanEntryErrorsController extends BaseController
         if ($warehouseId) {
             $errorsQuery->join('return_plan_entry_boxes', 'return_plan_entry_errors.tracking', '=', 'return_plan_entry_boxes.trackingNumber')
                 ->join('return_plan_entries', 'return_plan_entry_boxes.entry_id', '=', 'return_plan_entries.id')
-                ->where('return_plan_entries.warehouse_id', $warehouseId);
+                ->where('return_plan_entries.warehouse_id', $warehouseId)
+                ->whereNull('return_plan_entry_boxes.deleted_at')
+                ->whereNull('return_plan_entries.deleted_at');
         }
 
         if ($queryTrackingNo) {

@@ -1067,7 +1067,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             "declareChineseName" => "测试商品一",
             "declareEnglishName" => "test produc 1",
             "declareValue" => "1000",
-            "weight" => "80000",
+            "weight" => "60000",
             "length" => "11",
             "width" => "15",
             "height" => "8",
@@ -1100,7 +1100,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             "orderType" => "outbound_order",
         ];
 
-        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData);
+        $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData)->assertOk();
 
         $outbound = OutboundOrder::query()->orderBy('id', 'desc')->first();
         $outbound->setShippingChannel($shippingChannel);

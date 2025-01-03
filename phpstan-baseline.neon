@@ -971,11 +971,6 @@ parameters:
 			path: app/Http/Controllers/Home/OutboundOrdersController.php
 
 		-
-			message: "#^Access to an undefined property App\\\\OutboundOrderDelivery\\:\\:\\$warehouse_id\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/OutboundOrdersController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OutboundOrderDeliveryItem\\:\\:\\$newBarcodes\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/OutboundOrdersController.php

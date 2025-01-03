@@ -470,8 +470,12 @@ trait WarehouseEntriesController
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
-            $warehouseEntry->items()->delete();
-            $warehouseEntry->boxes()->delete();
+            $warehouseEntry->items()->each(function ($item) {
+                $item->delete();
+            });
+            $warehouseEntry->boxes()->each(function ($box) {
+                $box->delete();
+            });
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
@@ -552,8 +556,12 @@ trait WarehouseEntriesController
             $warehouseEntry->update($data);
 
             if (array_key_exists('boxes', $data)) {
-                $warehouseEntry->items()->delete();
-                $warehouseEntry->boxes()->delete();
+                $warehouseEntry->items()->each(function ($item) {
+                    $item->delete();
+                });
+                $warehouseEntry->boxes()->each(function ($box) {
+                    $box->delete();
+                });
 
                 $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
                 $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();

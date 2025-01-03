@@ -225,7 +225,9 @@ class ReturnOrdersController extends BaseController
             $order->update($orderData);
             $order->shipFrom->update($addressData);
 
-            $order->items()->delete();
+            $order->items()->each(function ($returnOrderItem) {
+                $returnOrderItem->delete();
+            });
 
             foreach ($items as $item) {
                 $id = $item['key'];
