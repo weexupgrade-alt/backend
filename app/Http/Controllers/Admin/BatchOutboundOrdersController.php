@@ -39,6 +39,7 @@ use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\ShippingChannel;
 use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use GuzzleHttp\Exception\GuzzleException;
@@ -623,8 +624,9 @@ class BatchOutboundOrdersController extends BaseController
         $exclusivityCount = 0;
         $exclusivityChannel = [];
         $orderShippingChannelKeys = $orders->map(function ($order) use (&$exclusivityCount, &$exclusivityChannel) {
+            /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel->getAttribute('cant_sort_with_other_channel')) {
+            if ($shippingChannel && !$shippingChannel->canSortWithOhterChannel()) { /** @phpstan-ignore-line */
                 $exclusivityChannel[] = $order->shipping_channel_key;
                 $exclusivityCount++;
             }
