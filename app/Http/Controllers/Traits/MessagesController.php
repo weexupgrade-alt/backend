@@ -69,16 +69,16 @@ trait MessagesController
             $template = $message->template;
             $content = $message->content;
             if ($message->template == 'bulk_to_common') {
-                $bulkCommodity = Commodity::withTrashed()->where('barCode', $message['content']['origin_barcode'])->first();
-                if ($bulkCommodity) {
-                    if (!empty($content['source_position']) && is_array($content['source_position'])) {
-                        // 从源储位:source_position中的:tracking中拿出:count件到储位:position
-                        $c = '';
-                        foreach ($content['source_position'] as $p) {
-                            $c .= '从源储位' . ($p->container ?? '') . '中的' . $p->tracking . '中拿出' . $p->count . '件到储位' . $content->params->position . '，';
-                        }
-                        $content['source_position'] = trim($c, '，');
-                    } else {
+                if (!empty($content['source_position']) && is_array($content['source_position'])) {
+                    // 从源储位:source_position中的:tracking中拿出:count件到储位:position
+                    $c = '';
+                    foreach ($content['source_position'] as $p) {
+                        $c .= '从源储位' . ($p['container'] ?? '') . '中的' . ($p['tracking'] ?? '') . '中拿出' . ($p['count'] ?? '') . '件到储位' . ($content['position'] ?? '') . '，';
+                    }
+                    $content['source_position'] = trim($c, '，');
+                } else {
+                    $bulkCommodity = Commodity::withTrashed()->where('barCode', $message['content']['origin_barcode'])->first();
+                    if ($bulkCommodity) {
                         // 数量:count，储位:position。源储存位置:source_position
                         // 有内容，且为字符串，则直接使用source_position
                         // 否则去日志中查询变更的储位
@@ -87,7 +87,9 @@ trait MessagesController
                         } else {
                             $sourcePosition = $this->findSourcePosition($bulkCommodity->id);
                         }
-                        $content['source_position'] = '数量' . $content['count'] . '，储位' . $content['position'] . '。源储存位置' . $sourcePosition;
+                        $content['source_position'] = '数量' . ($content['count'] ?? '') . '，储位' . ($content['position'] ?? '') . '。源储存位置' . $sourcePosition;
+                    } else {
+                        $content['source_position'] = '';
                     }
                 }
                 $message->content = Helper::showMessage($template, $content);
