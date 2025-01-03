@@ -28,8 +28,9 @@ trait MessagesController
         $status = $request->input('status');
         $queryDateRange = $request->input("queryDateRange");
 
-        $query = Message::query()
-            ->where('recipient_id', $this->currentUserIdentification())
+        $query = Message::query();
+
+        $query->where('recipient_id', $this->currentUserIdentification())
             ->when($filterUserId, function ($query) use ($filterUserId) {
                 $query->where('content->user_id', intval($filterUserId));
             })
@@ -60,11 +61,21 @@ trait MessagesController
                     ->orWhereIn(DB::raw("content->>'origin_barcode'"), $skuOrBarcodeArray)
                     ->orWhereIn(DB::raw("content->>'origin_sku'"), $skuOrBarcodeArray)
                     ->orWhereIn(DB::raw("content->>'sku'"), $skuOrBarcodeArray);
-            })
-            ->orderByDesc('created_at');
+            });
+        if ($status) {
+            $query->where('status', $status);
+        } else {
+            // 如果没有传递状态参数，那么默认只显示未读数据， 但是先看一下有没有未读的数据
+            // 没有未读的数据，那么还是要正常显示 已读的数据
+            $query2 = clone $query;
+            if ($query2->where('status', Message::STATUS_UNREAD)->count() > 0) {
+                $query->where('status', Message::STATUS_UNREAD);
+            }
+        }
+        $query->orderByDesc('created_at');
 
         $perPage = $request->input('perPage', 25);
-        $paginated  = $query->paginate($perPage);
+        $paginated = $query->paginate($perPage);
         $modifiedItems = $paginated->getCollection()->transform(function ($message) {
             $template = $message->template;
             $content = $message->content;
@@ -159,6 +170,7 @@ trait MessagesController
     {
         Message::query()
             ->where('recipient_id', Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
             ->get()
             ->each(function ($message) {
                 $message->status = Message::STATUS_READ;
