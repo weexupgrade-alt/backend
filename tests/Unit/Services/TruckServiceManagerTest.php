@@ -2,10 +2,10 @@
 
 namespace Tests\Unit\Services;
 
-use Tests\TestCase;
 use App\Exceptions\LogicException;
-use Illuminate\Foundation\Testing\WithFaker;
 use App\Services\Charge\Manager\TruckServiceManager;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\TestCase;
 
 class TruckServiceManagerTest extends TestCase
 {

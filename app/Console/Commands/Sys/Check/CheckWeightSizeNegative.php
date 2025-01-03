@@ -2,13 +2,13 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\OutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Helper;
+use App\InboundOrderBox;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Notify\Feishu;
-use App\InboundOrderBox;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;

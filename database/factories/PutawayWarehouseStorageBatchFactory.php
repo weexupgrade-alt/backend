@@ -14,7 +14,6 @@ $factory->define(PutawayWarehouseStorageBatch::class, function (Faker $faker) {
         'source' => $faker->randomNumber(),
         'source_id' => $faker->randomNumber(),
         'put_at' => Carbon::now(),
-        'data_type' => 'commodity',
         'deleted_at' => null,
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),

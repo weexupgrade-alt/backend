@@ -4,7 +4,6 @@ namespace App\Services\CommodityMerge;
 
 use App\Commodity;
 use App\CommodityPlan;
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Notify\Feishu;

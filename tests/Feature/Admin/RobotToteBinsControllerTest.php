@@ -2,11 +2,10 @@
 
 namespace Tests\Feature\Admin;
 
-use Tests\FeatureTestCase;
-use App\Models\RobotTote;
 use App\Models\RobotToteBin;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class RobotToteBinsControllerTest extends FeatureTestCase
 {

@@ -3,13 +3,9 @@
 namespace CommodityMerge;
 
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\CommodityPlan;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\UniqueCommodity;
-use App\Warehouse;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Tests\Unit\UnitTestCase;
 
 class OneToManyMergeTest extends UnitTestCase
@@ -57,5 +53,4 @@ class OneToManyMergeTest extends UnitTestCase
             $this->assertEquals('已经有完成的合并计划了，请检查后再次尝试', $e->getMessage());
         }
     }
-
 }

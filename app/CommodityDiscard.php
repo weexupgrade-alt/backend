@@ -2,18 +2,14 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\CommodityDiscardRecord;
-use Illuminate\Support\Facades\DB;
-use App\Commodity;
 use App\Exceptions\LogicException;
-use App\MessageHelper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
-use App\Warehouse;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int $id
@@ -61,7 +57,50 @@ class CommodityDiscard extends AppModel implements Auditable
         ];
     }
 
-    protected $appends = ['show_state'];
+    protected $appends = [
+        'show_state',
+        'actions',
+    ];
+
+    public function getActionsAttribute()
+    {
+        // edit 修改
+        // confirm 确认订单
+        // delete 作废
+        // finish 完成弃置
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = [];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
+        if ($this->state == static::STATE_CONFIRM) {
+            $actions = array_merge($actions, ['finish','delete']);
+        }
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = [];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit','confirm', 'delete']);
+        }
+
+        return $actions;
+    }
+
 
     public function finish($adminUserId)
     {

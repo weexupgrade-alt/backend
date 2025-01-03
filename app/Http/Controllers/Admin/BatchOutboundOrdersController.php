@@ -3,20 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
-use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
-use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
-use App\Http\Requests\Admin\BatchOutboundOrders\BulkWaitSortRequest;
-use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
-use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
-use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
-use App\Models\WarehouseStorageCommodityBacklog;
-use App\OrderItem;
-use App\OutboundOrder;
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -25,36 +14,45 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\CancelRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\GetRobotSortStatusRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HeldRobotSortReleaseRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\HoldRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\IndexRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\PrintPickListRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\RemoveOrderFromRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\ResendRobotSortRequest;
+use App\Http\Requests\Admin\BatchOutboundOrders\ShowRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\SortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
-use App\Traits\ImagesToPdf;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Database\Eloquent\Builder;
-use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
-use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBatchOutboundOrderBulkPrintLabels;
-use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
+use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
+use App\Services\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
+use App\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\BackendTask\BTaskRobotOrderJobUpdate;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Traits\ImagesToPdf;
 use App\Warehouse;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Contracts\Container\BindingResolutionException;
 use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\InvalidCastException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -453,7 +451,6 @@ class BatchOutboundOrdersController extends BaseController
             ->find($id);
 
         if ($batchOrder) {
-            /** @phpstan-ignore-line */
             if (
                 $batchOrder->robot_job_created // 已创建拣货作业
                 && 0 != $batchOrder->robotOrderJobs() // 作业未全部删除

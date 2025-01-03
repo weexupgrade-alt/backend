@@ -5,9 +5,9 @@ namespace App;
 use App\Jobs\Temu\WarehouseInventoryChangePush;
 use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Services\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property string $change_method
@@ -15,6 +15,7 @@ use App\Traits\HasSnowflakePrimary;
 class InventoryLog extends AppModel
 {
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     // 小包头程上架
     public const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
@@ -181,7 +182,6 @@ class InventoryLog extends AppModel
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
         self::created(function ($model) {
             if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {

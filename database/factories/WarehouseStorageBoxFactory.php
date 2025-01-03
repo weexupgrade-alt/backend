@@ -11,7 +11,6 @@ $factory->define(WarehouseStorageBox::class, function (Faker $faker) {
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
         'boxId' => $faker->word(),
-        'data_type' => 'commodity',
         'container_id' => function () {
             return factory(WarehouseStorage::class)->create()->id;
         },

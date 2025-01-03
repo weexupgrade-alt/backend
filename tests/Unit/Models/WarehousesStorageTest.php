@@ -3,29 +3,18 @@
 namespace Tests\Unit\Models;
 
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
 use App\InventoryLog;
-use App\Models\WarehouseStorageCommodityBacklog;
+use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
-use App\OrderItem;
-use App\OutboundOrder;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
-use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
-use Mockery;
-use Tests\FeatureTestCase;
-use Tests\TestCase;
-use Mockery\MockInterface;
-use Illuminate\Foundation\Testing\WithFaker;
-use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Models\WarehouseStoragePutawayHoldLog;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class WarehousesStorageTest extends FeatureTestCase
 {

@@ -3,6 +3,7 @@
 namespace App\Services\AsyncTask\ExcelWriter\Manager\Client\Commodity;
 
 use App\Commodity;
+use App\ReturnOrder;
 use App\Services\BackendTask\BackendTaskService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;

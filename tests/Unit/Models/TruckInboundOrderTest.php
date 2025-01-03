@@ -2,14 +2,14 @@
 
 namespace Tests\Unit\Models;
 
-use Tests\TestCase;
-use Mockery\MockInterface;
-use Tests\Traits\MockData;
+use App\Exceptions\LogicException;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
-use App\Exceptions\LogicException;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Mockery\MockInterface;
+use Tests\TestCase;
+use Tests\Traits\MockData;
 
 class TruckInboundOrderTest extends TestCase
 {

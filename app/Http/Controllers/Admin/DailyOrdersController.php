@@ -2,15 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Helper;
+use App\Commodity;
 use App\Http\Requests\Admin\DailyOrdersController\IndexRequest;
 use App\OutboundOrder;
-use App\StateMachineLog;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use App\Commodity;
-use DB;
 
 class DailyOrdersController extends BaseController
 {

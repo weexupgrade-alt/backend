@@ -15,7 +15,6 @@ $factory->define(CommodityWarehouse::class, function (Faker $faker) {
         'total_mounted_count' => $faker->randomNumber(),
         'created_at' => Carbon::now(),
         'updated_at' => Carbon::now(),
-        'data_type' => 'bulk_commodity',
         'commodity_id' => function () {
             return factory(Commodity::class)->create()->id;
         },

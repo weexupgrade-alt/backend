@@ -2,23 +2,23 @@
 
 namespace Tests\Feature\Admin;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\InboundOrderWarehouseStorageBoxMap;
 use App\InboundOrder;
 use App\InboundOrderBox;
-use App\WarehouseInventoryLog;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageHistory;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\User;
 use App\Warehouse;
+use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

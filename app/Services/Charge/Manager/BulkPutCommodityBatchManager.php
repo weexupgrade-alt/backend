@@ -3,7 +3,6 @@
 namespace App\Services\Charge\Manager;
 
 use App\Commodity;
-use App\WarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
 use App\PutawayWarehouseCommodityBatch;
@@ -12,6 +11,7 @@ use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
+use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -170,9 +170,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
         return [$originVolume, $volume, $totalVolume];
     }
 
-    /**
-     * @throws
-     */
     public function chargeItemsPeriodically()
     {
         return collect([
@@ -350,7 +347,6 @@ class BulkPutCommodityBatchManager extends ChargeManager
 
     /**
      * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
-     * @throws
      */
     public function extraCharge()
     {

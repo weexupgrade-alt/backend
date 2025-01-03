@@ -2,12 +2,11 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
-use App\Exceptions\LogicException;
-use App\Warehouse;
 use App\Services\Notify\Feishu;
+use App\Warehouse;
 
 class BulkOrderTransferManager extends BulkOutboundOrderManager
 {

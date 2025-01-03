@@ -2,13 +2,19 @@
 
 namespace App;
 
-use App\Services\DataType\Observers\CreateDataTypeObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @property WarehouseStorage $container
+ * @property string $tracking_no
+ * @property int|null $occupiedByOrder
+ * @property Collection $boxMap
+ */
 class WarehouseStorageBox extends Model implements Auditable
 {
     use HasSnowflakePrimary;
@@ -47,6 +53,9 @@ class WarehouseStorageBox extends Model implements Auditable
         $this->delete();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function items()
     {
         return $this->hasMany(WarehouseStorageBoxCommodity::class, 'box_id');
@@ -61,11 +70,17 @@ class WarehouseStorageBox extends Model implements Auditable
         return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 
+    /**
+     * @return BelongsTo
+     */
     public function entryBox()
     {
         return $this->belongsTo(ReturnPlanEntryBox::class, 'tracking_no', 'trackingNumber');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
     public function boxMap()
     {
         return $this->hasMany(InboundOrderWarehouseStorageBoxMap::class, 'bulk_storage_box_id');
@@ -151,8 +166,5 @@ class WarehouseStorageBox extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
-        // 注册观察者，处理创建数据的时候 添加 data_type 的值
-        self::observe(CreateDataTypeObserver::class);
     }
-
 }

@@ -2,7 +2,6 @@
 
 namespace Tests\Api\V2;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\WarehouseShippingChannel;
@@ -11,7 +10,6 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\User;
-use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;

@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\OutboundOrderPickingBatch;
 use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
 use Illuminate\Support\Facades\Cache;
 
 class SortWithRobotRequest extends Request

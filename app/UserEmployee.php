@@ -3,8 +3,8 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
-use App\Traits\RoleUser;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\RoleUser;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;

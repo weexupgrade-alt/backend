@@ -946,7 +946,7 @@ class OutboundOrdersController extends BaseController
                 ],
                 'reference_1' =>  $delivery->reference_1,
                 'reference_2' =>  null,
-                'warehouseId' => $delivery->warehouse_id,
+                'warehouseId' => $originOrder->warehouse_id,
             ];
 
             // 如果之前不是系统生成的 reference_2，则新订单的 reference_2 采用原来订单的值
@@ -1356,7 +1356,7 @@ class OutboundOrdersController extends BaseController
             return $this->response(['total' => $query->count()]);
         }
 
-        /** @var Collection $orders */
+        /** @var Collection<OutboundOrder> $orders */
         $orders = $query->orderBy('created_at', 'desc')
             ->paginate(request('perPage', 50));
         if ($orders->isNotEmpty()) {

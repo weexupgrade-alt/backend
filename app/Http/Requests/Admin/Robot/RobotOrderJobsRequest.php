@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
-use Illuminate\Foundation\Http\FormRequest;
 use App\Models\RobotOrderJob;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class RobotOrderJobsRequest extends FormRequest

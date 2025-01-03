@@ -9,6 +9,7 @@ use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -67,6 +68,7 @@ class OutboundOrderDelivery extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     public $current_order;
 
@@ -128,6 +130,9 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         return $this->hasMany(OutboundOrderDeliveryItem::class, 'delivery_id');
     }
 
+    /**
+     * @return HasMany
+     */
     public function boxes()
     {
         return $this->hasMany(OutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');

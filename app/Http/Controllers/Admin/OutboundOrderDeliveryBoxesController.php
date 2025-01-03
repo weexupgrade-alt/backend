@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\User;
 use Illuminate\Http\Request;

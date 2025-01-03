@@ -4,15 +4,15 @@ namespace Tests\Commands\Manuals;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\OutboundOrder;
+use App\Console\Commands\BulkScatterImportCommand;
 use App\OrderItem;
+use App\OutboundOrder;
+use App\User;
 use App\Warehouse;
-use App\WarehouseStorageBox;
-use App\WarehouseStorageBoxCommodity;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
-use App\Console\Commands\BulkScatterImportCommand;
-use App\User;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -88,7 +88,7 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
             'storage_area' => Warehouse::AREA_RACK,
-        ]);
+         ]);
         $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
@@ -367,7 +367,5 @@ class BulkScatterImportCommandTest extends FeatureTestCase
             'deduce_quantity' => 8,
             'after_quantity' => 2,
         ])->exists());
-
-
     }
 }

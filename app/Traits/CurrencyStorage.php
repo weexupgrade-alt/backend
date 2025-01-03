@@ -5,21 +5,21 @@ namespace App\Traits;
 use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
 use App\Models\Temu\TemuQueryOrder;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\OutboundOrder;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\WarehouseStorageHistory;
 use App\Warehouse;
-use App\InboundOrder;
-use App\PutawayWarehouseCommodityBatch;
-use App\PutawayWarehouseStorageBatch;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 
 trait CurrencyStorage
 {

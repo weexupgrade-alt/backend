@@ -2,13 +2,8 @@
 
 namespace Tests\Unit\Services;
 
-use App\Services\AliLog;
-use App\Services\UserPanel\UserPanelService;
-use GuzzleHttp\Psr7\Response;
 use PayPal\Api\Payment;
 use Tests\TestCase;
-use Zipto\AliyunLogSdk\Client;
-use Zipto\AliyunLogSdk\ProtoBuf\Log;
 
 class PayPalTest extends TestCase
 {

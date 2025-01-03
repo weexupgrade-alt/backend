@@ -2,7 +2,6 @@
 
 namespace Tests\Commands\Manuals\Permissions;
 
-use App\AdminRole;
 use Database\Seeders\TestingSeeder;
 use Exception;
 use Illuminate\Support\Facades\Schema;

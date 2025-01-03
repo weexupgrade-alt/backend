@@ -55,7 +55,7 @@ trait ReturnPlanEntriesController
 
         $data = $this->beforeStore($request);
 
-        DB::transaction(function () use ($data, $boxes, $type, $isTransport, $directOrderIds) {
+        DB::transaction(function () use ($data, $boxes, $isTransport) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
             $data['user_id'] = \auth()->id();

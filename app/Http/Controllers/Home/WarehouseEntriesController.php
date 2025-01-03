@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Commodity;
 use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
 use App\InboundOrder;
+use App\Services\BackendTask\BTaskWarehouseEntriesDelete;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class WarehouseEntriesController extends BaseController
 {

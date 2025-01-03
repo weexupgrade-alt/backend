@@ -2,22 +2,17 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkCommodityDiscard;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\Helper;
+use App\InboundOrder;
 use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\Services\Notify\Feishu;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
 use App\WarehouseInventoryLog;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * https://github.com/zipto/backend-app/issues/1381#issuecomment-1631708809
@@ -121,7 +116,7 @@ class InventoryCheck3 extends Command
             ->get();
         $bulkChangedCount = $warehouseInventoryLogs->reduce(function ($changeCount, $item) {
                 return $changeCount + $item->add_quantity - $item->deduce_quantity;
-            }, 0);
+        }, 0);
 
         $commodityChangeCount = WarehouseInventoryLog::where('request_id', $requestId)
             ->whereIn('change_method', [InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY, InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY])
@@ -166,36 +161,6 @@ class InventoryCheck3 extends Command
         }
     }
 
-    /**
-     * @param int $orderId
-     * @param int $commodityId
-     * @param int $count
-     * @return bool
-     */
-//    private function checkBulkOrder($orderId, $commodityId, $count)
-//    {
-//        $order = BulkOutboundOrder::find($orderId);
-//        if (!$order) {
-//            return false;
-//        }
-//        // 统计该订单的商品数量
-//        $orderCount = $order->items->filter(function ($item) use ($commodityId) {
-//            if ($commodityId == $item->commodity_id) {
-//                return true;
-//            }
-//            /** @var Commodity $commodity*/
-//            $commodity = Commodity::withTrashed()->find($commodityId);
-//            if (
-//                $this->commodityForUnique[$commodity->unique_commodity_id] &&
-//                $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
-//            ) {
-//                return $item->commodity_id == $this->commodityForUnique[$commodity->unique_commodity_id]->where('data_type', 'bulk_commodity')
-//                        ->whereNull('deleted_at')->first()->id;
-//            }
-//            return false;
-//        })->sum('count');
-//        return $orderCount == $count;
-//    }
 
     private function checkBulkEntry($remark, $commodityId)
     {

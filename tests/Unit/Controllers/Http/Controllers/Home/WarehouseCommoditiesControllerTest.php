@@ -3,10 +3,10 @@
 namespace Http\Controllers\Home;
 
 use App\Commodity;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -171,7 +171,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
                 'container_id' => $container1->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
-                'box_id'=>$storageBox1->id,
+                'box_id' => $storageBox1->id,
             ]),
             'ware2' => factory(WarehouseStorageBoxCommodity::class)->create([
                 'user_id' => $arrData['commodity2']->user_id,
@@ -179,7 +179,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
                 'warehouse_id' => 1,
                 'container_id' => $container2->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
-                'box_id'=>$storageBox2->id,
+                'box_id' => $storageBox2->id,
             ]),
         ];
 

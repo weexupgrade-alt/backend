@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\InboundOrderReservation;
 use App\InboundOrder;
+use App\InboundOrderReservation;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;

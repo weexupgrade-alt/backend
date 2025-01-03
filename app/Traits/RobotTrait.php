@@ -2,8 +2,8 @@
 
 namespace App\Traits;
 
-use LogicException;
 use Illuminate\Support\Str;
+use LogicException;
 
 trait RobotTrait
 {

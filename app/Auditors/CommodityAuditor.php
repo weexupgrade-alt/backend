@@ -55,7 +55,6 @@ class CommodityAuditor extends Auditor implements AuditDriver
             $user = $this->resolveUser();
             $changeDetails = array_merge($changeDetails, [
                 'commodity_id'  => $model->id,
-                'data_type'     => 'commodity',
                 'user_id'       => $user ? $user->getAuthIdentifier() : null,
                 'user_type'     => $user ? $user->getMorphClass() : null,
                 'url'           => $this->resolveUrl(),

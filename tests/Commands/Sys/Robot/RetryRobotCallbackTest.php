@@ -5,11 +5,11 @@ namespace Tests\Commands\Sys\Robot;
 use App\Models\RobotEventLog;
 use App\Models\RobotPutawayJob;
 use App\OutboundOrder;
-use Tests\TestCase;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Bus;
+use Tests\TestCase;
 
 class RetryRobotCallbackTest extends TestCase
 {

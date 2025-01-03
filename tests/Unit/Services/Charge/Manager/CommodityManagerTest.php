@@ -3,11 +3,11 @@
 namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
-use Mockery;
-use App\User;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Services\Charge\Manager\CommodityManager;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class CommodityManagerTest extends FeatureTestCase
 {

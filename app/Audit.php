@@ -5,6 +5,9 @@ namespace App;
 use DB;
 use OwenIt\Auditing\Models\Audit as BaseAudit;
 
+/**
+ * @property User|AdminUser|null $user
+ */
 class Audit extends BaseAudit
 {
     public static $tableExist = null;

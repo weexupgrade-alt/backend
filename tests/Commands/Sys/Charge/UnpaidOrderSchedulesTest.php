@@ -2,19 +2,19 @@
 
 namespace Tests\Commands\Sys\Charge;
 
-use App\OutboundOrder;
-use App\OrderAddress;
 use App\BulkOutboundOrder;
+use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
+use App\OrderAddress;
+use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
-use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\TestCase;
-use Illuminate\Support\Facades\Queue;
 use App\Services\Notify\Feishu;
-use Illuminate\Console\Scheduling\Schedule;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
 
 class UnpaidOrderSchedulesTest extends TestCase
 {

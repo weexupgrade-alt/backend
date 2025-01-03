@@ -4,13 +4,13 @@ namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\PutawayWarehouseStorageBatch;
-use App\WarehouseStorageBox;
-use App\WarehouseInventoryLog;
 use App\InventoryLog;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntryError;
 use App\Warehouse;
+use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;

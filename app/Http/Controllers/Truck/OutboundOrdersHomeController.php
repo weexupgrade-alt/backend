@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Truck;
 
-use Illuminate\Http\Request;
-use App\Models\TruckOutboundOrder;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\TruckOutboundOrderTrait;
+use App\Models\TruckOutboundOrder;
+use Illuminate\Http\Request;
 
 class OutboundOrdersHomeController extends Controller
 {

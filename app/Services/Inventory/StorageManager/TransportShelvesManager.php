@@ -12,7 +12,6 @@ use App\Exceptions\LogicException;
 class TransportShelvesManager extends ShelvesManager
 {
     /**
-     * @param string $dataType 数据来源类型
      * @param int $commodityId 产品ID
      * @param int $warehouseId 仓库ID
      * @param int $count 上架的箱子数
@@ -21,7 +20,7 @@ class TransportShelvesManager extends ShelvesManager
      * @param $isTransport      是否转运
      * @throws LogicException
      */
-    public function __construct(string $dataType, int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $sourceUserId, $isTransport = false)
+    public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $sourceUserId, $isTransport = false)
     {
         if (!$isTransport) {
             throw new LogicException('只有转运标识才能调用此ShelvesManager');

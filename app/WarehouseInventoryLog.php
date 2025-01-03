@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\App;
 
@@ -39,7 +38,6 @@ class WarehouseInventoryLog extends InventoryLog
         'warehouse_id',
         'user_id',
         'request_id',
-        'data_type',
         'container_type',
         'event',
     ];
@@ -113,7 +111,6 @@ class WarehouseInventoryLog extends InventoryLog
     public function getCommodityNameAttribute()
     {
         return $this->commodity ? $this->commodity->getDeclareNameAttribute() : null;
-        /** @phpstan-ignore-line */
     }
 
     /**
@@ -123,7 +120,6 @@ class WarehouseInventoryLog extends InventoryLog
     public function getCommodityBarcodeAttribute()
     {
         return $this->commodity ? $this->commodity->barCode : null;
-        /** @phpstan-ignore-line */
     }
 
 

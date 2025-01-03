@@ -33,6 +33,7 @@ class InboundOrderWriter extends DefaultWriter
 
         foreach ($this->data as $item) {
             // 加载一下商品信息，导出商品SKU * 数量；
+            /** @var InboundOrder $item */
             $item->load('items.commodity');
             $commoditySku = '';
             foreach ($item->items as $boxItem) {

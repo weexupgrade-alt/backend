@@ -2,8 +2,8 @@
 
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
-use App\Commodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;

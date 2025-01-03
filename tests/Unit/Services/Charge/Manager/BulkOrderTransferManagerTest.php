@@ -2,17 +2,17 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use Illuminate\Foundation\Testing\WithFaker;
-use Mockery;
 use App\BulkOutboundOrder;
+use App\Helper;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\Helper;
-use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\BulkOrderTransferManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class BulkOrderTransferManagerTest extends FeatureTestCase
 {

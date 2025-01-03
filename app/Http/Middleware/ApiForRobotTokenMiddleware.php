@@ -4,10 +4,10 @@ namespace App\Http\Middleware;
 
 use App\Helper;
 use Closure;
-use Illuminate\Http\Response;
-use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Spatie\ArrayToXml\ArrayToXml;
 

@@ -4,15 +4,15 @@ namespace Tests\Feature\Models;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\InboundOrderStocktake;
-use App\InboundOrderStocktakeItem;
-use App\InboundOrder;
-use App\InboundOrderBox;
-use App\InboundOrderBoxItem;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
@@ -395,5 +395,18 @@ class RobotPutawayJobTest extends FeatureTestCase
         $task->save();
         $this->expectExceptionMessage('补货任务不存在');
         $job->completeJob();
+    }
+
+    public function testGetActions()
+    {
+        $defaultActions = ['view-tasks','view-logs'];
+        $job = factory(RobotPutawayJob::class)->create([
+            'state' => RobotPutawayJob::STATE_CREATED,
+        ]);
+        $this->assertEquals($defaultActions, $job->actions);
+        $job->state = RobotPutawayJob::STATE_SYSTEM_PUTAWAY_FAILED;
+        $this->assertContains('resend', $job->actions);
+        $job->state = RobotPutawayJob::STATE_ACCEPT;
+        $this->assertContains('cancel', $job->actions);
     }
 }

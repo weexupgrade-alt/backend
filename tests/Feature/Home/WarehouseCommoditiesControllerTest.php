@@ -4,10 +4,10 @@ namespace Tests\Feature\Home;
 
 use App\Commodity;
 use App\CommodityWarehouse;
-use App\WarehouseStorageBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -179,12 +179,12 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                     'storage_area' => Warehouse::AREA_RACK,
                     'commodity_id' => $bulkCommodity->id,
                     'is_transport' => false,
-                    'letter_container_id'=>'J100',
-                    'container_id'=>118,
+                    'letter_container_id' => 'J100',
+                    'container_id' => 118,
                 ]),
             ]),
             'mounted_count' => 88,
-            'container_id'=>118,
+            'container_id' => 118,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
             'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
@@ -201,11 +201,11 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
                     'storage_area' => Warehouse::AREA_RACK,
                     'commodity_id' => $bulkCommodity->id,
                     'is_transport' => true,
-                    'container_id'=>218,
+                    'container_id' => 218,
                 ]),
             ]),
             'mounted_count' => 99,
-            'container_id'=>218,
+            'container_id' => 218,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
             'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
