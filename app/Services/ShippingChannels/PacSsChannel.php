@@ -13,8 +13,6 @@ class PacSsChannel extends ShippingChannel
     {
         // 自定义特殊配置
 
-        // 是否可以手动修改订单
-        $attributes['can_edit_order_manually'] = true;
         // 不能和其他渠道一起分拣
         $attributes['cant_sort_with_other_channel'] = true;
 
@@ -66,6 +64,16 @@ class PacSsChannel extends ShippingChannel
      * @return bool
      */
     public function isUserDefined(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否可以手动修改订单
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canEditOrderManually(): bool
     {
         return true;
     }
