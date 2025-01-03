@@ -243,8 +243,9 @@ class OutboundOrderPickingBatch extends Model implements Auditable
             ->get();
         foreach ($orders as $order) {
             if ($this->batchable_type == OutboundOrder::class) {
+                /** @var ShippingChannel $shippingChannel */
                 $shippingChannel = $order->getShippingChannel();
-                if ($shippingChannel->getAttribute('is_user_defined', false)) {
+                if ($shippingChannel && $shippingChannel->isUserDefined()) { /** @phpstan-ignore-line */
                     $userDefinedChannelOrderCount++;
                 }
             }
