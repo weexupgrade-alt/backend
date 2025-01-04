@@ -2226,17 +2226,35 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
                 // 去掉渠道显性判断 FedEx_GRD 3. 是否自动获取 label 是
-                if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
-                    $delivery->getLabel();
-                    $count++;
-                } elseif ($delivery->isCustomChannel()) {
-                    $bool = $delivery->boxes->every(
-                        function ($value, $key) {
-                            return $value->tracking_no;
-                        }
-                    );
-                    if ($bool) {
+                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $delivery->getShippingChannel();
+                    if ($shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) {
+                        $delivery->getLabel();
                         $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
+                    }
+                } else {
+                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
+                        $delivery->getLabel();
+                        $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
                     }
                 }
             } catch (LogicException $exception) {
