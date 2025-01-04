@@ -905,10 +905,18 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 // 判断 delivevery 是否是 FedEx 或 Ups，若是，且 delivery 下的 box 的 label_image_url 有值，则不允许修改地址
                 foreach ($this->deliveries as $delivery) {
                     // 去掉渠道显性判断 FedEx_GRD 1. 不允许修改地址
-                    if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                        foreach ($delivery->boxes as $box) {
-                            if ($box->label_image_url) {
-                                return false;
+                    if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+                        /** @var ShippingChannel $shippingChannel */
+                        $shippingChannel = $delivery->getShippingChannel();
+                        if ($shippingChannel && !$shippingChannel->canChangeAddress($delivery)) { /** @phpstan-ignore-line */
+                            return false;
+                        }
+                    } else {
+                        if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
+                            foreach ($delivery->boxes as $box) {
+                                if ($box->label_image_url) {
+                                    return false;
+                                }
                             }
                         }
                     }
