@@ -371,13 +371,15 @@ class OutboundOrderManager extends ChargeManager
          * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
          */
         // 去掉渠道显性判断 FedEx_GRD 6. 是否收住宅地址附加费 是
-        if (
-            !$shippingChannel->isUPS() &&
-            !$shippingChannel->isFEDEX() &&
-            !$shippingChannel->isFEDEXLARGE() &&
-            !$shippingChannel->isUPSCAD()
-        ) {
-            throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
+        if ('FedEx_GRD' != $shippingChannel->getAttribute('key')) {
+            if (
+                !$shippingChannel->isUPS() &&
+                !$shippingChannel->isFEDEX() &&
+                !$shippingChannel->isFEDEXLARGE() &&
+                !$shippingChannel->isUPSCAD()
+            ) {
+                throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
+            }
         }
 
         $charge = $shippingChannel->getResidentialExtraPrice();
