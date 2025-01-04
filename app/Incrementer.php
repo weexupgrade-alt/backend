@@ -4,6 +4,9 @@ namespace App;
 
 use DB;
 use Illuminate\Support\Facades\Redis;
+use App\Jobs\SequenceRecordJob;
+use App\Services\Notify\Feishu;
+use App\Models\SequenceRecord;
 
 class Incrementer
 {
@@ -11,12 +14,32 @@ class Incrementer
 
     public static function nextVal($namespace)
     {
-        $nextValFromDB = self::nextValFromDB($namespace);
-        $nextValFromRedis = self::nextValFromRedis($namespace);
-        if ($nextValFromDB != $nextValFromRedis) {
-            Helper::writeLog('incrementer-out-sync', "namespace:{$namespace} , db:{$nextValFromDB} != redis:{$nextValFromRedis}");
+        try {
+            $nextValFromDB = self::nextValFromDB($namespace);
+        } catch (\Exception $e) {
+            Feishu::sendNotifyText("Postgres序列生成错误：" . $e->getMessage(), Feishu::LEVEL_ERROR);
         }
-        return $nextValFromDB;
+
+        // 查询数据库的最后值
+        $lastValFromDB = self::lastValFromDB($namespace);
+        // 生成 Redis 序列
+        $nextValFromRedis = self::nextValFromRedis($namespace);
+        // Redis 生成序列永远比数据库的最后值要大
+        if ($nextValFromRedis <= $lastValFromDB) {
+            // 飞书错误通知
+            Feishu::sendNotifyText("Redis序列生成错误<br> key => " . $namespace . "<br>DB =>  " . $lastValFromDB . "<br>Redis => " . $nextValFromRedis . ", Redis的值比数据库的小 ", Feishu::LEVEL_ERROR);
+            throw new \Exception("序列生成错误");
+            // 必要时切换为从数据库读取序列并覆盖到 redis 中
+            // $nextValFromRedis = self::nextValFromRedis($namespace, $lastValFromDB);
+        }
+
+        // 如果 Redis 生成的序列比数据库序列更小，属于异常情况
+        // 反之属于正常情况(数据库有事务回滚)
+        if ($nextValFromRedis < $nextValFromDB) {
+            Helper::writeLog('incrementer-out-sync', "namespace:{$namespace} , db sequence:{$nextValFromDB} , redis:{$nextValFromRedis} , db records: " . $lastValFromDB);
+        }
+        SequenceRecordJob::dispatch($namespace, $nextValFromRedis)->onQueue("sequence");
+        return $nextValFromRedis;
     }
 
     public static function nextValFromDB($namespace)
@@ -25,8 +48,17 @@ class Incrementer
         return DB::select("select nextval('{$namespace}')")[0]->nextval;
     }
 
-    public static function nextValFromRedis($namespace)
+    public static function lastValFromDB($namespace)
     {
-        return Redis::incr(self::REDIS_PREFIX . $namespace);
+        $record = SequenceRecord::where('key', $namespace)->first();
+        return $record ? $record->sequence_value : 0;
+    }
+
+    public static function nextValFromRedis($namespace, $restore = null)
+    {
+        if ($restore) {
+            Redis::connection('sequence')->set(self::REDIS_PREFIX . $namespace, $restore);
+        }
+        return Redis::connection('sequence')->incr(self::REDIS_PREFIX . $namespace);
     }
 }
