@@ -223,8 +223,16 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         // 去掉渠道显性判断 FedEx_GRD 5. 获取 label image 时是否裁剪图片 是
-        if ($delivery->isFedExChannel()) {
-            return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
+        if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+            /** @var ShippingChannel $shippingChannel */
+            $shippingChannel = $delivery->getShippingChannel();
+            if ($shippingChannel->isResizeWhenGetLabelImage()) {
+                return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
+            }
+        } else {
+            if ($delivery->isFedExChannel()) {
+                return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
+            }
         }
 
         if ($this->isAutoUpsLabel()) {
