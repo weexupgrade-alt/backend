@@ -370,6 +370,7 @@ class OutboundOrderManager extends ChargeManager
          * 现在所有渠道都在配置文件里面 填写的有住址地址附加费，都是0，
          * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
          */
+        // 去掉渠道显性判断 FedEx_GRD 6. 是否收住宅地址附加费 是
         if (
             !$shippingChannel->isUPS() &&
             !$shippingChannel->isFEDEX() &&
