@@ -734,12 +734,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($this->isBulkOrder()) {
             foreach ($this->deliveries as $delivery) {
                 // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
-                if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                    if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                        if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
-                            throw new LogicException('bill third party account required.');
-                        }
+                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $delivery->getShippingChannel();
+
+                    // 验证第三方账号
+                    if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
                         return true;
+                    }
+                } else {
+                    if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
+                        if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                            if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
+                                throw new LogicException('bill third party account required.');
+                            }
+                            return true;
+                        }
                     }
                 }
             }

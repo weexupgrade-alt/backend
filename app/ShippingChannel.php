@@ -1566,6 +1566,16 @@ class ShippingChannel
     }
 
     /**
+     * 验证第三方账号
+     * 默认通过，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
+    {
+        return true;
+    }
+
+    /**
      * 是否允许修改地址
      * 默认允许，子类可根据具体渠道需求重写
      * @return bool
