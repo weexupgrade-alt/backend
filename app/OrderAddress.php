@@ -3,9 +3,9 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class OrderAddress extends Model implements Auditable
@@ -35,8 +35,13 @@ class OrderAddress extends Model implements Auditable
     {
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
         // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        if (get_class($this->order) == OutboundOrderDelivery::class) {
+            $identifier = $this->order?->order?->orderId;
+        } else {
+            $identifier = $this->order?->orderId;
+        }
         return [
-            $this->order?->orderId,
+            $identifier,
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }

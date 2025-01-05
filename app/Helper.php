@@ -720,6 +720,10 @@ class Helper
     public static function getCurrentRequestUUidAndUserAndRoleName(): array
     {
         $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
         $tagsRequests = config($uuidRequestUuidKey);
         if (!$tagsRequests) {
             config([$uuidRequestUuidKey => [
@@ -746,9 +750,13 @@ class Helper
      * @param $isForce
      * @return array
      */
-    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array
+    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
     {
         $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
         $tagsRequests = config($uuidRequestUuidKey);
         $userName = '';
         if (isset($data['user_name'])) {
@@ -763,11 +771,12 @@ class Helper
             $roleName = Auth::user()?->role?->name ?? '';
         }
         if ((!$tagsRequests || $isForce) && isset($data['uuid'])) {
-            config([$uuidRequestUuidKey => [
+            $setVals = [$uuidRequestUuidKey => [
                 'uuid' => $data['uuid'],
                 'user_name' => $userName,
                 'role_name' => $roleName,
-            ]]);
+            ]];
+            config($setVals);
             $tagsRequests = config($uuidRequestUuidKey);
         }
         return $tagsRequests;

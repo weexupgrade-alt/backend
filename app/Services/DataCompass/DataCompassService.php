@@ -25,8 +25,6 @@ class DataCompassService
             Helper::WriteLog("data_compass-service", "Request {$name}: " . json_encode([$name, $method, $url, $data, $key, $default]));
             $response = $this->client->request($method, $url, $data);
             $body = (string)$response->getBody();
-            Helper::WriteLog("data_compass-service", "Response {$name}: " . $body);
-
             $res = json_decode($body, true);
 
             return Arr::get($res, $key, $default);
@@ -60,7 +58,7 @@ class DataCompassService
                 'page' => $page,
                 'perPage' => $perPage,
             ],
-        ]);
+        ], "data", "throw");
     }
 
     public function batchUuidList($batchUUid, $causerType = '', $causerId = 0)
@@ -70,7 +68,7 @@ class DataCompassService
                 'causer_type' => $causerType,
                 'causer_id' => $causerId,
             ],
-        ]);
+        ], "data", "throw");
     }
 
     public function parentBatchUuidList($identifier, $causerType = '', $causerId = 0)
@@ -80,6 +78,6 @@ class DataCompassService
                 'causer_type' => $causerType,
                 'causer_id' => $causerId,
             ],
-        ]);
+        ], "data", "throw");
     }
 }

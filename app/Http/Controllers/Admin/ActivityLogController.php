@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\OutboundOrder;
+use App\WarehouseStorage;
 use Illuminate\Http\Request;
 use App\Http\Requests\Admin\ActivityLogController\ListRequest;
 use App\InboundOrder;
@@ -27,7 +30,13 @@ class ActivityLogController extends BaseController
             ],
             'inboundOrder' => [
                 'subject_type' => InboundOrder::class,
-            ]
+            ],
+            'outboundOrder'=>[
+                'subject_type' => OutboundOrder::class.','.BulkOutboundOrder::class,
+            ],
+            'warehouseStorage'=>[
+                'subject_type' => WarehouseStorage::class,
+            ],
         ];
         $logName = $request->input('log_name', 'commodity');
         $identifier = $request->input('identifier');
