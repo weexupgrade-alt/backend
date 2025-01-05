@@ -658,9 +658,13 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function unreadMessageCount()
     {
         \App\Helper::deprecatedLog('User::unreadMessageCount');
-        $messageServer = app('message_server')->getUnreadMessageCount($this->id);
 
-        return $messageServer ? $messageServer['data'] : 0;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        return min($unreadMessageCount, 99);
     }
 
 

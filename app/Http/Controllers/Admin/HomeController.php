@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helper;
 use App\Http\Requests\Admin\HomeController\RevisionableRequest;
-use App\Manifest;
+use App\Message;
 use App\OutboundOrder;
+use App\Manifest;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,12 @@ class HomeController extends BaseController
 {
     public function index()
     {
-        $unreadMessageCount = 100;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        $unreadMessageCount = min($unreadMessageCount, 99);
 
         $messages = [];
 

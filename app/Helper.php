@@ -195,23 +195,12 @@ class Helper
         return (is_numeric($x) ? intval($x) == $x : false);
     }
 
-    public static function showMessage($content, $limit = -1)
+    public static function showMessage($template, $content, $limit = -1)
     {
-        if (is_string($content)) {
-            $content = json_decode($content, true);
-        }
-
-        if (is_object($content)) {
-            $content = json_decode(json_encode($content), true);
-        }
-
-        $messageTemplateName = $content['template'];
-        $messageParams = $content['params'] ?? [];
-
         $local = \App::getLocale();
-        $messageContent = config('message_template.' . $messageTemplateName . '.' . $local);
+        $messageContent = config('message_template.' . $template . '.' . $local);
 
-        foreach ($messageParams as $key => $value) {
+        foreach ($content as $key => $value) {
             if (is_array($value)) {
                 continue;
             }
