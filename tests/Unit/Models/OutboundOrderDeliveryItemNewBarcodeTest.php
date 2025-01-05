@@ -1,5 +1,7 @@
 <?php
 
+namespace Tests\Unit\Models;
+
 use App\Helper;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Services\Notify\Feishu;
