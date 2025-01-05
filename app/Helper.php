@@ -8,6 +8,8 @@ use Exception;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use OSS\Credentials\StaticCredentialsProvider;
+use OSS\OssClient;
 
 class Helper
 {
@@ -138,6 +140,7 @@ class Helper
         $accessKeyId = config('filesystems.disks.oss.access_key');
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
         $endpoint = config('filesystems.disks.oss.endpoint');
+        $region = config('filesystems.disks.oss.region');
         $bucket = config('filesystems.disks.oss.bucket');
 
         if (!$isBase64) {
@@ -157,7 +160,12 @@ class Helper
         }
 
         try {
-            $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
+            $ossClient = new \OSS\OssClient([
+                "provider" => new StaticCredentialsProvider($accessKeyId, $accessKeySecret),
+                "endpoint" => $endpoint,
+                "signatureVersion" => OssClient::OSS_SIGNATURE_VERSION_V4,
+                "region" => $region
+            ]);
             $options = array(
                 \OSS\OssClient::OSS_HEADERS => array(
                     'Cache-Control' => 'no-cache',
