@@ -2,6 +2,7 @@
 
 namespace App\Services\AsyncTask\ExcelWriter\Service\Inbound;
 
+use App\InboundOrder;
 use App\Services\AsyncTask\ExcelWriter\Service\DefaultWriter;
 
 class InboundOrderWriter extends DefaultWriter

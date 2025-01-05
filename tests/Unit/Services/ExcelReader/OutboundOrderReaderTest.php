@@ -7,8 +7,6 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
-use App\Services\ExcelReader\OutboundOrderReader;
-use App\ShippingOrder;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -169,9 +167,13 @@ class OutboundOrderReaderTest extends FeatureTestCase
     }
 
 
+    /**
+     * @return void
+     * @group v2excel
+     */
     public function testSetPackageType()
     {
-        $reader = new OutboundOrderReader($this->user->id);
+        $reader = new \App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader();
         // 断言会抛出异常
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("Line: 1 是否添加包材必填");

@@ -100,6 +100,9 @@ class CommodityReader extends ExcelReader implements WithColumnLimit, OnEachRow,
                 }
             });
             $system_category = array_column(config('commodity_categories'), 'id', 'chinese_name');
+            if (!isset($system_category[$row['categoryName']])) {
+                throw new LogicException('分类不存在');
+            }
             $row['category_id'] = $system_category[$row['categoryName']];
             unset($row['categoryName']);
             $row['hasBattery'] = $row['hasBattery'] == '是';

@@ -1671,21 +1671,6 @@ parameters:
 			path: app/Services/EBay/EBayService.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Services/ExcelReader/BulkOutboundOrderCustomerLabelReader.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Services/ExcelReader/ReturnOrderReader.php
-
-		-
-			message: "#^Property App\\\\Services\\\\ExcelReader\\\\WarehouseEntryReader\\:\\:\\$reader is never read, only written\\.$#"
-			count: 1
-			path: app/Services/ExcelReader/WarehouseEntryReader.php
-
-		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\Logger\\:\\:buildLog\\(\\)\\.$#"
 			count: 1
 			path: app/Services/Inventory/Logger/Logger.php

@@ -3,13 +3,21 @@
 namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
+use App\Commodity;
+use App\Services\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
-use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Services\BackendTask\BackendTaskService;
+use Exception;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Mockery;
 
 class ExcelReaderTest extends FeatureTestCase
 {
@@ -31,12 +39,15 @@ class ExcelReaderTest extends FeatureTestCase
         '物流渠道',
     ];
 
+    protected int $userId;
+
     public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $userInfo = User::where(['id' => 80000])->first();
+        $this->userId = $userInfo->id;
         $this->signIn($userInfo);
     }
 
@@ -123,6 +134,7 @@ class ExcelReaderTest extends FeatureTestCase
 
     /**
      * 上传一个后缀名不是xlsx的文件
+     * @group v2excel
      */
     public function testNotXlsxFile()
     {
@@ -138,6 +150,7 @@ class ExcelReaderTest extends FeatureTestCase
 
     /**
      * 上传文件格式不正确，实际填写上传页不存在，请检查
+     * @group v2excel
      */
     public function testSheetNotExist()
     {
@@ -156,6 +169,7 @@ class ExcelReaderTest extends FeatureTestCase
 
     /**
      * 上传文件格式不正确，实际填写上传页为空，请检查
+     * @group v2excel
      */
     public function testSheetEmpty()
     {
@@ -200,6 +214,7 @@ class ExcelReaderTest extends FeatureTestCase
 
     /**
      * 上传文件格式不正确，表头不匹配，请检查
+     * @group v2excel
      */
     public function testHeaderNotMatch()
     {
@@ -245,6 +260,7 @@ class ExcelReaderTest extends FeatureTestCase
 
     /**
      * 成功导入产品 - 创建一个异步任务
+     * @group v2excel
      */
     public function testImportSuccess()
     {
@@ -308,6 +324,7 @@ class ExcelReaderTest extends FeatureTestCase
 
     /**
      * 成功退件订单导入 - 创建一个异步任务
+     * @group v2excel
      */
     public function testReturnOrderImportSuccess()
     {
@@ -354,3 +371,5 @@ class ExcelReaderTest extends FeatureTestCase
         $this->assertTrue($res);
     }
 }
+
+

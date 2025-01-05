@@ -187,6 +187,11 @@ class OutboundOrderReader extends ExcelReader implements WithColumnLimit, OnEach
                     'count'        => $row['count']
                 ]);
             }
+
+            if (isset($shippingChannel)) {
+                $shippingChannel->verifyOrderShippingLimits($this->order);
+            }
+
             $service = BackendTaskService::makeFromExisted($id);
             $proJob = $service->processJob($data['identifier']);
             if (!$proJob) {
