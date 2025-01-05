@@ -193,27 +193,24 @@ class OutboundOrderDelivery extends AppModel implements Auditable
     {
         return $this->unfitCustomChannelBarcodes();
     }
-
-    public function getPackingSlipUrlAttribute()
+    public function getPackingSlipUrlAttribute($packingSlipUrl): ?string
     {
-
-        $rawUrl = $this->attributes['packing_slip_url'];
-        if ($rawUrl) {
-            return Helper::ossUrl($rawUrl);
-        }
-
-        return null;
+        return Helper::ossUrl($packingSlipUrl);
     }
 
-    public function getBillOfLandingAttribute()
+    public function setPackingSlipUrlAttribute($packingSlipUrl): void
     {
-        $rawUrl = $this->attributes['bill_of_landing'];
+        $this->attributes['packing_slip_url']  = Helper::ossPath($packingSlipUrl);
+    }
 
-        if ($rawUrl) {
-            return Helper::ossUrl($rawUrl);
-        }
+    public function getBillOfLandingAttribute($billOfLanding): ?string
+    {
+        return Helper::ossUrl($billOfLanding);
+    }
 
-        return null;
+    public function setBillOfLandingAttribute($billOfLanding): void
+    {
+        $this->attributes['bill_of_landing']  = Helper::ossPath($billOfLanding);
     }
 
     public function checkPackingSlip()
@@ -460,16 +457,5 @@ class OutboundOrderDelivery extends AppModel implements Auditable
                 );
             }
         });
-    }
-
-    public function setPackingSlipUrlAttribute($value)
-    {
-        $this->attributes['packing_slip_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
-    }
-
-
-    public function setBillOfLandingAttribute($value)
-    {
-        $this->attributes['bill_of_landing']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 }

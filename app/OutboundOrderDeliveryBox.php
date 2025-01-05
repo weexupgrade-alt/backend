@@ -53,6 +53,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         'packing_material_id',
         'delivery_id',
         'dimension_info',
+        'label_image_url'
     ];
 
     protected $appends = ['itemIds'];
@@ -191,6 +192,16 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->getLabelImageUrl('pdf');
     }
 
+    /**
+     * @desc 保存 label_image_url 时，将图片地址转换为 oss 相对地址
+     * @param $value
+     * @return void
+     */
+    public function setLabelImageUrlAttribute($value): void
+    {
+        $this->attributes['label_image_url']  = Helper::ossPath($value);
+    }
+
     public function getLabelImageUrl($force = null)
     {
         $rawUrl = $this->attributes['label_image_url'];
@@ -212,6 +223,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
             return $url;
         }
+        // 只有一个地方在调用这个方法，下面这段逻辑应该不会在被执行了 转换图片为pdf
 
         $prefix = '';
         if ($force === 'pdf') {
@@ -289,11 +301,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         return $weight;
-    }
-
-    public function setLabelImageUrlAttribute($value)
-    {
-        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
 

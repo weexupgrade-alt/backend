@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helper;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Services\Robot\RobotPutawayService;
@@ -191,5 +192,26 @@ class RobotPutawayJobTask extends Model implements Auditable
         ->where('storage_area', $this->storage_area)
         ->where('warehouse_id', $this->warehouse_id)
         ->first();
+    }
+
+    /**
+     * @desc 机器人保存图片地址时候自动转换为oss相对路径 这里取的是商品的图片 会有一个问题商品图片更新的时候这里的图片地址不会更新
+     * @param $itemImageUrl
+     * @return void
+     */
+    public function setItemImageUrlAttribute($itemImageUrl): void
+    {
+        $this->attributes['item_image_url'] = Helper::ossPath($itemImageUrl);
+    }
+
+
+    /**
+     * @desc 机器人获取商品图片地址
+     * @param $itemImageUrl
+     * @return string|null
+     */
+    public function getItemImageUrlAttribute($itemImageUrl): ?string
+    {
+        return Helper::ossUrl($itemImageUrl);
     }
 }

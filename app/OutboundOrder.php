@@ -1052,6 +1052,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return null;
     }
 
+    /**
+     * @desc 保存 CN22FormUrl 转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setCn22FormUrlAttribute($value): void
+    {
+        $this->attributes['cn22_form_url'] = Helper::ossPath($value);
+    }
+
     public function getSortImageUrlAttribute()
     {
         if ($this->isUserDefinedChannelOrder()) {
