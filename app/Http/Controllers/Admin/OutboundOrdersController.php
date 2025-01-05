@@ -686,6 +686,11 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
+    /**
+     * @param ChangeShippingChannelRequest $request
+     * @return JsonResponse
+     * 变更物流渠道的查询接口
+     */
     public function changeShippingChannel(ChangeShippingChannelRequest $request)
     {
         $orderId = $request->input('orderId');
@@ -709,6 +714,10 @@ class OutboundOrdersController extends BaseController
             if (!$order) {
                 return $this->response([], '未查找到相应订单, 请核对订单号', 404);
             }
+
+            if ($order->isBulkOrder()) {
+                return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
+            }
         }
 
         return $this->response(compact(
@@ -718,10 +727,20 @@ class OutboundOrdersController extends BaseController
         ));
     }
 
+    /**
+     * 变更订单物流渠道
+     * @param mixed $id
+     * @param \Illuminate\Http\Request $request
+     * @return JsonResponse|mixed
+     */
     public function changeOrderShippingChannel($id, Request $request)
     {
         $order = OutboundOrder::find($id);
         $newChannelKey = $request->input('newChannelKey');
+
+        if ($order->isBulkOrder()) {
+            return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
+        }
 
         if (!$order) {
             return $this->response([], '未查找到订单', 404);
