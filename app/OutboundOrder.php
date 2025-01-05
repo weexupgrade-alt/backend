@@ -733,12 +733,23 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 原大宗的逻辑
         if ($this->isBulkOrder()) {
             foreach ($this->deliveries as $delivery) {
-                if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                    if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                        if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
-                            throw new LogicException('bill third party account required.');
-                        }
+                // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
+                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $delivery->getShippingChannel();
+
+                    // 验证第三方账号
+                    if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
                         return true;
+                    }
+                } else {
+                    if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
+                        if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                            if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
+                                throw new LogicException('bill third party account required.');
+                            }
+                            return true;
+                        }
                     }
                 }
             }
@@ -2214,17 +2225,36 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
-                    $delivery->getLabel();
-                    $count++;
-                } elseif ($delivery->isCustomChannel()) {
-                    $bool = $delivery->boxes->every(
-                        function ($value, $key) {
-                            return $value->tracking_no;
-                        }
-                    );
-                    if ($bool) {
+                // 去掉渠道显性判断 FedEx_GRD 3. 是否自动获取 label 是
+                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $delivery->getShippingChannel();
+                    if ($shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) {
+                        $delivery->getLabel();
                         $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
+                    }
+                } else {
+                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
+                        $delivery->getLabel();
+                        $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
                     }
                 }
             } catch (LogicException $exception) {
