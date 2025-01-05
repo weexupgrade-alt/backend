@@ -10,6 +10,7 @@ use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
 use Webit\Util\EvalMath\EvalMath;
 use App\Services\Notify\Feishu;
+use Illuminate\Support\Facades\Cache;
 
 class ShippingChannel
 {
@@ -1538,10 +1539,21 @@ class ShippingChannel
         $errors = $this->available($weight, $length, $width, $height);
 
         if (!empty($errors)) {
-            $errorMsg = "errors:" . json_encode($errors, JSON_UNESCAPED_UNICODE);
-            $errorMsg .= ",shipping_channel_key:" . $order->shipping_channel_key;
-            $errorMsg .= ",weight:{$weight}, length:{$length}, width:{$width}, height:{$height}";
-            $errorMsg .= ",user_id:{$order->user_id},warehouse_id:{$order->warehouse_id},package_type:{$order->package_type},items:";
+            $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
+            $packageType = $order->package_type;
+            $packingMaterialsConfig = config('packing_materials');
+            $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
+            if ($packingMaterialBarcode) {
+                $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
+                    return PackingMaterial::all(); // 从数据库中获取所有包材
+                });
+                $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
+                $errorMsg .= "<br>**包材**：" . $packingMaterial->name . "<br>**包材重量**: " . $packingMaterial->weight;
+            } else {
+                $errorMsg .= "<br>**包材**：无";
+            }
+            $errorMsg .= "<br>**渠道**: " . $order->shipping_channel_key;
+            $errorMsg .= "<br>**客户ID**: {$order->user_id}<br>**仓库**: {$warehouse->code}<br>**产品列表**:";
 
             $commodities = array_map(function ($item) {
                 return [
@@ -1558,7 +1570,8 @@ class ShippingChannel
 
             $errorMsg .= json_encode($commodities);
             \App\Helper::writeLog('outbound-order-shipping-channel-verify-erros', $errorMsg);
-            Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制，错误信息：' . $errorMsg);
+            // 观察一周无异常，关闭飞书推送，仅保留日志
+            // Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制。' . $errorMsg);
             throw new LogicException('产品与包材的尺寸重量超过渠道限制');
         }
 

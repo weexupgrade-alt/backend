@@ -779,6 +779,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException(__('exceptions.shipping-channel-required'));
         }
 
+
+        if ((!$scanParams || !$scanParams['weight']) && $this->package_type && !$this->actual_weight) {
+            $warehouse = Warehouse::find($this->warehouse_id);
+            $weight = ShippingOrder::itemsSumWeightWithPackage($this->items, $this->package_type, $warehouse);
+        }
+
         $shippingChannel = $this->getShippingChannel();
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
