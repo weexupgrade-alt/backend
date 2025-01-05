@@ -17,10 +17,10 @@ class AuditTagsTest extends TestCase
     }
 
     /**
-     * @group testGetCurrentRequestUUidAndUserAndRoleName_SetAndGetSame
+     * @group testGetCurrentRequestUUidAndUserAndRoleNameSetAndGetSame
      * @return void
      */
-    public function testGetCurrentRequestUUidAndUserAndRoleName_SetAndGetSame()
+    public function testGetCurrentRequestUUidAndUserAndRoleNameSetAndGetSame()
     {
         // 模拟已认证用户
         $user = new \stdClass();
