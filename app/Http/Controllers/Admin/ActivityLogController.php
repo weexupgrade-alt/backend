@@ -5,13 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\OutboundOrder;
-use App\WarehouseStorage;
-use Illuminate\Http\Request;
 use App\Http\Requests\Admin\ActivityLogController\ListRequest;
 use App\InboundOrder;
+use App\OutboundOrder;
 use App\Services\DataCompass\DataCompassService;
-use Illuminate\Support\Arr;
+use App\WarehouseStorage;
 
 class ActivityLogController extends BaseController
 {
@@ -31,10 +29,10 @@ class ActivityLogController extends BaseController
             'inboundOrder' => [
                 'subject_type' => InboundOrder::class,
             ],
-            'outboundOrder'=>[
-                'subject_type' => OutboundOrder::class.','.BulkOutboundOrder::class,
+            'outboundOrder' => [
+                'subject_type' => OutboundOrder::class . ',' . BulkOutboundOrder::class,
             ],
-            'warehouseStorage'=>[
+            'warehouseStorage' => [
                 'subject_type' => WarehouseStorage::class,
             ],
         ];
