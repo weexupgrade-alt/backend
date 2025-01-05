@@ -32,12 +32,12 @@ use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -545,7 +545,7 @@ class OutboundOrdersController extends BaseController
             }
             //默认三个月
             if (!$removeTime) {
-                $to = \now()->endOfDay();
+                $to = now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $ordersQuery->whereBetween('created_at', [$from, $to]);
             }

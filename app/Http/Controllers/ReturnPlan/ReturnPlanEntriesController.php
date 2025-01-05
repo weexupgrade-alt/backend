@@ -15,16 +15,17 @@ use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
-use App\Services\ExcelReader\ReturnPlanEntryReader;
-use App\Services\ExcelWriter\UserReturnPlanEntryWriter;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Return\UserReturnPlanEntryWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\User;
 use App\Warehouse;
 use Carbon\Carbon;
 use DB;
+use Excel;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -43,21 +44,21 @@ class ReturnPlanEntriesController extends BaseController
         return $data;
     }
 
-    public function batchStore(Request $request)
+    /**
+     * @throws LogicException
+     * 计划退仓批量异步导入
+     */
+    public function batchStore(Request $request): JsonResponse
     {
-        /** @psalm-suppress NoInterfaceProperties */
-        /** @var User|null $user */
-        $user = \Auth::user();
-        $reader = new ReturnPlanEntryReader($user->id);
+        $reader = new ReturnPlanEntryReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
             throw new LogicException($message);
         } catch (Exception $e) {
             $message = $e->getMessage();
-            $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_writer_log', $message);
             throw new LogicException($message);
         }
