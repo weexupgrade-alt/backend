@@ -371,5 +371,3 @@ class ExcelReaderTest extends FeatureTestCase
         $this->assertTrue($res);
     }
 }
-
-
