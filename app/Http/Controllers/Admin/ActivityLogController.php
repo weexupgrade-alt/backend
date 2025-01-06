@@ -46,6 +46,14 @@ class ActivityLogController extends BaseController
         $subjectType = $logNameTypeMaps[$logName]['subject_type'];
         $page = $request->input('page', 1);
         $perPage = $request->input('perPage', 20);
+
+        //储位需要转换成格式：仓库ID-区域-储位号
+        if ($logName == 'warehouseStorage') {
+            $warehouseStorageInfo = WarehouseStorage::query()->find($identifier);
+            if ($warehouseStorageInfo) {
+                $identifier = sprintf('%s-%s-%s', $warehouseStorageInfo->warehouse_id, $warehouseStorageInfo->storage_area, $warehouseStorageInfo->container_id);
+            }
+        }
         /**
          * @var DataCompassService $dataCompassService
          */
