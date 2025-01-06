@@ -933,21 +933,37 @@ class ChargeManager
     {
         return $this->getChargeManagerConfigs('busyTime');
     }
+
+    /**
+     * 从用户面板获取价格表
+     * (后期可删除)
+     */
+    public function chargeItemsAtOnceUserPanel()
+    {
+        return [];
+    }
     /**
      * 用于比较主服务和用户面板计算的两个价格表，判断是否有差异，并将结果推送飞书
-     * @param $origin  主服务计算的价格表
-     * @param $userPanel  用户面板计算的价格表
+     * (后期可删除)
+     * @return string 错误信息
      */
-    protected function comparePriceTables($origin, $userPanel)
+    public function comparePriceTables()
     {
+        try {
+            $origin = $this->chargeItemsAtOnce();
+            $userPanel = $this->chargeItemsAtOnceUserPanel();
+        } catch (\Throwable $th) {
+            Feishu::sendNotifyText('比较计算的价格表异常：' . $th->getMessage() . PHP_EOL . $th->getTraceAsString(), Feishu::LEVEL_ERROR, [Feishu::TAG_CHARGE]);
+            return $th->getMessage();
+        }
         $mapFunc = function ($item) {
             if ($item instanceof ChargeItem) {
                 return $item->toArray(); // 将ChargeItem转换为数组，后续才可以JSON序列化
             }
             return [];
         };
-        $originArr = array_map($mapFunc, $origin);
-        $userPanelArr = array_map($mapFunc, $userPanel);
+        $originArr = array_values(array_map($mapFunc, $origin));
+        $userPanelArr = array_values(array_map($mapFunc, $userPanel));
         $originSum = round(array_sum(data_get($originArr, '*.price', 0)), 2);
         $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
 
@@ -955,10 +971,14 @@ class ChargeManager
         $message = "【{$chargeableClass}】{$this->chargeable->id}计算总价:{$originSum}";
         if ($originSum != $userPanelSum) {
             $message = "主服务与用户面板计算价格表有误：【{$chargeableClass}】{$this->chargeable->id}" . PHP_EOL;
-            $message .= "主服务价格表：" . json_encode($originArr) . PHP_EOL;
-            $message .= "用户面板价格表：" . json_encode($userPanelArr) . PHP_EOL;
+            $message .= '```JSON' . PHP_EOL;
+            $message .= '// 主服务价格表：' . PHP_EOL ;
+            $message .= json_encode($originArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            $message .= '// 用户面板价格表：'  . PHP_EOL;
+            $message .= json_encode($userPanelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            $message .= '```' . PHP_EOL;
             Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
-            return;
+            return $message;
         }
 
         $threshold = 5; // 校验成功累计数量推送消息的阈值
@@ -970,5 +990,6 @@ class ChargeManager
             $redisData = '';
         }
         Redis::set($redisKey, $redisData);
+        return $message;
     }
 }

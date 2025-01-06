@@ -154,7 +154,7 @@ class UnloadingFullManager extends ChargeManager
                             ->unique()
                             ->count()
         ];
-        $package_tables = $service->getChargePackages(
+        return $service->getChargePackages(
             $this->getPackageNameMap(get_class($this)),
             UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
             UserPanelService::CHARGE_TYPE_AT_ONCE,
@@ -163,15 +163,6 @@ class UnloadingFullManager extends ChargeManager
             $this->chargeable->warehouse_id,
             $extraParam
         );
-
-        $price_tables = [];
-        foreach ($package_tables as $price) {
-            $chargeItem = new ChargeItem($price['name'], $price['base'], ['discount' => $price['discount']], [], $price['meta']);
-            if ($chargeItem->base() > 0) { // 过滤价格为 0 的数据
-                $price_tables[] = $chargeItem;
-            }
-        }
-        return $price_tables;
     }
 
     public function executeChargeAtOnce($force = false)
@@ -186,10 +177,7 @@ class UnloadingFullManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        // 比较计算的价格表差异
-        $originPriceTable = $this->chargeItemsAtOnce();
-        $userPriceTable = $this->chargeItemsAtOnceUserPanel();
-        $this->comparePriceTables($originPriceTable, $userPriceTable);
+        $this->comparePriceTables();
     }
 
     public function getChargeDiscountWithName($chargeName, $operator = '*')

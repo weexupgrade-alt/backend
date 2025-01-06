@@ -9,6 +9,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\PutawayWarehouseCommodityBatch;
 use App\ReturnOrder;
+use App\Services\Charge\ChargeItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -70,6 +71,9 @@ class UserPanelService
 
     // 计费套餐类型
     public const PACKAGE_TYPE_INBOUND_ORDER = 'inbound_order';
+    public const PACKAGE_TYPE_OUTBOUND_ORDER = 'outbound_order';
+    public const PACKAGE_TYPE_RETURN_PLAN = 'return_plan';
+    public const PACKAGE_TYPE_RETURN_ORDER = 'return_order';
 
     public const KEY_PRODUCT_ACTIVE_MAX = "active_max";
     public const KEY_PRODUCT_HAS_BATTERY = "has_battery";
@@ -1225,6 +1229,16 @@ class UserPanelService
         ];
         $data = array_merge($common, $extraParam);
 
-        return $this->request('ChargePackages', 'POST', '/charge_packages/get_charges', ['json' => $data], 'data', 'throw');
+        $packageTable = $this->request('ChargePackages', 'POST', '/charge_packages/get_charges', ['json' => $data], 'data', 'throw');
+
+        // 将获取的列表型价格表转换为 ChargeItem 集合
+        $priceTable = [];
+        foreach ($packageTable as $price) {
+            $chargeItem = new ChargeItem($price['name'], $price['base'], ['discount' => $price['discount']], [], $price['meta']);
+            if ($chargeItem->base() > 0) { // 过滤价格为 0 的数据
+                $priceTable[] = $chargeItem;
+            }
+        }
+        return $priceTable;
     }
 }

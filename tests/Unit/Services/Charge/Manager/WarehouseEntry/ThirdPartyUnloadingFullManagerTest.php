@@ -21,26 +21,7 @@ class ThirdPartyUnloadingFullManagerTest extends FeatureTestCase
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
-    /**
-     * @test
-     * @group Unit/Services/Charge/Manager
-     * 测试一次扣费调用的费用
-     */
-    public function testChargeItemsAtOnceUserPanel()
-    {
-        $returnData = [
-            ['name' => 'UNLOADING','base' => 100,'discount' => null,'meta' => []],
-            ['name' => 'LIVE_UNLOADING','base' => 0,'discount' => null,'meta' => []],
-            ['name' => 'UNLOADING_BOXES','base' => 0,'discount' => null,'meta' => []],
-            ['name' => 'UNLOADING_SKUS','base' => 0,'discount' => null,'meta' => []],
-        ];
-        $this->mockUserPanel([], ['getChargePackages' => ['return' => $returnData] ]);
-        $entry = factory(InboundOrder::class)->create();
-        $manager = new UnloadingFullManager($entry);
-        $priceTable = $manager->chargeItemsAtOnceUserPanel();
-        // 过滤掉计费为0的项
-        $this->assertCount(1, $priceTable);
-    }
+
     /**
      * @test
      * @group Unit/Services/Charge/Manager

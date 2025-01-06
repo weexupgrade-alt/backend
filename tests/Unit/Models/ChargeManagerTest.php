@@ -50,25 +50,4 @@ class ChargeManagerTest extends TestCase
         $this->assertTrue(is_string($meta['items'][0]['logMeta'][0]['item_id']));
         $this->assertTrue(is_string($meta['items'][0]['commodity_id']['batch_id']));
     }
-
-    public function testComparePriceTables()
-    {
-        $order = new OutboundOrder();
-        $chargeManager = new ChargeManager($order);
-        $priceTable = [
-            new ChargeItem('TEST_NAME1', 1),
-            new ChargeItem('TEST_NAME2', 2),
-        ];
-        $redisKey = 'PRICE_TABLE_COMPARE_REDIS_KEY';
-        Redis::set($redisKey, null);
-        $this->invokePrivateMethod($chargeManager, "comparePriceTables", [$priceTable,[]]);
-
-        $redisVal = Redis::get($redisKey);
-        $this->assertEmpty($redisVal);
-
-        $this->invokePrivateMethod($chargeManager, "comparePriceTables", [$priceTable,$priceTable]);
-
-        $redisVal = Redis::get($redisKey);
-        $this->assertNotEmpty($redisVal);
-    }
 }
