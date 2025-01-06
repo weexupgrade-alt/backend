@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $ended_at
  * @property string $download_url
  * @property string $error_log_download_url
+ * @property string|null $error_log_json
  */
 class BackendTask extends Model implements Auditable
 {
