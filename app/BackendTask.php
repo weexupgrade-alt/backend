@@ -159,7 +159,7 @@ class BackendTask extends Model implements Auditable
     protected static function decoratedSelects()
     {
         $selects = ['id', 'type', 'status', 'user_type', 'user_id', 'progress_total', 'progress_current',
-            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url', 'error_log_download_url'];
+            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url', 'error_log_download_url', 'error_log_json'];
         return $selects;
     }
 
