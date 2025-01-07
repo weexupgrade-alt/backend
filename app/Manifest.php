@@ -139,9 +139,9 @@ class Manifest extends Model implements Auditable
         $this->attributes['international_url']  = Helper::ossPath($internationalUrl);
     }
 
-    public function getOsmUrlAttribute(): ?string
+    public function getOsmUrlAttribute($osmUrl): ?string
     {
-        return Helper::ossUrl($this->osm_url);
+        return Helper::ossUrl($osmUrl);
     }
 
     public function setOsmUrlAttribute($osmUrl): void
