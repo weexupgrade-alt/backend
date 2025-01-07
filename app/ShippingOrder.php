@@ -473,6 +473,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             static::STATE_SORTING,
             static::STATE_SORTED,
             static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
             static::STATE_FINISHED,
             BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
             BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
