@@ -771,7 +771,9 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
-                $shippingChannel->verifyOrderShippingLimits($order);
+                if ($shippingChannel) {
+                    $shippingChannel->verifyOrderShippingLimits($order);
+                }
             });
         } else {
             // 大宗订单的更新
@@ -1069,6 +1071,7 @@ class OutboundOrdersController extends BaseController
                 $userId = \auth()->id();
                 $warehouseId = Auth::user()->default_warehouse;
 
+                $shippingChannel = null;
                 if (!empty($shippingChannelKey)) {
                     $shippingChannel = ShippingChannel::get(
                         $shippingChannelKey,
@@ -1123,8 +1126,9 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
-
-                $shippingChannel->verifyOrderShippingLimits($order);
+                if ($shippingChannel != null) {
+                    $shippingChannel->verifyOrderShippingLimits($order);
+                }
             });
             return $this->response();
         } else {
