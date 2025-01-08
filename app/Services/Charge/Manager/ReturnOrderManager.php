@@ -4,9 +4,12 @@ namespace App\Services\Charge\Manager;
 
 use App\ReturnOrder;
 use App\Services\Charge\ChargeItem;
+use App\Services\UserPanel\UserPanelService;
 
 class ReturnOrderManager extends ChargeManager
 {
+    public const PACKAGE_NAME_RETURN_ORDER = 'return_order';
+
     public function __construct(ReturnOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -27,6 +30,51 @@ class ReturnOrderManager extends ChargeManager
         )->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $length = $this->chargeable->length;
+        $width = $this->chargeable->width;
+        $height = $this->chargeable->height;
+        $weight = $this->chargeable->weight;
+        $totalVolume = ReturnOrder::getTotalVolume($this->chargeable);
+        $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
+        $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'shipping_channel_key' => $this->chargeable->shipping_channel_key,
+            'postal_code' => $postalCode,
+            'country_code' => $countryCode,
+            'length' => $length,
+            'width' => $width,
+            'height' => $height,
+            'weight' => $weight,
+            'total_volume' => $totalVolume,
+        ];
+        $packageTable = $service->getChargePackages(
+            self::PACKAGE_NAME_RETURN_ORDER,
+            UserPanelService::PACKAGE_TYPE_RETURN_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+
+        // 运费及依赖运费的燃油费
+        $packageTable[] = $this->getShippingCharge();
+        $packageTable[] = $this->getFuelCharge();
+
+        return collect($packageTable)->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+    public function doChargeSuccess()
+    {
+        $this->comparePriceTables();
     }
 
     public function executeChargeAtOnce($force = false)
