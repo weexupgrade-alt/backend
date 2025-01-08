@@ -236,7 +236,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     {
         $actions = ['view'];
 
-        if (empty($this->deleted_at)) {
+        if ($this->isState(static::STATE_DRAFT)) {
             $actions = array_merge($actions, ['delete']);
         }
 

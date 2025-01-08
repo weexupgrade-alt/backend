@@ -1636,20 +1636,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        if (!$this->is_robot_pickable) {
-            try {
-                foreach ($this->items as $item) {
-                    // 统计发货区域
-                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse->id);
-                    RobotOrderJob::checkStorageAvailable($this, $item->commodity_id, $storageArea);
-                }
-                $this->is_robot_pickable = true;
-                $this->save();
-            } catch (LogicException $e) {
-                // 无法使用机器人拣货
-                Helper::writeLog('outbound-orders-check-robot-pickable', $this->orderId . "\n" . $e->getMessage());
+        try {
+            foreach ($this->items as $item) {
+                // 统计发货区域
+                $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse->id);
+                RobotOrderJob::checkStorageAvailable($this, $item->commodity_id, $storageArea);
             }
+            $this->is_robot_pickable = true;
+            $this->save();
+        } catch (LogicException $e) {
+            // 无法使用机器人拣货
+            Helper::writeLog('outbound-orders-check-robot-pickable', $this->orderId . "\n" . $e->getMessage());
         }
+
         return $this->is_robot_pickable;
     }
 

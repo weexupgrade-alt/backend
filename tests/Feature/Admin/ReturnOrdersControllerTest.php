@@ -103,4 +103,19 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         // 没有未释放的排他锁
         $this->assertEquals(0, WarehouseStoragePutawayHoldLog::whereNull('released_at')->count());
     }
+
+    public function testDestroySuccess()
+    {
+        // 创建一个测试订单
+        $order = factory(ReturnOrder::class)->create();
+        // 调用 destroy 方法
+        // $response = $this->delete("/admin/return-orders/{$order->id}");
+
+        $this->adminSignIn(factory(AdminUser::class)->create())->delete(
+            route('admin.return-orders.destroy', $order->id)
+        )->assertStatus(200);
+
+        // 断言订单已被删除
+        $this->assertNotNull($order->fresh()->deleted_at);
+    }
 }
