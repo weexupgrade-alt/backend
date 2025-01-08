@@ -317,4 +317,14 @@ class ReturnOrdersController extends BaseController
 
         return $this->response($res);
     }
+
+    public function destroy($id)
+    {
+        $order = ReturnOrder::find($id);
+        if ($order) {
+            $order->delete();
+        }
+
+        return $this->response();
+    }
 }
