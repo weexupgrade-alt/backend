@@ -13,10 +13,10 @@ use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\Rules\SnowflakeId;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\AdminWarehouseEntryShowExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseEntryExcelWriter;
-use App\Services\ExcelWriter\WarehouseEntryShowWriter;
-use App\Services\ExcelWriter\WarehouseEntryWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderHostShowExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -167,13 +167,13 @@ trait AdminWarehouseEntriesController
             $user = Auth::guard('admin')->user();
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
-            $exportName = WarehouseEntryExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
+            $exportName = InboundOrderExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
             $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
             $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
             //创建任务
-            $dataRedis['list'] = (new WarehouseEntryWriter($entries, $exportName))->toDataArray();
+            $dataRedis['list'] = (new InboundOrderWriter($entries, $exportName))->toDataArray();
             try {
-                $makeData = WarehouseEntryExcelWriter::makeNew(
+                $makeData = InboundOrderExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -185,7 +185,7 @@ trait AdminWarehouseEntriesController
                             'trackingNumber'    => $request->input('trackingNumber'),
                             'queryDateRange'    => $request->input('queryDateRange'),
                         ],
-                        'concurrency' => WarehouseEntryExcelWriter::$concurrency
+                        'concurrency' => InboundOrderExcelWriter::$concurrency
                     ],
                     $startTime
                 );
@@ -193,7 +193,7 @@ trait AdminWarehouseEntriesController
                 $dataRedis['exportName'] = $exportName;
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
-                    ->redisLPush(WarehouseEntryExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(InboundOrderExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -202,7 +202,7 @@ trait AdminWarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    WarehouseEntryExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
@@ -329,22 +329,22 @@ trait AdminWarehouseEntriesController
             $warehouse = Warehouse::query()->find($warehouseEntry->warehouse_id);
             $warehouseEntry->warehouse = $warehouse;
             $user = Auth::guard('admin')->user();
-            $exportName = AdminWarehouseEntryShowExcelWriter::getExcelName($warehouseEntry->user_id, $warehouse->code);
-            $dataRedis['list'] = (new WarehouseEntryShowWriter($warehouseEntry, $exportName))->toDataArray();
+            $exportName = InboundOrderHostShowExcelWriter::getExcelName($warehouseEntry->user_id, $warehouse->code);
+            $dataRedis['list'] = (new InboundOrderShowWriter($warehouseEntry, $exportName))->toDataArray();
             try {
-                $makeData = AdminWarehouseEntryShowExcelWriter::makeNew(
+                $makeData = InboundOrderHostShowExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
                         'taskHash' => [$id],
-                        'concurrency' => AdminWarehouseEntryShowExcelWriter::$concurrency
+                        'concurrency' => InboundOrderHostShowExcelWriter::$concurrency
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['exportName'] = $exportName;
                 $res = (new AsyncTaskService())
-                    ->redisLPush(AdminWarehouseEntryShowExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(InboundOrderHostShowExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -353,7 +353,7 @@ trait AdminWarehouseEntriesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    AdminWarehouseEntryShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    InboundOrderHostShowExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);

@@ -195,9 +195,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'check_finish',
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_UNCHARGED,
-                'before' => function () {
-                    $this->checkFinish();
-                },
             ],
             [
                 'name' => 'check_revert',
@@ -770,6 +767,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException(__('exceptions.shipping-channel-required'));
         }
 
+
+        if ((!$scanParams || !$scanParams['weight']) && $this->package_type && !$this->actual_weight) {
+            $warehouse = Warehouse::find($this->warehouse_id);
+            $weight = ShippingOrder::itemsSumWeightWithPackage($this->items, $this->package_type, $warehouse);
+        }
+
         $shippingChannel = $this->getShippingChannel();
 
         if ($shippingChannel->getAttribute('disabled') == 'true') {
@@ -819,47 +822,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->save();
     }
 
-    // 完成扫描
-    public function checkFinish(bool $isValidateShippingChannel = true)
-    {
-        $channel = ShippingChannel::get(
-            $this->shipping_channel_key,
-            $this->user_id,
-            $this->warehouse_id
-        );
-
-        // $actualWeight = $this->actual_weight;
-        // $weight = $this->itemsWeight();
-
-        // 实际重量与数据一致 或 非可转换渠道，不转换
-        // $actualWeight == $weight ||
-        if (!$channel->canTransformPackage()) {
-            return;
-        }
-
-        // 是否验证渠道，默认验证
-        if ($isValidateShippingChannel) {
-            // 如果当前渠道是大包，则转小包
-            if ($channel->isPlusPackage()) {
-                $this->shipping_channel_key = $channel->transform2NormalPackage();
-                $channel = ShippingChannel::get(
-                    $this->shipping_channel_key,
-                    $this->user_id,
-                    $this->warehouse_id
-                );
-            }
-
-            // 试试小包渠道是否符合要求
-            $errors = $this->validateShippingChannel(false);
-
-            // 小包渠道不符合要求，转回大包
-            if ($errors) {
-                $this->shipping_channel_key = $channel->transform2PlusPackage();
-            }
-        }
-
-        $this->save();
-    }
 
     // IChargeable implements
     public function runCharge()
@@ -1083,6 +1045,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return Helper::ossUrl($this->attributes['cn22_form_url']);
         }
         return null;
+    }
+
+    /**
+     * @desc 保存 CN22FormUrl 转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setCn22FormUrlAttribute($value): void
+    {
+        $this->attributes['cn22_form_url'] = Helper::ossPath($value);
     }
 
     public function getSortImageUrlAttribute()
@@ -1659,20 +1631,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        if (!$this->is_robot_pickable) {
-            try {
-                foreach ($this->items as $item) {
-                    // 统计发货区域
-                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse->id);
-                    RobotOrderJob::checkStorageAvailable($this, $item->commodity_id, $storageArea);
-                }
-                $this->is_robot_pickable = true;
-                $this->save();
-            } catch (LogicException $e) {
-                // 无法使用机器人拣货
-                Helper::writeLog('outbound-orders-check-robot-pickable', $this->orderId . "\n" . $e->getMessage());
+        try {
+            foreach ($this->items as $item) {
+                // 统计发货区域
+                $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse->id);
+                RobotOrderJob::checkStorageAvailable($this, $item->commodity_id, $storageArea);
             }
+            $this->is_robot_pickable = true;
+            $this->save();
+        } catch (LogicException $e) {
+            // 无法使用机器人拣货
+            Helper::writeLog('outbound-orders-check-robot-pickable', $this->orderId . "\n" . $e->getMessage());
         }
+
         return $this->is_robot_pickable;
     }
 
@@ -2237,6 +2208,29 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     );
                     if ($bool) {
                         $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
+                    }
+                } else {
+                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
+                        $delivery->getLabel();
+                        $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
                     }
                 }
             } catch (LogicException $exception) {

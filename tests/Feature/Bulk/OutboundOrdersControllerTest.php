@@ -761,7 +761,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                         ],
                         'reference_1' => '1843373',
                         'reference_2' => '20230407_82793_BILL_TO_THIRD_7',
-                        'shipping_channel_key' => 'UPS_GRD',
+                        'shipping_channel_key' => 'FedEx_GRD',
                         'billThirdParty' => [
                             'bill_third_party_account' => 'R863V3',
                             'bill_third_party_postal_code' => '29180',
@@ -816,6 +816,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
 
+        $order->bill_third_party_account = null;
+        $order->bill_third_party_postal_code = null;
+        $order->save();
         $testResponse = $this->signIn($this->user)->patchJson(
             route('home.outbound-orders.change-state', ['id' => $order->id]),
             [

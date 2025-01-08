@@ -32,12 +32,12 @@ use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -549,7 +549,7 @@ class OutboundOrdersController extends BaseController
             }
             //默认三个月
             if (!$removeTime) {
-                $to = \now()->endOfDay();
+                $to = now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $ordersQuery->whereBetween('created_at', [$from, $to]);
             }
@@ -690,6 +690,11 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
+    /**
+     * @param ChangeShippingChannelRequest $request
+     * @return JsonResponse
+     * 变更物流渠道的查询接口
+     */
     public function changeShippingChannel(ChangeShippingChannelRequest $request)
     {
         $orderId = $request->input('orderId');
@@ -713,6 +718,10 @@ class OutboundOrdersController extends BaseController
             if (!$order) {
                 return $this->response([], '未查找到相应订单, 请核对订单号', 404);
             }
+
+            if ($order->isBulkOrder()) {
+                return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
+            }
         }
 
         return $this->response(compact(
@@ -722,10 +731,20 @@ class OutboundOrdersController extends BaseController
         ));
     }
 
+    /**
+     * 变更订单物流渠道
+     * @param mixed $id
+     * @param \Illuminate\Http\Request $request
+     * @return JsonResponse|mixed
+     */
     public function changeOrderShippingChannel($id, Request $request)
     {
         $order = OutboundOrder::find($id);
         $newChannelKey = $request->input('newChannelKey');
+
+        if ($order->isBulkOrder()) {
+            return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
+        }
 
         if (!$order) {
             return $this->response([], '未查找到订单', 404);

@@ -2,7 +2,6 @@
 
 namespace App\Services\Factories;
 
-use App\Exceptions\LogicException;
 use App\Services\ShippingChannels\DhlEcExpChannel;
 use App\Services\ShippingChannels\DhlEcExpPlusChannel;
 use App\Services\ShippingChannels\DhlEcMaxChannel;
@@ -39,7 +38,6 @@ class ShippingChannelFactory
      *
      * @param string $channelKey 渠道的标识符
      * @return ShippingChannel|null 返回渠道对象
-     * @throws LogicException
      */
     public static function create(string|null $channelKey): ?ShippingChannel
     {

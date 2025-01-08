@@ -26,7 +26,8 @@ class ReturnOrderManagerTest extends FeatureTestCase
      */
     public function getChargeTestData($name)
     {
-        $filePath = 'tests/files/ChargeManager/ReturnOrder.csv';
+        // $filePath = 'tests/files/ChargeManager/ReturnOrder.csv'; // 旺季用这个
+        $filePath = 'tests/files/ChargeManager/ReturnOrderNotBusy.csv'; // 非旺季用这个
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }

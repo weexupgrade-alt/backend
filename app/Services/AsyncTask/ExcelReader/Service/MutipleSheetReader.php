@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Services\AsyncTask\ExcelReader\Service;
+
+use Illuminate\Support\Facades\Log;
+use Maatwebsite\Excel\Concerns\SkipsUnknownSheets;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
+
+class MutipleSheetReader implements WithMultipleSheets, SkipsUnknownSheets
+{
+    private $importer;
+
+    public function __construct($importer)
+    {
+        $this->importer = $importer;
+    }
+
+    public function sheets(): array
+    {
+        return [
+            '实际填写上传页' => $this->importer,
+        ];
+    }
+
+    public function onUnknownSheet($sheetName)
+    {
+        Log::info('Sheet ' . $sheetName . ' skipped...');
+    }
+}
