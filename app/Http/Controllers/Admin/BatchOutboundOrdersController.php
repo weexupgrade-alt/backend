@@ -7,6 +7,11 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\BatchOutboundOrders\BatchSortWithRobotRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\BulkPrintStateRequest;
@@ -46,7 +51,6 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\InvalidCastException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -1235,7 +1239,9 @@ class BatchOutboundOrdersController extends BaseController
                 $outboundOrder->runEvent('cancel_sort');
 
                 // 删除对应的作业、子任务
-                $robotOrderJob->tasks()->delete();
+                $robotOrderJob->tasks()->each(function ($job) {
+                    $job->delete();
+                });
                 $robotOrderJob->delete();
             }
         });

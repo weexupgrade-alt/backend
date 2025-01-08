@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Http\Controllers\Home\BaseController;
+use App\Message;
+use Illuminate\Http\Request;
 use App\Models\SystemNotificationRecord;
 use App\Models\TemuSkuMap;
 use App\Services\Logic\Common\UserIndexLogic;
 use App\User;
 use App\Warehouse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class HomeController extends BaseController
@@ -26,8 +27,12 @@ class HomeController extends BaseController
         $outboundUncharged = CalculateUserUncharged::getUserOutBoundUncharged($user['id']);
         $outboundCADUncharged = CalculateUserUncharged::getUserOutBoundCADUncharged($user['id']);
 
-        $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 999, true);
-        $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        $unreadMessageCount = min($unreadMessageCount, 99);
 
         $notifications = config('system_notification');
         // TODO 缺英语通知
@@ -101,8 +106,12 @@ class HomeController extends BaseController
         $balance = $user['balance'];
         $credit = $user['credit'];
 
-        $messageServer = app('message_server')->getUnreadMessageCount(Auth::user()->id, 'main', 99, true);
-        $unreadMessageCount = $messageServer ? $messageServer['data'] : 0;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        $unreadMessageCount = min($unreadMessageCount, 99);
         return $this->response(compact('unreadMessageCount', 'balance', 'credit'));
     }
 

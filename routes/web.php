@@ -132,10 +132,10 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
 
         Route::post('api-token', 'AccountController@createApiToken')->name('home.account.create-token');
 
-        Route::post('messages/mark-all-as-read', 'MessagesController@markAllAsRead')->name('home.messages.mark-all-as-read');
+//        Route::post('messages/mark-all-as-read', 'MessagesController@markAllAsRead')->name('home.messages.mark-all-as-read');
+//        Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::post('messages/read-all-batch', 'MessagesController@readAllBatch')->name('home.messages.read-all-batch');
         Route::post('messages/mark-as-read-by-ids', 'MessagesController@readall')->name('home.messages.read-all-new');
-        Route::post('messages/read-all', 'MessagesController@readall')->name('home.messages.read-all');
         Route::resource('messages', 'MessagesController', ['as' => 'home']);
 
         Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('home.backend-task.active-num');
@@ -412,7 +412,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::post('messages/read-all-batch', 'MessagesController@readAllBatch')->name('admin.messages.read-all-batch');
     Route::resource('messages', 'MessagesController', ['as' => 'admin']);
-    Route::delete('messages/destroy-storage/{type}/{planid}/{id}', 'MessagesController@destroyStorage')->name('admin.message.destroy-storage');
+//    Route::delete('messages/destroy-storage/{type}/{planid}/{id}', 'MessagesController@destroyStorage')->name('admin.message.destroy-storage');
 
     Route::get('backend-task/active-num', 'BackendTaskController@activeNum')->name('admin.backend-task.active-num');
     Route::get('backend-task/{id}/details', 'BackendTaskController@details')->name('admin.backend-task.details');
@@ -431,4 +431,3 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 产品合并预处理
     Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('admin.commodities-merge-preprocess.commodity-plans');
 });
-

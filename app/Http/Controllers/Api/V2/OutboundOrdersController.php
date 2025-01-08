@@ -248,7 +248,7 @@ class OutboundOrdersController extends ApiController
 
         $res = null;
 
-        DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res) {
+        DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res, $shippingChannel) {
             try {
                 $order = new OutboundOrder(array_merge($orderData, [
                     'warehouse_id' => $warehouseId,
@@ -295,6 +295,7 @@ class OutboundOrdersController extends ApiController
                     $order->items()->save($orderItem);
                     $res = ["orderId" => $order->orderId];
                 }
+                $shippingChannel->verifyOrderShippingLimits($order);
             } catch (\Exception $ex) {
                 throw new LogicException('创建失败: ' . $ex->getMessage());
             }

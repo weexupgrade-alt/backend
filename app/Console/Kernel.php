@@ -35,6 +35,7 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
+use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorage;
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
@@ -46,6 +47,7 @@ use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
+use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Sys\CalculateUserUncharged;
@@ -209,6 +211,7 @@ class Kernel extends ConsoleKernel
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
+        TranslateDataAbsolutePathToRelativePath::class, // 处理数据库中的绝对路径，将其转换为相对路径
 
 
         // 库存连续性校验
@@ -273,6 +276,7 @@ class Kernel extends ConsoleKernel
         UpdateWarehouseStorageData::class,
         UpdateCommodityWarehousesStorageArea::class,
         OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
+        AddOriginTrackingNumberToTemuQueryBulkBatchOrders::class, // 为temu查询大宗批次订单添加原始跟踪号
     ];
 
     /**

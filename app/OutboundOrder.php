@@ -195,9 +195,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'check_finish',
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_UNCHARGED,
-                'before' => function () {
-                    $this->checkFinish();
-                },
             ],
             [
                 'name' => 'check_revert',
@@ -733,12 +730,23 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 原大宗的逻辑
         if ($this->isBulkOrder()) {
             foreach ($this->deliveries as $delivery) {
-                if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                    if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                        if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
-                            throw new LogicException('bill third party account required.');
-                        }
+                // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
+                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $delivery->getShippingChannel();
+
+                    // 验证第三方账号
+                    if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
                         return true;
+                    }
+                } else {
+                    if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
+                        if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                            if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
+                                throw new LogicException('bill third party account required.');
+                            }
+                            return true;
+                        }
                     }
                 }
             }
@@ -766,6 +774,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if (empty($this->shipping_channel_key)) {
             throw new LogicException(__('exceptions.shipping-channel-required'));
+        }
+
+
+        if ((!$scanParams || !$scanParams['weight']) && $this->package_type && !$this->actual_weight) {
+            $warehouse = Warehouse::find($this->warehouse_id);
+            $weight = ShippingOrder::itemsSumWeightWithPackage($this->items, $this->package_type, $warehouse);
         }
 
         $shippingChannel = $this->getShippingChannel();
@@ -817,47 +831,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->save();
     }
 
-    // 完成扫描
-    public function checkFinish(bool $isValidateShippingChannel = true)
-    {
-        $channel = ShippingChannel::get(
-            $this->shipping_channel_key,
-            $this->user_id,
-            $this->warehouse_id
-        );
-
-        // $actualWeight = $this->actual_weight;
-        // $weight = $this->itemsWeight();
-
-        // 实际重量与数据一致 或 非可转换渠道，不转换
-        // $actualWeight == $weight ||
-        if (!$channel->canTransformPackage()) {
-            return;
-        }
-
-        // 是否验证渠道，默认验证
-        if ($isValidateShippingChannel) {
-            // 如果当前渠道是大包，则转小包
-            if ($channel->isPlusPackage()) {
-                $this->shipping_channel_key = $channel->transform2NormalPackage();
-                $channel = ShippingChannel::get(
-                    $this->shipping_channel_key,
-                    $this->user_id,
-                    $this->warehouse_id
-                );
-            }
-
-            // 试试小包渠道是否符合要求
-            $errors = $this->validateShippingChannel(false);
-
-            // 小包渠道不符合要求，转回大包
-            if ($errors) {
-                $this->shipping_channel_key = $channel->transform2PlusPackage();
-            }
-        }
-
-        $this->save();
-    }
 
     // IChargeable implements
     public function runCharge()
@@ -1077,6 +1050,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return Helper::ossUrl($this->attributes['cn22_form_url']);
         }
         return null;
+    }
+
+    /**
+     * @desc 保存 CN22FormUrl 转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setCn22FormUrlAttribute($value): void
+    {
+        $this->attributes['cn22_form_url'] = Helper::ossPath($value);
     }
 
     public function getSortImageUrlAttribute()
@@ -2214,17 +2197,36 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
-                    $delivery->getLabel();
-                    $count++;
-                } elseif ($delivery->isCustomChannel()) {
-                    $bool = $delivery->boxes->every(
-                        function ($value, $key) {
-                            return $value->tracking_no;
-                        }
-                    );
-                    if ($bool) {
+                // 去掉渠道显性判断 FedEx_GRD 3. 是否自动获取 label 是
+                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $delivery->getShippingChannel();
+                    if ($shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) {
+                        $delivery->getLabel();
                         $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
+                    }
+                } else {
+                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
+                        $delivery->getLabel();
+                        $count++;
+                    } elseif ($delivery->isCustomChannel()) {
+                        $bool = $delivery->boxes->every(
+                            function ($value, $key) {
+                                return $value->tracking_no;
+                            }
+                        );
+                        if ($bool) {
+                            $count++;
+                        }
                     }
                 }
             } catch (LogicException $exception) {

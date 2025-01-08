@@ -295,6 +295,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $originUrl;
     }
 
+    /**
+     * 保存image字段时，转换为oss相对路径
+     * @param $image
+     * @return void
+     * @deprecated
+     */
+    public function setImageAttribute($image): void
+    {
+        $this->attributes['image'] = Helper::ossPath($image);
+    }
+
     public function getCategoryNameAttribute()
     {
         if (isset($this->attributes['category_id'])) {
@@ -1194,6 +1205,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where($entryTableName . '.warehouse_id', $warehouseId)
             ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
+            ->whereNull($itemTableName . '.deleted_at')
             ->where(function ($query) use ($itemTableName) {
                 // 头程箱子清点数量是否等于上架数量
                 $query->orWhereRaw("{$itemTableName}.count = {$itemTableName}.mounted_count")

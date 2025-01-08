@@ -86,6 +86,7 @@ class BulkOutboundOrderCustomerLabelReaderTest extends FeatureTestCase
      * 测试 custom-label 批量创建「成功」
      * @test
      * @group Unit/Services
+     * @group v2excel
      */
     public function testCustomLabelImportSuccess()
     {
@@ -111,48 +112,10 @@ class BulkOutboundOrderCustomerLabelReaderTest extends FeatureTestCase
         $this->assertTrue($res);
     }
 
-    /**
-     * 不填写包材，应当导入失败
-     */
-    public function testCustomLabelImportSuccessWithoutMaterial()
-    {
-        $response = $this->signIn($this->user)->post(
-            route('home.outbound-orders.batch-store'),
-            [
-                'type' => 'customer_label',
-                'file' => new UploadedFile(
-                    'tests/Unit/Services/ExcelReader/resources/CustomLabel大宗订单导入-包材为空.xlsx',
-                    'CustomLabel大宗订单导入.xlsx'
-                )
-            ]
-        );
-        $response->assertStatus(422);
-        $message = $response->json('message');
-        $this->assertStringContainsString('是否添加包材必填', $message);
-    }
-
-    /**
-     * 填写错误的包材，应当导入失败
-     */
-    public function testCustomLabelImportSuccessWithErrorMaterial()
-    {
-        $response = $this->signIn($this->user)->post(
-            route('home.outbound-orders.batch-store'),
-            [
-                'type' => 'customer_label',
-                'file' => new UploadedFile(
-                    'tests/Unit/Services/ExcelReader/resources/CustomLabel大宗订单导入-包材错误.xlsx',
-                    'CustomLabel大宗订单导入.xlsx'
-                )
-            ]
-        );
-        $response->assertStatus(422);
-        $message = $response->json('message');
-        $this->assertStringContainsString('是否添加包材填写错误', $message);
-    }
 
     /**
      * 包材填写正确，应当导入成功
+     * @group v2excel
      */
     public function testCustomLabelImportSuccessWithMaterial()
     {

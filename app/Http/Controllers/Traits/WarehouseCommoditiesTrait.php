@@ -12,10 +12,10 @@ use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\OutboundOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\WarehouseCommoditiesHomeExcelWriter;
-use App\Services\ExcelWriter\WarehouseCommodityHomeWriter;
-use App\Services\ExcelWriter\WarehouseCommodityWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Warehouse\WarehouseCommoditiesClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityHostWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\WarehouseCommodityWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
@@ -222,9 +222,9 @@ trait WarehouseCommoditiesTrait
             $data = ['resources' => $result, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
-                    $filename = WarehouseCommoditiesHomeExcelWriter::getExcelName($userId ?: Auth::user()->id, $warehouse->code);
-                    $dataRedis['list'] = (new WarehouseCommodityHomeWriter($data, $filename))->toDataArray();
-                    $makeData = WarehouseCommoditiesHomeExcelWriter::makeNew(
+                    $filename = WarehouseCommoditiesClientExcelWriter::getExcelName($userId ?: Auth::user()->id, $warehouse->code);
+                    $dataRedis['list'] = (new WarehouseCommodityHostWriter($data, $filename))->toDataArray();
+                    $makeData = WarehouseCommoditiesClientExcelWriter::makeNew(
                         [SnowflakeService::getInstance()->snowflake->id()],
                         Auth::user(),
                         [
@@ -239,14 +239,14 @@ trait WarehouseCommoditiesTrait
                                 'orderBy' => $orderBy,
                                 'orderDir' => $orderDir,
                             ],
-                            'concurrency' => WarehouseCommoditiesHomeExcelWriter::$concurrency
+                            'concurrency' => WarehouseCommoditiesClientExcelWriter::$concurrency
                         ],
                         $startTime
                     );
                     $dataRedis['id'] = $makeData->getModelId();
                     $dataRedis['exportName'] = $filename;
                     // 抛入异步服务处理excel导出
-                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHomeExcelWriter::TYPE, $dataRedis);
+                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesClientExcelWriter::TYPE, $dataRedis);
                     return $this->response([
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
@@ -255,7 +255,7 @@ trait WarehouseCommoditiesTrait
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
-                        WarehouseCommoditiesHomeExcelWriter::$name .
+                        WarehouseCommoditiesClientExcelWriter::$name .
                         "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                         Feishu::LEVEL_WARN
                     );
@@ -346,7 +346,8 @@ trait WarehouseCommoditiesTrait
             ->leftJoin($commodityWarehousesTable, function ($join) use ($warehouseId, $commodityWarehousesTable, $commodityTable) {
                 $join->on($commodityWarehousesTable . '.commodity_id', '=', $commodityTable . '.id')
                     ->where($commodityWarehousesTable . '.warehouse_id', $warehouseId)
-                    ->whereNull($commodityTable . '.deleted_at');
+                    ->whereNull($commodityTable . '.deleted_at')
+                    ->whereNull($commodityWarehousesTable . '.deleted_at');
             })->select([
                 "{$commodityTable}.id",
                 "{$commodityTable}.SKU",
@@ -489,6 +490,8 @@ trait WarehouseCommoditiesTrait
             ->join($entryBoxesTable, "{$entryTable}.id", '=', "{$entryBoxesTable}.entry_id")
             ->join($entryBoxItemsTable, "{$entryBoxesTable}.id", '=', "{$entryBoxItemsTable}.box_id")
             ->whereNull("{$entryTable}.deleted_at") // 联表查询需要排除已删除的数据
+            ->whereNull("{$entryBoxesTable}.deleted_at")
+            ->whereNull("{$entryBoxItemsTable}.deleted_at")
             ->where("{$entryTable}.warehouse_id", $warehouseId)
             ->whereIn("{$entryTable}.state", InboundOrder::userShippingState())
             ->whereIn("{$entryBoxItemsTable}.commodity_id", $commodityIds)
@@ -507,6 +510,9 @@ trait WarehouseCommoditiesTrait
             ->leftJoin('outbound_order_deliveries', 'outbound_orders.id', '=', 'outbound_order_deliveries.order_id')
             ->leftJoin('outbound_order_delivery_items', 'outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
             ->whereNull('outbound_orders.deleted_at')
+            ->whereNull('order_items.deleted_at')
+            ->whereNull('outbound_order_deliveries.deleted_at')
+            ->whereNull('outbound_order_delivery_items.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->whereIn('outbound_orders.state', [
                 OutboundOrder::STATE_WAITING_FOR_SORT,
@@ -571,9 +577,9 @@ trait WarehouseCommoditiesTrait
             $data = ['resources' => $resources, 'warehouseId' => $warehouseId, 'warehouseCode' => $warehouse->code];
             if ($isUser) {
                 try {
-                    $filename = WarehouseCommoditiesHomeExcelWriter::getExcelName($userId, $warehouse->code);
-                    $dataRedis['list'] = (new WarehouseCommodityHomeWriter($data, $filename))->toDataArray();
-                    $makeData = WarehouseCommoditiesHomeExcelWriter::makeNew(
+                    $filename = WarehouseCommoditiesClientExcelWriter::getExcelName($userId, $warehouse->code);
+                    $dataRedis['list'] = (new WarehouseCommodityHostWriter($data, $filename))->toDataArray();
+                    $makeData = WarehouseCommoditiesClientExcelWriter::makeNew(
                         [SnowflakeService::getInstance()->snowflake->id()],
                         Auth::user(),
                         [
@@ -590,14 +596,14 @@ trait WarehouseCommoditiesTrait
                                 'orderBy' => $orderBy,
                                 'orderDir' => $orderDir,
                             ],
-                            'concurrency' => WarehouseCommoditiesHomeExcelWriter::$concurrency
+                            'concurrency' => WarehouseCommoditiesClientExcelWriter::$concurrency
                         ],
                         $startTime
                     );
                     $dataRedis['id'] = $makeData->getModelId();
                     $dataRedis['exportName'] = $filename;
                     // 抛入异步服务处理excel导出
-                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesHomeExcelWriter::TYPE, $dataRedis);
+                    $res = (new AsyncTaskService())->redisLPush(WarehouseCommoditiesClientExcelWriter::TYPE, $dataRedis);
                     return $this->response([
                         'res' => $res,
                         'taskName' => $dataRedis['exportName'],
@@ -606,7 +612,7 @@ trait WarehouseCommoditiesTrait
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
-                        WarehouseCommoditiesHomeExcelWriter::$name .
+                        WarehouseCommoditiesClientExcelWriter::$name .
                         "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                         Feishu::LEVEL_WARN
                     );

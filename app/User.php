@@ -658,9 +658,13 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function unreadMessageCount()
     {
         \App\Helper::deprecatedLog('User::unreadMessageCount');
-        $messageServer = app('message_server')->getUnreadMessageCount($this->id);
 
-        return $messageServer ? $messageServer['data'] : 0;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        return min($unreadMessageCount, 99);
     }
 
 
@@ -837,5 +841,29 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         } else {
             return $this->attributes['default_warehouse'];
         }
+    }
+
+    /**
+     * @desc 获取 certificate_image 时候 去掉前缀
+     * @param $certificateImage
+     * @return string|null
+     */
+    public function getCertificateImageAttribute($certificateImage): ?string
+    {
+        if (empty($certificateImage)) {
+            return $certificateImage;
+        }
+        // 这里特殊处理一下 保持原样返回不加 oss 路径，之前就是不加的
+        return ltrim($certificateImage, '/');
+    }
+
+    /**
+     * @desc 设置 certificate_image 时候 转换为 oss 相对路径
+     * @param $certificateImage
+     * @return void
+     */
+    public function setCertificateImageAttribute($certificateImage): void
+    {
+        $this->attributes['certificate_image'] = Helper::ossPath($certificateImage);
     }
 }

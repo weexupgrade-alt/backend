@@ -97,7 +97,7 @@ class WarehouseStorageController extends BaseController
         }
 
         //source = entries 的，是需要包含 entries ， bulk_entries_transport 和bulk_entries_non_transport 这三种都能查出来
-        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES) {
+        if (in_array($sourceType, InboundOrderStocktake::getEntrySourceList())) {
             $whereInSource = InboundOrderStocktake::getEntrySourceList();
         } else {
             $whereInSource = [

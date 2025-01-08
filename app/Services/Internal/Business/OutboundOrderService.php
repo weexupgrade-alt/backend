@@ -95,6 +95,7 @@ class OutboundOrderService
 
             $order->items()->save($orderItem);
         }
+        $shippingChannel->verifyOrderShippingLimits($order);
         return $order;
     }
 }

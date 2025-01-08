@@ -14,7 +14,7 @@ class MessagesController extends BaseController
             return MessageHelper::getProdAdminIdentification();
         }
 
-        return $this->currentUser()->messageIdentification();
+        return $this->currentUser()->id;
     }
 
     protected function currentUser()

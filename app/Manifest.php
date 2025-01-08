@@ -119,49 +119,34 @@ class Manifest extends Model implements Auditable
         return $this->wordToPdf($replaces, $filename);
     }
 
-    public function setDomesticUrlAttribute($value)
+    public function getDomesticUrlAttribute($domesticUrl): ?string
     {
-        $this->attributes['domestic_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+        return Helper::ossUrl($domesticUrl);
     }
 
-    public function setInternationalUrlAttribute($value)
+    public function setDomesticUrlAttribute($domesticUrl): void
     {
-        $this->attributes['international_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+        $this->attributes['domestic_url']  = Helper::ossPath($domesticUrl);
     }
 
-
-
-    public function getDomesticUrlAttribute()
+    public function getInternationalUrlAttribute($internationalUrl): ?string
     {
-
-        $rawUrl = $this->attributes['domestic_url'];
-        if ($rawUrl) {
-            return Helper::ossUrl($rawUrl);
-        }
-
-        return null;
+        return Helper::ossUrl($internationalUrl);
     }
 
-
-
-    public function getInternationalUrlAttribute()
+    public function setInternationalUrlAttribute($internationalUrl): void
     {
-
-        $rawUrl = $this->attributes['international_url'];
-        if ($rawUrl) {
-            return Helper::ossUrl($rawUrl);
-        }
-        return null;
+        $this->attributes['international_url']  = Helper::ossPath($internationalUrl);
     }
 
-    public function getOsmUrlAttribute()
+    public function getOsmUrlAttribute($osmUrl): ?string
     {
+        return Helper::ossUrl($osmUrl);
+    }
 
-        $rawUrl = $this->attributes['osm_url'];
-        if ($rawUrl) {
-            return Helper::ossUrl($rawUrl);
-        }
-        return null;
+    public function setOsmUrlAttribute($osmUrl): void
+    {
+        $this->attributes['osm_url']  = Helper::ossPath($osmUrl);
     }
 
     /**

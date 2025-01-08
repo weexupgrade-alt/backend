@@ -35,6 +35,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      * @todo 上传文件暂不支持测试
+     * @group 332
      */
     public function testBatchStore()
     {
@@ -49,6 +50,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         foreach ($bodyList as $body) {
             $response = $this->json('POST', 'home/warehouse-entries/batch-create', $body);
             $response->assertStatus(422);
+            $resMessage = $response->json('message');
+            $this->assertEquals('上传文件为空', $resMessage);
         }
     }
 

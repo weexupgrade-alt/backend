@@ -15,6 +15,8 @@ use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
 use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
+use App\PackingMaterial;
+use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
@@ -471,6 +473,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             static::STATE_SORTING,
             static::STATE_SORTED,
             static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
             static::STATE_FINISHED,
             BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
             BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
@@ -1156,6 +1159,27 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }, 0);
     }
 
+    /**
+     * @param $items Collection
+     * @param $packageType string
+     * @param $warehouse App\Warehouse
+     * @return float
+     */
+    public static function itemsSumWeightWithPackage($items, $packageType, $warehouse)
+    {
+        $itemsWeight = static::itemsSumWeight($items);
+        $packingMaterialsConfig = config('packing_materials');
+        $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
+        if ($packingMaterialBarcode) {
+            $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
+                return PackingMaterial::all(); // 从数据库中获取所有包材
+            });
+            $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
+            $itemsWeight += $packingMaterial ? floatval($packingMaterial->weight) : 0;
+        }
+        return $itemsWeight;
+    }
+
 
     public function getWeightAttribute()
     {
@@ -1388,17 +1412,22 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             if ($this->isUserDefinedChannelOrder()) {
                 return $originUrl;
             }
-
+            // 这里会加一个裁剪参数 https://cdn-assets.iannil.net/label-of-images/2023/11/label-image-of-1071-R825282311060017?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800
+            // 但是前端是直接展示的 不知道这部分代码还有没有用
             return $originUrl . '?' . $this->labelCropParams();
         } else {
             return null;
         }
     }
 
-
-    public function setLabelImageUrlAttribute($value)
+    /**
+     * @desc 保存 label_image_url 时，将 oss 路径转换为相对路径
+     * @param $value
+     * @return void
+     */
+    public function setLabelImageUrlAttribute($value): void
     {
-        $this->attributes['label_image_url'] = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+        $this->attributes['label_image_url'] = Helper::ossPath($value);
     }
 
     public function getRawLabelImageUrlAttribute()

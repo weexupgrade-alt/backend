@@ -192,6 +192,26 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         return $this->state;
     }
 
+    /**
+     * @desc 获取label_url时候自动转换为oss绝对路径
+     * @param $labelUrl
+     * @return string|null
+     */
+    public function getLabelUrlAttribute($labelUrl): ?string
+    {
+        return Helper::ossUrl($labelUrl);
+    }
+
+    /**
+     * @desc 保存图片地址时候自动转换为oss相对路径
+     * @param $labelUrl
+     * @return void
+     */
+    public function setLabelUrlAttribute($labelUrl): void
+    {
+        $this->attributes['label_url']  = Helper::ossPath($labelUrl);
+    }
+
     /*public static function markOrderItemsCountUpdate($orderId) {
         //要做一个单例池，根据orderId获取batchId
         DataCaches::markForUpdate(static::class, $batchId, static::CACHE_FIELD_ORDER_ITEMS_COUNT);

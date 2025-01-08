@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\AdminUser;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -171,6 +172,26 @@ class RobotOrderJobTask extends Model implements Auditable
             }
         }
         return $userName;
+    }
+
+    /**
+     * @desc 保存图片地址时候自动转换为oss相对路径 这里取的是商品的图片 会有一个问题商品图片更新的时候这里的图片地址不会更新
+     * @param $itemImageUrl
+     * @return void
+     */
+    public function setItemImageUrlAttribute($itemImageUrl): void
+    {
+        $this->attributes['item_image_url'] = Helper::ossPath($itemImageUrl);
+    }
+
+    /**
+     * @desc 机器人获取商品图片地址
+     * @param $itemImageUrl
+     * @return string|null
+     */
+    public function getItemImageUrlAttribute($itemImageUrl): ?string
+    {
+        return Helper::ossUrl($itemImageUrl);
     }
 
     /**

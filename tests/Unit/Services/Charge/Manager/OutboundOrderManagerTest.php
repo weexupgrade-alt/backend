@@ -25,7 +25,8 @@ class OutboundOrderManagerTest extends FeatureTestCase
      */
     public function getChargeTestData($name)
     {
-        $filePath = 'tests/files/ChargeManager/OutboundOrder.csv';
+        // $filePath = 'tests/files/ChargeManager/OutboundOrder.csv'; // 旺季时用这个
+        $filePath = 'tests/files/ChargeManager/OutboundOrderNotBusy.csv'; // 非旺季用这个
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
