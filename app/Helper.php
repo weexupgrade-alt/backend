@@ -9,6 +9,8 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use OSS\Credentials\StaticCredentialsProvider;
+use OSS\OssClient;
 
 class Helper
 {
@@ -48,18 +50,60 @@ class Helper
         return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
-    public static function ossUrl($originUrl)
+    /**
+     * @desc 转换相对路径为oss路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossUrl(?string $originUrl): ?string
     {
         if (empty($originUrl)) {
-            return '';
+            return $originUrl;
         }
-        $originUrl = config('filesystems.disks.oss.domains') . '/' . ltrim($originUrl, '/');
-        if (!starts_with($originUrl, 'https://')) {
+
+        $configDomains = config('filesystems.disks.oss.domains');
+        $domain = parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST);
+        $originUrl = $domain . '/' . ltrim($originUrl, '/');
+
+        if (!str_starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
         }
 
         return $originUrl;
     }
+
+    /**
+     * @desc 转换oss路径为相对路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossPath(?string $originUrl): ?string
+    {
+        // 兼容处理null值以及空值
+        if (empty($originUrl)) {
+            return $originUrl;
+        }
+        // 定义当前环境允许的oss域名 标准化处理配置文件中的oss域名
+        $configDomains = config('filesystems.disks.oss.domains');
+        $acceptDomains = [parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST)];
+        // 判断是否为http开头
+        if (starts_with($originUrl, 'http')) {
+            $domain = parse_url($originUrl, PHP_URL_SCHEME) . '://' . parse_url($originUrl, PHP_URL_HOST);
+            if (in_array($domain, $acceptDomains)) {
+                // 解析url，去除域名部分
+                $originUrl = ltrim(str_replace($domain, '', $originUrl), '/');
+            } else {
+                Feishu::sendNotifyText('非法的oss域名: ' . $originUrl . ' /n ' . json_encode(debug_backtrace()), Feishu::LEVEL_WARN, [Feishu::TAG_OSS_PATH]);
+                return $originUrl;
+            }
+        } else {
+            // 去掉前面的/
+            $originUrl = ltrim($originUrl, '/');
+        }
+
+        return $originUrl;
+    }
+
 
     /**
      * oss图片水印处理
@@ -139,6 +183,7 @@ class Helper
         $accessKeyId = config('filesystems.disks.oss.access_key');
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
         $endpoint = config('filesystems.disks.oss.endpoint');
+        $region = config('filesystems.disks.oss.region');
         $bucket = config('filesystems.disks.oss.bucket');
 
         if (!$isBase64) {
@@ -158,7 +203,12 @@ class Helper
         }
 
         try {
-            $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
+            $ossClient = new \OSS\OssClient([
+                "provider" => new StaticCredentialsProvider($accessKeyId, $accessKeySecret),
+                "endpoint" => $endpoint,
+                "signatureVersion" => OssClient::OSS_SIGNATURE_VERSION_V4,
+                "region" => $region
+            ]);
             $options = array(
                 \OSS\OssClient::OSS_HEADERS => array(
                     'Cache-Control' => 'no-cache',
@@ -196,23 +246,12 @@ class Helper
         return (is_numeric($x) ? intval($x) == $x : false);
     }
 
-    public static function showMessage($content, $limit = -1)
+    public static function showMessage($template, $content, $limit = -1)
     {
-        if (is_string($content)) {
-            $content = json_decode($content, true);
-        }
-
-        if (is_object($content)) {
-            $content = json_decode(json_encode($content), true);
-        }
-
-        $messageTemplateName = $content['template'];
-        $messageParams = $content['params'] ?? [];
-
         $local = \App::getLocale();
-        $messageContent = config('message_template.' . $messageTemplateName . '.' . $local);
+        $messageContent = config('message_template.' . $template . '.' . $local);
 
-        foreach ($messageParams as $key => $value) {
+        foreach ($content as $key => $value) {
             if (is_array($value)) {
                 continue;
             }

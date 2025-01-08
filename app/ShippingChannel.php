@@ -5,9 +5,12 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Factories\ShippingChannelFactory;
 use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
 use Webit\Util\EvalMath\EvalMath;
+use App\Services\Notify\Feishu;
+use Illuminate\Support\Facades\Cache;
 
 class ShippingChannel
 {
@@ -27,7 +30,13 @@ class ShippingChannel
      * ShippingChannel constructor.
      * @param $attributes
      */
-    public function __construct($attributes)
+    public function __construct(array $attributes = [])
+    {
+        $this->attributes = $attributes;
+    }
+
+    // 配置应用方法
+    public function applyConfig(array $attributes)
     {
         $this->attributes = $attributes;
     }
@@ -1033,6 +1042,14 @@ class ShippingChannel
     }
 
     /**
+     * 是否收取住宅地址旺季附加费
+     */
+    public function supportResidentialExtraPrice()
+    {
+        return $this->getAttribute('support_residential_extra_price', 'false') == 'true' ? : false;
+    }
+
+    /**
      * 住宅地址旺季附加费收费时间段
      */
     public function getResidentialExtraTime()
@@ -1095,6 +1112,7 @@ class ShippingChannel
         return 0 === strpos($this->getAttribute('key'), 'DHL');
     }
 
+    // 去掉渠道显性判断 FedEx_GRD 7. 6 调用的这个方法，计划废弃
     public function isFEDEX()
     {
         return $this->getAttribute('key') == 'FedEx_GRD';
@@ -1379,51 +1397,80 @@ class ShippingChannel
     }
 
     /**
-     * get shipping channel object from key
+     * 从 key 获取 shipping channel 对象
      *
-     * @param $key
-     * @param bool $noException
-     * @return ShippingChannel|null
+     * @param string $key 渠道标识
+     * @param int|null $userId 用户 ID
+     * @param int|null $warehouseId 仓库 ID
+     * @param bool $noException 如果为 true，则不会抛出异常
+     * @return ShippingChannel|null 返回渠道对象
      * @throws LogicException
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
         $channelsConfig = config('shipping.channels');
 
+        // 获取渠道的配置信息
+        $channelsConfig = config('shipping.channels');
         if (!isset($channelsConfig[$key])) {
             if ($noException) {
                 return null;
             } else {
-                throw new LogicException(__("exceptions.invalid-shipping-channel", [
-                    'key' => $key
-                ]));
+                throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $key]));
             }
         }
 
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
-        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        // 获取数据库配置
+        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key);
         $dbConfig = $dbConfig ?: [];
 
+        // 获取面板配置
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
             $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
             $panelConfig = collect($panelConfig)->filter()->all();
         }
+
+        // 合并配置
         $finalConfig = collect($channelConfig);
         $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
-        return new ShippingChannel($attributes);
+
+        // 使用工厂类创建渠道实例
+        if ('FedEx_GRD' == $key) {
+            $channel = ShippingChannelFactory::create($key);
+            // 将配置应用到渠道对象
+            $channel->applyConfig($attributes);
+
+            return $channel;
+        } else {
+            return new ShippingChannel($attributes);
+        }
     }
 
+    /**
+     * 从池中获取 shipping channel 对象
+     *
+     * @param string $key 渠道标识
+     * @param int|null $userId 用户 ID
+     * @param int|null $warehouseId 仓库 ID
+     * @param bool $noException 如果为 true，则不会抛出异常
+     * @return ShippingChannel|null 返回渠道对象
+     */
     public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
     {
         $singletonId = $key . '|' . (string)$userId . '|' . (string)$warehouseId;
         $sPool = PoolShippingChannel::i();
+
         if (!$sPool->exists($singletonId)) {
-            $sPool->set($singletonId, static::get($key, $userId, $warehouseId, $noException));
+            // 使用工厂类来创建渠道对象
+            $channel = static::get($key, $userId, $warehouseId, $noException);
+            $sPool->set($singletonId, $channel);
         }
+
         return $sPool->get($singletonId);
     }
 
@@ -1450,9 +1497,124 @@ class ShippingChannel
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
 
-            $channels[] = new static($attributes);
+            /** @psalm-suppress TypeDoesNotContainType */
+            if ('FedEx_GRD' == $channelName) {
+                /** @psalm-suppress NoValue */
+                $channel = ShippingChannelFactory::create($channelName);
+                $channel->applyConfig($attributes);
+                $channels[] = $channel;
+            } else {
+                $channels[] = new static($attributes);
+            }
         }
 
         return collect($channels);
+    }
+
+    /**
+     * 检测订单的产品与包材重量是否符合渠道限制
+     * @return string|LogicException
+     */
+    public function verifyOrderShippingLimits($order)
+    {
+
+        $packingMaterialsConfig = config('packing_materials');
+
+        // 仅一件代发订单进行检测
+        if ($order->order_type != null && !in_array($order->order_type, $packingMaterialsConfig['order_type'])) {
+            return 'skipped';
+        }
+
+        $warehouse = Warehouse::query()->find($order->getWarehouseId());
+
+        $weight = ShippingOrder::itemsSumWeightWithPackage($order->items, $order->package_type, $warehouse);
+
+        $dimensions = ShippingOrder::getDimensions($order);
+        $length = $dimensions['length'];
+        $width  = $dimensions['width'];
+        $height = $dimensions['height'];
+
+        $weight = $this->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
+
+        $errors = $this->available($weight, $length, $width, $height);
+
+        if (!empty($errors)) {
+            $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
+            $packageType = $order->package_type;
+            $packingMaterialsConfig = config('packing_materials');
+            $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
+            if ($packingMaterialBarcode) {
+                $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
+                    return PackingMaterial::all(); // 从数据库中获取所有包材
+                });
+                $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
+                $errorMsg .= "<br>**包材**：" . $packingMaterial->name . "<br>**包材重量**: " . $packingMaterial->weight;
+            } else {
+                $errorMsg .= "<br>**包材**：无";
+            }
+            $errorMsg .= "<br>**渠道**: " . $order->shipping_channel_key;
+            $errorMsg .= "<br>**客户ID**: {$order->user_id}<br>**仓库**: {$warehouse->code}<br>**产品列表**:";
+
+            $commodities = array_map(function ($item) {
+                return [
+                    'count' => $item['count'],
+                    'id' => $item['commodity']['id'],
+                    'SKU' => $item['commodity']['SKU'],
+                    'barCode' => $item['commodity']['barCode'],
+                    'weight' => $item['commodity']['weight'],
+                    'length' => $item['commodity']['length'],
+                    'width' => $item['commodity']['width'],
+                    'height' => $item['commodity']['height'],
+                ];
+            }, $order->items->toArray());
+
+            $errorMsg .= json_encode($commodities);
+            \App\Helper::writeLog('outbound-order-shipping-channel-verify-erros', $errorMsg);
+            // 观察一周无异常，关闭飞书推送，仅保留日志
+            // Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制。' . $errorMsg);
+            throw new LogicException('产品与包材的尺寸重量超过渠道限制');
+        }
+
+        return 'passed';
+    }
+
+    /**
+     * 验证第三方账号
+     * 默认通过，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否允许修改地址
+     * 默认允许，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canChangeAddress(OutboundOrderDelivery $delivery): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否自动获取 label
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isAutoGetLable(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 获取 label image 时是否裁剪图片
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isResizeWhenGetLabelImage(): bool
+    {
+        return false;
     }
 }

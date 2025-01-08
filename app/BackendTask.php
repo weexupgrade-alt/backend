@@ -206,6 +206,58 @@ class BackendTask extends Model implements Auditable
     }
 
     /**
+     * @desc 获取下载地址时候自动转换为oss绝对路径
+     * @param $downloadUrl
+     * @return string|null
+     */
+    public function getDownloadUrlAttribute($downloadUrl): ?string
+    {
+        return Helper::ossUrl($downloadUrl);
+    }
+
+    /**
+     * @desc 保存下载地址时候自动转换为oss相对路径
+     * @param $downloadUrl
+     * @return void
+     */
+    public function setDownloadUrlAttribute($downloadUrl): void
+    {
+        if ($downloadUrl === null) {
+            $this->attributes['download_url'] = null;
+            return;
+        }
+        $downloadUrl = urldecode($downloadUrl);
+        $path = parse_url($downloadUrl, PHP_URL_PATH);
+        $this->attributes['download_url'] = Helper::ossPath($path);
+    }
+
+    /**
+     * @desc 获取错误日志下载地址时候自动转换为oss绝对路径
+     * @param $errorLogDownloadUrl
+     * @return string|null
+     */
+    public function getErrorLogDownloadUrlAttribute($errorLogDownloadUrl): ?string
+    {
+        return Helper::ossUrl($errorLogDownloadUrl);
+    }
+
+    /**
+     * @desc 保存错误日志下载地址时候自动转换为oss相对路径
+     * @param $errorLogDownloadUrl
+     * @return void
+     */
+    public function setErrorLogDownloadUrlAttribute($errorLogDownloadUrl): void
+    {
+        if ($errorLogDownloadUrl === null) {
+            $this->attributes['error_log_download_url'] = null;
+            return;
+        }
+        $errorLogDownloadUrl = urldecode($errorLogDownloadUrl);
+        $path = parse_url($errorLogDownloadUrl, PHP_URL_PATH);
+        $this->attributes['error_log_download_url'] = Helper::ossPath($path);
+    }
+
+    /**
      * User: Yan
      * DateTime: 2024/7/31
      * @param $user

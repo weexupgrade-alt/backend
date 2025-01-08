@@ -694,7 +694,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'sku' => $commodity->SKU,
                 'barCode' => $commodity->barCode,
                 'count' => $this->count,
-            ]);
+            ], 'user');
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_BULK_COMMODITY);
@@ -797,7 +797,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'sku' => $bulkCommodity->SKU,
                 'barCode' => $bulkCommodity->barCode,
                 'count' => $count,
-            ]);
+            ], 'user');
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_COMMODITY);
@@ -971,7 +971,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'sku' => $commodity->SKU,
                 'barCode' => $commodity->barCode,
                 'count' => $this->count,
-            ]);
+            ], 'user');
         }
     }
 

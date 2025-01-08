@@ -12,7 +12,7 @@ use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Warehouse;
@@ -206,7 +206,7 @@ trait AdminCommoditiesController
                     $v->category = $v->category_name;
                 }
                 $dataRedis['list'] = $list;
-                $makeData = AdminCommoditiesExcelWriter::makeNew(
+                $makeData = CommoditiesHostExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -222,17 +222,17 @@ trait AdminCommoditiesController
                             'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
                             'SKU'                 => $request->input('SKU'),
                         ],
-                        'concurrency' => AdminCommoditiesExcelWriter::$concurrency,
+                        'concurrency' => CommoditiesHostExcelWriter::$concurrency,
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] = AdminCommoditiesExcelWriter::getExcelName($user->id, $warehouse->code);
+                $dataRedis['exportName'] = CommoditiesHostExcelWriter::getExcelName($user->id, $warehouse->code);
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
-                    ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(CommoditiesHostExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -241,7 +241,7 @@ trait AdminCommoditiesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    AdminCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
