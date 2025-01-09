@@ -386,5 +386,10 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     {
         return $this->actual_weight;
     }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
+    }
 }
 // @codingStandardsIgnoreEnd

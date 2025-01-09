@@ -1642,6 +1642,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return $this->actual_weight;
     }
 
+    public function totalVolume()
+    {
+        return $this->total_volume;
+    }
+
     public static function boot()
     {
         parent::boot();

@@ -46,4 +46,6 @@ interface ShippingOrderInterface
     public function getHeight();
 
     public function getActualWeight();
+
+    public function totalVolume();
 }

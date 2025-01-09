@@ -190,4 +190,9 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     {
         return $this->actual_weight;
     }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
+    }
 }
