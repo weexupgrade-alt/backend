@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\ActivityLog;
 use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderBatch;
@@ -50,6 +51,7 @@ class FiltersController extends BaseController
             'return-plan-entries:3' => ReturnPlanEntry::class, // 退仓入库清单
             'return-plan-entries:5' => ReturnPlanEntryError::class, // 异常货物列表
             'commodity-discard:0' => CommodityDiscard::class, // 一件代发弃置订单列表
+            'activity-log:0' => ActivityLog::class, // 操作日志列表
         ];
         $filterId = $request->input('filterId');
         if (!isset($filerModeMap[$filterId])) {

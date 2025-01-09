@@ -43,14 +43,18 @@ class CheckingOrderInventoryJob implements ShouldQueue
      */
     public $backoff = 90;
 
+
+    protected array|null $batchUuidAndUsers;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($order)
+    public function __construct($order, array|null $batchUuidAndUsers = null)
     {
         $this->order = $order;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -62,6 +66,11 @@ class CheckingOrderInventoryJob implements ShouldQueue
     {
 
         Helper::WriteLog('inventory', json_encode($this->order));
+
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers);
+        }
 
         if (!$this->order || $this->order->state !== LockableOrder::STATE_ACCOUNTING_INVENTORY) {
             return;
