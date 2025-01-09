@@ -1121,10 +1121,11 @@ class ShippingChannel
         return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
     }
 
-    public function isUSPS()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'USPS');
-    }
+    // 废弃
+    // public function isUSPS()
+    // {
+    //     return 0 === strpos($this->getAttribute('key'), 'USPS');
+    // }
 
     public function isDHL()
     {
@@ -1748,5 +1749,15 @@ class ShippingChannel
     public function calcActualWeight(OutboundOrder $order, $actualWeight): mixed
     {
         return $actualWeight;
+    }
+
+    /**
+     * 是否可以退回草稿
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canCancelConfirm(): bool
+    {
+        return true;
     }
 }

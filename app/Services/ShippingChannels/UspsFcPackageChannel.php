@@ -15,4 +15,14 @@ class UspsFcPackageChannel extends ShippingChannel
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
+
+    /**
+     * 是否可以退回草稿
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canCancelConfirm(): bool
+    {
+        return false;
+    }
 }

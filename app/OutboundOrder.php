@@ -434,7 +434,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             // 小包订单
-            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
+            // 去掉渠道显性判断 USPS_PM 4. 是否可以退回草稿 否
+            // 去掉渠道显性判断 USPS_PM_FR_LB 1. 是否可以退回草稿 否
+            if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
             } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
@@ -2197,7 +2200,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 去掉渠道显性判断 FedEx_GRD_LARGE 3. 是否自动获取 label 是
                 /** @var ShippingChannel $shippingChannel */
                 $shippingChannel = $delivery->getShippingChannel();
-                if ($shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) {
+                if ($shippingChannel && $shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) { /** @phpstan-ignore-line */
                     $delivery->getLabel();
                     $count++;
                 } elseif ($delivery->isCustomChannel()) {
@@ -2208,29 +2211,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     );
                     if ($bool) {
                         $count++;
-                    } elseif ($delivery->isCustomChannel()) { /** @phpstan-ignore-line */
-                        $bool = $delivery->boxes->every(
-                            function ($value, $key) {
-                                return $value->tracking_no;
-                            }
-                        );
-                        if ($bool) {
-                            $count++;
-                        }
-                    }
-                } else {
-                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) { /** @phpstan-ignore-line */
-                        $delivery->getLabel();
-                        $count++;
-                    } elseif ($delivery->isCustomChannel()) { /** @phpstan-ignore-line */
-                        $bool = $delivery->boxes->every(
-                            function ($value, $key) {
-                                return $value->tracking_no;
-                            }
-                        );
-                        if ($bool) {
-                            $count++;
-                        }
                     }
                 }
             } catch (LogicException $exception) {
