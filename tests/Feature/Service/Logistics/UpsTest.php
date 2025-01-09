@@ -63,6 +63,9 @@ class UpsTest extends FeatureTestCase
         $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
         $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
 
+        $extraPrice = $channel->getExtraPrice($order);
+        $this->assertGreaterThan(0, $extraPrice);
+
         // 再测试 UPS_GRD
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
