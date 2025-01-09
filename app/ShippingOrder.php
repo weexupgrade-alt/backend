@@ -37,6 +37,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string $shipping_channel_key
  * @property boolean $is_transport
  * @property User $user
+ * @property mixed $actual_weight
  * @method array chargeItems()
  * @package App
  * @property Collection|null $deliveries
@@ -1614,6 +1615,31 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function references()
     {
         return [$this->ref_no,];
+    }
+
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
     }
 
     public static function boot()

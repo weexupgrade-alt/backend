@@ -909,7 +909,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                     // 去掉渠道显性判断 FedEx_GRD_LARGE 1. 不允许修改地址
                     /** @var ShippingChannel $shippingChannel */
                     $shippingChannel = $delivery->getShippingChannel();
-                    if ($shippingChannel && !$shippingChannel->canChangeAddress($delivery)) {
+                    if ($shippingChannel && !$shippingChannel->canChangeAddress($delivery)) { /** @phpstan-ignore-line */
                         return false;
                     }
                 }

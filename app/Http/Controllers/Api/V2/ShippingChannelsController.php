@@ -255,6 +255,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public $width;
     public $height;
     public $length;
+    public $actual_weight;
     /**
      * @var
      */
@@ -359,6 +360,31 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public function isSigcon()
     {
         return false;
+    }
+
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
     }
 }
 // @codingStandardsIgnoreEnd

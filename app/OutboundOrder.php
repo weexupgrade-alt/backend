@@ -2208,7 +2208,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     );
                     if ($bool) {
                         $count++;
-                    } elseif ($delivery->isCustomChannel()) {
+                    } elseif ($delivery->isCustomChannel()) { /** @phpstan-ignore-line */
                         $bool = $delivery->boxes->every(
                             function ($value, $key) {
                                 return $value->tracking_no;
@@ -2219,10 +2219,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         }
                     }
                 } else {
-                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
+                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) { /** @phpstan-ignore-line */
                         $delivery->getLabel();
                         $count++;
-                    } elseif ($delivery->isCustomChannel()) {
+                    } elseif ($delivery->isCustomChannel()) { /** @phpstan-ignore-line */
                         $bool = $delivery->boxes->every(
                             function ($value, $key) {
                                 return $value->tracking_no;
