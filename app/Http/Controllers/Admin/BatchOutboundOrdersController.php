@@ -786,6 +786,13 @@ class BatchOutboundOrdersController extends BaseController
         }
     }
 
+    /**
+     * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣
+     * @param                        $id
+     * @param  PrintPickListRequest  $request
+     * @return Response
+     * @throws LogicException
+     */
     public function printPickList($id, PrintPickListRequest $request)
     {
         /** @var OutboundOrderPickingBatch $batchOutboundOrder */
@@ -794,8 +801,7 @@ class BatchOutboundOrdersController extends BaseController
         if (!\in_array($batchOutboundOrder->state, [OutboundOrderPickingBatch::STATE_SORTED, OutboundOrderPickingBatch::STATE_SORTING])) {
             throw new LogicException('状态为：' . $batchOutboundOrder->state . '，不能查看拣货单');
         }
-        $batch = OutboundOrderPickingBatch::find($id);
-        if ($batch->batchable_type == BulkOutboundOrder::class) {
+        if ($batchOutboundOrder->batchable_type == BulkOutboundOrder::class) {
             throw new LogicException('该类型的分拣批次，不能查看拣货单');
         }
 
@@ -832,14 +838,7 @@ class BatchOutboundOrdersController extends BaseController
         });
         $pickLists = $groupedAndSorted->sortKeys()->collapse();
 
-        $html = view(
-            'admin.batch-outbound-orders.pick-list',
-            [
-                'pickLists' => $pickLists,
-                'id' => $id
-            ]
-        )->render();
-        return response($html);
+        return response(['pickLists' => $pickLists, 'id' => $id]);
     }
 
     /**
