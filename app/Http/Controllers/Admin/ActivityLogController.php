@@ -10,6 +10,7 @@ use App\InboundOrder;
 use App\OutboundOrder;
 use App\Services\DataCompass\DataCompassService;
 use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 
 class ActivityLogController extends BaseController
 {
@@ -33,7 +34,7 @@ class ActivityLogController extends BaseController
                 'subject_type' => OutboundOrder::class . ',' . BulkOutboundOrder::class,
             ],
             'warehouseStorage' => [
-                'subject_type' => WarehouseStorage::class,
+                'subject_type' => WarehouseStorage::class . ',' . WarehouseStorageBoxCommodity::class,
             ],
         ];
         $logName = $request->input('log_name', 'commodity');
