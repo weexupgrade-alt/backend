@@ -49,7 +49,7 @@ class OrderLockJob implements ShouldQueue
     {
         // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
         if ($this->batchUuidAndUsers) {
-            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers);
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
 
         foreach ($this->orderIds as $orderId) {
