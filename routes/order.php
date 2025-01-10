@@ -106,6 +106,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('scan-order/{id}/revert', 'ScanOrderController@revert')->name('admin.scan-order.revert');
     Route::patch('scan-order/{id}/apply-packing-material', 'ScanOrderController@applyPackingMaterial')->name('admin.scan-order.apply-packing-material');
     Route::get('scan-order', 'ScanOrderController@index')->name('admin.scan-order.index');
+    Route::post('scan-order/shipping-channel-transform', 'ScanOrderController@shippingChannelTransform')->name('admin.scan-order.shipping-channel-transform');
 
     // 大宗订单相关
     Route::post('outbound-orders/{id}/get-label', 'OutboundOrdersController@getLabel')->name('admin.outbound-orders.get-label');

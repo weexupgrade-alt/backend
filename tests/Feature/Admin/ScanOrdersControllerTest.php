@@ -3,10 +3,12 @@
 namespace Tests\Feature\Admin;
 
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Jobs\ChargeJob;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
@@ -330,5 +332,127 @@ class ScanOrdersControllerTest extends FeatureTestCase
         $order->refresh();
         // 订单状态回到等待发货
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SHIP, $order->state);
+    }
+
+    /**
+     * 物流渠道转换 - 成功
+     * @group OutboundOrders
+     */
+    public function testShippingChannelTransformSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'shipping_channel_key' => 'ZIPTO_EXP'
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'weight' => 449,
+            'length' => 5,
+            'width' => 5,
+            'height' => 1,
+        ]);
+
+        factory(OrderItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'orderable_id' => $order->id,
+        ]);
+
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.scan-order.shipping-channel-transform'),
+            [
+                'id' => $order->id,
+                'actual_weight' => 450,
+                'actual_length' => 20,
+                'actual_width' => 30,
+                'actual_height' => 40,
+            ]
+        );
+
+        $response->assertStatus(200);
+        $this->assertArrayHasKey('data', $response->json());
+        $this->assertArrayHasKey('origin_shipping_channel', $response->json('data'));
+        $this->assertArrayHasKey('charge_shipping_channel', $response->json('data'));
+        $this->assertNotEquals($response->json('data')['origin_shipping_channel'], $response->json('data')['charge_shipping_channel']);
+        $this->assertEquals('ZIPTO_EXP', $response->json('data')['origin_shipping_channel']);
+        $this->assertEquals('ZIPTO_EXP_PLUS', $response->json('data')['charge_shipping_channel']);
+    }
+
+    /**
+     * 物流渠道转换 - 订单不存在
+     * @group OutboundOrders
+     */
+    public function testShippingChannelTransformOrderNotFound()
+    {
+        $response = $this->adminSignIn()->postJson(
+            route('admin.scan-order.shipping-channel-transform'),
+            [
+                'id' => 999999,
+                'actual_weight' => 10,
+                'actual_length' => 20,
+                'actual_width' => 30,
+                'actual_height' => 40
+            ]
+        );
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('订单不存在', $response->json('message'));
+    }
+
+    /**
+     * 物流渠道转换 - 非一件代发订单
+     * @group OutboundOrders
+     */
+    public function testShippingChannelTransformNotOutboundOrder()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'order_type' => 'OTHER_TYPE'
+        ]);
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.scan-order.shipping-channel-transform'),
+            [
+                'id' => $order->id,
+                'actual_weight' => 10,
+                'actual_length' => 20,
+                'actual_width' => 30,
+                'actual_height' => 40
+            ]
+        );
+
+        $response->assertStatus(422);
+        $this->assertStringContainsString('仅一件代发订单支持渠道转换', $response->json('message'));
+    }
+
+    /**
+     * 物流渠道转换 - 参数验证失败
+     * @group OutboundOrders
+     */
+    public function testShippingChannelTransformValidationFailed()
+    {
+
+        $response = $this->adminSignIn()->postJson(
+            route('admin.scan-order.shipping-channel-transform'),
+            [
+                'id' => 1,
+                'actual_weight' => 'invalid',
+                'actual_length' => 'invalid',
+                'actual_width' => 'invalid',
+                'actual_height' => 'invalid',
+                'postal_code' => '12345'
+            ]
+        );
+
+        $response->assertStatus(400);
     }
 }
