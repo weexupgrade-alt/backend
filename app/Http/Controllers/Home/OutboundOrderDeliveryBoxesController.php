@@ -13,7 +13,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 {
     protected function resourceQuery()
     {
-        return OutboundOrderDeliveryBox::query()->whereHas('delivery.order', function ($query) {
+        return OutboundOrderDeliveryBox::query()->whereHas('order', function ($query) {
             $query->where('user_id', \Auth::user()->id);
         });
     }
@@ -46,9 +46,8 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 
         $tracking_no = $request->input('tracking_number');
         $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-            ->where('bulk_outbound_orders.state', 'finished')
+            ->leftjoin('outbound_orders', 'outbound_order_delivery_boxes.order_id', '=', 'outbound_orders.id')
+            ->where('outbound_orders.state', 'finished')
             ->select("outbound_order_delivery_boxes.*")
             ->get();
 
@@ -91,14 +90,14 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             try {
                 $matchedBoxes = OutboundOrderDeliveryBox::query()
                     ->where('tracking_no', $_tracking)
-                    ->whereHas('delivery.order', function ($query) use ($user, $orderTypes) {
+                    ->whereHas('order', function ($query) use ($user, $orderTypes) {
                         $query->where('user_id', $user->id)
                             ->whereIn('order_type', $orderTypes);
                     })->get();
                 if ($matchedBoxes->count() > 1) {
                     $_errMsg = '匹配到了您多条订单: ';
                     foreach ($matchedBoxes as $_box) {
-                        $_errMsg .= $_box->delivery->order->orderId . ', ';
+                        $_errMsg .= $_box->order->orderId . ', ';
                     }
                     $_errMsg = rtrim(rtrim($_errMsg), ',');
                     $fails[] = [
@@ -116,7 +115,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                 }
 
                 $matchedBox = $matchedBoxes->first();
-                $_order = $matchedBox->delivery->order;
+                $_order = $matchedBox->order;
                 //判断订单状态是否合适等。
                 if ($_order->state === BulkOutboundOrder::STATE_FINISHED) {
                     $fails[] = [

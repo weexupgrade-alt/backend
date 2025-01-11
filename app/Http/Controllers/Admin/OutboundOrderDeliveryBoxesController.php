@@ -6,7 +6,7 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
-use App\OutboundOrderDelivery;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
@@ -38,9 +38,8 @@ class OutboundOrderDeliveryBoxesController extends Controller
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 
         $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
-            ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-            ->where('bulk_outbound_orders.state', 'finished')
+            ->leftjoin('outbound_orders', 'outbound_order_delivery_boxes.order_id', '=', 'outbound_orders.id')
+            ->where('outbound_orders.state', 'finished')
             ->select("outbound_order_delivery_boxes.*")
             ->get();
 
@@ -60,11 +59,10 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
     public function store(Request $request)
     {
-        $deliveryId = $request->input('delivery_id');
+        $orderId = $request->input('order_id');
 
-        $delivery = OutboundOrderDelivery::find($deliveryId);
-        $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
-        if (!$delivery || !$order) {
+        $order = OutboundOrder::find($orderId);
+        if (!$order) {
             return $this->response([], '不存在的大宗订单', 422);
         }
 
@@ -76,16 +74,16 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $boxData = $request->json('box');
 
         $this->validateBoxData($boxData);
-        $this->validateSubBoxType($delivery->sub_box_type, $boxData);
+        $this->validateSubBoxType($order->sub_box_type, $boxData);
 
-        $box = \DB::transaction(function () use ($delivery, $boxData) {
+        $box = \DB::transaction(function () use ($order, $boxData) {
             $box = new OutboundOrderDeliveryBox([
                 'weight' => $boxData['weight'] ?? null,
                 'type' => 'box',
                 'packing_material_id' => $boxData['packing_material_id'],
             ]);
 
-            $delivery->boxes()->save($box);
+            $order->boxes()->save($box);
 
             foreach ($boxData['items'] as $itemData) {
                 $item = new OutboundOrderDeliveryBoxItem([
@@ -104,18 +102,14 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
     public function update($id, Request $request)
     {
-        $delivery_id = $request->input('delivery_id');
-        $delivery = OutboundOrderDelivery::find($delivery_id);
+        $orderId = $request->input('order_id');
+        $order = OutboundOrder::find($orderId);
 
         $boxData = $request->json('box');
         $this->validateBoxData($boxData);
-        $this->validateSubBoxType($delivery->sub_box_type, $boxData);
+        $this->validateSubBoxType($order->sub_box_type, $boxData);
 
         $box = OutboundOrderDeliveryBox::find($boxData['id']);
-
-        if ($box->delivery_id != $delivery->id) {
-            throw new LogicException('Delivery参数错误');
-        }
 
         $box->update([
             'weight' => $boxData['weight'],
@@ -141,13 +135,17 @@ class OutboundOrderDeliveryBoxesController extends Controller
 
     public function deleteAllBox(Request $request, $id)
     {
-        $delivery = OutboundOrderDelivery::find($id);
+        $order = OutboundOrder::find($id);
 
-        if (!$delivery) {
-            throw new LogicException('Delivery参数错误');
+        if (!$order) {
+            throw new LogicException('找不到订单');
         }
 
-        $boxes = $delivery->boxes;
+        if ($order->isSmallOrder()){
+            throw new LogicException('一件代发订单不能删除箱子');
+        }
+
+        $boxes = $order->boxes;
         foreach ($boxes as $box) {
             $box->items()->each(function ($item) {
                 $item->delete();

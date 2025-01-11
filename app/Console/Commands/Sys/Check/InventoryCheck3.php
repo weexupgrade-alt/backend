@@ -208,10 +208,6 @@ class InventoryCheck3 extends Command
             return $item->commodity_id == $commodityId;
         })->sum('count');
 
-        $orderCount += $order->deliveryItems->filter(function ($item) use ($commodityId) {
-            return $item->commodity_id == $commodityId;
-        })->sum('count');
-
         return $orderCount == $deduceQuantity;
     }
 

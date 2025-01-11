@@ -121,7 +121,7 @@ class ScanOrderController extends BaseController
 
             // 校验和填写包材
             $materialId = $request->input('material_id', "");
-            $box = $order->deliveries->first()->boxes->first();
+            $box = $order->boxes->first();
             if (!$materialId && $box->package_type) {
                 throw new LogicException('客户要求包材');
             } elseif ($materialId) {
@@ -257,11 +257,6 @@ class ScanOrderController extends BaseController
                     $order->runEvent('check_finish');
                 }
             });
-        }
-
-        if ($order->isBulkOrder()) {
-            $order->shipping_channel_key = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->shipping_channel_key : '';
-            $order->tracking_no = $order->deliveries->isNotEmpty() ? $order->deliveries->first()->boxes->first()->tracking_no : '';
         }
 
         return $this->response([
@@ -415,17 +410,14 @@ class ScanOrderController extends BaseController
             if ($wxUser) {
                 $wechatService = new WeChatService();
                 //查找订单商品 出库数量 及库存数
-                $deliveries = $order->deliveries()->get();
                 $product = '';
                 $count = '';
                 $storage = '';
-                foreach ($deliveries as $delivery) {
-                    foreach ($delivery->items()->get() as $item) {
-                        $commodity = Commodity::find($item->commodity_id);
-                        $product .= $commodity->declareChineseName . ",";
-                        $count .= $item->count . ",";
-                        $storage .= $commodity->warehouseMountedCountRealTime($order->warehouse_id) . ",";
-                    }
+                foreach ($order->items()->get() as $item) {
+                    $commodity = Commodity::find($item->commodity_id);
+                    $product .= $commodity->declareChineseName . ",";
+                    $count .= $item->count . ",";
+                    $storage .= $commodity->warehouseMountedCountRealTime($order->warehouse_id) . ",";
                 }
 
                 $params = [

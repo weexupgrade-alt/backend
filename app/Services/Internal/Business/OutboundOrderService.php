@@ -46,6 +46,7 @@ class OutboundOrderService
         $shippingChannelKey = $data['shipping_channel_key'];
         $warehouseId = $data['warehouse_id'];
         $shippingChannelMeta = null;
+        $shippingChannel = null;
 
         if (!empty($shippingChannelKey)) {
             $shippingChannel = ShippingChannel::get(

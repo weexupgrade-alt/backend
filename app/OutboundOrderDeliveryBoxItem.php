@@ -14,7 +14,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\Commodity $commodity
- * @method   \App\OutboundOrderDelivery delivery()
  * @method   \App\OutboundOrderDeliveryBoxItem items()
  * @property OutboundOrderDeliveryBox $box
  *
@@ -52,9 +51,9 @@ class OutboundOrderDeliveryBoxItem extends Model implements Auditable
         return $this->commodity->SKU;
     }
 
-    public function deliveryItem()
+    public function orderItem()
     {
-        return $this->box->delivery
+        return $this->box->order
             ->items()
             ->where('commodity_id', $this->commodity_id)
             ->first();

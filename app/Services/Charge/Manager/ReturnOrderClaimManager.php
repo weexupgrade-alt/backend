@@ -7,6 +7,9 @@ use App\OutboundOrder;
 use App\Services\Charge\ChargeItem;
 use App\Warehouse;
 
+/**
+* @deprecated  暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
+*/
 class ReturnOrderClaimManager extends ChargeManager
 {
     public function __construct(OutboundOrder $shippingOrder)

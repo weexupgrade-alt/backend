@@ -507,11 +507,9 @@ trait WarehouseCommoditiesTrait
                 $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
                     ->where('order_items.orderable_type', OutboundOrder::class);
             })
-            ->leftJoin('outbound_order_deliveries', 'outbound_orders.id', '=', 'outbound_order_deliveries.order_id')
-            ->leftJoin('outbound_order_delivery_items', 'outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
+            ->leftJoin('outbound_order_delivery_items', 'outbound_orders.id', '=', 'outbound_order_delivery_items.order_id')
             ->whereNull('outbound_orders.deleted_at')
             ->whereNull('order_items.deleted_at')
-            ->whereNull('outbound_order_deliveries.deleted_at')
             ->whereNull('outbound_order_delivery_items.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->whereIn('outbound_orders.state', [

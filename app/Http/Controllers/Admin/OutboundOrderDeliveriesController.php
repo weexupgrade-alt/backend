@@ -2,22 +2,39 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
 use App\OrderAddress;
-use App\OutboundOrderDelivery;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
 class OutboundOrderDeliveriesController extends Controller
 {
+/**
+     * 批量更新订单箱子的 tracking
+     * @param int $id 订单ID
+     * @param Request $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function batchUploadTracking($id, Request $request)
     {
-        $delivery = OutboundOrderDelivery::find($id);
-        $trackings = $request->input('tracking_numbers');
+        $order = OutboundOrder::find($id);
+        if (!$order) {
+            throw new LogicException('找不到订单');
+        }
 
+        // 如果是小包订单，直接抛出异常
+        if ($order->isSmallOrder()) {
+            throw new LogicException('小包订单不支持此操作');
+        }
+
+        $trackings = $request->input('tracking_numbers');
         if (!$trackings) {
             return $this->response([], 'Trackings不可留空', 400);
         }
@@ -25,19 +42,20 @@ class OutboundOrderDeliveriesController extends Controller
         $trackingList = explode(PHP_EOL, $trackings);
 
         foreach ($trackingList as $boxIndex => $tracking) {
-            // 验证一下 tracking
+            // 验证一下跟踪号格式
             Validator::make(
                 ['tracking_number' => $tracking],
                 GeneralParameterValidationParams::$validateTrackingNumber['rule'],
                 GeneralParameterValidationParams::$validateTrackingNumber['message']
             )->validate();
-            // 根据Tracking索引找到对应箱子
-            $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
+            // 根据Tracking索引找到对应箱子
+            $box = $order->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
+
+            // 检查跟踪号是否已被使用
             $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking)
-                ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
-                ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-                ->where('bulk_outbound_orders.state', 'finished')
+                ->leftjoin('outbound_orders', 'outbound_order_delivery_boxes.order_id', '=', 'outbound_orders.id')
+                ->where('outbound_orders.state', 'finished')
                 ->select("outbound_order_delivery_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
@@ -57,7 +75,7 @@ class OutboundOrderDeliveriesController extends Controller
 
     public function addressSave(Request $request, $id)
     {
-        $delivery = OutboundOrderDelivery::find($id);
+        $order = OutboundOrder::find($id);
         $address = $request->all();
         $addressData['company_name'] = $address['company_name'];
         $addressData['country'] = $address['country'];
@@ -68,11 +86,11 @@ class OutboundOrderDeliveriesController extends Controller
         $addressData['street3'] = isset($address['street3']) ? $address['street3'] : null;
         $addressData['postal_code'] = $address['postal_code'];
 
-        if ($delivery->shipTo) {
-            $delivery->shipTo->update($addressData);
+        if ($order->shipTo) {
+            $order->shipTo->update($addressData);
         } else {
             $deliveryAddress = new OrderAddress($addressData);
-            $delivery->shipTo()->save($deliveryAddress);
+            $order->shipTo()->save($deliveryAddress);
         }
 
         return $this->response();

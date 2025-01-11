@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * @deprecated
+ * 
  */
 class ImportController extends BaseController
 {

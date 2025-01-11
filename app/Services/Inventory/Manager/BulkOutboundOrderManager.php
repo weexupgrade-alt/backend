@@ -5,6 +5,7 @@ namespace App\Services\Inventory\Manager;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
+use App\OrderItem;
 use App\OutboundOrderDeliveryItem;
 use App\Services\Inventory\WarehouseManager;
 
@@ -13,17 +14,16 @@ class BulkOutboundOrderManager extends InventoryManager
     private $order;
 
     // 库存变更业务: 大宗产品 出库订单
-    public function __construct(OutboundOrderDeliveryItem $deliveryItem)
+    public function __construct(OrderItem $deliveryItem)
     {
         $this->inventoryable = $deliveryItem;
         $this->inventoryChangeCount = $deliveryItem->count;
 
-        $this->order = $this->inventoryable->delivery->order;
+        $this->order = $this->inventoryable->orderable;
     }
 
     public function saveInventories()
     {
-        $deliveryIndex = $this->externalData;
         $commodity = $this->inventoryable->commodity;
         $warehouseId = $this->order->warehouse_id;
         $isTransport = $this->order->is_transport;
@@ -32,7 +32,7 @@ class BulkOutboundOrderManager extends InventoryManager
         if ($isTransport) { // 转运订单：校验库存是否充足
             $availableCount = $commodity->warehouseMountedCountRealTime($warehouseId);
             if ($this->inventoryChangeCount > $availableCount) {
-                throw new InventoryException('发货信息' . ($deliveryIndex + 1) . '中SKU为 ' . $commodity->SKU . ' 的商品库存不足，现有 ' . $availableCount . ' 需求 ' . $this->inventoryChangeCount);
+                throw new InventoryException('发货信息1中SKU为 ' . $commodity->SKU . ' 的商品库存不足，现有 ' . $availableCount . ' 需求 ' . $this->inventoryChangeCount);
             }
         }
 

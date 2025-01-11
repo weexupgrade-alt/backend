@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property string $lock_status
  * @property \App\Commodity $commodity
+ * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder $orderable
  */
 class OrderItem extends CommonOrderItem implements Auditable
 {
@@ -46,6 +48,9 @@ class OrderItem extends CommonOrderItem implements Auditable
             ->first();
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo
+     */
     public function orderable()
     {
         return $this->morphTo();
@@ -119,6 +124,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         return [
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Inventory\Manager\OutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Inventory\Manager\BulkOutboundOrderManager($this),
         ];
     }
 
@@ -143,5 +149,10 @@ class OrderItem extends CommonOrderItem implements Auditable
                 $order->save();
             }
         );
+    }
+
+    public function newBarcodes()
+    {
+        return $this->hasMany(OutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
     }
 }

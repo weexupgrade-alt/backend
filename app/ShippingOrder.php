@@ -39,7 +39,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property User $user
  * @method array chargeItems()
  * @package App
- * @property Collection|null $deliveries
  * @property Collection|null $boxes
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
@@ -1462,42 +1461,32 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function getShippingChannel($usePool = false)
     {
-        // 大宗的 shipping channel 获取
-        if ($this->isBulkOrder()) {
-            foreach ($this->deliveries as $delivery) {
-                $channel = $delivery->getShippingChannel();
-                if (!$channel) {
-                    continue;
-                }
-                return $channel;
-            }
-        } else {
-            if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
-                return $this->shipping_channel;
-            }
-
-            if ($usePool && !empty($this->user_id) && !empty($this->warehouse_id)) {
-                $this->shipping_channel = ShippingChannel::getFromPool(
-                    $this->shipping_channel_key,
-                    $this->user_id,
-                    $this->warehouse_id,
-                    true
-                );
-            } else {
-                $this->shipping_channel = ShippingChannel::get(
-                    $this->shipping_channel_key,
-                    $this->user_id,
-                    $this->warehouse_id,
-                    true
-                );
-            }
-
-            if (!$this->shipping_channel) {
-                return null;
-            }
-
+        if (isset($this->shipping_channel) && $this->shipping_channel->getAttribute('key') == $this->shipping_channel_key) {
             return $this->shipping_channel;
         }
+
+        if ($usePool && !empty($this->user_id) && !empty($this->warehouse_id)) {
+            $this->shipping_channel = ShippingChannel::getFromPool(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id,
+                true
+            );
+        } else {
+            $this->shipping_channel = ShippingChannel::get(
+                $this->shipping_channel_key,
+                $this->user_id,
+                $this->warehouse_id,
+                true
+            );
+        }
+
+        if (!$this->shipping_channel) {
+            return null;
+        }
+
+        return $this->shipping_channel;
+
     }
 
     public function getTrackUrl()

@@ -14,7 +14,6 @@ use App\Exceptions\LogicException;
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
     protected $order;
-    protected $delivery;
 
     public $box;
     protected $channel;
@@ -34,8 +33,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function __construct($box, $channel)
     {
         $this->box = $box;
-        $this->delivery = $box->current_delivery ?? $box->delivery;
-        $this->order = $box->current_order ?? $box->delivery->order;
+        $this->order = $box->order;
 
         $this->channel = $channel;
 
@@ -74,7 +72,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function shipFromAddress()
     {
         $warehouseId = $this->getWarehouseId();
-        $shipFrom = $this->delivery->ship_from;
+        $shipFrom = $this->order->ship_from;
         $user = $this->order->user;
 
         if ($shipFrom && !empty($shipFrom['contact_name']) && !empty($shipFrom['phone'])) {
@@ -86,7 +84,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
     public function shipToAddress()
     {
-        return $this->delivery->shipTo;
+        return $this->order->shipTo;
     }
 
     public function shipItems()
@@ -107,8 +105,8 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function references()
     {
         return [
-            $this->delivery->reference_1 ?? 'N/A',
-            $this->delivery->reference_2
+            $this->order->reference_1 ?? 'N/A',
+            $this->order->reference_2
         ];
     }
 

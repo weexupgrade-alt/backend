@@ -50,7 +50,7 @@ class BulkOutboundOrderTest extends TestCase
         $bulkOutboundOrder = BulkOutboundOrder::find($bulkOutboundOrder->id);
 
 
-        $boxes = $bulkOutboundOrder->deliveryBoxes();
+        $boxes = $bulkOutboundOrder->boxes;
 
         $this->assertEquals(1, count($boxes));
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();
@@ -177,7 +177,7 @@ class BulkOutboundOrderTest extends TestCase
             'user_id' => 80000,
         ]);
 
-        $boxes = $bulkOutboundOrder->deliveryBoxes();
+        $boxes = $bulkOutboundOrder->boxes;
 
         $this->assertEquals(0, count($boxes));
         $result = $bulkOutboundOrder->markBarcodesToPDFByKafka();

@@ -16,10 +16,7 @@ class BulkOutboundOrderService
             'warehouse_id' => 'required|numeric',
             'remark' => 'nullable|string',
         ],
-        'deliveries' => [
-            'deliveries' => 'required|array',
-            'deliveries.reference_1' => 'required|alpha_dash',
-        ],
+        'reference_1' => 'required|alpha_dash',
         'boxes' => [
             'boxes' => 'required|array',
         ],
@@ -67,7 +64,11 @@ class BulkOutboundOrderService
         $order->ref_no = $data['ref_no'];
         $order->save();
 
-        $order->createCustomerLabelOrderFromData($boxes, null, $deliveries);
+        if (count($boxes) > 1){
+            throw new LogicException('只支持一个箱子');
+        }
+        $reference_1 = $deliveries[0] ? $deliveries[0]['reference_1'] : null;
+        $order->createCustomerLabelOrderFromData($boxes[0], null, $reference_1);
         return $order;
     }
 }

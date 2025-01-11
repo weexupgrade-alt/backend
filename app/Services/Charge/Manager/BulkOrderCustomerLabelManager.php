@@ -22,7 +22,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             if ($box->packingMaterial) {
                 $charge += $box->packingMaterial->charge;
             }
@@ -48,7 +48,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             $weight = $box->calculateBoxTotalWeight();
             if ($box->packingMaterial) {
                 $weight += $box->packingMaterial->weight;

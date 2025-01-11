@@ -14,8 +14,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\Rules\IntegerArray;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -125,20 +123,8 @@ class WarehouseStorageTaskController extends BaseController
                 ])
             ) {
                 $order = OutboundOrder::withTrashed()->find($task->source_id);
-                if ($order->isSmallOrder()) {
-                    $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
-                    $task['item_id'] = $orderItem ? $orderItem->id : null;
-                } else {
-                    $itemTable = (new OutboundOrderDeliveryItem())->getTable();
-                    $deliveryTable = (new OutboundOrderDelivery())->getTable();
-                    $orderItem = OutboundOrderDeliveryItem::query()
-                        ->select("{$itemTable}.id")
-                        ->join($deliveryTable, "{$deliveryTable}.id", '=', "{$itemTable}.delivery_id")
-                        ->whereNull("{$deliveryTable}.deleted_at")
-                        ->where("{$deliveryTable}.order_id", $task->source_id)
-                        ->where("{$itemTable}.commodity_id", $task->commodity_id)->first();
-                    $task['item_id'] = $orderItem ? $orderItem->id : null;
-                }
+                $orderItem = OrderItem::where(['orderable_id' => $task->source_id, 'commodity_id' => $task->commodity_id])->first();
+                $task['item_id'] = $orderItem ? $orderItem->id : null;
             }
         }
         /** @psalm-suppress UndefinedInterfaceMethod */
@@ -289,11 +275,11 @@ class WarehouseStorageTaskController extends BaseController
         $orderClass = OutboundOrder::class;
         /** @var OutboundOrder $order */
         $order = $orderClass::withTrashed()->find($order_id);
-        /** @var OrderItem|OutboundOrderDeliveryItem $itemClass */
-        $itemClass = !$order->isSmallOrder() ? OutboundOrderDeliveryItem::class : OrderItem::class;
+        /** @var OrderItem $itemClass */
+        $itemClass = OrderItem::class;
         $sourceType = WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER;
 
-        /** @var  OrderItem|OutboundOrderDeliveryItem $orderItem */
+        /** @var  OrderItem $orderItem */
         $orderItem = $itemClass::find($item_id);
         $commodity = $orderItem->commodity;
         // 先查看有无未完成的任务：

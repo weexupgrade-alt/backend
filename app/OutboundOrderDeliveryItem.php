@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
- * @property OutboundOrderDelivery $delivery
  * @property Commodity $commodity
  * @property mixed $total_mounted_count
  * @property mixed $storage_infos
@@ -39,47 +38,34 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
         parent::boot();
 
         // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
-        self::observe(CommodityMergeBuCreatedObserver::class);
+//        self::observe(CommodityMergeBuCreatedObserver::class);
 
-        self::created(function (OutboundOrderDeliveryItem $model) {
-            //通知order重新生成冗余信息
-            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
-        });
-        self::updated(function (OutboundOrderDeliveryItem $model) {
-            //通知order重新生成冗余信息
-            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
-        });
+//        self::created(function (OutboundOrderDeliveryItem $model) {
+//            //通知order重新生成冗余信息
+//            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
+//        });
+//        self::updated(function (OutboundOrderDeliveryItem $model) {
+//            //通知order重新生成冗余信息
+//            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
+//        });
 
-        self::saved(function (OutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
-            $delivery = $bulkOutboundOrderDeliveryItem->delivery;
-            if ($delivery && $delivery->order) {
-                $order = $delivery->order;
-                $order->item_count = $order->getItemCount();
-                $order->save();
-            }
-        });
-        self::deleting(function (OutboundOrderDeliveryItem $model) {
-            //通知order重新生成冗余信息
-            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
-        });
+//        self::saved(function (OutboundOrderDeliveryItem $bulkOutboundOrderDeliveryItem) {
+//            $delivery = $bulkOutboundOrderDeliveryItem->delivery;
+//            if ($delivery && $delivery->order) {
+//                $order = $delivery->order;
+//                $order->item_count = $order->getItemCount();
+//                $order->save();
+//            }
+//        });
+//        self::deleting(function (OutboundOrderDeliveryItem $model) {
+//            //通知order重新生成冗余信息
+//            BulkOutboundOrder::markCommoditiesUpdate($model->delivery_id);
+//        });
     }
 
     public function commodity()
     {
         return $this->belongsTo(Commodity::class)->withTrashed();
-    }
-
-    /**
-     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
-     */
-    public function delivery()
-    {
-        return $this->belongsTo(OutboundOrderDelivery::class);
-    }
-
-    public function storageItems()
-    {
-        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'commodity_id', 'commodity_id');
     }
 
     public function getKeyAttribute()

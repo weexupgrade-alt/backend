@@ -13,6 +13,7 @@ use Auth;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use function PHPUnit\Framework\isInstanceOf;
 
 class BulkOutboundOrdersController extends ApiController
 {
@@ -22,10 +23,10 @@ class BulkOutboundOrdersController extends ApiController
     {
         $this->middleware(function ($request, $next) {
             $this->baseQuery = BulkOutboundOrder::with([
-                'deliveries.items.commodity',
-                'deliveries.boxes.items.commodity',
-                'deliveries.boxes.packingMaterial',
-                'deliveries.shipTo'
+                'items.commodity',
+                'boxes.items.commodity',
+                'boxes.packingMaterial',
+                'shipTo'
             ])->where('user_id', Auth::user()->id);
             return $next($request);
         });
@@ -112,7 +113,7 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         $box = OutboundOrderDeliveryBox::query()
-            ->whereHas('delivery.order', function ($query) {
+            ->whereHas('order', function ($query) {
                 $query->where('user_id', \Auth::user()->id);
             })
             ->where('tracking_no', $tracking)
@@ -148,10 +149,10 @@ class BulkOutboundOrdersController extends ApiController
             $box->save();
         }
 
-        $delivery = $box->delivery;
+        $order = $box->order;
 
-        if (!$delivery) { /** @phpstan-ignore-line */
-            return response()->json(['message' => '找不到订单(Delivery)，请重新确认Tracking'], 400);
+        if (!$order) {
+            return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
         }
 
         if ($request->hasFile('packing_slip')) {
@@ -168,8 +169,8 @@ class BulkOutboundOrdersController extends ApiController
                 $type = 'image/' . $ext;
             }
             Helper::uploadOss($realPath, $fileKey, $type);
-            $delivery->packing_slip_url = $fileKey;
-            $delivery->save();
+            $order->packing_slip_url = $fileKey;
+            $order->save();
         }
 
         return response()->json();
@@ -230,7 +231,11 @@ class BulkOutboundOrdersController extends ApiController
                 $order->order_type = BulkOutboundOrder::sourceToType($order->source);
                 $order->save();
 
-                $order->createCustomerLabelOrderFromData($boxes, $packingSlip);
+                if (count($boxes) > 1){
+                    throw new LogicException('只支持一个箱子');
+                }
+
+                $order->createCustomerLabelOrderFromData($boxes[0], $packingSlip);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];

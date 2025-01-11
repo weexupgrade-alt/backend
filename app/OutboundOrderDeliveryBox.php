@@ -4,6 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
+use App\Services\Logistics\Ups;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\OrderMaterial;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -19,7 +20,6 @@ use Psr\Container\NotFoundExceptionInterface;
  * Class BulkOutboundOrderDeliveryBox
  * @package App
  * @property int $id
- * @property int $delivery_id
  * @property string $state
  * @property array $meta
  * @property int $packing_material_id
@@ -31,8 +31,8 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string $label_image_url
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
- * @property \App\OutboundOrderDelivery $delivery
  * @property \App\PackingMaterial $packingMaterial
+ * @property \App\OutboundOrder $order
  */
 class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {
@@ -53,7 +53,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         'weight',
         'type',
         'packing_material_id',
-        'delivery_id',
         'dimension_info',
         'label_image_url'
     ];
@@ -65,7 +64,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         'dimension_info' => 'array',
     ];
 
-    protected $hidden = ['current_order', 'current_delivery'];
+    protected $hidden = ['current_order'];
 
     public static function boot()
     {
@@ -74,8 +73,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrderDeliveryBox $model) {
-            $delivery = $model->delivery;
-            $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
+
+            $order = $model->order;
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if ($order->boxes->count() > 0) {
                     throw new LogicException('该订单类型只能创建一个箱子。');
@@ -84,14 +83,13 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                     $trackingExBoxes = OutboundOrderDeliveryBox::query()
                         ->where('tracking_no', $model->tracking_no)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-                        ->whereHas('delivery')
+                        ->whereHas('order')
                         ->get();
                     if ($trackingExBoxes->count() > 0) {
                         $errMsg = 'Tracking ' . $model->tracking_no . ' 已存在于以下订单: ';
                         $errCount = 0;
                         foreach ($trackingExBoxes as $_box) {
-                            $delivery = $_box->delivery;
-                            $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
+                            $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
                             if ($order) {
                                 $errCount++;
                                 $errMsg .= $order->orderId . ', ';
@@ -107,19 +105,18 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         });
 
         self::created(function (OutboundOrderDeliveryBox $model) {
-            if (strlen($model->tracking_no) > 0) { //通知order重新生成冗余信息
-                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
-            }
+//            if (strlen($model->tracking_no) > 0) { //通知order重新生成冗余信息
+//                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
+//            }
         });
         self::updating(function (OutboundOrderDeliveryBox $model) {
-            $delivery = $model->delivery;
-            $order = BulkOutboundOrder::query()->where("id", $delivery->order_id)->first();
+            $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
                 if (!is_null($model->tracking_no) && $model->isDirty('tracking_no')) {
                     $trackingExCount = OutboundOrderDeliveryBox::where('tracking_no', $model->tracking_no)
                         ->where('id', '!=', $model->id)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
-                        ->whereHas('delivery.order')
+                        ->whereHas('order')
                         ->count();
                     if ($trackingExCount > 0) {
                         throw new LogicException('Tracking：' . $model->tracking_no . ' 已存在。');
@@ -128,20 +125,20 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
         self::updated(function (OutboundOrderDeliveryBox $model) {
-            if ($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
-                //通知order重新生成冗余信息
-                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
-            }
+//            if ($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
+//                //通知order重新生成冗余信息
+//                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
+//            }
             if ($model->wasChanged('label_image_url')) {
                 $printedMarkTitle = static::BULK_LABEL_PRINTED;
                 Cache::forget($printedMarkTitle . $model->id);
                 Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|' . $model->id);
             }
         });
-        self::deleting(function (OutboundOrderDeliveryBox $model) {
-            //通知order重新生成冗余信息
-            BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
-        });
+//        self::deleting(function (OutboundOrderDeliveryBox $model) {
+//            //通知order重新生成冗余信息
+//            BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
+//        });
     }
 
     /**
@@ -157,9 +154,17 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
      * 获取所属的发货单
      * BelongsTo<BulkOutboundOrderDelivery>
      */
-    public function delivery(): BelongsTo
+//    public function delivery(): BelongsTo
+//    {
+//        return $this->belongsTo(OutboundOrderDelivery::class, 'delivery_id');
+//    }
+
+    /**
+     * @return BelongsTo
+     */
+    public function order()
     {
-        return $this->belongsTo(OutboundOrderDelivery::class, 'delivery_id');
+        return $this->belongsTo(OutboundOrder::class, 'order_id');
     }
 
     /**
@@ -215,10 +220,9 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $url = Helper::ossUrl($rawUrl);
 
         $order = $this->current_order;
-        $delivery = $this->current_delivery ?? $this->delivery;
 
         if (!$order) {
-            $order = BulkOutboundOrder::withTrashed()->find($this->delivery->order_id);
+            $order = BulkOutboundOrder::withTrashed()->find($this->order_id);
         }
 
         // 需要打水印的订单；且label url不包含label-image-of；不一定已经打了水印，但一定是个pdf
@@ -237,14 +241,14 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         // 去掉渠道显性判断 FedEx_GRD 5. 获取 label image 时是否裁剪图片 是
-        if ('FedEx_GRD' == $delivery->shipping_channel_key) {
+        if ('FedEx_GRD' == $this->order->shipping_channel_key) {
             /** @var ShippingChannel $shippingChannel */
-            $shippingChannel = $delivery->getShippingChannel();
+            $shippingChannel = $this->order->getShippingChannel();
             if ($shippingChannel->isResizeWhenGetLabelImage()) {
                 return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
             }
         } else {
-            if ($delivery->isFedExChannel()) {
+            if ($this->order->isFedExChannel()) {
                 return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
             }
         }
@@ -261,19 +265,60 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->meta['ups_label'] ?? false;
     }
 
+    /**
+     * @return bool
+     * @throws LogicException
+     * 大宗订单是否 billThirdParty
+     */
+    public function isBillThirdParty()
+    {
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->order->getShippingChannel();
+
+        if ($this->order->isUPSChannel()) {
+            if ($this->order->order_type == BulkOutboundOrder::TYPE_VC) {
+                return true;
+            }
+
+            // FBA或Other 且订单来自AccountID支持的仓库
+            $supportWarehouses = Ups::supportThirdPartyWarehouses();
+            if (($this->order->order_type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
+                return true;
+            }
+        }
+
+        // 去掉渠道显性判断 FedEx_GRD 4. 平台自提（直连）三方账号是否必填
+        if ('FedEx_GRD' == $this->order->shipping_channel_key) {
+            // 验证第三方账号
+            if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this->order)) { /** @phpstan-ignore-line */
+                return true;
+            }
+        } else {
+            if ($this->order->isFedExChannel() || $this->order->isUPSChannel()) {
+                if ($this->order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                    if (!$this->order->bill_third_party_account || !$this->order->bill_third_party_postal_code) {
+                        throw new LogicException('bill third party account required.');
+                    }
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public function getLabel($channel = null, $boxIndex = null)
     {
-        $delivery = OutboundOrderDelivery::find($this->delivery_id);
 
-        $channel = $channel ?: $delivery->getShippingChannel();
+        $channel = $channel ?: $this->order->getShippingChannel();
         $boxIndex = $boxIndex ?: $this->id;
 
         $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($this, $channel);
-        $api = $delivery->getChannelApi($channel, $adapter);
+        $api = $channel->getApiClassInstance($adapter);
 
         // 三方支付
-        if ($delivery->isBillThirdParty()) {
-            $api->setBillThirdPartyInApi($delivery->order->order_type);
+        if ($this->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($this->order->order_type);
         }
 
         try {
