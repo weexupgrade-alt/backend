@@ -292,4 +292,13 @@ class BackendTask extends Model implements Auditable
             ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
         return $query->update(['is_read' => 1]);
     }
+
+    public function getErrorLogJsonAttribute($value)
+    {
+        if (!empty($value)) {
+            $encodedValue = mb_convert_encoding($value, 'UTF-8', 'auto');
+            return json_decode($encodedValue, true) ?? [];
+        }
+        return [];
+    }
 }
