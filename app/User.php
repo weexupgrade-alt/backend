@@ -740,12 +740,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $verified && $this->email_verify = 1;
             $this->save();
 
-            $dispatch = app('dispatch_service');
-            $dispatch->updateUser([
-                'user_id' => $this->id,
-                'email' => $newEmail,
-            ]);
-
             $service = app('user_panel');
             $service->updateUserInfo($this->id, $newEmail);
         });
@@ -761,13 +755,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             $this->mobile = $newMobile;
             $this->mobile_country_code = $mobileCountryCode;
             $this->save();
-
-            $dispatch = app('dispatch_service');
-            $dispatch->updateUser([
-                'user_id' => $this->id,
-                'mobile' => $newMobile,
-                'mobile_country_code' => $mobileCountryCode,
-            ]);
         });
     }
 
