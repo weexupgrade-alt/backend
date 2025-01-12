@@ -335,9 +335,12 @@ class MessageHelper
      */
     public static function getProdAdminIdentification()
     {
-        $adminId = 2;
-//        $adminUser = new AdminUser();
-//        $adminUser->id = $adminId;
+
+        if (env('APP_ENV') == 'production') {
+            $adminId = 2;
+        } else {
+            $adminId = \Auth::guard('admin')->user()->id;
+        }
         return $adminId;
     }
 }
