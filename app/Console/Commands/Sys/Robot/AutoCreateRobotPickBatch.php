@@ -76,6 +76,8 @@ class AutoCreateRobotPickBatch extends Command
 
                 $batchAbleType = BulkOutboundOrder::class;
             } else {
+                // 去掉渠道显性判断 PAC_SS 5. 是否支持自动创建机器人拣货批次「否」 脚本参数，不做处理
+                // 去掉渠道显性判断 ZIPTO_HD_LTL 4. 是否支持自动创建机器人拣货批次「否」脚本参数，不做处理
                 $query = OutboundOrder::query()
                     ->whereNotIn('shipping_channel_key', $this->ignoreShippingChannelKeys)
                     ->where('order_type', $orderType);

@@ -43,6 +43,7 @@ class BatchOutboundOrderTest extends TestCase
     {
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         factory(OutboundOrder::class)->create([
@@ -57,6 +58,7 @@ class BatchOutboundOrderTest extends TestCase
     {
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         factory(OutboundOrder::class)->create([
@@ -71,6 +73,7 @@ class BatchOutboundOrderTest extends TestCase
     {
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
             'batchable_type' => \App\BulkOutboundOrder::class
@@ -86,6 +89,7 @@ class BatchOutboundOrderTest extends TestCase
     {
         $this->mock('user_panel', function (MockInterface $mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
         });
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([]);
         factory(OutboundOrder::class)->create([

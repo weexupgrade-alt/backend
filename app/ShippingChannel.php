@@ -998,9 +998,19 @@ class ShippingChannel
         return null;
     }
 
+    /**
+     * 是否可以转换渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
     public function canTransformPackage()
     {
-        return in_array($this->getAttribute('key'), static::packageChannelKeys());
+        // 去掉渠道显性判断 DHL_EC_EXP 1. 是否可以转换渠道
+        // 去掉渠道显性判断 DHL_EC_EXP_PLUS 1. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_LTWT 1. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_EXP 2. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 1. 是否可以转换渠道
+        return false;
     }
 
     public static function packageChannelKeys()
@@ -1059,10 +1069,13 @@ class ShippingChannel
 
     /**
      * 获取住宅地址旺季附加费收费金额
+     * 默认不支持，其他渠道如果支持需要重写该方法进行支持
+     * @return mixed
+     * @throws LogicException
      */
     public function getResidentialExtraPrice()
     {
-        return $this->getAttribute('residential_extra_price');
+        throw new LogicException("住宅地址附加费：该渠道不支持 - " . $this->getAttribute('key'));
     }
 
     public function getSigconPrice()
@@ -1077,20 +1090,25 @@ class ShippingChannel
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
 
-    public function isZIPTOHDLTL()
-    {
-        return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
-    }
+    // 废弃
+    // public function isZIPTOHDLTL()
+    // {
+    //     // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
+    //     return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
+    // }
 
-    public function isUPS()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
-    }
+    // 未使用，废弃
+    // public function isUPS()
+    // {
+    //     return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
+    // }
 
-    public function isUPSCAD()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
-    }
+    // 废弃
+    // public function isUPSCAD()
+    // {
+    //     // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
+    //     return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
+    // }
 
     /**
      * @return bool
@@ -1099,29 +1117,34 @@ class ShippingChannel
     public function isPOSTCAD()
     {
         \App\Helper::deprecatedLog('ShippingChannel::isPOSTCAD');
+        // 去掉渠道显性判断 POST_CAD 1. 已废弃不做处理
         return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
     }
 
-    public function isUSPS()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'USPS');
-    }
+    // 废弃
+    // public function isUSPS()
+    // {
+    //     return 0 === strpos($this->getAttribute('key'), 'USPS');
+    // }
 
     public function isDHL()
     {
         return 0 === strpos($this->getAttribute('key'), 'DHL');
     }
 
-    // 去掉渠道显性判断 FedEx_GRD 7. 6 调用的这个方法，计划废弃
-    public function isFEDEX()
-    {
-        return $this->getAttribute('key') == 'FedEx_GRD';
-    }
+    // 去掉渠道显性判断 FedEx_GRD 3. 未使用不做处理
+    // 废弃
+    // public function isFEDEX()
+    // {
+    //     return $this->getAttribute('key') == 'FedEx_GRD';
+    // }
 
-    public function isFEDEXLARGE()
-    {
-        return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
-    }
+    // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 未使用
+    // 废弃
+    // public function isFEDEXLARGE()
+    // {
+    //     return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
+    // }
 
     /**
      * @param $weight
@@ -1440,15 +1463,11 @@ class ShippingChannel
         $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
 
         // 使用工厂类创建渠道实例
-        if ('FedEx_GRD' == $key) {
-            $channel = ShippingChannelFactory::create($key);
-            // 将配置应用到渠道对象
-            $channel->applyConfig($attributes);
+        $channel = ShippingChannelFactory::create($key);
+        // 将配置应用到渠道对象
+        $channel->applyConfig($attributes);
 
-            return $channel;
-        } else {
-            return new ShippingChannel($attributes);
-        }
+        return $channel;
     }
 
     /**
@@ -1497,15 +1516,9 @@ class ShippingChannel
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
 
-            /** @psalm-suppress TypeDoesNotContainType */
-            if ('FedEx_GRD' == $channelName) {
-                /** @psalm-suppress NoValue */
-                $channel = ShippingChannelFactory::create($channelName);
-                $channel->applyConfig($attributes);
-                $channels[] = $channel;
-            } else {
-                $channels[] = new static($attributes);
-            }
+            $channel = ShippingChannelFactory::create($channelName);
+            $channel->applyConfig($attributes);
+            $channels[] = $channel;
         }
 
         return collect($channels);
@@ -1616,5 +1629,135 @@ class ShippingChannel
     public function isResizeWhenGetLabelImage(): bool
     {
         return false;
+    }
+
+    /**
+     * 获取物流查询公司
+     * 默认 null，子类可根据具体渠道需求重写
+     * @return string|null
+     */
+    public function getTrackingQueryCompany(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * 是否为 api 设置 bill thrid party 信息
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isSetBillThirdPartyInApi(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否支持退件
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isSupportReturnOrder(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 费用项目是否为空
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isChargeEmpty(OutboundOrder $order): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否允许执行扣费
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canExecCharge(OutboundOrder $order): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否用户自定义渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isUserDefined(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否可以手动修改订单
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canEditOrderManually(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否可以和其他渠道一起分拣
+     * 默认 可以，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canSortWithOhterChannel(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否 osm 渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isOsmChannel(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否需要合规
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function needCompliance(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否单独计算燃油附加费
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function calcFuelSurchargeSeparate(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 计算扫描「实际」重量
+     * 默认返回原始重量，子类可根据具体渠道需求重写
+     * @return mixed
+     */
+    public function calcActualWeight(OutboundOrder $order, $actualWeight): mixed
+    {
+        return $actualWeight;
+    }
+
+    /**
+     * 是否可以退回草稿
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canCancelConfirm(): bool
+    {
+        return true;
     }
 }

@@ -694,7 +694,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('ship_to', $delivery);
     }
 
-  /**
+    /**
      * 大宗出库单-确认
      * @test
      * @group feature/bulk
@@ -797,6 +797,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ]
         );
         $testResponse->assertStatus(400);
+
+        $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD';
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+
+        $testResponse = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.change-state', ['id' => $order->id]),
+            [
+                'event' => 'confirm'
+            ]
+        );
+        $testResponse->assertStatus(400);
+
+        $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD_LARGE';
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
 
         $order->bill_third_party_account = null;
         $order->bill_third_party_postal_code = null;

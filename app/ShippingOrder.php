@@ -37,6 +37,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string $shipping_channel_key
  * @property boolean $is_transport
  * @property User $user
+ * @property mixed $actual_weight
  * @method array chargeItems()
  * @package App
  * @property Collection|null $deliveries
@@ -996,17 +997,25 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isUserDefinedChannelOrder()
     {
-        return $this->shipping_channel_key == 'PAC_SS';
+        // 去掉渠道显性判断 PAC_SS 3. 是否用户自定义渠道
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel && $shippingChannel->isUserDefined(); /** @phpstan-ignore-line */
     }
 
-    public function isUPSGrdChannelOrder()
-    {
-        return $this->shipping_channel_key == 'UPS_GRD';
-    }
+    // 弃用
+    // public function isUPSGrdChannelOrder()
+    // {
+    //     return $this->shipping_channel_key == 'UPS_GRD';
+    // }
 
     public function canEditOrderManually()
     {
-        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_HD_LTL';
+        // 去掉渠道显性判断 PAC_SS 4. 是否可以手动修改订单
+        // 去掉渠道显性判断 ZIPTO_HD_LTL 3. 是否可以手动修改订单
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel && $shippingChannel->canEditOrderManually(); /** @phpstan-ignore-line */
     }
 
     public function getPricesTableAttribute()
@@ -1045,8 +1054,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isBillThirdParty()
     {
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+        // 去掉渠道显性判断 UPS_GRD 6. 是否为 api 设置 bill thrid party 信息 是
         // FBA或Other 且订单来自2号或3号仓库
-        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $this->isUPSGrdChannelOrder()) {
+        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $shippingChannel->isSetBillThirdPartyInApi()) {
             return true;
         }
 
@@ -1603,6 +1615,36 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public function references()
     {
         return [$this->ref_no,];
+    }
+
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
+    }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
     }
 
     public static function boot()
