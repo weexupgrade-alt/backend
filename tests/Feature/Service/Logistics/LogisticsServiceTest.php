@@ -132,15 +132,12 @@ class LogisticsServiceTest extends FeatureTestCase
     {
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => $this->user->id,
-            'warehouse_id' => 1
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'warehouse_id' => 1,
             'shipping_channel_key' => $this->faker->randomElement($this->channelKeys),
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+             'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -151,10 +148,9 @@ class LogisticsServiceTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $delivery->getShippingChannel());
+        $boxOrder = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $order->getShippingChannel());
 
-
-        $api = $delivery->getChannelApi($delivery->getShippingChannel(), $order);
+        $api = $order->getChannelApi($order->getShippingChannel(), $boxOrder);
 
         $reflectionClass = new \ReflectionClass($api);
         $reflectionMethod = $reflectionClass->getMethod('getPackageWeight');

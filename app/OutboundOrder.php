@@ -1667,19 +1667,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    /**
-     * 当要输出的数据有 meta 字段时
-     * ResonseJson 只会输出 meta 的内容
-     * 而 订单的 meta 当前只用于保存打水印前的label原始连接，无需展示给用户或者管理员
-     * 所以在此重写 toArray方法，将 meta 置为 null，使得能正常输出内容
-     */
-    public function toArray()
-    {
-        $array = parent::toArray();
-        $array['items'] = $this->items->toArray();
-        $array['ship_to'] = $this->shipTo;
-        return $array;
-    }
 
     /**
      * 获得不同包材类型的水印

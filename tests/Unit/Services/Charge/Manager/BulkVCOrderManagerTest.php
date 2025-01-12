@@ -52,10 +52,8 @@ class BulkVCOrderManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $manager = Mockery::mock(BulkVCOrderManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
-            $order->deliveries = collect(array_fill(0, $item['deliveries_count'], $delivery));
             $order->meta = ['tray_count' => $item['tray_count']];
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();

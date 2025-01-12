@@ -255,14 +255,16 @@ class BulkOutboundOrderManager extends ChargeManager
             return null;
         }
         foreach ($this->chargeable->boxes as $box) {
-            $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
-            // 获得该 box 的偏远地址附加费
-            $charge = $channel->getRemoteExtraPrice($order);
-            $boxChargeItem = new ChargeItem(
-                static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
-                $charge
-            );
-            $chargeItem->appendSub($boxChargeItem);
+
+            // whj: 这里有问题，会造成无限循环，
+//            $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+//            // 获得该 box 的偏远地址附加费
+//            $charge = $channel->getRemoteExtraPrice($order);
+//            $boxChargeItem = new ChargeItem(
+//                static::getChargeName('CHARGE_NAME_ADDRESS_REMOTE'),
+//                $charge
+//            );
+//            $chargeItem->appendSub($boxChargeItem);
         }
         return $chargeItem;
     }

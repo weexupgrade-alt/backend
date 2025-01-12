@@ -37,10 +37,10 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 
-        $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking_no)
-            ->leftjoin('outbound_orders', 'outbound_order_delivery_boxes.order_id', '=', 'outbound_orders.id')
+        $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking_no)
+            ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
             ->where('outbound_orders.state', 'finished')
-            ->select("outbound_order_delivery_boxes.*")
+            ->select("outbound_order_boxes.*")
             ->get();
 
         if ($tracking_no && $boxes->isEmpty() === false) {

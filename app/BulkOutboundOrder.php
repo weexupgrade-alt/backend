@@ -78,6 +78,11 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 {
     protected $table = 'outbound_orders';
 
+    public function getMorphClass()
+    {
+        return OutboundOrder::class;
+    }
+
     public function getOrderType()
     {
         return BulkOutboundOrder::class;
@@ -353,10 +358,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         $this->createMachine($states, static::STATE_DRAFT, $events);
     }
 
-    protected $appends = [
-        'custom_channel' //是否自提
-    ];
-
     public static function supportOrderTypes()
     {
         return [
@@ -393,31 +394,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-
-//    public static function deliveryOrderMap($deliveryId)
-//    {
-//        if (!isset(static::$deliveryOrderMap[$deliveryId])) {
-//            $de = OutboundOrderDelivery::find($deliveryId);
-//            if ($de) {
-//                static::$deliveryOrderMap[$deliveryId] = $de->order_id;
-//            }
-//        }
-//        return isset(static::$deliveryOrderMap[$deliveryId]) ? static::$deliveryOrderMap[$deliveryId] : null;
-//    }
-
-//    public static function markBoxesTrackingUpdate($deliveryId)
-//    {
-//        if ($orderId = static::deliveryOrderMap($deliveryId)) {
-//            DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_TRACKINGS);
-//        }
-//    }
-
-//    public static function markCommoditiesUpdate($deliveryId)
-//    {
-//        if ($orderId = static::deliveryOrderMap($deliveryId)) {
-//            DataCaches::markForUpdate(static::class, $orderId, static::CACHE_FIELD_COMMODITIES);
-//        }
-//    }
 
     public function canDelete()
     {
@@ -460,13 +436,13 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         return $this->userViewPriceTable();
     }
 
-    public function getCustomChannelAttribute()
-    {
-        if ($this->order_type == self::TYPE_VC) {
-            return false;
-        }
-        return $this->isCustomChannel();
-    }
+//    public function getCustomChannelAttribute()
+//    {
+//        if ($this->order_type == self::TYPE_VC) {
+//            return false;
+//        }
+//        return $this->isCustomChannel();
+//    }
 
     protected function getBackendTaskMark($reload = false)
     {

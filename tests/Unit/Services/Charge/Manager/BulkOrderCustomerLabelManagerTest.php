@@ -4,7 +4,6 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\BulkOutboundOrder;
 use App\Helper;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Charge\Manager\BulkOrderCustomerLabelManager;
@@ -81,7 +80,6 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderCustomerLabelManager::class)->makePartial();
@@ -89,8 +87,7 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $material->weight = $item['material_weight'];
             $box->packingMaterial = $material;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = collect(array_fill(0, $item['deliveries_count'], $delivery));
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $order->user = $this->user;
             $order->currency = $item['currency'];
             $order->meta = ['tray_count' => $item['tray_count']];
@@ -119,15 +116,13 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderCustomerLabelManager::class)->makePartial();
             $order->shouldReceive('getPackageChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $material->charge = $item['material_charge'];
             $box->packingMaterial = $material;
-            $delivery->boxes = array_fill(0, $item['boxes_count'], $box);
-            $order->deliveries = collect(array_fill(0, $item['deliveries_count'], $delivery));
+            $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $order->user = $this->user;
             $order->meta = ['tray_count' => $item['tray_count']];
             $order->currency = $item['currency'];

@@ -5,7 +5,6 @@ namespace Tests\Feature\Models;
 use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Commodity;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\PackingMaterial;
@@ -41,18 +40,15 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+           'order_id' => $bulkOutboundOrder->id
         ]);
         $boxItem = factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $delivery->getShippingChannel());
+        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $order->getShippingChannel());
         $this->assertEquals($order->weight, $box->weight);
     }
 
@@ -65,14 +61,11 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
             'type' => BulkOutboundOrder::TYPE_VC,
             'is_transport' => true,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrderTransport->id
-        ]);
         // 转运订单长宽高应该是硬编码的：61.0 * 45.7 * 40.6
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOrderTransport->id
         ]);
-        $boxOrderTransport = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $delivery->getShippingChannel());
+        $boxOrderTransport = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $bulkOrderTransport->getShippingChannel());
         $this->assertEquals($boxOrderTransport->length, 61.0);
         $this->assertEquals($boxOrderTransport->width, 45.7);
         $this->assertEquals($boxOrderTransport->height, 40.6);
@@ -81,15 +74,12 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $bulkOrderWithPackingMaterial = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_VC,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrderWithPackingMaterial->id
-        ]);
         $packingMaterial = factory(PackingMaterial::class)->create();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOrderWithPackingMaterial->id,
             'packing_material_id' => $packingMaterial->id,
         ]);
-        $boxOrderTransport = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $delivery->getShippingChannel());
+        $boxOrderTransport = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $bulkOrderWithPackingMaterial->getShippingChannel());
         $this->assertEquals($boxOrderTransport->length, $packingMaterial->length);
         $this->assertEquals($boxOrderTransport->width, $packingMaterial->width);
         $this->assertEquals($boxOrderTransport->height, $packingMaterial->height);
@@ -99,18 +89,15 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+           'order_id' => $bulkOutboundOrder->id
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $delivery->getShippingChannel());
+        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $bulkOutboundOrder->getShippingChannel());
         $dimensions = ShippingOrder::getDimensions($box);
         $this->assertEquals($order->height, $dimensions['height']);
         $this->assertEquals($order->width, $dimensions['width']);
@@ -123,18 +110,15 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $delivery->getShippingChannel());
+        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $bulkOutboundOrder->getShippingChannel());
         $this->assertEquals($order->calcVolume(), $order->height * $order->width * $order->length);
     }
 }

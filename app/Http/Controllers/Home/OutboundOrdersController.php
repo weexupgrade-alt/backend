@@ -17,7 +17,6 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
@@ -132,11 +131,8 @@ class OutboundOrdersController extends BaseController
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
             $order = json_encode($order);
             $order = json_decode($order, true);
-            // 去除delivery 里面的boxes 的数据量，boxes相关的所有数据通过另外接口分页返回给前端
-            foreach ($order['deliveries'] as $key => $delivery) {
-                unset($order['deliveries'][$key]['boxes']);
-                $order['deliveries'][$key]['boxes'] = [];
-            }
+            // 去除delivery 里面的boxes 的数据量，boxes 相关的所有数据通过另外接口分页返回给前端
+            unset($order['boxes']);
             return $this->response(['data' => ['order' => $order], 'meta' => compact('packingMaterials')]);
         }
     }
@@ -280,10 +276,8 @@ class OutboundOrdersController extends BaseController
                 ->pluck('id')->toArray(), $idIn);
 
             $idIn = array_merge(OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
-                ->pluck('delivery_id')
-                ->pipe(function ($deliveryIds) {
-                    return OutboundOrderDelivery::whereIn('id', $deliveryIds)->pluck('order_id');
-                })->toArray(), $idIn);
+                ->pluck('order_id')
+                ->toArray(), $idIn);
 
             $useIdIn = true;
             $removeTime = true;
@@ -974,7 +968,7 @@ class OutboundOrdersController extends BaseController
                 $commoditiyData[] = $itemData;
             }
 
-            $shipTo = $order->shipTo;
+            $shipTo = $originOrder->shipTo;
             $formData = [
                 'consigneeAddress' => [
                     'street1' => $shipTo->street1,

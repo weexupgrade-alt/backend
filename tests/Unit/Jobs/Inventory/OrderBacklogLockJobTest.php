@@ -7,8 +7,6 @@ use App\Commodity;
 use App\Jobs\Inventory\OrderBacklogLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -147,14 +145,9 @@ class OrderBacklogLockJobTest extends FeatureTestCase
         ]);
         $orderSufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $orderSufficiency->id,
-        ]);
-
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $orderSufficiency->items()->create([
             'commodity_id' => $bulk->id,
-            'count' => 1
+            'count' => 1,
         ]);
 
         $job = new OrderBacklogLockJob([$orderSufficiency->id], BulkOutboundOrder::class);

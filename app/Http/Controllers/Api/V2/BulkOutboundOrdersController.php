@@ -68,6 +68,10 @@ class BulkOutboundOrdersController extends ApiController
 
         $data = $this->baseQuery->paginate($request->get('limit', 15));
 
+        foreach ($data as &$order) {
+            $order = $this->reverseDelivery($order);
+        }
+
         return response()->json($data->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
@@ -97,6 +101,7 @@ class BulkOutboundOrdersController extends ApiController
         if (!$order) {
             return response()->json(['message' => '找不到订单，请重新确认订单号'], 400);
         }
+        $order = $this->reverseDelivery($order);
         return response()->json($order->makeHidden(['price_table', 'user'])->makeVisible('order_price_table')->toArray());
     }
 
@@ -366,5 +371,41 @@ class BulkOutboundOrdersController extends ApiController
         }
 
         return $this->response();
+    }
+
+
+        /**
+     * 由于现在大宗订单去掉了 delivery 这一层
+     * 但是对外接口，响应又需要保持一致， 所以这里做一层中转
+     */
+    public function reverseDelivery(BulkOutboundOrder $order)
+    {
+        $deliveries = [
+            [
+                'id' => $order->id,
+                'warehouse_code' => $order->warehouse_code,
+                'reference_1' => $order->reference_1,
+                'reference_2' => $order->reference_2,
+                'third_part_order_id' => $order->third_part_order_id,
+                'packing_slip_url' => $order->packing_slip_url,
+                'bill_of_landing' => $order->bill_of_landing,
+                'sub_box_type' => $order->sub_box_type,
+                'ship_from' => $order->ship_from,
+                'ship_to' => $order->shipTo,
+                'custom_channel' => $order->custom_channel == 1,
+                'boxes' => $order->boxes->map(function ($box) use ($order) {
+                    // 增加一个 delivery_id 字段
+                    $box->delivery_id = $order->id;
+                    return $box;
+                }),
+                'items' => $order->items->map(function ($item) use ($order) {
+                    $item->delivery_id = $order->id;
+                    $item->load('commodity');
+                    return $item;
+                }),
+            ]
+        ];
+        $order->deliveries = $deliveries;
+        return $order;
     }
 }

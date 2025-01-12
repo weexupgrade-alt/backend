@@ -4,7 +4,7 @@ namespace Tests\Unit\Jobs\Kafka;
 
 use App\BulkOutboundOrder;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\OutboundOrderDelivery;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
@@ -69,15 +69,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'order_type' => \App\BulkOutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
 
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $outboundOrder->id,
-        ]);
-
         $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'http://www.baidu.com',
-            'delivery_id' => $delivery->id,
+            'order_id' => $outboundOrder->id,
         ]);
 
         $outboundOrder->refresh();
@@ -123,17 +118,13 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $orderAddress = factory(\App\OrderAddress::class)->create([
             'id' => 1,
             'orderable_id' => $outboundOrder->id,
-        ]);
-
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
 
         $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'http://www.baidu.com',
-            'delivery_id' => $delivery->id,
+            'order_id' => $outboundOrder->id,
         ]);
         $outboundOrder->refresh();
         $outboundOrder->runEvent('to_lock_and_sort');
@@ -308,11 +299,8 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $originParams = [];
         $targets = [$bulkOutboundOrder->id];

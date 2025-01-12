@@ -33,7 +33,8 @@ return new class extends Migration {
 //            // 把 order_id 字段改名为： delivery_id
 //            $table->renameColumn('order_id', 'delivery_id');
 //        });
-//
+
+
 //        Schema::table('outbound_order_temp_items', function (Blueprint $table) {
 //            // 把 order_id 字段改名为： delivery_id
 //            $table->renameColumn('order_id', 'delivery_id');

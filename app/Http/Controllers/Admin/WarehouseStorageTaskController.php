@@ -192,21 +192,15 @@ class WarehouseStorageTaskController extends BaseController
         }
 
         $orderItemJoinTable = 'order_items';
-        $deliveryJoinTable = 'outbound_order_delivery_items';
         $storageTable = (new WarehouseStorage())->getTable();
         $orderSumQuery = $storageClass::query()
             ->whereIn("{$storageTable}.commodity_id", $arrayMergeData)
             ->where($commonWhere)
-            ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id) + COUNT({$deliveryJoinTable}.id)) AS wait_supply_order")
+            ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id)) AS wait_supply_order")
             ->leftJoin($orderItemJoinTable, function ($join) use ($orderItemJoinTable, $storageTable) {
                 $join->on("{$orderItemJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
                     ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
                     ->whereNull("{$orderItemJoinTable}.deleted_at");
-            })
-            ->leftJoin($deliveryJoinTable, function ($join) use ($deliveryJoinTable, $storageTable) {
-                $join->on("{$deliveryJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$deliveryJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
-                    ->whereNull("{$deliveryJoinTable}.deleted_at");
             })
             ->groupBy("{$storageTable}.commodity_id")->get()->keyBy('commodity_id');
 

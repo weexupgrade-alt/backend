@@ -70,10 +70,10 @@ class OutboundOrderDeliveriesController extends BaseController
             $box = $order->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
             // 检查跟踪号是否已被使用
-            $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking)
-                ->leftjoin('outbound_orders', 'outbound_order_delivery_boxes.order_id', '=', 'outbound_orders.id')
+            $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking)
+                ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
                 ->where('outbound_orders.state', 'finished')
-                ->select("outbound_order_delivery_boxes.*")
+                ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
@@ -103,7 +103,7 @@ class OutboundOrderDeliveriesController extends BaseController
 
     public function addressSave(Request $request, $id)
     {
-        $order = OutboundOrder::find($id);
+        $order = OutboundOrder::withTrashed()->find($id);
         if (!$order->canChangeAddress()) {
             return $this->response([], '当前订单已获取Label,不能修改地址', 422);
         }

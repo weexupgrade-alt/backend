@@ -4,7 +4,6 @@ namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\User;
@@ -128,15 +127,12 @@ class ShowAndBoxTest extends TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id,
-        ]);
         // 两个箱子
         $box1 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+           'order_id' => $bulkOutbound->id,
         ]);
         $box2 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutbound->id,
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
@@ -173,15 +169,12 @@ class ShowAndBoxTest extends TestCase
             'order_type' => 'transfer',
             'user_id' => 80000,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutbound->id,
-        ]);
         // 两个箱子
         $box1 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+           'order_id' => $bulkOutbound->id,
         ]);
         $box2 = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutbound->id,
         ]);
         factory(OutboundOrderDeliveryBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,

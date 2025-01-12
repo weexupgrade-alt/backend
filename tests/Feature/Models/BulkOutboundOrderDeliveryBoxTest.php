@@ -4,7 +4,6 @@ namespace Tests\Feature\Models;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\PackingMaterial;
@@ -39,14 +38,11 @@ class BulkOutboundOrderDeliveryBoxTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id
-        ]);
         $weightInTable = 12345;
 
         $packing = factory(PackingMaterial::class)->create();
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+           'order_id' => $bulkOutboundOrder->id,
             'weight' => $weightInTable,
             'packing_material_id' => $packing->id
         ]);

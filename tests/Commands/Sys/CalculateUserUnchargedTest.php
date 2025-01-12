@@ -8,10 +8,8 @@ use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -224,13 +222,9 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'currency' => Warehouse::CURRENCY_USD,
         ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
-            'shipping_channel_key' => 'UPS_GRD',
-        ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
@@ -240,13 +234,13 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
 
         $order->state = OutboundOrder::STATE_UNCHARGED;

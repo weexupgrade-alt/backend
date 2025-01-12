@@ -43,6 +43,9 @@ class AddDeliveryFieldsToOutboundOrdersAndOrderItems extends Migration
        });
 
        Schema::rename('outbound_order_delivery_temp_items', 'outbound_order_temp_items');
+       Schema::table('outbound_order_temp_items', function (Blueprint $table) {
+            $table->unsignedBigInteger('order_id')->nullable()->comment('订单id');
+       });
        Schema::rename('outbound_order_delivery_item_new_barcodes', 'outbound_order_item_new_barcodes');
     }
 
@@ -84,6 +87,9 @@ class AddDeliveryFieldsToOutboundOrdersAndOrderItems extends Migration
         });
 
         Schema::rename('outbound_order_temp_items', 'outbound_order_delivery_temp_items');
+        Schema::table('outbound_order_delivery_temp_items', function (Blueprint $table) {
+            $table->dropColumn('order_id');
+        });
         Schema::rename('outbound_order_item_new_barcodes', 'outbound_order_delivery_item_new_barcodes');
     }
 }
