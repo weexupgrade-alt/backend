@@ -26,7 +26,6 @@ class UnloadingPartlyManager extends UnloadingFullManager
             return $item && $item->base() > 0;
         })->toArray();
     }
-
     /**
      * 三方头程 散柜 加币收取卸柜费，5c 一托，美元不收取
      * @return ChargeItem

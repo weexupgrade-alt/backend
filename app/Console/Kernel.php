@@ -6,6 +6,7 @@ use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
+use App\Console\Commands\Manuals\Charge\CompareChargePackageFromUserPanel;
 use App\Console\Commands\Manuals\Charge\CompareNoSchedules;
 use App\Console\Commands\Manuals\Charge\DeleteLockForSchedulesMaking;
 use App\Console\Commands\Manuals\Charge\DeleteUnlockNotifiedKey;
@@ -167,6 +168,8 @@ class Kernel extends ConsoleKernel
         CompareNoSchedules::class,
         ForeseeAllChargeables::class,
         CheckChargeResults::class,
+        // 扣费比较
+        CompareChargePackageFromUserPanel::class,
 
         //once扣费项流水检查
         CheckChargeOnceModeInvoices::class,
