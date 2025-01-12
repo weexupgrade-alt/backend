@@ -15,7 +15,6 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use App\Exceptions\LogicException;
-use App\PackingMaterial;
 
 class OutboundReaderTest extends FeatureTestCase
 {
@@ -330,12 +329,6 @@ class OutboundReaderTest extends FeatureTestCase
         // 创建一个渠道
         $shippingChannel = factory(WarehouseShippingChannel::class)->create(
             ['warehouse_id' => $warehouse->id, 'channel_key' => 'ZIPTO_EXP']
-        );
-        // 创建包材
-        factory(PackingMaterial::class)->create(
-            [
-                'barcode' => 'PAK_MD'
-            ]
         );
 
         // 准备数据
