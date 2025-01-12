@@ -6,6 +6,7 @@ use App\Console\Commands\BulkScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Caches\RefreshBulkOutboundOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
+use App\Console\Commands\Manuals\Charge\CompareChargePackageFromUserPanel;
 use App\Console\Commands\Manuals\Charge\CompareNoSchedules;
 use App\Console\Commands\Manuals\Charge\DeleteLockForSchedulesMaking;
 use App\Console\Commands\Manuals\Charge\DeleteUnlockNotifiedKey;
@@ -43,7 +44,7 @@ use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageArea;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
-use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisCommand;
+use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -89,6 +90,7 @@ use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
+use App\Console\Commands\Sys\SequenceSyncCheckCommand;
 use App\Services\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -168,6 +170,8 @@ class Kernel extends ConsoleKernel
         CompareNoSchedules::class,
         ForeseeAllChargeables::class,
         CheckChargeResults::class,
+        // 扣费比较
+        CompareChargePackageFromUserPanel::class,
 
         //once扣费项流水检查
         CheckChargeOnceModeInvoices::class,
@@ -260,7 +264,8 @@ class Kernel extends ConsoleKernel
         // 新增小包储位
         AddStackStorage1::class,
 
-        SyncSequenceToRedisCommand::class,
+        SyncSequenceToRedisAndTableCommand::class,
+        SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
         // temu检查
@@ -389,6 +394,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
         // temu 统计
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
+
+        $schedule->command(SequenceSyncCheckCommand::class)->hourly();
     }
 
     /**

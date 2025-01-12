@@ -434,7 +434,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             // 小包订单
-            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
+            // 去掉渠道显性判断 USPS_PM 4. 是否可以退回草稿 否
+            // 去掉渠道显性判断 USPS_PM_FR_LB 1. 是否可以退回草稿 否
+            if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
             } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
@@ -730,24 +733,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 原大宗的逻辑
         if ($this->isBulkOrder()) {
             foreach ($this->deliveries as $delivery) {
+                // 去掉渠道显性判断 UPS_GRD 2. 平台自提（直连）三方账号是否必填
                 // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
-                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
-                    /** @var ShippingChannel $shippingChannel */
-                    $shippingChannel = $delivery->getShippingChannel();
+                // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 平台自提（直连）三方账号是否必填
+                /** @var ShippingChannel $shippingChannel */
+                $shippingChannel = $delivery->getShippingChannel();
 
-                    // 验证第三方账号
-                    if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
-                        return true;
-                    }
-                } else {
-                    if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                        if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                            if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
-                                throw new LogicException('bill third party account required.');
-                            }
-                            return true;
-                        }
-                    }
+                // 验证第三方账号
+                if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
+                    return true;
                 }
             }
             return true;
@@ -903,7 +897,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
-        if ('PAC_SS' == $this->shipping_channel_key && !$this->getRawOriginal('price_table')) {
+        // 去掉渠道显性判断 PAC_SS 1. 费用项目是否为空
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+
+        if ($shippingChannel && $shippingChannel->isChargeEmpty($this)) { /** @phpstan-ignore-line */
             return [];
         }
         return $this->getChargeManager()->chargeItemsSelected();
@@ -1765,6 +1763,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 true
             );
 
+            // 去掉渠道显性判断 zipto_exp 1. 方法已弃用，暂不处理
             if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
                 $arr = explode(" ", trim(strtolower($item->delivered_time)));
                 $months = [
@@ -2196,36 +2195,22 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                // 去掉渠道显性判断 FedEx_GRD 3. 是否自动获取 label 是
-                if ('FedEx_GRD' == $delivery->shipping_channel_key) {
-                    /** @var ShippingChannel $shippingChannel */
-                    $shippingChannel = $delivery->getShippingChannel();
-                    if ($shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) {
-                        $delivery->getLabel();
-                        $count++;
-                    } elseif ($delivery->isCustomChannel()) {
-                        $bool = $delivery->boxes->every(
-                            function ($value, $key) {
-                                return $value->tracking_no;
-                            }
-                        );
-                        if ($bool) {
-                            $count++;
+                // 去掉渠道显性判断 UPS_GRD 3. 是否自动获取 label 是
+                // 去掉渠道显性判断 FedEx_GRD 4. 是否自动获取 label 是
+                // 去掉渠道显性判断 FedEx_GRD_LARGE 3. 是否自动获取 label 是
+                /** @var ShippingChannel $shippingChannel */
+                $shippingChannel = $delivery->getShippingChannel();
+                if ($shippingChannel && $shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) { /** @phpstan-ignore-line */
+                    $delivery->getLabel();
+                    $count++;
+                } elseif ($delivery->isCustomChannel()) {
+                    $bool = $delivery->boxes->every(
+                        function ($value, $key) {
+                            return $value->tracking_no;
                         }
-                    }
-                } else {
-                    if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
-                        $delivery->getLabel();
+                    );
+                    if ($bool) {
                         $count++;
-                    } elseif ($delivery->isCustomChannel()) {
-                        $bool = $delivery->boxes->every(
-                            function ($value, $key) {
-                                return $value->tracking_no;
-                            }
-                        );
-                        if ($bool) {
-                            $count++;
-                        }
                     }
                 }
             } catch (LogicException $exception) {

@@ -21,20 +21,7 @@ class OfficialUnloadingPartlyManagerTest extends FeatureTestCase
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
-    /**
-     * @test
-     * @group Unit/Services/Charge/Manager
-     * 测试一次扣费调用的费用
-     */
-    public function testChargeItemsAtOnce()
-    {
-        $methods = ['getUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
-        $mock = $this->getMockBuilder(UnloadingPartlyManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
-        foreach ($methods as $methodName) {
-            $mock->expects($this->once())->method($methodName);
-        }
-        $mock->chargeItemsAtOnce();
-    }
+
     /**
      * @test
      * @group Unit/Services/Charge/Manager

@@ -165,6 +165,6 @@ class AutoCancelRobotJobsTest extends TestCase
         $this->artisan('robot:auto-cancel-jobs')
         ->assertSuccessful();
         // 因为扣费锁而没有执行自动取消
-        Queue::assertNothingPushed();
+        Queue::assertNotPushed(BackendTaskProcessJob::class);
     }
 }

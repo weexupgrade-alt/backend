@@ -15,6 +15,10 @@ class UnloadingFullManager extends ChargeManager
     protected $containerStandard = null;
     protected $chargeClass = null;
 
+    public const PACKAGE_NAME_THIRDPARTY_FULL = 'thirdparty_full';
+    public const PACKAGE_NAME_THIRDPARTY_PARTLY = 'thirdparty_partly';
+    public const PACKAGE_NAME_THIRDPARTY_EXPRESS = 'thirdparty_express';
+
     public function __construct(InboundOrder $entry)
     {
         $this->chargesMap = [
@@ -96,6 +100,16 @@ class UnloadingFullManager extends ChargeManager
         $this->chargeClass = UserPanelService::TYPE_COMMON_COMMODITY;
     }
 
+    public function getPackageNameMap($model)
+    {
+        $map = [
+            UnloadingFullManager::class => static::PACKAGE_NAME_THIRDPARTY_FULL,
+            UnloadingPartlyManager::class => static::PACKAGE_NAME_THIRDPARTY_PARTLY,
+            UnloadingExpressManager::class => static::PACKAGE_NAME_THIRDPARTY_EXPRESS
+        ];
+        return $map[$model];
+    }
+
     public function chargeItemsAtOnce()
     {
         return collect([
@@ -106,6 +120,49 @@ class UnloadingFullManager extends ChargeManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $arrivedTruckCount = 0;
+        // 查看散卡头程是否有卡板数量, 如果有卡板数量且第一次上架，那么加币收取 5c 一托，美元不收取费用
+        // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
+        if ($this instanceof UnloadingPartlyManager &&  $this->chargeable->is_truck == true && $this->chargeable->state != InboundOrder::STATE_ON_SHELVES) {
+            $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
+            if ($arrivedTruckCount > 0) {
+                // 如果收取了这个费用， 记录下具体的箱数，以及订单id
+                Helper::writeLog('warehouse-entry-charge', json_encode([
+                    'type' => 'unloading-charge',
+                    'order_id' => $this->chargeable->id,
+                    'arrivedTruckCount' => $arrivedTruckCount,
+                ]));
+            }
+        }
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'container_standard' => $this->containerStandard ?? "",
+            'arrived_truck_count' => $arrivedTruckCount,
+            'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
+            'boxes_count' => $this->chargeable->boxes()->count(),
+            'skus_count' => $this->chargeable
+                            ->items()
+                            ->select('commodity_id')
+                            ->get()
+                            ->pluck('commodity_id')
+                            ->unique()
+                            ->count()
+        ];
+        return $service->getChargePackages(
+            $this->getPackageNameMap(get_class($this)),
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
     }
 
     public function executeChargeAtOnce($force = false)
@@ -120,17 +177,7 @@ class UnloadingFullManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        // $service = app('user_panel');
-        // $commodities = $this->chargeable->items();
-        // foreach($commodities as $commodity) {
-        //     $service->writeProductLog(
-        //         $this->getChargeOwner(),
-        //         $this->chargeable->warehouse_id,
-        //         $commodity->id,
-        //         get_class($commodity),
-        //         "putaway"
-        //     );
-        // }
+        $this->comparePriceTables();
     }
 
     public function getChargeDiscountWithName($chargeName, $operator = '*')

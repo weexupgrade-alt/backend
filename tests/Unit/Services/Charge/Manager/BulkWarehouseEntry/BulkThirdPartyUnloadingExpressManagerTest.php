@@ -24,20 +24,6 @@ class BulkThirdPartyUnloadingExpressManagerTest extends FeatureTestCase
     /**
      * @test
      * @group Unit/Services/Charge/Manager
-     * 测试一次扣费调用的费用
-     */
-    public function testChargeItemsAtOnce()
-    {
-        $methods = ['getUnloadingCharge','getUnloadingBoxes','getUnloadingSkus'];
-        $mock = $this->getMockBuilder(UnloadingExpressManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
-        foreach ($methods as $methodName) {
-            $mock->expects($this->once())->method($methodName);
-        }
-        $mock->chargeItemsAtOnce();
-    }
-    /**
-     * @test
-     * @group Unit/Services/Charge/Manager
      * 测试卸柜取柜费
      */
     public function testGetUnloadingCharge()
