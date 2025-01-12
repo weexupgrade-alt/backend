@@ -15,6 +15,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use App\Exceptions\LogicException;
+use App\PackingMaterial;
 
 class OutboundReaderTest extends FeatureTestCase
 {
@@ -365,6 +366,13 @@ class OutboundReaderTest extends FeatureTestCase
                 ]
             ]
         ];
+
+        // 创建包材
+        factory(PackingMaterial::class)->create(
+            [
+                'barcode' => 'PAK_MD'
+            ]
+        );
 
         // 断言异常
         $this->expectException(LogicException::class);
