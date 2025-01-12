@@ -376,6 +376,21 @@ class PutAwayValidateManager
             }
             return;
         }
+        // 非转运情况下， 多个产品如果选择上架的储位是同一个，那么进行报错
+        $groupedData = collect($this->shelvesData)
+            ->groupBy(function ($item) {
+                return $item['container_id'] . '|' . $item['storage_area'];
+            });
+        $errors = $groupedData->filter(function ($group) {
+            return $group->pluck('commodity_id')->unique()->count() > 1;
+        })->map(function ($group) {
+            return $group->pluck('commodity_id')->all();
+        });
+        if ($errors->isNotEmpty()) {
+            $commodityBarCodes = Commodity::query()->whereIn('id', $errors->first())->pluck('barCode')->all();
+            throw new InventoryException('barCode：' . implode('、', $commodityBarCodes) . '，产品填写的储位是相同的，请进行检查');
+        }
+
         // 批量查出来的商品发货区域，减少查询次数
         $commodityWarehouseArea = CommodityWarehouse::query()
             ->where('warehouse_id', $this->warehouseId)
