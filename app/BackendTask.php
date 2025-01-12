@@ -297,8 +297,8 @@ class BackendTask extends Model implements Auditable
     {
         if (!empty($value)) {
             $encodedValue = mb_convert_encoding($value, 'UTF-8', 'auto');
-            return json_decode($encodedValue, true) ?? [];
+            return json_decode($encodedValue, true) ?? null;
         }
-        return [];
+        return null;
     }
 }

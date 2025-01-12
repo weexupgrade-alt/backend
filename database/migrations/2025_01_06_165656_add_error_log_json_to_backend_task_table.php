@@ -15,7 +15,7 @@ class AddErrorLogJsonToBackendTaskTable extends Migration
     public function up()
     {
         Schema::table('backend_task', function (Blueprint $table) {
-            $table->json('error_log_json')->nullable()->comment('错误日志 JSON 数据');
+            $table->jsonb('error_log_json')->nullable()->comment('错误日志 JSONB 数据');
         });
     }
 
