@@ -4,10 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\CommodityDiscard;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\ActivityLogController\ListRequest;
 use App\InboundOrder;
 use App\OutboundOrder;
+use App\ReturnOrder;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryError;
 use App\Services\DataCompass\DataCompassService;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -35,6 +39,18 @@ class ActivityLogController extends BaseController
             ],
             'warehouseStorage' => [
                 'subject_type' => WarehouseStorage::class . ',' . WarehouseStorageBoxCommodity::class,
+            ],
+            'returnOrder' => [
+                'subject_type' => ReturnOrder::class,
+            ],
+            'returnPlanEntry' => [
+                'subject_type' => ReturnPlanEntry::class,
+            ],
+            'commodityDiscard' => [
+                'subject_type' => CommodityDiscard::class,
+            ],
+            'returnPlanEntryError' => [
+                'subject_type' => ReturnPlanEntryError::class,
             ],
         ];
         $logName = $request->input('log_name', 'commodity');
