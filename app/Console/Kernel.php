@@ -34,7 +34,6 @@ use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
-use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewActivityLogsList20250109;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
@@ -213,7 +212,6 @@ class Kernel extends ConsoleKernel
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
         TranslateDataAbsolutePathToRelativePath::class, // 处理数据库中的绝对路径，将其转换为相对路径
-        AddPermissionsToRoleNewActivityLogsList20250109::class,// 添加权限增加操作日志接口
 
 
         // 库存连续性校验

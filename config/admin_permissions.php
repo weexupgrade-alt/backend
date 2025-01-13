@@ -169,13 +169,6 @@ return [
                 ],
             ],
             [
-                'key' => 'commodities-activity-logs',
-                'name' => '产品操作日志',
-                'values' => [
-                    'admin.data-compass.activity-logs-list'
-                ],
-            ],
-            [
                 'key' => 'commodities-edit',
                 'name' => '修改产品',
                 'values' => [
@@ -440,13 +433,6 @@ return [
                     'admin.robot.robot-transfer-cancel-put-away-job',
                 ],
             ],
-            [
-                'key' => 'warehouse-storage-activity-logs',
-                'name' => '储位操作日志',
-                'values' => [
-                    'admin.data-compass.activity-logs-list'
-                ],
-            ],
         ],
     ],
     [
@@ -587,13 +573,6 @@ return [
                 'name' => '机器人重试上架作业',
                 'values' => [
                     'admin.robot.robot-warehouse-entry-retry-put-away-job',
-                ],
-            ],
-            [
-                'key' => 'warehouse-entries-activity-logs',
-                'name' => '头程单操作日志',
-                'values' => [
-                    'admin.data-compass.activity-logs-list'
                 ],
             ],
         ],
@@ -763,13 +742,6 @@ return [
                 'name' => '出库订单包裹照片存档',
                 'values' => [
                     'admin.outbound-orders.parcel-img-archive'
-                ],
-            ],
-            [
-                'key' => 'outbound-orders-activity-logs',
-                'name' => '出库单操作日志',
-                'values' => [
-                    'admin.data-compass.activity-logs-list'
                 ],
             ],
         ],
