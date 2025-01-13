@@ -73,10 +73,10 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 12,'currency' => 'USD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 16,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
-            ['charge_base' => 6.2,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
-            ['charge_base' => 11.6,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 6,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
+            ['charge_base' => 5.6,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
+            ['charge_base' => 10.8,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 10],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
@@ -107,12 +107,12 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 20,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 0,'tray_count' => 1],
             ['charge_base' => 2.2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.2,'tray_count' => 0],
             ['charge_base' => 2.3,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'material_charge' => 2.3,'tray_count' => 0],
-            ['charge_base' => 22,'currency' => 'USD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 0],
-            ['charge_base' => 23,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 0],
-            ['charge_base' => 52,'currency' => 'USD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
-            ['charge_base' => 63,'currency' => 'CAD','discount' => 1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
-            ['charge_base' => 5.2,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
-            ['charge_base' => 6.3,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 2,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
+            ['charge_base' => 11,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 0],
+            ['charge_base' => 11.5,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 0],
+            ['charge_base' => 41,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
+            ['charge_base' => 51.5,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
+            ['charge_base' => 4.1,'currency' => 'USD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.2,'tray_count' => 2],
+            ['charge_base' => 5.15,'currency' => 'CAD','discount' => 0.1,'deliveries_count' => 1,'boxes_count' => 5,'material_charge' => 2.3,'tray_count' => 2],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();

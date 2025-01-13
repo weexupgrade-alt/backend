@@ -102,7 +102,6 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'container',
             'bulkStorageBox',
             'bulkOutboundOrder',
-            'bulkOutboundOrderDelivery',
             'bulkOutboundOrderDeliveryBox',
             'bulkWarehouseEntry',
             'bulkWarehouseEntryBox',

@@ -71,8 +71,8 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             ['charge_base' => 6,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 0],
             ['charge_base' => 9,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 1],
             ['charge_base' => 16,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 1],
-            ['charge_base' => 25,'currency' => 'USD','discount' => 0.5,'deliveries_count' => 5,'boxes_count' => 2,'tray_count' => 2],
-            ['charge_base' => 45,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 5,'boxes_count' => 2,'tray_count' => 3],
+            ['charge_base' => 9,'currency' => 'USD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 2],
+            ['charge_base' => 21,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 3],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
@@ -81,7 +81,7 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $order->currency = $item['currency'];
             $order->meta = ['tray_count' => $item['tray_count']];
-            $order->boxes = array_fill(0, $item['boxes_count'], $box);
+            $order->boxes = collect(array_fill(0, $item['boxes_count'], $box));
             $order->user = $this->user;
             $manager->chargeable = $order;
             $charge = $manager->getHandleCharge();
@@ -97,12 +97,12 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
         $testList = [
             ['charge_base' => 2,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 0,'is_truck' => 0],
             ['charge_base' => 3,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 0,'is_truck' => 0],
-            ['charge_base' => 10,'currency' => 'USD','discount' => 0.5,'deliveries_count' => 2,'boxes_count' => 5,'tray_count' => 0,'is_truck' => 0],
-            ['charge_base' => 15,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 2,'boxes_count' => 5,'tray_count' => 0,'is_truck' => 0],
+            ['charge_base' => 5,'currency' => 'USD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 5,'tray_count' => 0,'is_truck' => 0],
+            ['charge_base' => 7.5,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 5,'tray_count' => 0,'is_truck' => 0],
             ['charge_base' => 20,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 100,'tray_count' => 1,'is_truck' => 1],
             ['charge_base' => 20,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 100,'tray_count' => 1,'is_truck' => 1],
-            ['charge_base' => 1600,'currency' => 'USD','discount' => 0.8,'deliveries_count' => 10,'boxes_count' => 100,'tray_count' => 10,'is_truck' => 1],
-            ['charge_base' => 1600,'currency' => 'CAD','discount' => 0.8,'deliveries_count' => 10,'boxes_count' => 100,'tray_count' => 10,'is_truck' => 1],
+            ['charge_base' => 160,'currency' => 'USD','discount' => 0.8,'deliveries_count' => 1,'boxes_count' => 100,'tray_count' => 10,'is_truck' => 1],
+            ['charge_base' => 160,'currency' => 'CAD','discount' => 0.8,'deliveries_count' => 1,'boxes_count' => 100,'tray_count' => 10,'is_truck' => 1],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
@@ -130,10 +130,10 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             ['charge_base' => 0,'currency' => 'CAD','deliveries_count' => 1,'boxes_count' => 1,'items_count' => 2,'is_transport' => 0],
             ['charge_base' => 3,'currency' => 'USD','deliveries_count' => 1,'boxes_count' => 1,'items_count' => 3,'is_transport' => 0],
             ['charge_base' => 4.5,'currency' => 'CAD','deliveries_count' => 1,'boxes_count' => 1,'items_count' => 3,'is_transport' => 0],
-            ['charge_base' => 12,'currency' => 'USD','deliveries_count' => 2,'boxes_count' => 2,'items_count' => 3,'is_transport' => 0],
-            ['charge_base' => 18,'currency' => 'CAD','deliveries_count' => 2,'boxes_count' => 2,'items_count' => 3,'is_transport' => 0],
-            ['charge_base' => 0,'currency' => 'USD','deliveries_count' => 2,'boxes_count' => 2,'items_count' => 100,'is_transport' => 1],
-            ['charge_base' => 0,'currency' => 'CAD','deliveries_count' => 2,'boxes_count' => 2,'items_count' => 100,'is_transport' => 1],
+            ['charge_base' => 6,'currency' => 'USD','deliveries_count' => 1,'boxes_count' => 2,'items_count' => 3,'is_transport' => 0],
+            ['charge_base' => 9,'currency' => 'CAD','deliveries_count' => 1,'boxes_count' => 2,'items_count' => 3,'is_transport' => 0],
+            ['charge_base' => 0,'currency' => 'USD','deliveries_count' => 1,'boxes_count' => 2,'items_count' => 100,'is_transport' => 1],
+            ['charge_base' => 0,'currency' => 'CAD','deliveries_count' => 1,'boxes_count' => 2,'items_count' => 100,'is_transport' => 1],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();

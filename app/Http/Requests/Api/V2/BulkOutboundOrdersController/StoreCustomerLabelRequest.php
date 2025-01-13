@@ -17,6 +17,10 @@ class StoreCustomerLabelRequest extends FormRequest
                 'nullable',
                 'regex:/^[a-zA-Z0-9]+$/',
             ],
+            'boxes.*.tracking_no' => [
+                'nullable',
+                'regex:/^[a-zA-Z0-9]+$/',
+            ],
         ];
     }
 
@@ -24,6 +28,7 @@ class StoreCustomerLabelRequest extends FormRequest
     {
         return [
             'box.tracking_no.regex' => '跟踪号只能是数字或字母的组合',
+            'boxes.*.tracking_no.regex' => '跟踪号只能是数字或字母的组合',
         ];
     }
 }

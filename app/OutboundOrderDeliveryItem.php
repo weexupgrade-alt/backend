@@ -69,55 +69,6 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
         return $this->belongsTo(Commodity::class)->withTrashed();
     }
 
-    public function getKeyAttribute()
-    {
-        return $this->commodity_id;
-    }
-
-    public function getDeclareEnglishNameAttribute()
-    {
-        return $this->commodity->declareEnglishName;
-    }
-
-    public function getDeclareChineseNameAttribute()
-    {
-        return $this->commodity->declareChineseName;
-    }
-
-    public function getDeclareValueAttribute()
-    {
-        return $this->commodity->declareValue;
-    }
-
-    public function getWeightAttribute()
-    {
-        return $this->commodity->weight;
-    }
-
-    public function getHeightAttribute()
-    {
-        return $this->commodity->height;
-    }
-
-    public function getWidthAttribute()
-    {
-        return $this->commodity->width;
-    }
-
-    public function getLengthAttribute()
-    {
-        return $this->commodity->length;
-    }
-
-    public function getSKUAttribute()
-    {
-        return $this->commodity->SKU;
-    }
-
-    public function getBarcodeAttribute()
-    {
-        return $this->commodity->barCode;
-    }
 
     public function getInventoryManager()
     {

@@ -95,14 +95,14 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_CHANGE_BARCODE') as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $item = Mockery::mock(OrderItem::class)->makePartial();
+            $orderItem = Mockery::mock(OrderItem::class)->makePartial();
             $barcode = Mockery::mock(OutboundOrderDeliveryItemNewBarcode::class)->makePartial();
             $manager = Mockery::mock(BulkOutboundOrderManager::class)->makePartial();
             $order->shouldReceive('getChangeBarcodeChargeDiscount')->andReturn($item['discount']); // 获取折扣
             // 累加每个 delivery 里每个 items 的 new_barcodes 的 count
             $barcode->count = 1;
-            $item->newBarcodes = array_fill(0, $item['new_barcodes_count'], $barcode);
-            $order->items = array_fill(0, $item['items_count'], $item);
+            $orderItem->newBarcodes = array_fill(0, $item['new_barcodes_count'], $barcode);
+            $order->items = array_fill(0, $item['items_count'], $orderItem);
             $order->user = $this->user;
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
@@ -163,6 +163,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = $item['is_custom'];
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
+            $box->order = $order;
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
@@ -216,6 +217,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = $item['is_custom'];
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
+            $box->order = $order;
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
@@ -269,6 +271,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = $item['is_custom'];
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
+            $box->order = $order;
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
 
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['weight']);
@@ -308,6 +311,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->custom_channel = boolval($item['is_custom']);
             $order->shipping_channel_key = $item['shipping_channel_key'];
             $order->shipTo = $address;
+            $box->order = $order;
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $manager->chargeable = $order;
             $charge = $manager->getRemotePrice();

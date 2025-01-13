@@ -2272,14 +2272,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
 
-                $orderItem = new OrderItem(
-                    [
-                        'commodity_id' => $item['id'],
-                        'count' => $item['count']
-                    ]
-                );
-                $this->items()->save($orderItem);
-            }
+            $orderItem = new OrderItem(
+                [
+                    'commodity_id' => $item['id'],
+                    'count' => $item['count']
+                ]
+            );
+            $this->items()->save($orderItem);
+        }
 
         // 发货信息分箱
         $newBox = new OutboundOrderDeliveryBox();
