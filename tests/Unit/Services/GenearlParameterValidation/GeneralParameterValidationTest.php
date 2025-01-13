@@ -234,6 +234,7 @@ class GeneralParameterValidationTest extends TestCase
      */
     public function testBulkServiceUpdateOrder()
     {
+        $this->withoutExceptionHandling();
         $user = User::query()->find(80000);
         $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
@@ -247,6 +248,10 @@ class GeneralParameterValidationTest extends TestCase
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
+//        $order->items()->create([
+//            'commodity_id' => $bulkCommodity->id,
+//            'count' => 1,
+//        ]);
 
         $url = route('home.outbound-orders.update', [
             'outbound_order' => $order->id,
@@ -258,15 +263,13 @@ class GeneralParameterValidationTest extends TestCase
             $request = [
                 'warehouse_id' => 1,
                 'type' => 'customer_label',
-                'boxes' => [
-                    [
-                        'tracking_no' => $trackingNo,
-                        'label_image_base64' => 'zxczxc',
-                        'items' => [
-                            [
-                                'id' => $bulkCommodity->id,
-                                'count' => 1,
-                            ]
+                'box' => [
+                    'tracking_no' => $trackingNo,
+                    'label_image_base64' => 'zxczxc',
+                    'items' => [
+                        [
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ]
                     ]
                 ],
@@ -275,22 +278,19 @@ class GeneralParameterValidationTest extends TestCase
                 $url,
                 $request
             );
-            $content = json_decode($response->content(), true);
             $response->assertOk();
         }
         foreach (self::$testDataList['fails'] as $trackingNo) {
             $request = [
                 'warehouse_id' => 1,
                 'orderType' => 'customer_label',
-                'boxes' => [
-                    [
-                        'tracking_no' => $trackingNo,
-                        'label_image_base64' => 'zxczxc',
-                        'items' => [
-                            [
-                                'id' => $bulkCommodity->id,
-                                'count' => 1,
-                            ]
+                'box' => [
+                    'tracking_no' => $trackingNo,
+                    'label_image_base64' => 'zxczxc',
+                    'items' => [
+                        [
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ]
                     ]
                 ],
@@ -575,7 +575,7 @@ class GeneralParameterValidationTest extends TestCase
         ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
             'tracking_no' => '',
-             'order_id' => $order->id,
+            'order_id' => $order->id,
         ]);
 
         $url = "/home/outbound-order-delivery-boxes/{$bulkOutboundOrderDeliveryBox->id}";
@@ -625,15 +625,13 @@ class GeneralParameterValidationTest extends TestCase
                 'erp_name' => 'sishun',
                 'erp_order_id' => mt_rand(100000, 999999),
                 'type' => 'wayfair',
-                'boxes' => [
-                    [
-                        'tracking_no' => $trackingNo,
-                        'label_image_base64' => null,
-                        'items' => [
-                            [
-                                'id' => $bulkCommodity->id,
-                                'count' => 1,
-                            ]
+                'box' => [
+                    'tracking_no' => $trackingNo,
+                    'label_image_base64' => null,
+                    'items' => [
+                        [
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ]
                     ]
                 ],
@@ -647,15 +645,13 @@ class GeneralParameterValidationTest extends TestCase
                 'erp_name' => 'sishun',
                 'erp_order_id' => mt_rand(100000, 999999),
                 'type' => 'wayfair',
-                'boxes' => [
-                    [
-                        'tracking_no' => $trackingNo,
-                        'label_image_base64' => null,
-                        'items' => [
-                            [
-                                'id' => $bulkCommodity->id,
-                                'count' => 1,
-                            ]
+                'box' => [
+                    'tracking_no' => $trackingNo,
+                    'label_image_base64' => null,
+                    'items' => [
+                        [
+                            'id' => $bulkCommodity->id,
+                            'count' => 1,
                         ]
                     ]
                 ],
@@ -683,7 +679,7 @@ class GeneralParameterValidationTest extends TestCase
             'erp_name' => 'sishun',
             'erp_order_id' => mt_rand(100000, 999999),
             'type' => 'customer_label',
-            'boxes' => [
+            'box' => [
                 [
                     'tracking_no' => '123123',
                     'label_image_base64' => null,

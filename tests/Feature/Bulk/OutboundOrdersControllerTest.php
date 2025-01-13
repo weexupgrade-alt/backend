@@ -586,11 +586,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         $response = $this->signIn($this->user)->getJson(route('home.outbound-orders.show', ['outbound_order' => $order->id]));
-        // note: 这里有无限循环问题
         $order = $response->json('data.order');
-        $this->assertObjectHasProperty('items', $order);
-        $this->assertObjectHasProperty('commodity', $order['items'][0]);
-        $this->assertObjectHasProperty('ship_to', $order);
+        $this->assertArrayHasKey('items', $order);
+        $this->assertArrayHasKey('commodity', $order['items'][0]);
+        $this->assertArrayHasKey('ship_to', $order);
     }
 
     /**

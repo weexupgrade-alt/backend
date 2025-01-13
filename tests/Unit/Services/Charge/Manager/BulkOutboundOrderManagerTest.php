@@ -173,7 +173,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $material->height = $item['height'];
                 $box->packingMaterial = $material;
             }
-            $box->current_order = $order;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
 
             $manager->chargeable = $order;
@@ -227,7 +226,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $material->height = $item['height'];
                 $box->packingMaterial = $material;
             }
-            $box->current_order = $order;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
 
             $manager->chargeable = $order;
@@ -281,7 +279,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
                 $material->height = $item['height'];
                 $box->packingMaterial = $material;
             }
-            $box->current_order = $order;
             $box->items = collect(array_fill(0, $item['box_item_count'], $boxItem));
 
             $manager->chargeable = $order;
@@ -310,7 +307,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $order->currency = $item['currency'];
             $order->custom_channel = boolval($item['is_custom']);
             $order->shipping_channel_key = $item['shipping_channel_key'];
-            $order->current_order = $order;
             $order->shipTo = $address;
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $manager->chargeable = $order;
@@ -379,7 +375,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             $manager->shouldReceive('getOverWeightPrice')->andReturn($overWeightItem);
             $manager->shouldReceive('getOverLargePrice')->andReturn($overLargeItem);
             $order->shipping_channel_key = $item['shipping_channel'];
-            $order->current_order = $order;
             $order->custom_channel = false;
             $order->currency = $item['currency'];
             $manager->chargeable = $order;

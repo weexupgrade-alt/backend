@@ -8,7 +8,6 @@ use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Commodity;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
 use App\ReturnOrder;

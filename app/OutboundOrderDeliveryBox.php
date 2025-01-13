@@ -41,13 +41,12 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     use OrderMaterial;
     use SoftDeletes;
 
+    //重要：如果把 order 加载起来的话，order 又会加载 boxes，会造成无限循环，需要隐藏
+    protected $hidden = ['order'];
+
     public const BULK_LABEL_PRINTED = 'BulkOutboundLabelPrinted|';
 
     protected $table = 'outbound_order_boxes';
-
-    public $current_order;
-
-    public $current_delivery;
 
     protected $fillable = [
         'weight',
@@ -64,7 +63,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         'dimension_info' => 'array',
     ];
 
-    protected $hidden = ['current_order'];
 
     public static function boot()
     {
@@ -104,11 +102,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
 
-        self::created(function (OutboundOrderDeliveryBox $model) {
-//            if (strlen($model->tracking_no) > 0) { //通知order重新生成冗余信息
-//                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
-//            }
-        });
         self::updating(function (OutboundOrderDeliveryBox $model) {
             $order = BulkOutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
@@ -125,20 +118,12 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
         self::updated(function (OutboundOrderDeliveryBox $model) {
-//            if ($model->wasChanged('tracking_no') || $model->isDirty('tracking_no')) {
-//                //通知order重新生成冗余信息
-//                BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
-//            }
             if ($model->wasChanged('label_image_url')) {
                 $printedMarkTitle = static::BULK_LABEL_PRINTED;
                 Cache::forget($printedMarkTitle . $model->id);
                 Helper::writeLog('debug', 'PRINT_LABELS_FORGOT_BY_BOX|' . $model->id);
             }
         });
-//        self::deleting(function (OutboundOrderDeliveryBox $model) {
-//            //通知order重新生成冗余信息
-//            BulkOutboundOrder::markBoxesTrackingUpdate($model->delivery_id);
-//        });
     }
 
     /**
@@ -149,15 +134,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     {
         return $this->hasMany(OutboundOrderDeliveryBoxItem::class, 'box_id');
     }
-
-    /**
-     * 获取所属的发货单
-     * BelongsTo<BulkOutboundOrderDelivery>
-     */
-//    public function delivery(): BelongsTo
-//    {
-//        return $this->belongsTo(OutboundOrderDelivery::class, 'delivery_id');
-//    }
 
     /**
      * @return BelongsTo
@@ -219,7 +195,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         $url = Helper::ossUrl($rawUrl);
 
-        $order = $this->current_order;
+        $order = $this->order;
 
         if (!$order) {
             $order = BulkOutboundOrder::withTrashed()->find($this->order_id);

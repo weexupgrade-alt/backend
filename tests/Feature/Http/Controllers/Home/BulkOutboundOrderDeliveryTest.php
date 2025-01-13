@@ -73,7 +73,6 @@ class BulkOutboundOrderDeliveryTest extends FeatureTestCase
     /**
      * 自动获取label的批量转运，不能修改地址
      * @return void
-     * note: 无限循环
      */
     public function testUpdateDeliveryAddressFail()
     {

@@ -103,7 +103,10 @@ class OutboundOrderDeliveriesController extends BaseController
 
     public function addressSave(Request $request, $id)
     {
-        $order = OutboundOrder::withTrashed()->find($id);
+        $order = OutboundOrder::find($id);
+        if (!$order) {
+            return $this->response([], '找不到对应的出库订单,请检查订单是否已作废', 422);
+        }
         if (!$order->canChangeAddress()) {
             return $this->response([], '当前订单已获取Label,不能修改地址', 422);
         }

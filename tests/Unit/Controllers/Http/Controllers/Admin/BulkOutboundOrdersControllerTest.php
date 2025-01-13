@@ -147,8 +147,9 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         $response = $this->adminSignIn()->get($url);
         $content = json_decode($response->content(), true);
         $response->assertOk();
-        // 查一下数据，看看 deliveries 里面 boxes 数据是不是空的， 是空的就对了
-        $this->assertEmpty($content['data']['deliveries'][0]['boxes']);
+        // 查一下数据，看看 订单 里面 boxes 数据是不是空的， 是空的就对了
+        $this->assertNotNull($content['data']);
+        $this->assertArrayNotHasKey('boxes',$content['data']);
     }
 
     /**

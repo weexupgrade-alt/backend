@@ -39,8 +39,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
 
         $this->tracking_no = $box->tracking_no;
 
-        // whj: 这里有问题，会造成无限循环
-//        $this->weight = $box->weight;
+        $this->weight = $box->weight;
         $this->orderId = $this->order->orderId . $box->id;
         $this->warehouse_id = $this->order->warehouse_id;
         $this->user_id = $this->order->user_id;

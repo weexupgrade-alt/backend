@@ -113,7 +113,6 @@ class OutboundOrdersController extends BaseController
             $order->boxesItemsBatch();
 
             $order->boxes->each(function ($box) use ($order) {
-                $box->current_order = $order;
                 $box->label_image_url = $order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL ? $box->label_image_url : null;
             });
 

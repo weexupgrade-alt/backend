@@ -287,10 +287,6 @@ class OutboundOrdersController extends BaseController
                 $item->storage_infos = $storageItems;
             });
 
-            $order->boxes->each(function ($box) use ($order) {
-                $box->current_order = $order;
-            });
-
             /**
              * @psalm-suppress UndefinedMagicPropertyAssignment
              */
