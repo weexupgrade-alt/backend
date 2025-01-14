@@ -43,6 +43,7 @@ use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\WeChatService;
+use App\ShippingChannel;
 use App\Warehouse;
 use App\WxUser;
 use Carbon\Carbon;
@@ -125,9 +126,12 @@ class OutboundOrdersController extends BaseController
                 return $this->response([], '订单状态不正确，该订单状态为：' . $humanState . $order->state . $order->orderId, 422);
             }
 
+            // 去掉渠道显性判断 PAC_SS 7. 是否允许执行扣费
             // PAC_SS 渠道,未填写价格不允许执行扣费
-            if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-                throw new LogicException("订单：" . $order->orderId . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
+            /** @var ShippingChannel $shippingChannel */
+            $shippingChannel = $order->getShippingChannel();
+            if ($shippingChannel && !$shippingChannel->canExecCharge($order)) { /** @phpstan-ignore-line */
+                throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
             }
 
             if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {

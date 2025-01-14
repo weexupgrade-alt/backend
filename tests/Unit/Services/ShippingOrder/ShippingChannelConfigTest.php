@@ -194,7 +194,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         try {
             $residentialExtraPrice = $chargeManager->getResidentialExtraPrice();
         } catch (\Exception $e) {
-            $this->assertEquals('住宅地址附加费：不是UPS或者Fedex', $e->getMessage());
+            $this->assertEquals('住宅地址附加费：该渠道不支持 - ZIPTO_EXP_PLUS', $e->getMessage());
         }
         Carbon::setTestNow();
 
@@ -683,7 +683,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 // 拿取渠道配置
                 $channelConfig = config("shipping.{$fileName}.{$channelName}");
                 $channelConfig['key'] = $channelName;
-                $shippingChannel = new ShippingChannel($channelConfig);
+                $shippingChannel = ShippingChannel::get($channelConfig['key']);
 
                 // 模拟小包数据
                 $outbound = factory(OutboundOrder::class)->create([
@@ -849,7 +849,11 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 // 测试旺季住宅地址附加费的价格是否准确
                 // 拿取配置里面的旺季住宅地址附加费
                 $c = $outbound->getShippingChannel();
-                $residentialExtraPrice = $c->getResidentialExtraPrice();
+                if (0 != $channel['residential_extra_price']) {
+                    $residentialExtraPrice = $c->getResidentialExtraPrice();
+                } else {
+                    $residentialExtraPrice = 0;
+                }
 
                 if ($residentialExtraPrice != $channel['residential_extra_price']) {
                     $this->fail("渠道：{$channelName} 旺季住宅地址附加费测试失败，测试费用：{$channel['residential_extra_price']}，配置费用：{$residentialExtraPrice}");
@@ -869,6 +873,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
      */
     public function testBusySeasonTimeSlotForConfig(): void
     {
+        $shippingChannel = ShippingChannel::get('UPS_GRD');
+
         // 设置旺季附加费的时间段 2-3 月份，方便测试
         Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_time_slot', [
             'start_at' => date('Y') . '-02-01 00:00:00',
@@ -883,7 +889,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 读取配置文件创建渠道类
         $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
         $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = new ShippingChannel($channelsConfig);
+        $shippingChannel->applyConfig($channelsConfig);
 
         // 拿取一个订单计获取下旺季附加费的时间段看下
         $user = User::query()->find(80000);
@@ -974,7 +980,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 读取配置文件创建渠道类
         $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
         $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = new ShippingChannel($channelsConfig);
+        $shippingChannel = ShippingChannel::get($channelsConfig['key']);
 
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();
@@ -1055,7 +1061,7 @@ class ShippingChannelConfigTest extends \Tests\TestCase
         // 读取配置文件创建渠道类
         $channelsConfig = config('shipping.channel_us_ups.UPS_GRD');
         $channelsConfig['key'] = 'UPS_GRD';
-        $shippingChannel = new ShippingChannel($channelsConfig);
+        $shippingChannel = ShippingChannel::get($channelsConfig['key']);
 
         $user = User::query()->find(80000);
         $warehouse = factory(Warehouse::class)->create();

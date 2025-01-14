@@ -323,6 +323,17 @@ return [
                 'retry_after' => 90,
                 'sleep' => 3,
             ],
+            'supervisor-18' => [
+                'connection' => 'redis',
+                'queue' => ['sequence'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
         ],
 
         'develop' => [
@@ -509,6 +520,17 @@ return [
                 'retry_after' => 90,
                 'sleep' => 3,
             ],
+            'supervisor-18' => [
+                'connection' => 'redis',
+                'queue' => ['sequence'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
         ],
 
         'local' => [
@@ -687,6 +709,17 @@ return [
             'supervisor-17' => [
                 'connection' => 'redis',
                 'queue' => ['backend_task_user_82978'],
+                'balance' => 'false',
+                'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
+                'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
+                'backoff' => 30,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+                'retry_after' => 90,
+                'sleep' => 3,
+            ],
+            'supervisor-18' => [
+                'connection' => 'redis',
+                'queue' => ['sequence'],
                 'balance' => 'false',
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。

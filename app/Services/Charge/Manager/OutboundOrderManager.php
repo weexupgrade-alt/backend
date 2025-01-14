@@ -8,6 +8,7 @@ use App\Helper;
 use App\OutboundOrder;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
+use App\ShippingChannel;
 use App\Warehouse;
 
 class OutboundOrderManager extends ChargeManager
@@ -315,8 +316,11 @@ class OutboundOrderManager extends ChargeManager
              * 计算公式为：(运费+服务费+偏远地址附加费+加州地区附加费)*燃油费费率
              * 运费，服务费使用折扣后的最终金额计算
              */
+            /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $this->chargeable->getShippingChannel();
-            if ($shippingChannel->isZIPTOHDLTL()) {
+
+            // 去掉渠道显性判断 ZIPTO_HD_LTL 2. 是否单独计算燃油附加费
+            if ($shippingChannel && $shippingChannel->calcFuelSurchargeSeparate()) { /** @phpstan-ignore-line */
                 // 运费
                 $shippingCharge = $this->getShippingCharge()->price() ?? 0;
                 // 纽约城区政府附加费
@@ -359,8 +363,9 @@ class OutboundOrderManager extends ChargeManager
             return null;
         }
 
+        /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->chargeable->getShippingChannel();
-        if (empty($shippingChannel)) {
+        if (empty($shippingChannel)) { /** @phpstan-ignore-line */
             throw new LogicException("住宅地址附加费：找不到物流渠道");
         }
 
@@ -369,19 +374,14 @@ class OutboundOrderManager extends ChargeManager
         /**
          * 现在所有渠道都在配置文件里面 填写的有住址地址附加费，都是0，
          * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
+         * @wangdeer 如果某个渠道支持住宅地址附加费，需要在对应的渠道类重写 getResidentialExtraPrice 方法进行支持
          */
-        // 去掉渠道显性判断 FedEx_GRD 6. 是否收住宅地址附加费 是
-        if ('FedEx_GRD' != $shippingChannel->getAttribute('key')) {
-            if (
-                !$shippingChannel->isUPS() &&
-                !$shippingChannel->isFEDEX() &&
-                !$shippingChannel->isFEDEXLARGE() &&
-                !$shippingChannel->isUPSCAD()
-            ) {
-                throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
-            }
-        }
-
+        // 去掉渠道显性判断 FedEx_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_2_DAY_AIR 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_CAD_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_Mail_Innovations_Return 2. 是否收住宅地址附加费
         $charge = $shippingChannel->getResidentialExtraPrice();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_RESIDENCE'), $charge);

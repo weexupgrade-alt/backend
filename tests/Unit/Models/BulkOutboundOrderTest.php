@@ -62,6 +62,7 @@ class BulkOutboundOrderTest extends TestCase
     {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
                 'balance' => 10,
                 'credit' => 10,

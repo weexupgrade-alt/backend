@@ -2,7 +2,10 @@
 
 namespace Tests\Unit\Models;
 
+use App\OutboundOrder;
+use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
+use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 
 class ChargeManagerTest extends TestCase

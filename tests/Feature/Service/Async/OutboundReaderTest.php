@@ -6,16 +6,15 @@ use App\BackendTask;
 use App\Commodity;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
+use App\PackingMaterial;
 use App\Services\AsyncTask\ExcelReader\Manager\Client\Outbound\OutboundOrdersExcelReader;
 use App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
-use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 use App\Exceptions\LogicException;
-use App\PackingMaterial;
 
 class OutboundReaderTest extends FeatureTestCase
 {
@@ -372,6 +371,7 @@ class OutboundReaderTest extends FeatureTestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("产品与包材的尺寸重量超过渠道限制");
         // 异步导入插入数据库方法
+
         $this->reader->setRow($data, $this->userId, $createBackendTask['id']);
     }
 }

@@ -63,5 +63,8 @@ class PostCadTest extends FeatureTestCase
         $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
         $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
         $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);
+
+        $extraPrice = $channel->getExtraPrice($order);
+        $this->assertEquals(0, $extraPrice);
     }
 }

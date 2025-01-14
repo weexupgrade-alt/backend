@@ -4,6 +4,7 @@ namespace App\Models\Temu;
 
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
+use App\ShippingChannel;
 use Illuminate\Support\Collection;
 
 /**
@@ -44,7 +45,10 @@ class TemuQueryOrder extends OutboundOrder
      */
     public function chargeItems()
     {
-        if ('PAC_SS' == $this->shipping_channel_key && !$this->getRawOriginal('price_table')) {
+        // 去掉渠道显性判断 PAC_SS 12. 费用项目是否为空
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+        if ($shippingChannel && $shippingChannel->isChargeEmpty($this)) { /** @phpstan-ignore-line */
             return [];
         }
         return $this->getChargeManager()->chargeItemsSelected();

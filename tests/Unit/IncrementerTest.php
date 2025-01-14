@@ -3,6 +3,8 @@
 namespace Tests\Unit;
 
 use App\Incrementer;
+use App\Jobs\SequenceRecordJob;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -21,8 +23,10 @@ class IncrementerTest extends TestCase
 
     public function testNextVal()
     {
+        Queue::fake();
         $id = Incrementer::nextVal($this->namespace);
         $this->assertEquals($id, 1);
+        Queue::assertPushedOn('sequence', SequenceRecordJob::class);
     }
 
     public function testNextValFromDb()

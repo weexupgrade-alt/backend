@@ -105,6 +105,7 @@ class FeatureTestCase extends TestCase
             'updateUserInfo' => ['return' => null],
             'getBills' => ['return' => null],
             'getChargeNames' => ['return' => $chargeNamesMockData],
+            'getChargePackages' => ['return' => []],
             'beforeRequestParamsHandle' => ['return' => null],
         ];
         $merged = array_merge($defaultParam, $mockParam);

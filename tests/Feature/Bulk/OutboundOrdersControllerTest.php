@@ -690,6 +690,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         );
         $testResponse->assertStatus(400);
 
+        $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD';
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+
+        $testResponse = $this->signIn($this->user)->patchJson(
+            route('home.outbound-orders.change-state', ['id' => $order->id]),
+            [
+                'event' => 'confirm'
+            ]
+        );
+        $testResponse->assertStatus(400);
+
+        $formData['deliveries'][0]['formData']['shipping_channel_key'] = 'FedEx_GRD_LARGE';
+        $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
+
+        $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
+
         $order->bill_third_party_account = null;
         $order->bill_third_party_postal_code = null;
         $order->save();

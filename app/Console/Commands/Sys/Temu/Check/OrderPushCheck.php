@@ -58,8 +58,11 @@ SQL;
                     });
 
                     // 如果订单被删除了， 那么应该有一个被删除的推送，删除状态的推送优先于其他状态的判断
-                    // temu取消的订单， 没有推送记录，此处不需要检查
-                    if (!is_null($order->deleted_at) && $temuOrder->delete_reason != TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                    if (!is_null($order->deleted_at)) {
+                        if ($temuOrder->delete_reason == TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                            // temu取消的订单， 没有推送记录，此处不需要检查
+                            continue;
+                        }
                         // 循环一下找一下删除状态的推送
                         $isDeletedError = true;
                         $deleteLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
@@ -200,7 +203,11 @@ SQL;
                     });
 
                     // 如果订单被删除了， 那么应该有一个被删除的推送，删除状态的推送优先于其他状态的判断
-                    if (!is_null($order->deleted_at) && $temuOrder->delete_reason != TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                    if (!is_null($order->deleted_at)) {
+                        if ($temuOrder->delete_reason == TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                            // temu取消的订单， 没有推送记录，此处不需要检查
+                            continue;
+                        }
                         // 循环一下找一下删除状态的推送
                         $isDeletedError = true;
                         $deleteLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {

@@ -523,9 +523,13 @@ class OutboundOrdersController extends BaseController
             DB::transaction(function () use ($serviceClass, $originTargetList, &$totalTargetNum, &$specificMsg, $search, &$serviceList) {
                 $targetOsm = [];
                 $targetNotOsm = [];
-                $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+                // 去掉渠道显性判断 ZIPTO_EXP 7. 筛选 osm 渠道 keys
+                // 去掉渠道显性判断 ZIPTO_EXP_PLUS 6. 筛选 osm 渠道 keys
+                // $osmChannels = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
                 foreach ($originTargetList as $_oriTarget) {
-                    if (in_array($_oriTarget->shipping_channel_key, $osmChannels)) {
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $_oriTarget->getShippingChannel();
+                    if ($shippingChannel && $shippingChannel->isOsmChannel()) { /** @phpstan-ignore-line */
                         $targetOsm[] = $_oriTarget->id;
                     } else {
                         $targetNotOsm[] = $_oriTarget->id;
@@ -735,7 +739,9 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
-                $shippingChannel->verifyOrderShippingLimits($order);
+                if ($shippingChannel) {
+                    $shippingChannel->verifyOrderShippingLimits($order);
+                }
             });
         } else {
             // 大宗订单的更新
@@ -1019,6 +1025,7 @@ class OutboundOrdersController extends BaseController
                 $warehouseId = Auth::user()->default_warehouse;
                 $shippingChannel = null;
 
+                $shippingChannel = null;
                 if (!empty($shippingChannelKey)) {
                     $shippingChannel = ShippingChannel::get(
                         $shippingChannelKey,
@@ -1073,8 +1080,9 @@ class OutboundOrdersController extends BaseController
 
                     $order->items()->save($orderItem);
                 }
-
-                $shippingChannel->verifyOrderShippingLimits($order);
+                if ($shippingChannel != null) {
+                    $shippingChannel->verifyOrderShippingLimits($order);
+                }
             });
             return $this->response();
         } else {
@@ -1224,8 +1232,13 @@ class OutboundOrdersController extends BaseController
             // 退回草稿
             if ($eventName == 'cancel_confirm') {
                 if ($order->isSmallOrder()) { //小包出库
-                    if ($order->getShippingChannel()->isUSPS()) {
-                        throw new LogicException('物流渠道USPS无法撤为草稿，请核对');
+                    // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
+                    // 去掉渠道显性判断 USPS_PM 3. 是否可以退回草稿 否
+                    // 去掉渠道显性判断 USPS_PM_FR_LB 2. 是否可以退回草稿 否
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $order->getShippingChannel();
+                    if ($shippingChannel && !$shippingChannel->canCancelConfirm()) { /** @phpstan-ignore-line */
+                        throw new LogicException("物流渠道{$shippingChannel->getAttribute('key')}无法撤为草稿，请核对");
                     }
                     if ($order->isTemuOrder()) {
                         throw new LogicException('该订单目已发送至TEMU，请在TEMU中操作。');
