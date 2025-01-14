@@ -206,6 +206,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
             'order1' => factory(BulkOutboundOrder::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => 1,
+                'reference_1' => 'reference_1',
             ]),
             'order2' => factory(BulkOutboundOrder::class)->create([
                 'user_id' => 80000,
@@ -320,7 +321,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         for ($i = 0; $i < 2; $i++) {
             $box = \factory(OutboundOrderDeliveryBox::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
-                'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
+                'tracking_no' => 'trackingno' . \random_int(0, 100) . $i,
             ]);
         }
 
@@ -360,7 +361,7 @@ class BulkOutboundOrdersControllerTest extends \Tests\TestCase
         for ($i = 0; $i < 2; $i++) {
             $box = \factory(OutboundOrderDeliveryBox::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
-                'tracking_no' => 'trackingno' . \random_int(0, 100) . $i . $j,
+                'tracking_no' => 'trackingno' . \random_int(0, 100) . $i,
             ]);
         }
 

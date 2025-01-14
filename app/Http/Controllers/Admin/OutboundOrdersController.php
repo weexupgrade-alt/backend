@@ -420,12 +420,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryChannel) {
-            $ordersQuery->where(function ($_query) use ($queryChannel) {
-                $_query->where('shipping_channel_key', $queryChannel)
-                    ->orWhereHas('deliveries', function ($__query) use ($queryChannel) {
-                        $__query->where('shipping_channel_key', $queryChannel);
-                    });
-            });
+            $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
         if ($queryIsMultiOrder != null) {

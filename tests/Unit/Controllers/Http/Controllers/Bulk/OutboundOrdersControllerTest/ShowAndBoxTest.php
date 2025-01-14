@@ -150,7 +150,8 @@ class ShowAndBoxTest extends TestCase
         $content = json_decode($response->content(), true);
         $response->assertOk();
         // 查一下数据，看看 deliveries 里面 boxes 数据是不是空的， 是空的就对了
-        $this->assertEmpty($content['data']['order']['deliveries'][0]['boxes']);
+        $this->assertNotEmpty($content['data']['order']);
+        $this->assertArrayNotHasKey('boxes', $content['data']['order']);
     }
 
     /**

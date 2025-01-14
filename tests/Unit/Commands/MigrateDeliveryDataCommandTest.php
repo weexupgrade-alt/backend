@@ -11,6 +11,7 @@ use App\OutboundOrderDeliveryItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use DB;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\FeatureTestCase;
 
 /**
@@ -18,6 +19,7 @@ use Tests\FeatureTestCase;
  */
 class MigrateDeliveryDataCommandTest extends FeatureTestCase
 {
+    use RefreshDatabase;
     public function setUp(): void
     {
         parent::setUp();

@@ -187,11 +187,10 @@ class UnpaidOrderJobTest extends TestCase
      * @return void
      * @whj-notice 大宗小包合起来测试
      */
-    public function testBulkJOb(): void
+    public function testBulkJob(): void
     {
         //创建未扣费订单1
         $order = factory(BulkOutboundOrder::class)->create([
-            'id' => 1,
             'order_type' => 'customer_label',
             'state' => BulkOutboundOrder::STATE_UNCHARGED,
             'warehouse_id' => 1,

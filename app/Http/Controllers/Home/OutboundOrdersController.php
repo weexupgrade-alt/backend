@@ -241,12 +241,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($queryChannel) {
-            $ordersQuery->where(function ($_query) use ($queryChannel) {
-                $_query->where('shipping_channel_key', $queryChannel)
-                    ->orWhereHas('deliveries', function ($__query) use ($queryChannel) {
-                        $__query->where('shipping_channel_key', $queryChannel);
-                    });
-            });
+            $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
 
         // 订单的 items 中，只要 count 数量相加大于 1，就表示该订单是多订单

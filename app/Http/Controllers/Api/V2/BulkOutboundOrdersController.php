@@ -295,7 +295,7 @@ class BulkOutboundOrdersController extends ApiController
                 if (count($boxes) > 1){
                     throw new LogicException('只支持一个箱子');
                 }
-                $order->createCustomerLabelOrderFromData($boxes[0], null, $formData);
+                $order->createCustomerLabelOrderFromData($boxes[0], null, $formData['reference_1']);
                 $order->confirm();
 
                 $res = ["orderId" => $order->orderId];

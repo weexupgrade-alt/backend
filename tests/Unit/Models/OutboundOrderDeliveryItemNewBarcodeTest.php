@@ -28,7 +28,7 @@ class OutboundOrderDeliveryItemNewBarcodeTest extends FeatureTestCase
         $batch = factory(OutboundOrderDeliveryItemNewBarcode::class)->create([
             'new_barcode_image_url' => config('filesystems.disks.oss.domains') . '/' . 'uploads/2024/12/fbe29195-b357-4599-9ebf-f28367a20c71',
         ]);
-        $this->assertDatabaseHas('outbound_order_delivery_item_new_barcodes', [
+        $this->assertDatabaseHas('outbound_order_item_new_barcodes', [
             'id' => $batch->id,
             'new_barcode_image_url' => 'uploads/2024/12/fbe29195-b357-4599-9ebf-f28367a20c71',
         ]);

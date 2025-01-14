@@ -86,16 +86,10 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
             'order_type' => 'customer_label'
         ]);
 
-
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
-
         $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'aaa',
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bulkOutboundOrder->refresh();
         $bulkOutboundOrder->runEvent('to_lock_and_sort');
@@ -134,16 +128,10 @@ class AdminBulkOutboundOrderMarkBarcodesTimeoutTest extends FeatureTestCase
             'order_type' => 'customer_label'
         ]);
 
-
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
-
         $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'aaa',
-            'delivery_id' => $delivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bulkOutboundOrder->refresh();
         $bulkOutboundOrder->runEvent('to_lock_and_sort');

@@ -165,6 +165,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'remark',
         'sort_area',
         'dimension_info',
+        'packing_slip_url',
+        'bill_of_landing'
     ];
 
     protected $casts = [

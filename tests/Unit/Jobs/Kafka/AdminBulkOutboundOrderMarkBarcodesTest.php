@@ -275,15 +275,10 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'state' => 'confirming'
         ]);
 
-        $delivery = factory(\App\OutboundOrderDelivery::class)->create([
-            'id' => 1,
-            'order_id' => $outboundOrder->id,
-        ]);
-
         $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
             'id' => 1,
             'label_image_url' => 'http://www.baidu.com',
-            'delivery_id' => $delivery->id,
+            'order_id' => $outboundOrder->id,
         ]);
 
         Cache::lock('AdminBulkOutboundOrderMarkBarcodesLock' . $outboundOrder->orderId, 20)->get();
