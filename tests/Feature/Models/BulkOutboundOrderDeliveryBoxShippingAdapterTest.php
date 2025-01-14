@@ -48,7 +48,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $order->getShippingChannel());
+        $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $bulkOutboundOrder->getShippingChannel());
         $this->assertEquals($order->weight, $box->weight);
     }
 

@@ -21,5 +21,6 @@ class OutboundOrderDeliveryTempItem extends Model
         'height',
         'length',
         'volume',
+        'order_id',
     ];
 }

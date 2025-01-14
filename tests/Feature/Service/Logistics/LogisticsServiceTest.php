@@ -147,9 +147,10 @@ class LogisticsServiceTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $boxOrder = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $order->getShippingChannel());
+        $channel = $order->getShippingChannel();
+        $boxOrder = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
 
-        $api = $order->getChannelApi($order->getShippingChannel(), $boxOrder);
+        $api = $channel->getApiClassInstance($boxOrder);
 
         $reflectionClass = new \ReflectionClass($api);
         $reflectionMethod = $reflectionClass->getMethod('getPackageWeight');

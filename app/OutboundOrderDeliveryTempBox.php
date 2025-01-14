@@ -31,5 +31,6 @@ class OutboundOrderDeliveryTempBox extends Model
         'status',
         'commodity_id',
         'box_number',
+        'order_id',
     ];
 }

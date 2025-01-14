@@ -182,7 +182,7 @@ class OutboundOrderBillToThirdReader extends ExcelReader implements WithColumnLi
     private function createDelivery($row)
     {
         $this->order->update([
-            'shipping_channel' => $row['shipping_channel_key'],
+            'shipping_channel_key' => $row['shipping_channel_key'],
             'reference_1' => $row['reference_1'],
             'reference_2' => $row['reference_2'],
         ]);
