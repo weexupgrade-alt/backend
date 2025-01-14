@@ -160,7 +160,7 @@ class BulkOutboundOrdersController extends ApiController
 
         $order = $box->order;
 
-        if (!$order) {
+        if (is_null($order)) {
             return response()->json(['message' => '找不到订单，请重新确认Tracking'], 400);
         }
 
@@ -287,7 +287,7 @@ class BulkOutboundOrdersController extends ApiController
                 }),
             ]
         ];
-        $order->deliveries = $deliveries;
+        $order->deliveries = $deliveries; /** @phpstan-ignore-line */
         return $order;
     }
 }

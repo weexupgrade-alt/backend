@@ -1458,7 +1458,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     /**
      * get this order's shipping channel object according to order's shipping chanel key
      *
-     * @return \App\ShippingChannel|null ShippingChannel
+     * @return \App\ShippingChannel|null
      * @throws LogicException
      */
     public function getShippingChannel($usePool = false)

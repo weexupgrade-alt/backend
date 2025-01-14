@@ -113,7 +113,7 @@ class OutboundOrdersController extends BaseController
             })
             ->get();
 
-        if (!$order && !$deliveryBoxes) {
+        if (is_null($order) && $deliveryBoxes->isEmpty()) {
             return $this->response([], '未找到订单记录', 422);
         }
 
@@ -155,7 +155,7 @@ class OutboundOrdersController extends BaseController
                     $newItems[] = $item;
                 }
             }
-        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes) {
+        } elseif (($order && $order->isBulkOrder()) || $deliveryBoxes->isNotEmpty()) {
             /** @var BulkOutboundOrder $order */
             $order = $order; // 避免静态检查报错
 
@@ -247,6 +247,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if (in_array($order->order_type, BulkOutboundOrder::supportOrderTypes())) {
+            /** @var OutboundOrder $order */
             $order = BulkOutboundOrder::query()
                 ->withTrashed()
                 ->find($id);
@@ -290,7 +291,7 @@ class OutboundOrdersController extends BaseController
             /**
              * @psalm-suppress UndefinedMagicPropertyAssignment
              */
-            $order->scan_type_but_ignore = $order->scanTypeButIgnore();
+            $order->scan_type_but_ignore = $order->scanTypeButIgnore(); /** @phpstan-ignore-line */
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回

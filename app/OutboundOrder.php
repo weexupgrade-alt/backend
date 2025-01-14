@@ -712,11 +712,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($this->isBulkOrder()) {
             // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
             if ('FedEx_GRD' == $this->shipping_channel_key) {
-                /** @var ShippingChannel $shippingChannel */
+                /** @var ShippingChannel|null $shippingChannel */
                 $shippingChannel = $this->getShippingChannel();
 
                 // 验证第三方账号
-                if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) {
+                if (!is_null($shippingChannel) && $shippingChannel->validateThirdPartyAccount($this)) {
                     return true;
                 }
             } else {
@@ -2540,7 +2540,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if (!$isTransport) {
             $items = $commodities;
-        } elseif ($isTransport && isset($boxes)) {
+        } elseif (isset($boxes)) {
             $items = [];
             foreach ($boxes as $box) {
                 $box = InboundOrderBox::find($box['box_id']);
@@ -3316,9 +3316,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 // 判断 渠道 是否是 FedEx 或 Ups，若是，且 box 的 label_image_url 有值，则不允许修改地址
                 // 去掉渠道显性判断 FedEx_GRD 1. 不允许修改地址
                 if ('FedEx_GRD' == $this->shipping_channel_key) {
-                    /** @var ShippingChannel $shippingChannel */
+                    /** @var ShippingChannel|null $shippingChannel */
                     $shippingChannel = $this->getShippingChannel();
-                    if ($shippingChannel && !$shippingChannel->canChangeAddress($this)) {
+                    if (!is_null($shippingChannel) && !$shippingChannel->canChangeAddress($this)) {
                         return false;
                     }
                 } else {

@@ -132,9 +132,9 @@ class OutboundOrderDeliveriesController extends BaseController
      */
     public function updateSlip($id, Request $request)
     {
-        /** @var OutboundOrder $order */
+        /** @var OutboundOrder|null $order */
         $order = OutboundOrder::find($id);
-        if (!$order) {
+        if (is_null($order)) {
             throw new LogicException('找不到订单');
         }
 

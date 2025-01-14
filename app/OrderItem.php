@@ -12,7 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property string $lock_status
  * @property \App\Commodity $commodity
- * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder $orderable
+ * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
  */
 class OrderItem extends CommonOrderItem implements Auditable
 {
@@ -76,7 +76,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         $order = $this->orderable;
 
-        if (!$order && $this->orderable_type == OutboundOrder::class) {
+        if (is_null($order) && $this->orderable_type == OutboundOrder::class) {
             $order = OutboundOrder::onlyTrashed()->find($this->orderable_id);
         }
 
@@ -87,7 +87,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         $order = $this->orderable;
 
-        if ($order && true === $order->isStockSufficiency()) {
+        if (!is_null($order) && true === $order->isStockSufficiency()) {
             $orderSortingCount = $this->count;
         } else {
             $orderSortingCount = 0;
