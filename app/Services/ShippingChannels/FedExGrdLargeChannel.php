@@ -42,9 +42,9 @@ class FedExGrdLargeChannel extends ShippingChannel
      * 默认允许，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canChangeAddress(OutboundOrderDelivery $delivery): bool
+    public function canChangeAddress(OutboundOrder $order): bool
     {
-        foreach ($delivery->boxes as $box) {
+        foreach ($order->boxes as $box) {
             if ($box->label_image_url) {
                 return false;
             }

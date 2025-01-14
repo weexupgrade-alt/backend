@@ -2086,18 +2086,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 去掉渠道显性判断 FedEx_GRD_LARGE 3. 是否自动获取 label 是
             /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $this->getShippingChannel();
-            if ($shippingChannel && $shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) { /** @phpstan-ignore-line */
-                $delivery->getLabel();
-                $count++;
-            } elseif ($delivery->isCustomChannel()) {
-                $bool = $delivery->boxes->every(
+            if ($shippingChannel && $shippingChannel->isAutoGetLable() && !$this->isCustomChannel()) { /** @phpstan-ignore-line */
+                $this->getLabel();
+            } elseif ($this->isCustomChannel()) {
+                $bool = $this->boxes->every(
                     function ($value, $key) {
                         return $value->tracking_no;
                     }
                 );
-                if ($bool) {
-                    $count++;
-                }
             }
         } catch (LogicException $exception) {
             throw new LogicException(
