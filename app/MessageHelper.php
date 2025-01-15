@@ -303,6 +303,15 @@ class MessageHelper
                 'message_template.' . $template . '.group'
             ) : 'main';
             $message->status = Message::STATUS_UNREAD;
+
+            $fieldParams = config('message_template.' . $template . '.params');
+            foreach ($fieldParams as $key => $value) {
+                // 如果为null，则不用处理
+                if ($value === null) {
+                    continue;
+                }
+                $message->$key = $params[$value];
+            }
             $message->save();
         }
     }
