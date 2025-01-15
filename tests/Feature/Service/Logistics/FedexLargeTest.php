@@ -170,7 +170,7 @@ class FedexLargeTest extends FeatureTestCase
             'postal_code' => 0, // 邮编不正确
         ]);
         $channel = $order->getShippingChannel();
-        $this->expectExceptionMessage("邮编0不在服务区域内");
+        $this->expectExceptionMessage("缺少邮编分区参数");
         $channel->getExtraPrice($order, true);
     }
 

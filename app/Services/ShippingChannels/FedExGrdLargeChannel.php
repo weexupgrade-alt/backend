@@ -95,13 +95,13 @@ class FedExGrdLargeChannel extends ShippingChannel
         $length = $order->getLength();
         $width = $order->getWidth();
         $height = $order->getHeight();
-        /** @param ShippingChannel $channel */
-        $channel = $order->getShippingChannel();
+
         // 用于计算渠道额外的价格时需要使用到的额外条件
-        $extraParams = [
-            'totalVolume' => $order->totalVolume(),
-            'shippingZone' => $channel->getShippingZoneFromOrder($order), // 区域在计算运费时已经计算过
-        ];
+        try {
+            $shippingZone = $this->getShippingZoneFromOrder($order);
+        } catch (\Throwable $th) {
+            throw new \App\Exceptions\LogicException('缺少邮编分区参数');
+        }
 
         // 超长附加费
         $OVER_LONG_PRICE = [
@@ -122,11 +122,6 @@ class FedExGrdLargeChannel extends ShippingChannel
             '7-8' => 90
         ];
 
-        // 不同区域对应不同的超大件附加费
-        if (!isset($extraParams['shippingZone'])) {
-            throw new \App\Exceptions\LogicException('缺少邮编分区参数');
-        }
-        $shippingZone = $extraParams['shippingZone'];
         if ($shippingZone < 2 || $shippingZone > 8) {
             throw new \App\Exceptions\LogicException('获取附加费时未识别到邮编分区');
         }
