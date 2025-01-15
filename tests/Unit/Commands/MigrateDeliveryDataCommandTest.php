@@ -4,6 +4,7 @@ namespace Tests\Unit\Commands;
 
 use App\Console\Commands\MigrateDeliveryDataCommand;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderDelivery;
@@ -317,4 +318,83 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
         $this->assertEquals('TEST002', $item2->new_barcode);
         $this->assertEquals(OrderItem::SKU_INSUFFINCIENCY, $item2->lock_status);
     }
+
+    /**
+     * 测试 updateOrderAddress 方法
+     * 验证 order_addresses 表中的数据是否正确更新
+     */
+    public function testUpdateOrderAddress(): void
+    {
+        // 创建测试数据
+        $order = factory(OutboundOrder::class)->create();
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id
+        ]);
+
+        // 创建两个地址记录
+        $address1 = factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => 'App\OutboundOrderDelivery',
+            'country' => 'US',
+            'company_name' => 'Company 1',
+            'state' => 'CA',
+            'city' => 'Los Angeles',
+            'street1' => '123 Main St',
+            'postal_code' => '90001'
+        ]);
+
+        $address2 = factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => 'App\OutboundOrderDelivery',
+            'country' => 'US',
+            'company_name' => 'Company 2',
+            'state' => 'NY',
+            'city' => 'New York',
+            'street1' => '456 Park Ave',
+            'postal_code' => '10001'
+        ]);
+
+        // 运行命令
+        $command = new MigrateDeliveryDataCommand();
+        $reflector = new \ReflectionClass($command);
+        $property = $reflector->getProperty('output');
+        $property->setAccessible(true);
+
+        // 创建一个新的 OutputStyle 实例
+        $output = new \Illuminate\Console\OutputStyle(
+            new \Symfony\Component\Console\Input\ArrayInput([]),
+            new \Symfony\Component\Console\Output\ConsoleOutput()
+        );
+
+        $property->setValue($command, $output);
+        $command->updateOrderAddress();
+
+        // 验证地址记录已正确更新
+        $updatedAddress1 = DB::table('order_addresses')->find($address1->id);
+        $this->assertNotNull($updatedAddress1);
+        $this->assertEquals($order->id, $updatedAddress1->orderable_id);
+        $this->assertEquals('App\OutboundOrder', $updatedAddress1->orderable_type);
+
+        $updatedAddress2 = DB::table('order_addresses')->find($address2->id);
+        $this->assertNotNull($updatedAddress2);
+        $this->assertEquals($order->id, $updatedAddress2->orderable_id);
+        $this->assertEquals('App\OutboundOrder', $updatedAddress2->orderable_type);
+
+        // 验证原始数据保持不变
+        $this->assertEquals('US', $updatedAddress1->country);
+        $this->assertEquals('Company 1', $updatedAddress1->company_name);
+        $this->assertEquals('CA', $updatedAddress1->state);
+        $this->assertEquals('Los Angeles', $updatedAddress1->city);
+        $this->assertEquals('123 Main St', $updatedAddress1->street1);
+        $this->assertEquals('90001', $updatedAddress1->postal_code);
+
+        $this->assertEquals('US', $updatedAddress2->country);
+        $this->assertEquals('Company 2', $updatedAddress2->company_name);
+        $this->assertEquals('NY', $updatedAddress2->state);
+        $this->assertEquals('New York', $updatedAddress2->city);
+        $this->assertEquals('456 Park Ave', $updatedAddress2->street1);
+        $this->assertEquals('10001', $updatedAddress2->postal_code);
+    }
+
+
 }

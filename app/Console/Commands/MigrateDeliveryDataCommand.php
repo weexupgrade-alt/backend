@@ -281,4 +281,56 @@ class MigrateDeliveryDataCommand extends Command
                 }
             });
     }
+
+    public function updateOrderAddress()
+    {
+        DB::table('order_addresses')
+            ->whereIn('orderable_type', [
+                'App\BulkOutboundOrderDelivery', 'App\OutboundOrderDelivery'
+            ])
+            ->chunkById(1000, function ($addresses) {
+                try {
+                    DB::transaction(function () use ($addresses) {
+                        // 获取所有 delivery_id
+                        $deliveryIds = $addresses->pluck('orderable_id')->unique()->toArray();
+
+                        // 批量获取 delivery 和 order_id 的映射关系
+                        $deliveryOrderMap = DB::table('outbound_order_deliveries')
+                            ->whereIn('id', $deliveryIds)
+                            ->pluck('order_id', 'id')
+                            ->toArray();
+
+                        $updateCases = [];
+                        $updateIds = [];
+                        
+                        foreach ($addresses as $address) {
+                            // 通过 delivery_id 获取 order_id
+                            $orderId = $deliveryOrderMap[$address->orderable_id] ?? null;
+
+                            if (!$orderId) {
+                                $this->infoAndLog("警告：找不到 delivery_id {$address->orderable_id} 对应的 order_id");
+                                continue;
+                            }
+
+                            $updateIds[] = $address->id;
+                            $updateCases[] = "WHEN id = {$address->id} THEN {$orderId}";
+                        }
+
+                        if (!empty($updateCases)) {
+                            DB::table('order_addresses')
+                                ->whereIn('id', $updateIds)
+                                ->update([
+                                    'orderable_id' => DB::raw("CASE " . implode(' ', $updateCases) . " END"),
+                                    'orderable_type' => 'App\OutboundOrder'
+                                ]);
+                        }
+                    });
+                } catch (\Throwable $e) {
+                    \App\Helper::writeLog('migrate_delivery_data', sprintf(
+                        '更新 order_addresses 表失败: %s',
+                        $e->getMessage()
+                    ));
+                }
+            });
+    }
 }
