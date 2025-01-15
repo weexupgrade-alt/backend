@@ -51,21 +51,9 @@ class InboundOrderBox extends Model implements Auditable
     public function generateTags(): array
     {
         //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
-        $uuidRequestUuidKey = 'app.audit_tags_requests';
-        $tagsRequests = config($uuidRequestUuidKey);
-        if (!$tagsRequests) {
-            config([$uuidRequestUuidKey => [
-                'uuid' => \Illuminate\Support\Str::uuid(),
-            ]]);
-            $tagsRequests = config($uuidRequestUuidKey);
-        }
-        $tagsRequests = array_merge($tagsRequests, [
-            'user_name' => Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '',
-            'role_name' => Auth::user()?->role?->name,
-        ]);
         // ASN编码, 请求批次uuid,操作人名称，操作人角色名
         return [
-            $this->entry->entryId,
+            $this->entry?->entryId,
             implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
         ];
     }
