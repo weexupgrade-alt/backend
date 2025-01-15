@@ -3303,23 +3303,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // https://github.com/zipto/backend-app/issues/3242
         if ($this->order_type == self::TYPE_TRANSFER) {
             if ($this->currentState() == self::STATE_WAITING_FOR_TRACKING) {
-
-                // 判断 渠道 是否是 FedEx 或 Ups，若是，且 box 的 label_image_url 有值，则不允许修改地址
+                // 判断 订单 是否是 FedEx 或 Ups，若是，且 delivery 下的 box 的 label_image_url 有值，则不允许修改地址
+                // 去掉渠道显性判断 UPS_GRD 1. 不允许修改地址
                 // 去掉渠道显性判断 FedEx_GRD 1. 不允许修改地址
-                if ('FedEx_GRD' == $this->shipping_channel_key) {
-                    /** @var ShippingChannel|null $shippingChannel */
-                    $shippingChannel = $this->getShippingChannel();
-                    if (!is_null($shippingChannel) && !$shippingChannel->canChangeAddress($this)) {
-                        return false;
-                    }
-                } else {
-                    if ($this->isFedExChannel() || $this->isUPSChannel()) {
-                        foreach ($this->boxes as $box) {
-                            if ($box->label_image_url) {
-                                return false;
-                            }
-                        }
-                    }
+                // 去掉渠道显性判断 FedEx_GRD_LARGE 1. 不允许修改地址
+                /** @var ShippingChannel $shippingChannel */
+                $shippingChannel = $this->getShippingChannel();
+                if ($shippingChannel && !$shippingChannel->canChangeAddress($this)) { /** @phpstan-ignore-line */
+                    return false;
                 }
             }
         }

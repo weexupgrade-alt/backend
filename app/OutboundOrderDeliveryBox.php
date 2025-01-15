@@ -246,7 +246,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->order->getShippingChannel();
 
-        if ($this->order->isUPSChannel()) {
+        // 去掉渠道显性判断 UPS_GRD 4. 是否为 api 设置 bill thrid party 信息 是
+        if ($shippingChannel && $shippingChannel->isSetBillThirdPartyInApi()) { /** @phpstan-ignore-line */
             if ($this->order->order_type == BulkOutboundOrder::TYPE_VC) {
                 return true;
             }
@@ -258,21 +259,13 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         }
 
-        // 去掉渠道显性判断 FedEx_GRD 4. 平台自提（直连）三方账号是否必填
-        if ('FedEx_GRD' == $this->order->shipping_channel_key) {
-            // 验证第三方账号
-            if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this->order)) { /** @phpstan-ignore-line */
-                return true;
-            }
-        } else {
-            if ($this->order->isFedExChannel() || $this->order->isUPSChannel()) {
-                if ($this->order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                    if (!$this->order->bill_third_party_account || !$this->order->bill_third_party_postal_code) {
-                        throw new LogicException('bill third party account required.');
-                    }
-                    return true;
-                }
-            }
+        // 去掉渠道显性判断 UPS_GRD 5. 平台自提（直连）三方账号是否必填
+        // 去掉渠道显性判断 FedEx_GRD 5. 平台自提（直连）三方账号是否必填
+        // 去掉渠道显性判断 FedEx_GRD_LARGE 4. 平台自提（直连）三方账号是否必填
+
+        // 验证第三方账号
+        if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this->order)) { /** @phpstan-ignore-line */
+            return true;
         }
 
         return false;
