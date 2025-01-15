@@ -45,6 +45,7 @@ use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageA
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
@@ -265,6 +266,7 @@ class Kernel extends ConsoleKernel
         AddStackStorage1::class,
 
         SyncSequenceToRedisAndTableCommand::class,
+        SyncCacheSequenceToRedisAndTableCommand::class,
         SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
