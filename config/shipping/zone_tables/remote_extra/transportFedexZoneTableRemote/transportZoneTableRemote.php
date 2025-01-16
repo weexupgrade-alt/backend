@@ -58,15 +58,15 @@ function processCsv($inputFile, $outputFile)
 // 扩展数据并写入不同的文件
 $inputFiles = [
     [
-      'inputfile' => '偏远A区.csv',
+      'inputfile' => 'remoteAzone.csv',
       'outputfile' => 'expanded_data_output-a.txt',
     ],
     [
-        'inputfile' => '偏远B区.csv',
+        'inputfile' => 'remoteBzone.csv',
         'outputfile' => 'expanded_data_output-b.txt',
     ],
     [
-        'inputfile' => '偏远C区.csv',
+        'inputfile' => 'remoteCzone.csv',
         'outputfile' => 'expanded_data_output-c.txt',
     ]
 ];

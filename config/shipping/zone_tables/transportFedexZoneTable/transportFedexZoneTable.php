@@ -67,19 +67,19 @@ function processFile($inputFilename, $outputFilename)
 
 $inputFiles = [
     [
-      'inputfile' => 'NC邮编分区表.csv',
+      'inputfile' => 'NCPostalZone.csv',
       'outputfile' => '../fedex_zone3.csv',
     ],
     [
-        'inputfile' => 'IL邮编分区表.csv',
+        'inputfile' => 'ILPostalZone.csv',
         'outputfile' => '../fedex_zone1.csv',
     ],
     [
-        'inputfile' => 'TX邮编分区表.csv',
+        'inputfile' => 'TXPostalZone.csv',
         'outputfile' => '../fedex_zone11.csv',
     ],
     [
-        'inputfile' => 'CA邮编分区表.csv',
+        'inputfile' => 'CAPostalZone.csv',
         'outputfile' => '../fedex_zone2.csv',
     ]
 ];
