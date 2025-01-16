@@ -178,7 +178,7 @@ return [
                 'Code' => 'ULC',
             ],
             // 自有FedEx渠道，支持签名费
-            'sigconPrice' => 7,
+            'sigconPrice' => 5,
             'requiredMeta' => ['service'],
             'switch' => [],
         ],
