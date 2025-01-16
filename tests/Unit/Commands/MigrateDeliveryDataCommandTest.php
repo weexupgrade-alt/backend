@@ -21,6 +21,7 @@ use Tests\FeatureTestCase;
 class MigrateDeliveryDataCommandTest extends FeatureTestCase
 {
     use RefreshDatabase;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -41,9 +42,10 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
     public function testMigrateSingleDeliveryData(): void
     {
         // 准备测试数据
-        $order = factory(OutboundOrder::class)->create([
-            'meta' => ['old_key' => 'old_value'],
-        ]);
+        $order = factory(OutboundOrder::class)->create();
+
+        // ship_from 字段可能为空，也可能是一个 JSON 字符串, 随机其中一种情况
+        $shipFrom = $this->faker->randomElement([null, ['key' => 'value']]);
 
         $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
@@ -55,9 +57,8 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
             'packing_slip_url' => 'slip_url',
             'bill_of_landing' => 'bill123',
             'sub_box_type' => 1,
-            'ship_from' => ['key' => 'value'],
+            'ship_from' => $shipFrom,
             'custom_channel' => 1,
-            'meta' => ['new_key' => 'new_value'],
         ]);
 
         // 运行命令
@@ -79,18 +80,21 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
             'sub_box_type' => 1,
             'ship_from' => json_encode(['key' => 'value']),
             'custom_channel' => 1,
-            'meta' => json_encode(['old_key' => 'old_value', 'new_key' => 'new_value'])
         ];
 
         foreach ($fieldsToCheck as $field => $expectedValue) {
-            if (in_array($field, ['ship_from', 'meta'])) {
+            if (in_array($field, ['ship_from'])) {
                 $this->assertEquals(
                     json_decode($expectedValue, true),
                     $updatedOrder->$field,
                     "字段 {$field} 的 JSON 内容不匹配"
                 );
             } else {
-                $this->assertEquals($expectedValue, $updatedOrder->$field, "字段 {$field} 的值不匹配 {$expectedValue} != {$updatedOrder->$field}");
+                var_dump($updatedOrder->getRawOriginal($field), $field);
+                $this->assertEquals(
+                    $expectedValue,
+                    $updatedOrder->getRawOriginal($field),
+                    "字段 {$field} 的值不匹配 {$expectedValue} != {$updatedOrder->getRawOriginal($field)}");
             }
         }
     }
@@ -103,7 +107,6 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
         // 准备测试数据
         $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'old_channel',
-            'meta' => ['old_key' => 'old_value'],
             'warehouse_code' => null,
             'reference_1' => null,
             'reference_2' => null,
@@ -128,7 +131,6 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
             'sub_box_type' => 1,
             'ship_from' => ['key' => 'value'],
             'custom_channel' => 1,
-            'meta' => ['key1' => 'value1'],
         ]);
 
         $delivery2 = factory(OutboundOrderDelivery::class)->create([
@@ -143,7 +145,6 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
             'sub_box_type' => 1,
             'ship_from' => ['key' => 'value'],
             'custom_channel' => 1,
-            'meta' => ['key2' => 'value2']
         ]);
 
         // 运行命令
@@ -165,18 +166,17 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
             'sub_box_type' => 1,
             'ship_from' => json_encode(['key' => 'value']),
             'custom_channel' => 1,
-            'meta' => json_encode(['old_key' => 'old_value', 'key1' => 'value1', 'key2' => 'value2'])
         ];
 
         foreach ($fieldsToCheck as $field => $expectedValue) {
-            if (in_array($field, ['ship_from', 'meta'])) {
+            if (in_array($field, ['ship_from'])) {
                 $this->assertEquals(
                     json_decode($expectedValue, true),
                     $updatedOrder->$field,
                     "字段 {$field} 的 JSON 内容不匹配"
                 );
             } else {
-                $this->assertEquals($expectedValue, $updatedOrder->$field, "字段 {$field} 的值不匹配 {$expectedValue} != {$updatedOrder->$field}");
+                $this->assertEquals($expectedValue, $updatedOrder->getRawOriginal($field), "字段 {$field} 的值不匹配 {$expectedValue} != {$updatedOrder->$field}");
             }
         }
     }
@@ -238,7 +238,7 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
 
         // 验证 delivery items 的 ID 已更新为雪花 ID
         $this->assertEquals(0,
-        DB::table('outbound_order_delivery_items')->where('id', '<', 1000000000)->count(),
+            DB::table('outbound_order_delivery_items')->where('id', '<', 1000000000)->count(),
             '仍存在未更新为雪花ID的记录'
         );
 

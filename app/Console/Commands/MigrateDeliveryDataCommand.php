@@ -53,7 +53,7 @@ class MigrateDeliveryDataCommand extends Command
 
         $this->info('迁移 delivery 数据完成！');
 
-        // 更新 delivery_items 的 snowflake_id
+//         更新 delivery_items 的 snowflake_id
         $this->info('开始更新 delivery_items 的 snowflake_id ...');
         $this->updateDeliveryItemsSnowflakeId();
 
@@ -63,6 +63,10 @@ class MigrateDeliveryDataCommand extends Command
         $this->migrateDeliveryItemsToOutboundItems();
 
         $this->info('迁移 delivery_items 数据到 outbound_items 表完成！');
+
+        $this->info("开始更新 order_addresses 表的 orderable_id 和 orderable_type 字段");
+        $this->updateOrderAddress();
+        $this->info("更新 order_addresses 表的 orderable_id 和 orderable_type 字段完成！");
     }
 
     public function migrateDeliveryData($multiDeliveryOrderIds)
@@ -90,7 +94,7 @@ class MigrateDeliveryDataCommand extends Command
                     'shipping_channel_key', 'warehouse_code', 'reference_1',
                     'reference_2', 'third_part_order_id', 'packing_slip_url',
                     'bill_of_landing', 'sub_box_type', 'ship_from', 'custom_channel',
-                    'meta'
+
                 ];
 
                 foreach ($fields as $field) {
@@ -102,11 +106,7 @@ class MigrateDeliveryDataCommand extends Command
                         $delivery = $deliveryByOrderId[$order->id][0];
 
                         $value = match ($field) {
-                            'meta' => "'" . str_replace("'", "''", json_encode(array_merge(
-                                    json_decode($order->meta ?: '{}', true),
-                                    json_decode($delivery->meta ?: '{}', true)
-                                ))) . "'::json",
-                            'ship_from' => "'" . $delivery->ship_from . "'::json",
+                            'ship_from' =>  $delivery->ship_from ? "'" . $delivery->ship_from . "'::json" : null,
                             'sub_box_type', 'custom_channel' => $delivery->{$field} . '::smallint',
                             'shipping_channel_key', 'warehouse_code', 'reference_1',
                             'reference_2', 'third_part_order_id', 'packing_slip_url',
@@ -114,16 +114,24 @@ class MigrateDeliveryDataCommand extends Command
                             default => $delivery->{$field}
                         };
 
+                        if ($value === null) {
+                            continue;
+                        }
                         $cases[] = "WHEN {$order->id} THEN {$value}";
-
                     }
 
                     if (!empty($cases)) {
-                        DB::table('outbound_orders')
-                            ->whereIn('id', $orderIds)
-                            ->update([
-                                $field => DB::raw("CASE id " . implode(' ', $cases) . " END")
-                            ]);
+
+                        try {
+                            DB::table('outbound_orders')
+                                ->whereIn('id', $orderIds)
+                                ->update([
+                                    $field => DB::raw("CASE id " . implode(' ', $cases) . " END")
+                                ]);
+                        } catch (\Exception $e) {
+                            $this->infoAndLog('迁移 delivery 数据失败: ' . $e->getMessage());
+                            Helper::writeLog('debug', $cases);
+                        }
                     }
                 }
             });
@@ -149,12 +157,6 @@ class MigrateDeliveryDataCommand extends Command
                     ->where('id', $order->id)
                     ->first();
 
-                // 处理 meta 数据
-                $meta = $delivery->meta ? json_encode(array_merge(
-                    (array)json_decode($order->meta ?: '{}', true),
-                    (array)json_decode($delivery->meta, true)
-                )) : $delivery->meta;
-
                 // 更新 orders 表
                 DB::table('outbound_orders')
                     ->where('id', $order->id)
@@ -169,7 +171,6 @@ class MigrateDeliveryDataCommand extends Command
                         'sub_box_type' => $delivery->sub_box_type,
                         'ship_from' => $delivery->ship_from,
                         'custom_channel' => $delivery->custom_channel,
-                        'meta' => $meta
                     ]);
             }
         }
@@ -302,7 +303,7 @@ class MigrateDeliveryDataCommand extends Command
 
                         $updateCases = [];
                         $updateIds = [];
-                        
+
                         foreach ($addresses as $address) {
                             // 通过 delivery_id 获取 order_id
                             $orderId = $deliveryOrderMap[$address->orderable_id] ?? null;
