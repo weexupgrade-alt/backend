@@ -2041,6 +2041,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return [];
         }
 
+
         $boxIds = [];
 
         foreach ($this->transport_meta as $meta) {
