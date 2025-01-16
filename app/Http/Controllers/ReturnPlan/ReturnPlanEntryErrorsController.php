@@ -6,12 +6,13 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntryErrorsController\IndexRequest;
 use App\ReturnPlanEntryError;
 use Illuminate\Http\Request;
 
 class ReturnPlanEntryErrorsController extends Controller
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $state = $request->input('state', 'waiting_for_process');
 
