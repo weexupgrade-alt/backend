@@ -1,11 +1,12 @@
 <?php
 
 // 扩展范围函数，处理类似 "100-102" 的范围
-function expandRange($value) {
+function expandRange($value)
+{
     // 如果包含 "-" 则处理范围
     if (strpos($value, '-') !== false) {
         list($start, $end) = explode('-', $value);
-        return array_map(function($number) {
+        return array_map(function ($number) {
             return str_pad($number, 5, '0', STR_PAD_LEFT);
         }, range((string)$start, (string)$end));
     }
@@ -13,7 +14,8 @@ function expandRange($value) {
 }
 
 // 去除 BOM 字符
-function removeBOM($string) {
+function removeBOM($string)
+{
     // UTF-8 BOM is \xEF\xBB\xBF
     $bom = "\xEF\xBB\xBF";
     if (substr($string, 0, 3) === $bom) {
@@ -23,7 +25,8 @@ function removeBOM($string) {
 }
 
 // 处理CSV文件的函数
-function processCsv($inputFile, $outputFile) {
+function processCsv($inputFile, $outputFile)
+{
     // 打开输入CSV文件
     if (($handle = fopen($inputFile, "r")) === false) {
         die("无法打开输入文件。");
@@ -118,5 +121,3 @@ foreach ($mergedData as $row) {
 fclose($output);
 
 echo "CSV文件已创建：$outputFile\n";
-
-?>
