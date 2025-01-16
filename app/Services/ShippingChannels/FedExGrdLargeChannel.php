@@ -6,6 +6,7 @@ use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\OutboundOrderDelivery;
+use App\RangeMatcher;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 
@@ -99,6 +100,9 @@ class FedExGrdLargeChannel extends ShippingChannel
         // 用于计算渠道额外的价格时需要使用到的额外条件
         try {
             $shippingZone = $this->getShippingZoneFromOrder($order);
+            if (!$shippingZone) {
+                throw new \App\Exceptions\LogicException('缺少邮编分区参数');
+            }
         } catch (\Throwable $th) {
             throw new \App\Exceptions\LogicException('缺少邮编分区参数');
         }
@@ -151,8 +155,8 @@ class FedExGrdLargeChannel extends ShippingChannel
         // 超长附加费
         if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
             foreach ($OVER_LONG_PRICE as $range => $overLongPrice) {
-                list($start, $end) = explode('-', $range);
-                if ($shippingZone >= $start && $shippingZone <= $end) {
+                $mather = new RangeMatcher($range);
+                if ($mather->matching($shippingZone)) {
                     $priceList['over_long_price'] = $overLongPrice;
                     break;
                 }
@@ -164,8 +168,8 @@ class FedExGrdLargeChannel extends ShippingChannel
         // 超重附加费
         if ($overWeight) {
             foreach ($OVER_WEIGHT_PRICE as $range => $overWeightPrice) {
-                list($start, $end) = explode('-', $range);
-                if ($shippingZone >= $start && $shippingZone <= $end) {
+                $mather = new RangeMatcher($range);
+                if ($mather->matching($shippingZone)) {
                     $priceList['over_weight_price'] = $overWeightPrice;
                     break;
                 }
@@ -175,8 +179,8 @@ class FedExGrdLargeChannel extends ShippingChannel
         // 超大件附加费；
         if ($overlength || $lengthArr[0] > 243) {
             foreach ($OVER_LARGE_PRICE as $range => $overLargePrice) {
-                list($start, $end) = explode('-', $range);
-                if ($shippingZone >= $start && $shippingZone <= $end) {
+                $mather = new RangeMatcher($range);
+                if ($mather->matching($shippingZone)) {
                     $priceList['over_large_price'] = $overLargePrice;
                     break;
                 }
