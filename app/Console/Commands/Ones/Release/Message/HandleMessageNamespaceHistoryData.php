@@ -23,7 +23,7 @@ class HandleMessageNamespaceHistoryData extends Command
             return 0;
         }
         $query = Message::query();
-        if ($type == 1) {
+        if ($type == '1') {
             // 拿出来近一月的数据
             $query->where('created_at', '>=', now()->subMonth()->startOfDay());
         } else {
