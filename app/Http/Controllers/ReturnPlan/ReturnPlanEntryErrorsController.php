@@ -7,6 +7,8 @@ use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ReturnPlan\ReturnPlanEntryErrorsController\IndexRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntryErrorsController\ShowRequest;
+use App\Http\Requests\ReturnPlan\ReturnPlanEntryErrorsController\UpdateRequest;
 use App\ReturnPlanEntryError;
 use Illuminate\Http\Request;
 
@@ -31,13 +33,13 @@ class ReturnPlanEntryErrorsController extends Controller
         return $this->response($errors);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
         $error = ReturnPlanEntryError::query()->where('user_id', \Auth::user()->id)->find($id);
         return $this->response($error);
     }
 
-    public function update($id, Request $request)
+    public function update($id, UpdateRequest $request)
     {
         $action = $request->input('action');
 

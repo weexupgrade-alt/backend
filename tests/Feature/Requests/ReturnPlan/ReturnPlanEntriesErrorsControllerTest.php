@@ -50,4 +50,117 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
     }
+
+    /**
+     * 校验 Show 请求
+     */
+    public function testShowRequest()
+    {
+        $error = factory(ReturnPlanEntryError::class)->create();
+        $response = $this->getJson(
+            route('return-plan.errors.show', [
+                'error' => $error->id])
+        );
+        $response->assertOk();
+
+        // id 不是整数
+        $response = $this->getJson(
+            route('return-plan.errors.show', [
+                'error' => 'abc',
+            ])
+        );
+        $response->assertStatus(400);
+
+        // id 小于 1
+        $response = $this->getJson(
+            route('return-plan.errors.show', [
+                'error' => 0,
+            ])
+        );
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 校验 Update 请求
+     */
+    public function testUpdateRequest()
+    {
+        $error = factory(ReturnPlanEntryError::class)->create(['user_id'=>$this->userId]);
+        $response = $this->patchJson(
+            route('return-plan.errors.update', [
+                'error' => $error->id,
+            ]),
+            [
+                'action' => 'discard',
+            ]
+        );
+        $response->assertOk();
+
+        // action 为空
+        $response = $this->patchJson(
+            route('return-plan.errors.update', [
+                'error' => $error->id,
+            ]),
+            [
+                'action' => '',
+            ]
+        );
+        $response->assertStatus(400);
+
+        // action 不在 in 中
+        $response = $this->patchJson(
+            route('return-plan.errors.update', [
+                'error' => $error->id,
+            ]),
+            [
+                'action' => 'discard1',
+            ]
+        );
+        $response->assertStatus(400);
+
+        // action 为 change-barcode 时，new_barcode 为空
+        $response = $this->patchJson(
+            route('return-plan.errors.update', [
+                'error' => $error->id,
+            ]),
+            [
+                'action' => 'change-barcode',
+            ]
+        );
+        $response->assertStatus(400);
+
+        // action 为 change-barcode 时，new_barcode 不是字符串
+        $response = $this->patchJson(
+            route('return-plan.errors.update', [
+                'error' => $error->id,
+            ]),
+            [
+                'action' => 'change-barcode',
+                'new_barcode' => 123,
+            ]
+        );
+        $response->assertStatus(400);
+
+        // id 不是整数
+        $response = $this->patchJson(
+            route('return-plan.errors.update', [
+                'error' => 'abc',
+            ]),
+            [
+                'action' => 'discard',
+            ]
+        );
+        $response->assertStatus(400);
+
+        // id 小于 1
+        $response = $this->patchJson(
+            route('return-plan.errors.update', [
+                'error' => 0,
+            ]),
+            [
+                'action' => 'discard',
+            ]
+        );
+        $response->assertStatus(400);
+    }
 }
