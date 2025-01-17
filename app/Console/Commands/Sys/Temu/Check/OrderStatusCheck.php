@@ -19,6 +19,9 @@ class OrderStatusCheck extends Command
     // 检查5天内的订单
     public $checkDay = 5;
 
+    // 30秒内变更状态的订单，状态变更可能还在队列中，不检查
+    public $gapTime = 30;
+
     public function handle()
     {
         // 记录错误
@@ -103,6 +106,10 @@ class OrderStatusCheck extends Command
                     "表：{$table}，对应id：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，已经是：{$temuOrder->state} 状态，但是两个订单有一个没有被删除",
                 ];
             }
+        }
+        // 一定时间内更新的数据，队列可能尚未完成，不进行判断
+        if (now()->diffInSeconds($order->updated_at) < $this->gapTime) {
+            return [true, ''];
         }
         // temu订单完成，系统内订单也应该完成
         if ($temuOrder->state == TemuQueryBatchOrderList::STATE_SHIPPED) {

@@ -81,6 +81,10 @@ class AsyncTaskService
                 if (!empty($params['error_log_download_url'])) {
                     $first->error_log_download_url = $params['error_log_download_url'];
                 }
+                // json格式错误日志
+                if (!empty($params['error_log_json'])) {
+                    $first->error_log_json = $params['error_log_json'];
+                }
             }
             $first->save();
         });

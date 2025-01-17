@@ -25,7 +25,8 @@ class OutboundOrderManagerTest extends FeatureTestCase
      */
     public function getChargeTestData($name)
     {
-        $filePath = 'tests/files/ChargeManager/OutboundOrder.csv';
+        // $filePath = 'tests/files/ChargeManager/OutboundOrder.csv'; // 旺季时用这个
+        $filePath = 'tests/files/ChargeManager/OutboundOrderNotBusy.csv'; // 非旺季用这个
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
@@ -268,7 +269,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         $order->shipping_channel_key = 'DHL_EC_EXP';
         $manager->shouldReceive('isResidentialExtraTime')->andReturn(true);
         $manager->chargeable = $order;
-        $this->expectExceptionMessage('住宅地址附加费：不是UPS或者Fedex');
+        $this->expectExceptionMessage('住宅地址附加费：该渠道不支持 - DHL_EC_EXP');
         $manager->getResidentialExtraPrice();
     }
     /**

@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Helper;
 use App\Http\Requests\Admin\HomeController\RevisionableRequest;
-use App\Manifest;
+use App\Message;
 use App\OutboundOrder;
+use App\Manifest;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,12 @@ class HomeController extends BaseController
 {
     public function index()
     {
-        $unreadMessageCount = 100;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        $unreadMessageCount = min($unreadMessageCount, 99);
 
         $messages = [];
 
@@ -149,12 +155,17 @@ class HomeController extends BaseController
                 ->first();
             if ($order) {
                 if ($row[0] !== $row[1]) {
+                    // 去掉渠道显性判断 ZIPTO_PS 2. 渠道名称转换，暂时无法去掉
                     if ($order->shipping_channel_key == "ZIPTO_PS") {
                         $order->shipping_channel_key = "ZIPTO_LTWT";
+
+                    // 去掉渠道显性判断 ZIPTO_LTWT 3. 渠道名称转换，暂时无法去掉
                     } elseif ($order->shipping_channel_key == "ZIPTO_LTWT") {
                         $order->shipping_channel_key = "ZIPTO_PS";
+                    // 去掉渠道显性判断 ZIPTO_EXP_PLUS 3. 渠道名称转换，暂时无法去掉
                     } elseif ($order->shipping_channel_key == "ZIPTO_EXP_PLUS") {
                         $order->shipping_channel_key = "ZIPTO_EXP";
+                    // 去掉渠道显性判断 ZIPTO_EXP 4. 渠道名称转换，暂时无法去掉
                     } elseif ($order->shipping_channel_key == "ZIPTO_EXP") {
                         $order->shipping_channel_key = "ZIPTO_EXP_PLUS";
                     }

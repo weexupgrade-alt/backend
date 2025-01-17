@@ -53,6 +53,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         'packing_material_id',
         'delivery_id',
         'dimension_info',
+        'label_image_url'
     ];
 
     protected $appends = ['itemIds'];
@@ -191,6 +192,16 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         return $this->getLabelImageUrl('pdf');
     }
 
+    /**
+     * @desc 保存 label_image_url 时，将图片地址转换为 oss 相对地址
+     * @param $value
+     * @return void
+     */
+    public function setLabelImageUrlAttribute($value): void
+    {
+        $this->attributes['label_image_url']  = Helper::ossPath($value);
+    }
+
     public function getLabelImageUrl($force = null)
     {
         $rawUrl = $this->attributes['label_image_url'];
@@ -212,6 +223,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
             return $url;
         }
+        // 只有一个地方在调用这个方法，下面这段逻辑应该不会在被执行了 转换图片为pdf
 
         $prefix = '';
         if ($force === 'pdf') {
@@ -222,7 +234,11 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             $prefix = route('images-to-pdf') . '?image-urls[]=';
         }
 
-        if ($delivery->isFedExChannel()) {
+        // 去掉渠道显性判断 FedEx_GRD 6. 获取 label image 时是否裁剪图片 是
+        // 去掉渠道显性判断 FedEx_GRD_LARGE 5. 获取 label image 时是否裁剪图片 是
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $delivery->getShippingChannel();
+        if ($shippingChannel && $shippingChannel->isResizeWhenGetLabelImage()) { /** @phpstan-ignore-line */
             return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
         }
 
@@ -280,11 +296,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         return $weight;
-    }
-
-    public function setLabelImageUrlAttribute($value)
-    {
-        $this->attributes['label_image_url']  = str_replace(config('filesystems.disks.oss.domains'), '', $value);
     }
 
 

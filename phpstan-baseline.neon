@@ -516,11 +516,6 @@ parameters:
 			path: app/Http/Controllers/Admin/InventoryLogsController.php
 
 		-
-			message: "#^Access to an undefined property object\\:\\:\\$position\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/MessagesController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OrderItem\\:\\:\\$orderable\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/OrderItemsController.php
@@ -951,11 +946,6 @@ parameters:
 			path: app/Http/Controllers/Home/InventoryLogsController.php
 
 		-
-			message: "#^Access to an undefined property object\\:\\:\\$position\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/MessagesController.php
-
-		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/OutboundOrderDeliveriesController.php
@@ -1289,11 +1279,6 @@ parameters:
 			message: "#^Call to an undefined static method App\\\\LockableOrder\\:\\:restored\\(\\)\\.$#"
 			count: 1
 			path: app/LockableOrder.php
-
-		-
-			message: "#^Class App\\\\Helper referenced with incorrect case\\: APP\\\\Helper\\.$#"
-			count: 1
-			path: app/Message.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Models\\\\RobotPutawayJob\\:\\:\\$stocktake\\.$#"
@@ -1669,41 +1654,6 @@ parameters:
 			message: "#^Variable \\$params might not be defined\\.$#"
 			count: 1
 			path: app/Services/EBay/EBayService.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Services/ExcelReader/BulkOutboundOrderCustomerLabelReader.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Services/ExcelReader/ReturnOrderReader.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$can_use_check_repair\\.$#"
-			count: 1
-			path: app/Services/ExcelReader/ReturnPlanEntryReader.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Services/ExcelReader/WarehouseEntryReader.php
-
-		-
-			message: "#^Property App\\\\Services\\\\ExcelReader\\\\WarehouseEntryReader\\:\\:\\$reader is never read, only written\\.$#"
-			count: 1
-			path: app/Services/ExcelReader/WarehouseEntryReader.php
-
-		-
-			message: "#^Method App\\\\Services\\\\ExcelWriter\\\\DefaultWriter\\:\\:transform\\(\\) invoked with 1 parameter, 0 required\\.$#"
-			count: 2
-			path: app/Services/ExcelWriter/DefaultWriter.php
-
-		-
-			message: "#^Access to an undefined property object\\:\\:\\$count\\.$#"
-			count: 1
-			path: app/Services/ExcelWriter/WarehouseEntryWriter.php
 
 		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Inventory\\\\Logger\\\\Logger\\:\\:buildLog\\(\\)\\.$#"

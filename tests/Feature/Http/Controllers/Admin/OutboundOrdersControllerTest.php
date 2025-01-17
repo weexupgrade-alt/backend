@@ -78,6 +78,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/change-shipping-channel', $body);
             $response->assertStatus(200);
         }
+
+        // 断言大宗订单不支持变更渠道
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+        ]);
+        $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/change-shipping-channel', [
+            'commit' => 'commit',
+            'orderId' => $outboundOrder->orderId,
+        ]);
+        $response->assertStatus(400);
+        $this->assertEquals('该类型的订单不支持变更渠道：bill_to_third', $response->json('message'));
     }
 
     /**
@@ -101,6 +112,16 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-orders/' . $outboundOrder->id . '/change-shipping-channel', $body);
             $response->assertStatus(200);
         }
+
+        // 断言大宗订单不支持变更渠道
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+        ]);
+        $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-orders/' . $outboundOrder->id . '/change-shipping-channel', [
+            'newChannelKey' => 'DHL_EC_EXP',
+        ]);
+        $response->assertStatus(400);
+        $this->assertEquals('该类型的订单不支持变更渠道：bill_to_third', $response->json('message'));
     }
 
     /**

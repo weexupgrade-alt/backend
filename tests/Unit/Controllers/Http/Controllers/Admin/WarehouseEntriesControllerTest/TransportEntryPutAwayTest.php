@@ -12,6 +12,8 @@ use App\InventoryLog;
 use App\Models\InboundOrderStocktakeBox;
 use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
+use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager ;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
@@ -40,40 +42,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('pay')->withAnyArgs();
-            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_UNLOADING',
-                    'chinese_name' => 'CHARGE_NAME_UNLOADING',
-                    'name' => 'UNLOADING'
-                ],
-                [
-                    'key' => 'CHARGE_NAME_LIVE_UNLOADING',
-                    'chinese_name' => 'CHARGE_NAME_LIVE_UNLOADING',
-                    'name' => 'LIVE_UNLOADING'
-                ],
-                [
-                    'key' => 'CHARGE_NAME_UNLOADING_BOXES',
-                    'chinese_name' => 'CHARGE_NAME_UNLOADING_BOXES',
-                    'name' => 'UNLOADING_BOXES'
-                ],
-                [
-                    'key' => 'CHARGE_NAME_UNLOADING_SKUS',
-                    'chinese_name' => 'CHARGE_NAME_UNLOADING_SKUS',
-                    'name' => 'UNLOADING_SKUS'
-                ],
-            ]);
-        });
+        $this->mockUserPanel();
         $this->mockMessageServer();
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
@@ -874,19 +843,27 @@ class TransportEntryPutAwayTest extends FeatureTestCase
                 ],
             ],
         ];
+
+        $entry->refresh();
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_PARTLY,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $entry->user_id,
+            $entry->warehouse_id,
+            [
+                "container_standard" => $entry->container_standard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $entry->has_live_unloading_charge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        // 测试费用
-        $entry->refresh();
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        $chargeDetails = array_reverse($chargeDetails);
-        Assert::assertArraySubset([['name' => "CHARGE_NAME_UNLOADING"]], $chargeDetails);
-        foreach ($chargeDetails as $detail) {
-            if (isset($detail['name']) && $detail['name'] == 'CHARGE_NAME_UNLOADING') {
-                $this->assertEquals($detail['amount'], 10);
-            }
-        }
 
         // 整理测试数据
         $entry = factory(InboundOrder::class)->create([
@@ -930,33 +907,26 @@ class TransportEntryPutAwayTest extends FeatureTestCase
                 ],
             ],
         ];
+
+        $entry->refresh();
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $entry->user_id,
+            $entry->warehouse_id,
+            [
+                "container_standard" => $entry->container_standard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $entry->has_live_unloading_charge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        // 测试费用
-        $entry->refresh();
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        $chargeDetails = array_reverse($chargeDetails);
-        $exits = collect($chargeDetails)->filter(function ($chargeVal) {
-            if (isset($chargeVal['name']) && $chargeVal['name'] == 'CHARGE_NAME_UNLOADING') {
-                return true;
-            }
-        });
-        $this->assertEquals(1, $exits->count());
-        $exits = collect($chargeDetails)->filter(function ($chargeVal) {
-            if (isset($chargeVal['name']) && $chargeVal['name'] == 'CHARGE_NAME_LIVE_UNLOADING') {
-                return true;
-            }
-        });
-        $this->assertEquals(1, $exits->count());
-        foreach ($chargeDetails as $detail) {
-            if (isset($detail['name'])) {
-                if ($detail['name'] == 'CHARGE_NAME_UNLOADING') {
-                    $this->assertEquals($detail['amount'], 300);
-                } elseif ($detail['name'] == 'CHARGE_NAME_LIVE_UNLOADING') {
-                    $this->assertEquals($detail['amount'], 50);
-                }
-            }
-        }
     }
 }

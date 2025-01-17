@@ -28,12 +28,16 @@ class OSMImportHandler extends BaseHandler implements CheckParamsInterface
 
             if ($order) {
                 if ($row[0] !== $row[1]) {
+                    // 去掉渠道显性判断 ZIPTO_PS 6. 渠道名称转换，暂时无法去掉
                     if ($order->shipping_channel_key == 'ZIPTO_PS') {
                         $order->shipping_channel_key = 'ZIPTO_LTWT';
+                    // 去掉渠道显性判断 ZIPTO_LTWT 6. 渠道名称转换，暂时无法去掉
                     } elseif ($order->shipping_channel_key == 'ZIPTO_LTWT') {
                         $order->shipping_channel_key = 'ZIPTO_PS';
+                    // 去掉渠道显性判断 ZIPTO_EXP_PLUS 9. 渠道名称转换，暂时无法去掉
                     } elseif ($order->shipping_channel_key == 'ZIPTO_EXP_PLUS') {
                         $order->shipping_channel_key = 'ZIPTO_EXP';
+                    // 去掉渠道显性判断 ZIPTO_EXP 10. 渠道名称转换，暂时无法去掉
                     } elseif ($order->shipping_channel_key == 'ZIPTO_EXP') {
                         $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
                     }

@@ -9,6 +9,9 @@ use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager as OfficialUnloadingFullManager;
+use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager as ThirdPartyUnloadingFullManager;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
@@ -190,6 +193,24 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            OfficialUnloadingFullManager::PACKAGE_NAME_OFFICIAL_FULL,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $this->userId,
+            $this->warehouseId,
+            [
+                "container_standard" => $containerStandard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $hasLiveUnloadingCharge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -205,11 +226,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
                 ]
             ],
         ]);
-        // $content = json_decode($response->content(), true);
         $response->assertStatus(200);
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertEmpty($chargeDetails);
-        //Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '卸柜费'));
 
         //unloading_thirdparty_full,有卸柜费
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, InboundOrder::TYPE_FULL);
@@ -217,6 +234,24 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            ThirdPartyUnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $this->userId,
+            $this->warehouseId,
+            [
+                "container_standard" => $containerStandard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $hasLiveUnloadingCharge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -233,9 +268,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             ],
         ]);
         $response->assertStatus(200);
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '卸柜费'));
 
         //unloading_official_full,有当场卸柜费
         $hasLiveUnloadingCharge = true;
@@ -244,6 +276,24 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            OfficialUnloadingFullManager::PACKAGE_NAME_OFFICIAL_FULL,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $this->userId,
+            $this->warehouseId,
+            [
+                "container_standard" => $containerStandard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $hasLiveUnloadingCharge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -260,9 +310,6 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             ],
         ]);
         $response->assertStatus(200);
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '当场卸柜费'));
 
         //unloading_thirdparty_full,有当场卸柜费
         list($entry, $warehouseEntryBox) = $createFactoryWareHouseFunc(false, InboundOrder::TYPE_FULL);
@@ -270,6 +317,24 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
         $stockTakeId = $this->stockTake($entry->id, $commodity->id, 20, $containerStandard, $hasLiveUnloadingCharge);
         // 获取清点详情
         $stockTakeItem = InboundOrderStocktakeItem::query()->where('stocktake_id', $stockTakeId)->first();
+
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            ThirdPartyUnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $this->userId,
+            $this->warehouseId,
+            [
+                "container_standard" => $containerStandard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $hasLiveUnloadingCharge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->json('POST', $this->uri, [
             'id' => $entry->id,
             'stocktake_id' => $stockTakeId,
@@ -286,9 +351,7 @@ class WarehouseEntriesControllerPutAwayTest extends FeatureTestCase
             ],
         ]);
         $response->assertStatus(200);
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        Assert::assertEquals(true, $this->checkChargeExist($chargeDetails, '当场卸柜费'));
+
         Queue::assertPushed(function (AvaiInventoryIncreaseJob $job) {
             // 之所以用 < 判断，是因为在前面调用 finish 方法时就分发了，所以到这里断言时刻，一定小于 now + 60s, 但是不会差太多，断言大于 now + 58s
             return $job->delay < now()->addSeconds(60) && $job->delay > now()->addSeconds(58);

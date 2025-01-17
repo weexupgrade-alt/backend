@@ -143,7 +143,7 @@ class OutboundOrderFeeControllerTest extends FeatureTestCase
         ]);
         $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $outboundOrder->id,
-            'shipping_channel_key' => null,
+            'shipping_channel_key' => 'FedEx_GRD',
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,

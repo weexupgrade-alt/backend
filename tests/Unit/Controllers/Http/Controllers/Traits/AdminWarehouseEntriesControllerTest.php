@@ -162,4 +162,25 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
         $content = json_decode($response->content(), true);
         $this->assertEquals('id 的最小长度为 1 位', $content['message']);
     }
+
+     /**
+     * @test
+     * @group api-params-validate-query
+     * @group api-params-validate-query-2
+     * @return void
+     */
+    public function testShowDeleted(): void
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.warehouse-entries.show';
+
+        $order = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+
+        $order->delete();
+
+        $response = $this->get(route($baseUrl, ['warehouse_entry' => $order->id]));
+        $response->assertStatus(200);
+    }
 }

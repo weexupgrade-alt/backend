@@ -6,7 +6,7 @@ use App\Exceptions\LogicException;
 use App\Models\TruckInboundOrder;
 use App\Models\TruckOutboundOrder;
 use App\OrderAddress;
-use App\Services\ExcelReader\TruckInboundOrderReader;
+use App\Services\AsyncTask\ExcelReader\Service\TruckInboundOrderReader;
 use App\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Http\Request;

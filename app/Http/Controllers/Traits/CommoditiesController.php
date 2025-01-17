@@ -12,8 +12,8 @@ use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
-use App\Services\ExcelReader\CommodityReader;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\User;
@@ -21,6 +21,7 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use Exception;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -181,32 +182,22 @@ trait CommoditiesController
         return $this->response($commodities);
     }
 
-    public function batchStore(Request $request)
+    /**
+     * @throws LogicException
+     */
+    public function batchStore(Request $request): JsonResponse
     {
-        /** @var User|null $user */
-        $user = \Auth::user();
-        $reader = new CommodityReader($user->id);
+        $reader = new CommodityReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
-        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
-            // 当用户上传的产品信息为空时，会触发该异常
-            // 异常信息 Start row (2) is beyond highest row (1)
-            throw new LogicException("没找到产品信息，请检查后重新提交");
         } catch (LogicException $e) {
             $message = $e->getMessage();
             throw new LogicException($message);
-        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
-            $failures = $e->failures();
-            $err = "";
-            foreach ($failures as $failure) {
-                foreach ($failure->errors() as $error) {
-                    $err .= "Line: " . $failure->row() . " " . $error . "; \n";
-                }
-            }
+        } catch (Exception $e) {
             $message = $e->getMessage();
-            Helper::writeLog('async_excel_reader_log', $message);
-            throw new LogicException($err);
+            Helper::writeLog('async_excel_writer_log', $message);
+            throw new LogicException($message);
         }
     }
 

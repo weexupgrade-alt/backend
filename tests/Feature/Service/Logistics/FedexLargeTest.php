@@ -137,6 +137,9 @@ class FedexLargeTest extends FeatureTestCase
             $extraPrice = $channel->getExtraPrice($order, true);
             $this->assertEquals(true, $extraPrice['over_large_price']);
             $this->assertEquals($arr['price'], $extraPrice['extra_price']); //超大件附加费
+
+            $extraPrice = $channel->getExtraPrice($order);
+            $this->assertEquals($arr['price'], $extraPrice); //超大件附加费
         }
     }
     /**

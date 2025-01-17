@@ -329,4 +329,24 @@ class ShippingChannelTest extends FeatureTestCase
         $result = $shippingChannel->verifyOrderShippingLimits($order);
         $this->assertEquals('skipped', $result);
     }
+
+    /**
+     * 测试是否可以转换渠道
+     */
+    public function testCanTransformPackageSuccess()
+    {
+        $channels = [
+            'DHL_EC_EXP',
+            'DHL_EC_EXP_PLUS',
+            'ZIPTO_LTWT',
+            'ZIPTO_PS',
+            'ZIPTO_EXP',
+            'ZIPTO_EXP_PLUS',
+        ];
+
+        foreach ($channels as $channelKey) {
+            $channel = ShippingChannel::get($channelKey);
+            $this->assertTrue($channel->canTransformPackage());
+        }
+    }
 }

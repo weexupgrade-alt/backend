@@ -957,7 +957,14 @@ return [
                     'admin.return-orders.claim',
                     'admin.return-orders.update'
                 ],
-            ]
+            ],
+            [
+                'key' => 'return-orders-destroy',
+                'name' => '退件订单删除',
+                'values' => [
+                    'admin.return-orders.destroy'
+                ],
+            ],
         ],
     ],
     [

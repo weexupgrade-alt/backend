@@ -302,6 +302,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $originUrl;
     }
 
+    /**
+     * 保存image字段时，转换为oss相对路径
+     * @param $image
+     * @return void
+     * @deprecated
+     */
+    public function setImageAttribute($image): void
+    {
+        $this->attributes['image'] = Helper::ossPath($image);
+    }
+
     public function getCategoryNameAttribute()
     {
         if (isset($this->attributes['category_id'])) {
