@@ -29,7 +29,6 @@ class AddDeliveryFieldsToOutboundOrdersAndOrderItems extends Migration
             $table->string('new_barcode')->nullable()->comment('新条码');
         });
 
-       // 按照上面的要求对表进行修改
        Schema::rename('outbound_order_delivery_boxes', 'outbound_order_boxes');
        Schema::table('outbound_order_boxes', function (Blueprint $table) {
             $table->unsignedBigInteger('order_id')->nullable()->comment('订单id');

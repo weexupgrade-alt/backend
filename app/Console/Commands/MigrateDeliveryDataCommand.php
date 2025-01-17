@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Helper;
 use App\OutboundOrder;
-use Cache;
+use Illuminate\Support\Facades\Cache;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -67,12 +67,17 @@ class MigrateDeliveryDataCommand extends Command
         $this->info("开始更新 order_addresses 表的 orderable_id 和 orderable_type 字段");
         $this->updateOrderAddress();
         $this->info("更新 order_addresses 表的 orderable_id 和 orderable_type 字段完成！");
+
+        $this->info("开始更新 outbound_order_boxes 表的 order_id 字段");
+        $this->updateDeliveryBox();
+        $this->info("更新 outbound_order_boxes 表的 order_id 字段完成！");
     }
 
     public function migrateDeliveryData($multiDeliveryOrderIds)
     {
         // 获取不在多条 delivery 订单列表中的订单
         DB::table('outbound_order_deliveries')
+            ->whereNull('deleted_at')
             ->whereNotIn('order_id', $multiDeliveryOrderIds)  // 修改这里，只处理不在多条 delivery 列表中的订单
             ->chunkById(1000, function ($deliveries) {
                 // 按 order_id 分组 deliveries
@@ -94,7 +99,6 @@ class MigrateDeliveryDataCommand extends Command
                     'shipping_channel_key', 'warehouse_code', 'reference_1',
                     'reference_2', 'third_part_order_id', 'packing_slip_url',
                     'bill_of_landing', 'sub_box_type', 'ship_from', 'custom_channel',
-
                 ];
 
                 foreach ($fields as $field) {
@@ -107,9 +111,14 @@ class MigrateDeliveryDataCommand extends Command
 
                         $value = match ($field) {
                             'ship_from' =>  $delivery->ship_from ? "'" . $delivery->ship_from . "'::json" : null,
-                            'sub_box_type', 'custom_channel' => $delivery->{$field} . '::smallint',
-                            'shipping_channel_key', 'warehouse_code', 'reference_1',
-                            'reference_2', 'third_part_order_id', 'packing_slip_url',
+                            'sub_box_type',
+                            'custom_channel' => $delivery->{$field} . '::smallint',
+                            'shipping_channel_key',
+                            'warehouse_code',
+                            'reference_1',
+                            'reference_2',
+                            'third_part_order_id',
+                            'packing_slip_url',
                             'bill_of_landing' => "'" . str_replace("'", "''", $delivery->{$field}) . "'",
                             default => $delivery->{$field}
                         };
@@ -121,7 +130,6 @@ class MigrateDeliveryDataCommand extends Command
                     }
 
                     if (!empty($cases)) {
-
                         try {
                             DB::table('outbound_orders')
                                 ->whereIn('id', $orderIds)
@@ -150,6 +158,7 @@ class MigrateDeliveryDataCommand extends Command
         foreach ($orders as $order) {
             $deliveries = DB::table('outbound_order_deliveries')
                 ->where('order_id', $order->id)
+                ->whereNull('deleted_at')
                 ->get();
             foreach ($deliveries as $delivery) {
 
@@ -329,6 +338,55 @@ class MigrateDeliveryDataCommand extends Command
                 } catch (\Throwable $e) {
                     \App\Helper::writeLog('migrate_delivery_data', sprintf(
                         '更新 order_addresses 表失败: %s',
+                        $e->getMessage()
+                    ));
+                }
+            });
+    }
+
+
+    public function updateDeliveryBox()
+    {
+        DB::table('outbound_order_boxes')
+            ->chunkById(1000, function ($boxes) {
+                try {
+                    DB::transaction(function () use ($boxes) {
+                        // 获取所有 delivery_id
+                        $deliveryIds = $boxes->pluck('delivery_id')->unique()->toArray();
+
+                        // 批量获取 delivery 和 order_id 的映射关系
+                        $deliveryOrderMap = DB::table('outbound_order_deliveries')
+                            ->whereIn('id', $deliveryIds)
+                            ->pluck('order_id', 'id')
+                            ->toArray();
+
+                        $updateCases = [];
+                        $updateIds = [];
+
+                        foreach ($boxes as $box) {
+                            // 通过 delivery_id 获取 order_id
+                            $orderId = $deliveryOrderMap[$box->delivery_id] ?? null;
+
+                            if (!$orderId) {
+                                $this->infoAndLog("警告：找不到 delivery_id {$box->delivery_id} 对应的 order_id");
+                                continue;
+                            }
+
+                            $updateIds[] = $box->id;
+                            $updateCases[] = "WHEN id = {$box->id} THEN {$orderId}";
+                        }
+
+                        if (!empty($updateCases)) {
+                            DB::table('outbound_order_boxes')
+                                ->whereIn('id', $updateIds)
+                                ->update([
+                                    'order_id' => DB::raw("CASE " . implode(' ', $updateCases) . " END"),
+                                ]);
+                        }
+                    });
+                } catch (\Throwable $e) {
+                    \App\Helper::writeLog('migrate_delivery_data', sprintf(
+                        '更新 outbound_order_boxes 表失败: %s',
                         $e->getMessage()
                     ));
                 }

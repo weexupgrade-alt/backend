@@ -396,5 +396,52 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
         $this->assertEquals('10001', $updatedAddress2->postal_code);
     }
 
+    /**
+     * 测试 updateDeliveryBox 方法
+     * 验证 outbound_order_boxes 表中的 delivery_id 是否正确更新为 order_id
+     */
+    public function testUpdateDeliveryBox(): void
+    {
+        // 创建测试数据
+        $order = factory(OutboundOrder::class)->create();
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id
+        ]);
 
+        // 创建两个箱子记录
+        $box1 = DB::table('outbound_order_boxes')->insertGetId([
+            'id' => 1,
+            'delivery_id' => $delivery->id,
+        ]);
+
+        $box2 = DB::table('outbound_order_boxes')->insertGetId([
+            'id' => 2,
+            'delivery_id' => $delivery->id,
+        ]);
+
+        // 运行命令
+        $command = new MigrateDeliveryDataCommand();
+        $reflector = new \ReflectionClass($command);
+        $property = $reflector->getProperty('output');
+        $property->setAccessible(true);
+
+        // 创建一个新的 OutputStyle 实例
+        $output = new \Illuminate\Console\OutputStyle(
+            new \Symfony\Component\Console\Input\ArrayInput([]),
+            new \Symfony\Component\Console\Output\ConsoleOutput()
+        );
+
+        $property->setValue($command, $output);
+        $command->updateDeliveryBox();
+
+        // 验证箱子记录已正确更新
+        $updatedBox1 = DB::table('outbound_order_boxes')->find($box1);
+        $this->assertNotNull($updatedBox1);
+        $this->assertEquals($order->id, $updatedBox1->order_id);
+
+        $updatedBox2 = DB::table('outbound_order_boxes')->find($box2);
+        $this->assertNotNull($updatedBox2);
+        $this->assertEquals($order->id, $updatedBox2->order_id);
+    }
+    
 }

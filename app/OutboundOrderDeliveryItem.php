@@ -77,9 +77,4 @@ class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable
         }
         return $this->inventoryManager;
     }
-
-    public function newBarcodes()
-    {
-        return $this->hasMany(OutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
-    }
 }
