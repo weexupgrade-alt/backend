@@ -258,43 +258,43 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
         });
 
         # 卡车平台 note: GongZiYan: 以下接口暂时停止使用
-//        Route::prefix('trucks')->group(function () {
-//            # 询价单列表
-//            Route::get('/queries', [TruckQueryOrderController::class, 'index'])
-//                ->name('api.v3.trucks.queries.index');
-//            # 创建询价单
-//            Route::post('/queries', [TruckQueryOrderController::class, 'store'])
-//                ->name('api.v3.trucks.queries.store');
-//            # 提交询价
-//            Route::put('/submit-query/{querySnOrOrderId}', [TruckQueryOrderController::class, 'submit'])
-//                ->name('api.v3.trucks.queries.submit');
-//
-//            # 送货单列表
-//            Route::get('/deliveries', [TruckDeliveryOrderController::class, 'index'])
-//                ->name('api.v3.trucks.deliveries.index');
-//            # 创建送货单
-//            Route::post('/deliveries', [TruckDeliveryOrderController::class, 'store'])
-//                ->name('api.v3.trucks.deliveries.store');
-//
-//            # 入单列表
-//            Route::get('/inbound-orders', [TruckInboundOrderController::class, 'index'])
-//                ->name('api.v3.trucks.inbound-orders.index');
-//            # 入单详情
-//            Route::get('/inbound-orders/{id}', [TruckInboundOrderController::class, 'show'])
-//                ->name('api.v3.trucks.inbound-orders.show');
-//            # 创建入单
-//            Route::post('/inbound-orders', [TruckInboundOrderController::class, 'store'])
-//                ->name('api.v3.trucks.inbound-orders.store');
-//            # 提交入单
-//            Route::put('/inbound-orders/submit/{InboundSnOrOrderId}', [TruckInboundOrderController::class, 'submit'])
-//                ->name('api.v3.trucks.inbound-orders.submit');
-//            # 作废入单
-//            Route::delete('/inbound-orders/{inboundSnOrOrderId}', [TruckInboundOrderController::class, 'delete'])
-//                ->name('api.v3.trucks.inbound-orders.delete');
-//
-//            # 出单详情
-//            Route::get('/outbound-orders/{id}', [TruckOutboundOrderController::class, 'show'])
-//                ->name('api.v3.trucks.outbound-orders.show');
-//        });
+        Route::prefix('trucks')->group(function () {
+            # 询价单列表
+            Route::get('/queries', [TruckQueryOrderController::class, 'index'])
+                ->name('api.v3.trucks.queries.index');
+            # 创建询价单
+            Route::post('/queries', [TruckQueryOrderController::class, 'store'])
+                ->name('api.v3.trucks.queries.store');
+            # 提交询价
+            Route::put('/submit-query/{querySnOrOrderId}', [TruckQueryOrderController::class, 'submit'])
+                ->name('api.v3.trucks.queries.submit');
+
+            # 送货单列表
+            Route::get('/deliveries', [TruckDeliveryOrderController::class, 'index'])
+                ->name('api.v3.trucks.deliveries.index');
+            # 创建送货单
+            Route::post('/deliveries', [TruckDeliveryOrderController::class, 'store'])
+                ->name('api.v3.trucks.deliveries.store');
+
+            # 入单列表
+            Route::get('/inbound-orders', [TruckInboundOrderController::class, 'index'])
+                ->name('api.v3.trucks.inbound-orders.index');
+            # 入单详情
+            Route::get('/inbound-orders/{id}', [TruckInboundOrderController::class, 'show'])
+                ->name('api.v3.trucks.inbound-orders.show');
+            # 创建入单
+            Route::post('/inbound-orders', [TruckInboundOrderController::class, 'store'])
+                ->name('api.v3.trucks.inbound-orders.store');
+            # 提交入单
+            Route::put('/inbound-orders/submit/{InboundSnOrOrderId}', [TruckInboundOrderController::class, 'submit'])
+                ->name('api.v3.trucks.inbound-orders.submit');
+            # 作废入单
+            Route::delete('/inbound-orders/{inboundSnOrOrderId}', [TruckInboundOrderController::class, 'delete'])
+                ->name('api.v3.trucks.inbound-orders.delete');
+
+            # 出单详情
+            Route::get('/outbound-orders/{id}', [TruckOutboundOrderController::class, 'show'])
+                ->name('api.v3.trucks.outbound-orders.show');
+        });
     });
 });

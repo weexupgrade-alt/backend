@@ -150,6 +150,7 @@ class ShippingChannelsService
                 $countryCode,
                 $state,
                 $channel,
+                $warehouseId
             );
 
             try {

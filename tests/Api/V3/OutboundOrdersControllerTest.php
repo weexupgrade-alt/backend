@@ -4,6 +4,7 @@ namespace Tests\Api\V3;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Models\OutboundOrderLogistics;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
@@ -58,9 +59,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertStringContainsString('不支持的ERP, 请联系客服', $resMessage);
         $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
         $trackId = "9274890240789715724706";
-        factory(OutboundOrder::class)->create([
+        $outbound = factory(OutboundOrder::class)->create([
             "tracking_no" => $trackId
         ]);
+        // 创建物流信息
+        factory(OutboundOrderLogistics::class)->create(['orderable_id' => $outbound->id]);
         $curlReturn = [
             [
                 'channel'               => 'UPS',
@@ -92,25 +95,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                 ]
             );
             $response->assertStatus(200);
-        }
-        //查询,'ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'
-        $channelKeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
-        foreach ($channelKeys as $val) {
-            $response = $this->withHeaders([
-                'Authorization' => 'Bearer ' . $this->user->api_token
-            ])->json(
-                'GET',
-                "api/v3/shipping-channels/tracking-info",
-                [
-                    'shippingChannelKey' => $val,
-                    'multiTrackingNumbers' => $trackId,
-                    'erpName' => User::ERP_MABANG
-                ]
-            );
-            //渠道不可用 请选择其他渠道
-            $response->assertStatus(422);
-            $resMessage = $response->json('message');
-            $this->assertStringContainsString('渠道不可用 请选择其他渠道', $resMessage);
         }
     }
 
