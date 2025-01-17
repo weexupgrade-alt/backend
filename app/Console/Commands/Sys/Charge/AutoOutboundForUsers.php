@@ -50,13 +50,12 @@ class AutoOutboundForUsers extends Command
         $orders = OutboundOrder::whereIn("user_id", $this->userIds)
             ->where('state', 'sorted')
             ->where('warehouse_id', 1)
-            ->when(function($query) {
+            ->where(function ($query) {
                 // 用户82350 需要多单和单单都出， 其他两个用户只出单单
-                return $query->where(function($q) {
+                $query->where(function ($q) {
                     $q->where('user_id', '!=', 82350)
-                        ->where('item_count', 1)
-                    ->orWhere('user_id', 82350);
-                });
+                        ->where('item_count', 1);
+                })->orWhere('user_id', 82350);
             })
             ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
             ->cursor();
