@@ -217,7 +217,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
     {
         $user = User::first();
 
-        $order = factory(OutboundOrder::class)->create([
+        $order = factory(BulkOutboundOrder::class)->create([
             'user_id' => $user->id,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'currency' => Warehouse::CURRENCY_USD,
@@ -240,7 +240,7 @@ class CalculateUserUnchargedTest extends \Tests\TestCase
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
 
         $order->state = OutboundOrder::STATE_UNCHARGED;

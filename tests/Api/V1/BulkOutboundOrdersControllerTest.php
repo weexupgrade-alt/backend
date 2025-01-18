@@ -111,7 +111,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         // 合并后只创建一个 OrderItem
         $query = OrderItem::query()->where([
             'commodity_id' => $commodity->id,
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         $this->assertEquals(1, $query->count());
         // 合并 items 中的 count 数量
@@ -252,12 +252,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $item = factory(OrderItem::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => BulkOutboundOrder::class,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         return $order;
     }

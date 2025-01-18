@@ -15,8 +15,6 @@ use App\Services\DataType\Scopes\BulkOrderTypeScope;
 use App\Services\Lock\SimpleRoughLock;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -77,11 +75,6 @@ use OwenIt\Auditing\Contracts\Auditable;
 class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 {
     protected $table = 'outbound_orders';
-
-    public function getMorphClass()
-    {
-        return OutboundOrder::class;
-    }
 
     public function getOrderType()
     {

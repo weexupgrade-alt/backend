@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\BulkOutboundOrder;
 use App\Helper;
-use App\OutboundOrder;
 use Illuminate\Support\Facades\Cache;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
@@ -269,7 +269,7 @@ class MigrateDeliveryDataCommand extends Command
                             $batch[] = [
                                 'id' => $deliveryItem->id,
                                 'orderable_id' => $orderId,  // 使用查找到的 order_id
-                                'orderable_type' => OutboundOrder::class,
+                                'orderable_type' => BulkOutboundOrder::class,
                                 'count' => $deliveryItem->count,
                                 'commodity_id' => $deliveryItem->commodity_id,
                                 'new_barcode' => $deliveryItem->new_barcode,
@@ -331,7 +331,7 @@ class MigrateDeliveryDataCommand extends Command
                                 ->whereIn('id', $updateIds)
                                 ->update([
                                     'orderable_id' => DB::raw("CASE " . implode(' ', $updateCases) . " END"),
-                                    'orderable_type' => 'App\OutboundOrder'
+                                    'orderable_type' => BulkOutboundOrder::class
                                 ]);
                         }
                     });

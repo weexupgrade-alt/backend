@@ -6,13 +6,14 @@ use App\Console\Commands\MigrateDeliveryDataCommand;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\OrderAddress;
 use App\OrderItem;
+use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use DB;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 /**
@@ -302,7 +303,7 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
         $item1 = DB::table('order_items')->where('id', $deliveryItem1->id)->first();
         $this->assertNotNull($item1);
         $this->assertEquals($order->id, $item1->orderable_id);
-        $this->assertEquals(OutboundOrder::class, $item1->orderable_type);
+        $this->assertEquals(BulkOutboundOrder::class, $item1->orderable_type);
         $this->assertEquals(2, $item1->count);
         $this->assertEquals(1001, $item1->commodity_id);
         $this->assertEquals('TEST001', $item1->new_barcode);
@@ -312,7 +313,7 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
         $item2 = DB::table('order_items')->where('id', $deliveryItem2->id)->first();
         $this->assertNotNull($item2);
         $this->assertEquals($order->id, $item2->orderable_id);
-        $this->assertEquals(OutboundOrder::class, $item2->orderable_type);
+        $this->assertEquals(BulkOutboundOrder::class, $item2->orderable_type);
         $this->assertEquals(3, $item2->count);
         $this->assertEquals(1002, $item2->commodity_id);
         $this->assertEquals('TEST002', $item2->new_barcode);
@@ -373,12 +374,12 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
         $updatedAddress1 = DB::table('order_addresses')->find($address1->id);
         $this->assertNotNull($updatedAddress1);
         $this->assertEquals($order->id, $updatedAddress1->orderable_id);
-        $this->assertEquals('App\OutboundOrder', $updatedAddress1->orderable_type);
+        $this->assertEquals(BulkOutboundOrder::class, $updatedAddress1->orderable_type);
 
         $updatedAddress2 = DB::table('order_addresses')->find($address2->id);
         $this->assertNotNull($updatedAddress2);
         $this->assertEquals($order->id, $updatedAddress2->orderable_id);
-        $this->assertEquals('App\OutboundOrder', $updatedAddress2->orderable_type);
+        $this->assertEquals(BulkOutboundOrder::class, $updatedAddress2->orderable_type);
 
         // 验证原始数据保持不变
         $this->assertEquals('US', $updatedAddress1->country);
@@ -443,5 +444,5 @@ class MigrateDeliveryDataCommandTest extends FeatureTestCase
         $this->assertNotNull($updatedBox2);
         $this->assertEquals($order->id, $updatedBox2->order_id);
     }
-    
+
 }

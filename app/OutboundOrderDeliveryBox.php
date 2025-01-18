@@ -32,7 +32,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\PackingMaterial $packingMaterial
- * @property \App\OutboundOrder|null $order
+ * @property \App\BulkOutboundOrder|null $order
  */
 class OutboundOrderDeliveryBox extends AppModel implements Auditable
 {
@@ -140,7 +140,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
      */
     public function order()
     {
-        return $this->belongsTo(OutboundOrder::class, 'order_id');
+        return $this->belongsTo(BulkOutboundOrder::class, 'order_id');
     }
 
     /**
