@@ -54,6 +54,9 @@ return [
     'sender' => [
         'server_uri' => env("SENDERSERVICE_URI", "http://127.0.0.1:8081/")
     ],
+    'data_compass' => [
+        'server_uri' => env("DATACOMPASS_URI", "http://127.0.0.1:8789/")
+    ],
     'shortlink' => [
         'server_uri' => env("SHORTLINK_URI"),
     ],

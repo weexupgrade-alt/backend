@@ -43,7 +43,7 @@ class TemuTools
                 'result' => $isOrderRoute ? [
                     'batchOrderNo' => $request->input('batchOrderNo'),
                     'orderStatus' => $routeName === 'temu.order.cancel' ? 70 : 99
-                ] : [],
+                ] : null,
                 'serverTime' => time()
             ];
             return ['disabled' => true, 'response' => $response];

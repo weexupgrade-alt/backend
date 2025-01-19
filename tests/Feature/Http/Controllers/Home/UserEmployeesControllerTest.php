@@ -40,6 +40,15 @@ class UserEmployeesControllerTest extends FeatureTestCase
                     'name' => $userEmployees->name,
                     'perPage' => '50',
                     'page' => '1',
+                    'status' => 'true',
+                ),
+                array(
+                    'g' => '1681564422264',
+                    'username' => $userEmployees->username,
+                    'name' => $userEmployees->name,
+                    'perPage' => '50',
+                    'page' => '1',
+                    'status' => 'false',
                 ),
         );
         foreach ($bodyList as $body) {
@@ -51,7 +60,11 @@ class UserEmployeesControllerTest extends FeatureTestCase
             $response = $this->json('GET', 'home/user-employees', $body);
             $response->assertStatus(200);
             $data = $response->json("data");
-            $this->assertEquals(1, $data['total']);
+            if ('true' == $body['status']) {
+                $this->assertEquals(1, $data['total']);
+            } else {
+                $this->assertEquals(0, $data['total']);
+            }
         }
     }
 
