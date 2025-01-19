@@ -583,22 +583,10 @@ class InboundOrder extends AppModel implements Auditable
     public static function calcEntryId($user_id)
     {
         $today = date('ymd');
-        $key = $user_id . $today . 'warehouseentry';
-
-        $entryId = 1;
-
-        if (Cache::has($key)) {
-            $oldEntryId = Cache::get($key);
-            $entryId = intval($oldEntryId) + 1;
-        }
-
-        $entryId = str_pad($entryId, 4, '0', STR_PAD_LEFT);
-
-        $expiresAt = Carbon::now()->addDays(2);
-
-        Cache::put($key, $entryId, $expiresAt);
-
-        return static::orderIdPrefix() . $user_id . $today . $entryId;
+        $namespace = 'inboundorder' . $user_id . $today;
+        $orderId = Incrementer::nextVal($namespace);
+        $orderId = str_pad($orderId, 4, '0', STR_PAD_LEFT);
+        return static::orderIdPrefix() . $user_id . $today . $orderId;
     }
 
     protected static function orderIdPrefix()
