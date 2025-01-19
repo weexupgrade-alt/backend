@@ -63,7 +63,7 @@ class BatchOutboundOrdersController extends BaseController
     /**
      * @param Request $request
      * 通过Kafka连接文件服务进行批量打印Labels
-     * @return Response
+     * @return JsonResponse
      * @throws LogicException|Exception
      */
     private function printLabelsByKafka(Request $request)
@@ -112,7 +112,7 @@ class BatchOutboundOrdersController extends BaseController
         if ($task) {
             //任务已经存在，显示任务进度和结果
             Helper::writeLog('kafka_batch_print_labels', $logIDs . ' | data : ' . $task);
-            return response(['task' => $task, 'error' => '']);
+            return $this->response(['task' => $task, 'error' => '']);
         }
 
         $imageUrls = $orders->map(function ($order) {
@@ -162,22 +162,27 @@ class BatchOutboundOrdersController extends BaseController
         } catch (LogicException $e) {
             $error = $e->getMessage();
         }
-        return response(['task' => null, 'error' => $error]);
+        return $this->response(['task' => null, 'error' => $error]);
     }
 
 
     /**
      * @desc 出库单|批量打印标签|一件代发&大宗类|分拣中、已分拣
      * @param  Request  $request
-     * @return Response
+     * @return JsonResponse
      * @throws LogicException
      */
     public function printLabels(Request $request)
     {
         $ids = $request->input('ids');
+
+        if (empty($ids)) {
+            throw new LogicException('no ids found');
+        }
+
         $count = count($ids);
 
-        if (!$count || !$ids) {
+        if (!$count) {
             throw new LogicException('请选择分拣批次');
         }
 
@@ -790,7 +795,7 @@ class BatchOutboundOrdersController extends BaseController
      * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣
      * @param                        $id
      * @param  PrintPickListRequest  $request
-     * @return Response
+     * @return JsonResponse
      * @throws LogicException
      */
     public function printPickList($id, PrintPickListRequest $request)
@@ -837,8 +842,11 @@ class BatchOutboundOrdersController extends BaseController
             return $group->sortBy('container_id');
         });
         $pickLists = $groupedAndSorted->sortKeys()->collapse();
+        $pickLists->each(function ($pickList) {
+            $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+        });
 
-        return response(['pickLists' => $pickLists, 'id' => $id]);
+        return $this->response(['data' => $pickLists, 'meta' => ['id' => $id]]);
     }
 
     /**
@@ -869,7 +877,7 @@ class BatchOutboundOrdersController extends BaseController
      * @desc 通过Kafka连接文件服务进行批量打印Labels
      * @param           $ids
      * @param  Request  $request
-     * @return Response
+     * @return JsonResponse
      * @throws LogicException|Exception
      */
     private function batchPrintLabelsByKafka($ids, Request $request)
@@ -898,7 +906,7 @@ class BatchOutboundOrdersController extends BaseController
 
         //检查是否存在同批次的后台任务
         $task = BackendTask::whereJsonContains('params', ['taskHash' => $taskHash])->first();
-        //由host选择强制重试
+        //由host选择强制重试 | 如果任务一直卡在300那就不会重新创建一个新的任务 | 直到任务超时结束才会触发重试
         if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
             Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | force retried by host , task id : ' . $task->id);
             $task->delete();
@@ -908,7 +916,7 @@ class BatchOutboundOrdersController extends BaseController
         if ($task) {
             //任务已经存在，显示任务进度和结果
             Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | data : ' . $task);
-            return response(['task' => $task, 'error' => '']);
+            return $this->response(['task' => $task, 'error' => '']);
         }
 
         foreach ($orders as $order) {
@@ -947,7 +955,7 @@ class BatchOutboundOrdersController extends BaseController
             $error = $e->getMessage();
         }
 
-        return response(['task' => null, 'error' => $error]);
+        return $this->response(['task' => null, 'error' => $error]);
     }
 
     /**

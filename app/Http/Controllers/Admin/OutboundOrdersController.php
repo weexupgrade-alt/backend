@@ -1001,7 +1001,7 @@ class OutboundOrdersController extends BaseController
     /**
      * @desc 打印运单|平台自提直连|ups承运
      * @param $id
-     * @return Response
+     * @return JsonResponse
      * @throws LogicException|Exception
      */
     private function getLabelsByKafka($id)
@@ -1044,7 +1044,7 @@ class OutboundOrdersController extends BaseController
 
         if ($task) {
             Helper::writeLog('kafka_bulk_get_labels', $id . ' | task data : ' . $task);
-            return response(['task' => $task, 'error' => '']);
+            return $this->response(['task' => $task, 'error' => '']);
         }
 
         $error = '';
@@ -1065,7 +1065,7 @@ class OutboundOrdersController extends BaseController
             $error = $e->getMessage();
         }
 
-        return response(['task' => null, 'error' => $error]);
+        return $this->response(['task' => null, 'error' => $error]);
     }
 
     /**
