@@ -4,6 +4,7 @@ namespace App\Console\Commands\Ones\Commodity;
 
 use App\Commodity;
 use App\Services\CommodityMerge\CheckBuCommodityStatus;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 
 class UpdateUserCommodityBarcodeAndSku extends Command
@@ -1156,7 +1157,14 @@ class UpdateUserCommodityBarcodeAndSku extends Command
         ];
         $bar = $this->output->createProgressBar(count($dataArray));
         foreach ($dataArray as $barcode) {
-            $commodity = Commodity::query()->where('barCode', $barcode)->first();
+//            $commodity = Commodity::query()->withTrashed()->where('barCode', $barcode)->first();
+//            $commodity->deleted_at = null;
+//            if ($commodity->isDirty()) {
+//                $commodity->save();
+//            }
+
+            $commodity = Commodity::query()->withTrashed()->where('barCode', $barcode)->first();
+
             if (empty($commodity)) {
                 $this->warn('没有查找到产品信息：' . $barcode);
                 continue;
@@ -1170,8 +1178,19 @@ class UpdateUserCommodityBarcodeAndSku extends Command
             $result = $queryManager->result;
             $log = $queryManager->log;
             if (count($result) == 0) {
-                // 没有占用，直接删除
-                $commodity->delete();
+                // 查一下是否有库存占用
+                $storageExists = WarehouseStorageBoxCommodity::query()
+                    ->where('commodity_id', $commodity->id)
+                    ->where('mount_count', '>', 0)
+                    ->exists();
+
+                // 没有库存的话可以删除
+                if ($storageExists) {
+                    echo PHP_EOL;
+                    $this->warn('存在库存占用：产品条码：' . $barcode);
+                } else {
+                    $commodity->delete();
+                }
             } else {
                 echo PHP_EOL;
                 // 有冲突，提醒出来
