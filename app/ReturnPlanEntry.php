@@ -175,7 +175,13 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
 
     public function getUserActions()
     {
-        $actions = ['view'];
+        $actions = [];
+
+        if (!empty($this->deleted_at)) {
+            return $actions;
+        }
+
+        $actions[] = 'view';
 
         if ($this->isState(static::STATE_DRAFT)) {
             $actions = array_merge($actions, ['confirm', 'delete']);

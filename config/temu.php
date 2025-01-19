@@ -6,7 +6,7 @@ return [
     'test' => [
         'us' => [
             'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
-            'url' => 'https://openapi-b-us.temudemo.com/ark/router',
+            'url' => 'https://openapi-b-global.temudemo.com/ark/router',
         ],
         'eu' => [
             'url' => 'https://openapi-b-eu.temudemo.com/ark/router',
@@ -14,12 +14,13 @@ return [
         'client_id' => 'demo-825e59fdb66afae048ec37db4d6',                                  // 对应 temu 的 app_key
         'target_client_id' => 'b6817d656d6cd7777cacc44fa4990625',                           // 对应 temu 的 app_key
         'app_secret' => 'e3548ba6ed9b6a37848cf1c1975e21add85aa924',                         // 加签密钥
-        'cache_expire' => 600                                                               // 缓存时间(针对于商品信息)
+        'cache_expire' => 600,                                                              // 缓存时间(针对于商品信息)
+        'environment_value_enum' => ['local', 'develop']
     ],
     'prod' => [
         'us' => [
             'dispatch' => 'https://api.ziptousa.com/transfer?a=',
-            'url' => 'https://openapi-b-us.temu.com/ark/router',
+            'url' => 'https://openapi-b-global.temu.com/ark/router',
         ],
         'eu' => [
             'url' => 'https://openapi-b-eu.temu.com/ark/router',
@@ -27,7 +28,8 @@ return [
         'client_id' => '87d5b23b02c5bc5c29d8b25403eddbe3',
         'target_client_id' => 'bd4ccf66c61b69806e0ebe1e544d7e58',
         'app_secret' => '0ab782db77040efb80a78804905e68d6dfebe712',
-        'cache_expire' => 600
+        'cache_expire' => 600,
+        'environment_value_enum' => ['production']
     ],
     'auth_key' => 'inGcWPz3cYl4EAOiCeDUy',
     'cw_provider_code' => 'ZIPTO',
@@ -51,7 +53,7 @@ return [
             'DHL_EC_EXP',
             'ZIPTO_EXP',
             'ZIPTO_EXP_PLUS',
-            'DHL_EC_EXP_PLUS'
+            'DHL_EC_EXP_PLUS',
         ],
         'CA1' => [
             'FedEx_GRD_LARGE',
@@ -77,7 +79,8 @@ return [
            'UPS Next Day Saver',
            'FedEx',
            'FedEx Ground',
-           'FedEx Ground Economy'
+           'FedEx Ground Economy',
+           'USPS Ground Advantage'
         ],
         'CA1' => [
             'UPS Ground',
@@ -89,7 +92,8 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage'
         ],
         'NC1' => [
             'UPS Ground',
@@ -101,7 +105,8 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage'
         ],
         'TX1' => [
             'UPS Ground',
@@ -113,7 +118,8 @@ return [
             'UPS Next Day Saver',
             'FedEx',
             'FedEx Ground',
-            'FedEx Ground Economy'
+            'FedEx Ground Economy',
+            'USPS Ground Advantage'
         ],
     ],
     'supported_warehouses' => [

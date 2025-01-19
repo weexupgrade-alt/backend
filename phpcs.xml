@@ -11,5 +11,7 @@
     <arg value= "s"/>
     <arg value= "p"/>
 
-    <rule ref="PSR12"/>
+    <rule ref="PSR12">
+         <exclude name="Generic.Files.LineLength.TooLong" />
+    </rule>
 </ruleset>

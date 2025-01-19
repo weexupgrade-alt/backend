@@ -26,7 +26,8 @@ class DailyOrdersController extends BaseController
                         'commodities.*',
                     )->leftJoin("{$warehousesStorageBoxCommoditiesTable}", function ($join) use ($warehouseId, $warehousesStorageBoxCommoditiesTable) {
                         $join->on("{$warehousesStorageBoxCommoditiesTable}.commodity_id", '=', 'commodities.id')
-                            ->where("{$warehousesStorageBoxCommoditiesTable}.warehouse_id", $warehouseId);
+                            ->where("{$warehousesStorageBoxCommoditiesTable}.warehouse_id", $warehouseId)
+                            ->whereNull("{$warehousesStorageBoxCommoditiesTable}.deleted_at");
                     });
                 }
             ])

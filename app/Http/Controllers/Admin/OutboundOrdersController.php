@@ -32,16 +32,17 @@ use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\ExcelWriter\OutboundOrderWriter;
 use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\WeChatService;
+use App\ShippingChannel;
 use App\Warehouse;
 use App\WxUser;
 use Carbon\Carbon;
@@ -123,9 +124,12 @@ class OutboundOrdersController extends BaseController
                 return $this->response([], '订单状态不正确，该订单状态为：' . $humanState . $order->state . $order->orderId, 422);
             }
 
+            // 去掉渠道显性判断 PAC_SS 7. 是否允许执行扣费
             // PAC_SS 渠道,未填写价格不允许执行扣费
-            if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-                throw new LogicException("订单：" . $order->orderId . ' 为 PAC_SS 渠道，未添加费用，不能扫描出库。');
+            /** @var ShippingChannel $shippingChannel */
+            $shippingChannel = $order->getShippingChannel();
+            if ($shippingChannel && !$shippingChannel->canExecCharge($order)) { /** @phpstan-ignore-line */
+                throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
             }
 
             if ($request->input('source-from') == 'return-order-claim' && !$order->user->can_claim) {
@@ -545,7 +549,7 @@ class OutboundOrdersController extends BaseController
             }
             //默认三个月
             if (!$removeTime) {
-                $to = \now()->endOfDay();
+                $to = now()->endOfDay();
                 $from = $to->copy()->addMonths(-3)->startOfDay();
                 $ordersQuery->whereBetween('created_at', [$from, $to]);
             }
@@ -686,6 +690,11 @@ class OutboundOrdersController extends BaseController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
+    /**
+     * @param ChangeShippingChannelRequest $request
+     * @return JsonResponse
+     * 变更物流渠道的查询接口
+     */
     public function changeShippingChannel(ChangeShippingChannelRequest $request)
     {
         $orderId = $request->input('orderId');
@@ -709,6 +718,10 @@ class OutboundOrdersController extends BaseController
             if (!$order) {
                 return $this->response([], '未查找到相应订单, 请核对订单号', 404);
             }
+
+            if ($order->isBulkOrder()) {
+                return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
+            }
         }
 
         return $this->response(compact(
@@ -718,10 +731,20 @@ class OutboundOrdersController extends BaseController
         ));
     }
 
+    /**
+     * 变更订单物流渠道
+     * @param mixed $id
+     * @param \Illuminate\Http\Request $request
+     * @return JsonResponse|mixed
+     */
     public function changeOrderShippingChannel($id, Request $request)
     {
         $order = OutboundOrder::find($id);
         $newChannelKey = $request->input('newChannelKey');
+
+        if ($order->isBulkOrder()) {
+            return $this->response([], '该类型的订单不支持变更渠道：' . $order->order_type, 400);
+        }
 
         if (!$order) {
             return $this->response([], '未查找到订单', 404);

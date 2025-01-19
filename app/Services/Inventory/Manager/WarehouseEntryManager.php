@@ -146,16 +146,71 @@ class WarehouseEntryManager extends InventoryManager
             $stockTakeItem->put_item_count += $this->inventoryChangeCount;
             $stockTakeItem->save();
 
-            // 使用悲观锁更新头程items表中的上架数量
-            /** @psalm-suppress InaccessibleProperty */
-            foreach ($entry->items as $item) {
-                if ($item->commodity_id == $this->inventoryable->id) {
+            // 这里要改一下，根据本次上架的箱子号来填写进来对应的 real_count 和 mounted_count
+            // 本次上架的数量
+            $inventoryChangeCount = $this->inventoryChangeCount;
+            // 本次上架的产品
+            $commodityId = $this->inventoryable->id;
+            // 本次上架的箱号
+            $boxIds = explode(',', $stockTakeItem->box_id);
+            // 找到对应箱号
+            $boxes = $entry->boxes->filter(function ($box) use ($boxIds) {
+                return in_array($box->boxId, $boxIds);
+            });
+            // 整理一下本次上架操作，涉及头程的哪个item，回写 real_count 和 mounted_count
+            if ($boxes->isEmpty()) {
+                // 如果箱号有问题，那么这里就不根据箱号来拿产品了，直接拿所有产品去找本次上架的产品
+                $items = $entry->items->filter(fn($item) => $item->commodity_id == $commodityId);
+            } else {
+                $items = $boxes->flatMap(function ($box) use ($commodityId) {
+                    return $box->items->filter(fn($item) => $item->commodity_id == $commodityId);
+                });
+            }
+            // 整理好要填写的产品数据，开始陆续插入 real_count  和 mounted_count
+            $items->each(function ($item) use (&$inventoryChangeCount, $items) {
+                // 在之前就已经回写完了
+                if ($inventoryChangeCount <= 0) {
+                    return;
+                }
+                try {
+                    $affected = InboundOrderBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
+                    // 回写满了，跳过本次回写
+                    if ($affected->real_count >= $affected->count) {
+                        return;
+                    }
+                    // 计算还能回写数量
+                    $continueQuantity = $affected->count - $affected->real_count;
+                    $writeQuantity = min($inventoryChangeCount, $continueQuantity);
+
+                    // 更新字段
+                    $affected->real_count += $writeQuantity;
+                    $affected->mounted_count += $writeQuantity;
+                    $affected->save();
+
+                    // 减少剩余可写数量
+                    $inventoryChangeCount -= $writeQuantity;
+                } catch (QueryException $e) {
+                    throw new LogicException('头程单更新数量数据异常，请稍后重试');
+                }
+            });
+
+            // 清点是存在可以超量清点的情况，所以超量的清点数量，累加在最后一个 item内，保证 所有的item，real_count总量是能够对得上上架数量的
+            if ($inventoryChangeCount > 0) {
+                $targetItem = $items->last(); // 或者 $items->last() 根据需求选择
+                if ($targetItem) {
                     try {
-                        $affected = InboundOrderBoxItem::query()->where('id', $item->id)->lockForUpdate()->first();
-                        $affected->real_count += $this->inventoryChangeCount;
-                        $affected->mounted_count += $this->inventoryChangeCount;
+                        $affected = InboundOrderBoxItem::query()
+                            ->where('id', $targetItem->id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        // 累加剩余数量
+                        $affected->real_count += $inventoryChangeCount;
+                        $affected->mounted_count += $inventoryChangeCount;
                         $affected->save();
-                        break;
+
+                        // 重置剩余数量
+                        $inventoryChangeCount = 0;
                     } catch (QueryException $e) {
                         throw new LogicException('头程单更新数量数据异常，请稍后重试');
                     }

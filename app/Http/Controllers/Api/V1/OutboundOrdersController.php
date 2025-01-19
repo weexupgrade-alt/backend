@@ -247,7 +247,7 @@ class OutboundOrdersController extends ApiController
 
         $res = null;
 
-        DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res) {
+        DB::transaction(function () use ($orderData, $items, $addressData, $warehouseId, &$res, $shippingChannel) {
             try {
                 $order = new OutboundOrder(array_merge($orderData, [
                     'warehouse_id' => $warehouseId,
@@ -294,6 +294,7 @@ class OutboundOrdersController extends ApiController
                     $order->items()->save($orderItem);
                     $res = ["orderId" => $order->orderId];
                 }
+                $shippingChannel->verifyOrderShippingLimits($order);
             } catch (\Exception $ex) {
                 throw new LogicException('创建失败: ' . $ex->getMessage());
             }
@@ -459,6 +460,8 @@ class OutboundOrdersController extends ApiController
     public function getTrackStatus(Request $request)
     {
         $shippingChannelkey = $request->json('shipping_channel_key');
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = ShippingChannel::get($shippingChannelkey);
         $trackId = $request->json('track_id');
 
         $order = OutboundOrder::where('tracking_no', $trackId)->first();
@@ -466,10 +469,22 @@ class OutboundOrdersController extends ApiController
             throw new LogicException('订单不存在');
         }
 
-        $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
-        $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'DHL_PARCEL_INT_DIRECT_PLT','DHL_PARCEL_INT_STANDARD_PLY', 'DHL_PACKET_INT_PKY'];
-        $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
-        if (in_array($shippingChannelkey, $uspsChannelkeys)) {
+        // 去掉渠道显性判断 USPS_PM 1. 物流查询公司 shippingapis
+        // 去掉渠道显性判断 ZIPTO_PS 3. 物流查询公司 shippingapis
+        // 去掉渠道显性判断 ZIPTO_LTWT 4. 物流查询公司 shippingapis
+        // $uspsChannelkeys = ['ZIPTO_PS', 'ZIPTO_LTWT', 'USPS_PM'];
+        // 去掉渠道显性判断 DHL_EC_EXP 2. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_EC_MAX 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PARCEL_INT_DIRECT_PLT 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PARCEL_INT_STANDARD_PLY 1. 物流查询公司 dhl
+        // 去掉渠道显性判断 DHL_PACKET_INT_PKY 1. 物流查询公司 dhl
+        // $dhlChannelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'DHL_PARCEL_INT_DIRECT_PLT','DHL_PARCEL_INT_STANDARD_PLY', 'DHL_PACKET_INT_PKY'];
+        // 去掉渠道显性判断 ZIPTO_EXP 5. 物流查询公司 osm
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 4. 物流查询公司 osm
+        // $osmChannelKeys = ['ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+        // $trackingQueryCompany = $shippingChannel->getAttribute('tracking_query_company');
+        $trackingQueryCompany = $shippingChannel->getTrackingQueryCompany();
+        if ('shippingapis' == $trackingQueryCompany) {
             $trackId = $order->tracking_no;
             $parmas = '<?xml version="1.0" encoding="UTF-8" ?><TrackRequest USERID="890PACIF5742"><TrackID ID="' . $trackId . '"></TrackID></TrackRequest>';
             $url = 'http://production.shippingapis.com/ShippingAPI.dll?API=TrackV2&xml=' . urlencode($parmas);
@@ -495,19 +510,13 @@ class OutboundOrdersController extends ApiController
                 array_unshift($res, $summary[0]);
             }
             $res = array_reverse($res);
-            $data['delivery_description'] = $res[0];
-            $data['delivery_status'] = $res[0];
+            $data['delivery_description'] = $res[0] ?? '';
+            $data['delivery_status'] = $res[0] ?? '';
             return response()->json($data, 200);
         }
 
-        if (in_array($shippingChannelkey, array_merge($dhlChannelKeys, $osmChannelKeys))) {
-            $company = "dhl";
-            if (in_array($shippingChannelkey, $dhlChannelKeys)) {
-                $company = 'dhl';
-            } elseif (in_array($shippingChannelkey, $osmChannelKeys)) {
-                $company = "osm";
-            }
-            $result = LogisticsService::getTrackingStatusV2($company, $order->warehouse_id, $order->tracking_no);
+        if (null != $trackingQueryCompany) {
+            $result = LogisticsService::getTrackingStatusV2($trackingQueryCompany, $order->warehouse_id, $order->tracking_no);
             $data = [];
             if (isset($result[0]['event_cn_description']) && isset($result[0]['event_time'])) {
                 $data['delivery_description'] = $result[0]['event_time'];

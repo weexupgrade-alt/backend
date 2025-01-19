@@ -20,8 +20,8 @@ use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
-use App\Services\ExcelWriter\ReturnPlanEntryWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
@@ -130,10 +130,10 @@ class ReturnPlanEntriesController extends BaseController
             $warehouse = Warehouse::query()->find($warehouseId);
             $dataRedis['list'] = (new ReturnPlanEntryWriter(
                 $list,
-                AdminReturnPlanEntriesExcelWriter::getExcelName($queryUserId ?: $user->id, $warehouse->code)
+                ReturnPlanEntriesHostExcelWriter::getExcelName($queryUserId ?: $user->id, $warehouse->code)
             ))->toDataArray();
             try {
-                $makeData = AdminReturnPlanEntriesExcelWriter::makeNew(
+                $makeData = ReturnPlanEntriesHostExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -149,12 +149,12 @@ class ReturnPlanEntriesController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = AdminReturnPlanEntriesExcelWriter::getExcelName(
+                $dataRedis['exportName'] = ReturnPlanEntriesHostExcelWriter::getExcelName(
                     $queryUserId ?: $user->id,
                     $warehouse->code
                 );
                 $res = (new AsyncTaskService())
-                    ->redisLPush(AdminReturnPlanEntriesExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(ReturnPlanEntriesHostExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -163,7 +163,7 @@ class ReturnPlanEntriesController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    AdminReturnPlanEntriesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    ReturnPlanEntriesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);

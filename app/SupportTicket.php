@@ -94,32 +94,34 @@ class SupportTicket extends AppModel implements Auditable
         return $query->where('ticket_id', $ticket_id);
     }
 
-    public function getImagesAttribute($value)
+    /**
+     * @desc 获取图片地址时候自动转换为oss绝对路径
+     *       兼容处理历史数据
+     * @param $value
+     * @return array
+     */
+    public function getImagesAttribute($value): array
     {
         if (is_null($value) || !json_decode($value)) {
             return [];
         }
 
-        $images = [];
-
-        foreach (json_decode($value, true) as $item) {
-            if (!$item || is_array($item)) {
-                continue;
-            }
-            $images[] = Helper::ossUrl($item);
-        }
-
-        return $images;
+        return array_filter(array_map(function ($item) {
+            return $item && !is_array($item) ? Helper::ossUrl($item) : null;
+        }, json_decode($value, true)));
     }
 
-    public function setImagesAttribute($value)
+    /**
+     * @desc 保存图片地址时候自动转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setImagesAttribute($value): void
     {
-        if (!is_array($value)) {
-            $value = [$value];
-        }
-
-        if ($value) {
-            $this->attributes['images'] = json_encode($value);
+        if (!empty($value)) {
+            $value = is_array($value) ? $value : [$value];
+            $images = array_map([Helper::class, 'ossPath'], $value);
+            $this->attributes['images'] = json_encode($images);
         }
     }
 

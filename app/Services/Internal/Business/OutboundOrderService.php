@@ -46,7 +46,7 @@ class OutboundOrderService
         $shippingChannelKey = $data['shipping_channel_key'];
         $warehouseId = $data['warehouse_id'];
         $shippingChannelMeta = null;
-
+        $shippingChannel = null;
         if (!empty($shippingChannelKey)) {
             $shippingChannel = ShippingChannel::get(
                 $shippingChannelKey,
@@ -94,6 +94,9 @@ class OutboundOrderService
             $orderItem->count = $item['count'];
 
             $order->items()->save($orderItem);
+        }
+        if ($shippingChannel != null) {
+            $shippingChannel->verifyOrderShippingLimits($order);
         }
         return $order;
     }

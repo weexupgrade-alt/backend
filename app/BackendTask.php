@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $ended_at
  * @property string $download_url
  * @property string $error_log_download_url
+ * @property string|null $error_log_json
  */
 class BackendTask extends Model implements Auditable
 {
@@ -158,7 +159,7 @@ class BackendTask extends Model implements Auditable
     protected static function decoratedSelects()
     {
         $selects = ['id', 'type', 'status', 'user_type', 'user_id', 'progress_total', 'progress_current',
-            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url', 'error_log_download_url'];
+            'succeed_num', 'params', 'failed_ids', 'started_at', 'ended_at', 'created_at', 'is_read', 'download_url', 'error_log_download_url', 'error_log_json'];
         return $selects;
     }
 
@@ -193,6 +194,58 @@ class BackendTask extends Model implements Auditable
     public function getFailedNumAttribute()
     {
         return count($this->failed_ids);
+    }
+
+    /**
+     * @desc 获取下载地址时候自动转换为oss绝对路径
+     * @param $downloadUrl
+     * @return string|null
+     */
+    public function getDownloadUrlAttribute($downloadUrl): ?string
+    {
+        return Helper::ossUrl($downloadUrl);
+    }
+
+    /**
+     * @desc 保存下载地址时候自动转换为oss相对路径
+     * @param $downloadUrl
+     * @return void
+     */
+    public function setDownloadUrlAttribute($downloadUrl): void
+    {
+        if ($downloadUrl === null) {
+            $this->attributes['download_url'] = null;
+            return;
+        }
+        $downloadUrl = urldecode($downloadUrl);
+        $path = parse_url($downloadUrl, PHP_URL_PATH);
+        $this->attributes['download_url'] = Helper::ossPath($path);
+    }
+
+    /**
+     * @desc 获取错误日志下载地址时候自动转换为oss绝对路径
+     * @param $errorLogDownloadUrl
+     * @return string|null
+     */
+    public function getErrorLogDownloadUrlAttribute($errorLogDownloadUrl): ?string
+    {
+        return Helper::ossUrl($errorLogDownloadUrl);
+    }
+
+    /**
+     * @desc 保存错误日志下载地址时候自动转换为oss相对路径
+     * @param $errorLogDownloadUrl
+     * @return void
+     */
+    public function setErrorLogDownloadUrlAttribute($errorLogDownloadUrl): void
+    {
+        if ($errorLogDownloadUrl === null) {
+            $this->attributes['error_log_download_url'] = null;
+            return;
+        }
+        $errorLogDownloadUrl = urldecode($errorLogDownloadUrl);
+        $path = parse_url($errorLogDownloadUrl, PHP_URL_PATH);
+        $this->attributes['error_log_download_url'] = Helper::ossPath($path);
     }
 
     /**
@@ -238,5 +291,14 @@ class BackendTask extends Model implements Auditable
             ->where('user_type', $user->getMorphClass())
             ->where('ended_at', '>', Carbon::parse($now)->subSeconds(86400)); // 导出任务 保留24小时
         return $query->update(['is_read' => 1]);
+    }
+
+    public function getErrorLogJsonAttribute($value)
+    {
+        if (!empty($value)) {
+            $encodedValue = mb_convert_encoding($value, 'UTF-8', 'auto');
+            return json_decode($encodedValue, true) ?? null;
+        }
+        return null;
     }
 }

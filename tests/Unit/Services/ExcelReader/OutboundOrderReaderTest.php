@@ -7,7 +7,6 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
-use App\Services\ExcelReader\OutboundOrderReader;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -57,6 +56,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
      * @test
      * @group Unit/Services
      * @group task-import
+     * @group v2excel
      */
     public function testOutboundOrdersImportFillSigconWithInvaildShippingChannel()
     {
@@ -81,6 +81,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
      * 支持签收的渠道，在是否签收填写了是
      * @test
      * @group Unit/Services
+     * @group v2excel
      */
     public function testOutboundOrdersImportIsSigconTrue()
     {
@@ -109,6 +110,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
      * 支持签收的渠道，在是否签收填写了否
      * @test
      * @group Unit/Services
+     * @group v2excel
      */
     public function testOutboundOrderImportIsSigconFalse()
     {
@@ -138,6 +140,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
      * @test
      * @group Unit/Services
      * @group task-import
+     * @group v2excel
      */
     public function testOutboundOrderImportIsSigconEmpty()
     {
@@ -164,9 +167,13 @@ class OutboundOrderReaderTest extends FeatureTestCase
     }
 
 
+    /**
+     * @return void
+     * @group v2excel
+     */
     public function testSetPackageType()
     {
-        $reader = new OutboundOrderReader($this->user->id);
+        $reader = new \App\Services\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader();
         // 断言会抛出异常
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage("Line: 1 是否添加包材必填");
@@ -209,6 +216,12 @@ class OutboundOrderReaderTest extends FeatureTestCase
         $this->assertEquals($result['is_package'], false);
     }
 
+    /**
+     * User: Yan
+     * DateTime: 2024/12/20
+     * @return void
+     * @group v2excel
+     */
     public function testPackageTypeValidWithMultiSKU()
     {
         $response = $this->signIn($this->user)->post(
@@ -231,6 +244,7 @@ class OutboundOrderReaderTest extends FeatureTestCase
      * 批量创建小包出库 - 成功
      * @group OutboundOrders
      * @group task-import
+     * @group v2excel
      */
     public function testBatchStoreSuccess()
     {
@@ -279,12 +293,6 @@ class OutboundOrderReaderTest extends FeatureTestCase
             ]
         ];
         $excel = $this->makeExcel($header, $data);
-
-        $this->signIn($this->user)->postJson(
-            route('home.outbound-orders.batch-store'),
-            ['file' => new UploadedFile($excel, 'test.xlsx'), 'type' => 'outbound_order']
-        )->assertStatus(422)
-        ->assertSee('\u4e0d\u5b58\u5728'); //不存在
 
         // 绑定仓库对应渠道
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);

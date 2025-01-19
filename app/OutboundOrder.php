@@ -195,9 +195,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'name' => 'check_finish',
                 'from' => static::STATE_SORTED,
                 'to' => static::STATE_UNCHARGED,
-                'before' => function () {
-                    $this->checkFinish();
-                },
             ],
             [
                 'name' => 'check_revert',
@@ -437,7 +434,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             // 小包订单
-            if ($channel && !$channel->isUSPS() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
+            // 去掉渠道显性判断 USPS_FC_PACKAGE 1. 是否可以退回草稿 否
+            // 去掉渠道显性判断 USPS_PM 4. 是否可以退回草稿 否
+            // 去掉渠道显性判断 USPS_PM_FR_LB 1. 是否可以退回草稿 否
+            if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
             } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isTemuOrder()) {
                 $actions[] = 'cancel-confirm';
@@ -733,13 +733,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 原大宗的逻辑
         if ($this->isBulkOrder()) {
             foreach ($this->deliveries as $delivery) {
-                if ($delivery->isFedExChannel() || $delivery->isUPSChannel()) {
-                    if ($this->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
-                        if (!$this->bill_third_party_account || !$this->bill_third_party_postal_code) {
-                            throw new LogicException('bill third party account required.');
-                        }
-                        return true;
-                    }
+                // 去掉渠道显性判断 UPS_GRD 2. 平台自提（直连）三方账号是否必填
+                // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
+                // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 平台自提（直连）三方账号是否必填
+                /** @var ShippingChannel $shippingChannel */
+                $shippingChannel = $delivery->getShippingChannel();
+
+                // 验证第三方账号
+                if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
+                    return true;
                 }
             }
             return true;
@@ -766,6 +768,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if (empty($this->shipping_channel_key)) {
             throw new LogicException(__('exceptions.shipping-channel-required'));
+        }
+
+
+        if ((!$scanParams || !$scanParams['weight']) && $this->package_type && !$this->actual_weight) {
+            $warehouse = Warehouse::find($this->warehouse_id);
+            $weight = ShippingOrder::itemsSumWeightWithPackage($this->items, $this->package_type, $warehouse);
         }
 
         $shippingChannel = $this->getShippingChannel();
@@ -817,47 +825,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->save();
     }
 
-    // 完成扫描
-    public function checkFinish(bool $isValidateShippingChannel = true)
-    {
-        $channel = ShippingChannel::get(
-            $this->shipping_channel_key,
-            $this->user_id,
-            $this->warehouse_id
-        );
-
-        // $actualWeight = $this->actual_weight;
-        // $weight = $this->itemsWeight();
-
-        // 实际重量与数据一致 或 非可转换渠道，不转换
-        // $actualWeight == $weight ||
-        if (!$channel->canTransformPackage()) {
-            return;
-        }
-
-        // 是否验证渠道，默认验证
-        if ($isValidateShippingChannel) {
-            // 如果当前渠道是大包，则转小包
-            if ($channel->isPlusPackage()) {
-                $this->shipping_channel_key = $channel->transform2NormalPackage();
-                $channel = ShippingChannel::get(
-                    $this->shipping_channel_key,
-                    $this->user_id,
-                    $this->warehouse_id
-                );
-            }
-
-            // 试试小包渠道是否符合要求
-            $errors = $this->validateShippingChannel(false);
-
-            // 小包渠道不符合要求，转回大包
-            if ($errors) {
-                $this->shipping_channel_key = $channel->transform2PlusPackage();
-            }
-        }
-
-        $this->save();
-    }
 
     // IChargeable implements
     public function runCharge()
@@ -930,7 +897,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function chargeItems()
     {
-        if ('PAC_SS' == $this->shipping_channel_key && !$this->getRawOriginal('price_table')) {
+        // 去掉渠道显性判断 PAC_SS 1. 费用项目是否为空
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+
+        if ($shippingChannel && $shippingChannel->isChargeEmpty($this)) { /** @phpstan-ignore-line */
             return [];
         }
         return $this->getChargeManager()->chargeItemsSelected();
@@ -1077,6 +1048,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return Helper::ossUrl($this->attributes['cn22_form_url']);
         }
         return null;
+    }
+
+    /**
+     * @desc 保存 CN22FormUrl 转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setCn22FormUrlAttribute($value): void
+    {
+        $this->attributes['cn22_form_url'] = Helper::ossPath($value);
     }
 
     public function getSortImageUrlAttribute()
@@ -1649,20 +1630,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        if (!$this->is_robot_pickable) {
-            try {
-                foreach ($this->items as $item) {
-                    // 统计发货区域
-                    $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse->id);
-                    RobotOrderJob::checkStorageAvailable($this, $item->commodity_id, $storageArea);
-                }
-                $this->is_robot_pickable = true;
-                $this->save();
-            } catch (LogicException $e) {
-                // 无法使用机器人拣货
-                Helper::writeLog('outbound-orders-check-robot-pickable', $this->orderId . "\n" . $e->getMessage());
+        try {
+            foreach ($this->items as $item) {
+                // 统计发货区域
+                $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $this->warehouse->id);
+                RobotOrderJob::checkStorageAvailable($this, $item->commodity_id, $storageArea);
             }
+            $this->is_robot_pickable = true;
+            $this->save();
+        } catch (LogicException $e) {
+            // 无法使用机器人拣货
+            Helper::writeLog('outbound-orders-check-robot-pickable', $this->orderId . "\n" . $e->getMessage());
         }
+
         return $this->is_robot_pickable;
     }
 
@@ -1779,6 +1759,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 true
             );
 
+            // 去掉渠道显性判断 zipto_exp 1. 方法已弃用，暂不处理
             if ($shippingChannel->getAttribute('api') == 'osm' || $shippingChannel->getAttribute('api') == 'zipto_exp') {
                 $arr = explode(" ", trim(strtolower($item->delivered_time)));
                 $months = [
@@ -2210,7 +2191,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $count = 0;
         foreach ($this->deliveries as $deliveryIndex => $delivery) {
             try {
-                if (($delivery->isUPSChannel() || $delivery->isFedExChannel()) && !$delivery->isCustomChannel()) {
+                // 去掉渠道显性判断 UPS_GRD 3. 是否自动获取 label 是
+                // 去掉渠道显性判断 FedEx_GRD 4. 是否自动获取 label 是
+                // 去掉渠道显性判断 FedEx_GRD_LARGE 3. 是否自动获取 label 是
+                /** @var ShippingChannel $shippingChannel */
+                $shippingChannel = $delivery->getShippingChannel();
+                if ($shippingChannel && $shippingChannel->isAutoGetLable() && !$delivery->isCustomChannel()) { /** @phpstan-ignore-line */
                     $delivery->getLabel();
                     $count++;
                 } elseif ($delivery->isCustomChannel()) {

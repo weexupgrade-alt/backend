@@ -15,6 +15,9 @@ class OrderPushCheck extends Command
 
     protected $description = '检查temu订单推送情况';
 
+    // 30秒内变更状态的订单，推送通知可能还在队列中，不检查
+    public $gapTime = 30;
+
     public function handle()
     {
         $error = [];
@@ -34,6 +37,10 @@ class OrderPushCheck extends Command
                         // 这种情况会在另外一个脚本里面判断
                         continue;
                     }
+                    // 一定时间内更新的数据，推送可能尚未完成，不进行判断
+                    if (now()->diffInSeconds($order->updated_at) < $this->gapTime) {
+                        continue;
+                    }
 
                     // 检查订单推送情况
                     $jsonSql = <<<SQL
@@ -51,8 +58,11 @@ SQL;
                     });
 
                     // 如果订单被删除了， 那么应该有一个被删除的推送，删除状态的推送优先于其他状态的判断
-                    // temu取消的订单， 没有推送记录，此处不需要检查
-                    if (!is_null($order->deleted_at) && $temuOrder->delete_reason != TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                    if (!is_null($order->deleted_at)) {
+                        if ($temuOrder->delete_reason == TemuQueryBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                            // temu取消的订单， 没有推送记录，此处不需要检查
+                            continue;
+                        }
                         // 循环一下找一下删除状态的推送
                         $isDeletedError = true;
                         $deleteLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {
@@ -172,6 +182,10 @@ SQL;
                         // 这种情况会在另外一个脚本里面判断
                         continue;
                     }
+                   // 一定时间内更新的数据，推送可能尚未完成，不进行判断
+                    if (now()->diffInSeconds($order->updated_at) < $this->gapTime) {
+                        continue;
+                    }
 
                     // 检查订单推送情况
                     $jsonSql = <<<SQL
@@ -189,7 +203,11 @@ SQL;
                     });
 
                     // 如果订单被删除了， 那么应该有一个被删除的推送，删除状态的推送优先于其他状态的判断
-                    if (!is_null($order->deleted_at) && $temuOrder->delete_reason != TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                    if (!is_null($order->deleted_at)) {
+                        if ($temuOrder->delete_reason == TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION) {
+                            // temu取消的订单， 没有推送记录，此处不需要检查
+                            continue;
+                        }
                         // 循环一下找一下删除状态的推送
                         $isDeletedError = true;
                         $deleteLog->each(function ($log) use (&$isDeletedError, &$error, $temuOrder, $order) {

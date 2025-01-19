@@ -580,7 +580,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'delivery_sn' => $this->deliverySN,
                 'charge_total' => $this->getPrice(),
                 'charge_names' => rtrim($chargeNames, "，")
-            ]);
+            ], 'user');
         }
     }
 

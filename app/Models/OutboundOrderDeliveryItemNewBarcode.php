@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -25,4 +26,14 @@ class OutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Audit
         'count',
         'new_barcode_image_url'
     ];
+
+    public function setNewBarcodeImageUrlAttribute($newBarcodeImageUrlAttribute): void
+    {
+        $this->attributes['new_barcode_image_url'] = Helper::ossPath($newBarcodeImageUrlAttribute);
+    }
+
+    public function getNewBarcodeImageUrlAttribute($newBarcodeImageUrlAttribute): ?string
+    {
+        return Helper::ossUrl($newBarcodeImageUrlAttribute);
+    }
 }

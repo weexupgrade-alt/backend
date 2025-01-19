@@ -22,6 +22,7 @@ class Feishu
     public const LEVEL_ERROR = "error";
     public const LEVEL_CRITICAL = "critical";
 
+    public const TAG_OSS_PATH = "oss_wrong_path_warn";
     public const TAG_TIMEOUT = "timeout";
     public const TAG_EXCEPTION = "exception";
     public const TAG_CHARGE = 'charge';

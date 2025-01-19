@@ -318,6 +318,67 @@ class InboundOrder extends AppModel implements Auditable
             ]);
     }
 
+    /**
+     * @desc 获取商业发票地址 返回oss绝对路径
+     * @param $commercialInvoiceUrl
+     * @return string|null
+     */
+    public function getCommercialInvoiceUrlAttribute($commercialInvoiceUrl): ?string
+    {
+        return Helper::ossUrl($commercialInvoiceUrl);
+    }
+
+    /**
+     * @desc 保存商业发票地址时候自动转换为oss相对路径
+     * @param $commercialInvoiceUrl
+     * @return void
+     */
+    public function setCommercialInvoiceUrlAttribute($commercialInvoiceUrl): void
+    {
+        $this->attributes['commercial_invoice_url'] = Helper::ossPath($commercialInvoiceUrl);
+    }
+
+    /**
+     * @desc 获取装箱单地址 返回oss绝对路径
+     * @param $packingListUrl
+     * @return string|null
+     */
+    public function getPackingListUrlAttribute($packingListUrl): ?string
+    {
+        return Helper::ossUrl($packingListUrl);
+    }
+
+    /**
+     * @desc 保存装箱单地址时候自动转换为oss相对路径
+     * @param $packingListUrl
+     * @return void
+     */
+    public function setPackingListUrlAttribute($packingListUrl): void
+    {
+        $this->attributes['packing_list_url'] = Helper::ossPath($packingListUrl);
+    }
+
+    /**
+     * @desc 获取报关文件地址 返回oss绝对路径
+     * @param $customsFileUrl
+     * @return string|null
+     */
+    public function getCustomsFileUrlAttribute($customsFileUrl): ?string
+    {
+        return Helper::ossUrl($customsFileUrl);
+    }
+
+    /**
+     * @desc 保存报关文件地址时候自动转换为oss相对路径
+     * @param $customsFileUrl
+     * @return void
+     */
+    public function setCustomsFileUrlAttribute($customsFileUrl): void
+    {
+        $this->attributes['customs_file_url'] = Helper::ossPath($customsFileUrl);
+    }
+
+
     public function user()
     {
         return $this->belongsTo(User::class);
