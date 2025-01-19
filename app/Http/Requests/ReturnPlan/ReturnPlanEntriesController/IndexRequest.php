@@ -19,7 +19,10 @@ class IndexRequest extends FormRequest
                     ReturnPlanEntry::STATE_CHECKED,
                     ReturnPlanEntry::SHOW_STATE_DELETED
                 ]),
-            'entryId'        => 'nullable|integer',
+            'entryId'        => [
+                'nullable',
+                'string',
+            ],
             'warehouseId'    => GeneralParameterValidationParams::$validateWarehouseIdBig['rule']['warehouseId'],
             'queryDateRange' => [
                 'nullable', 'string', function ($attribute, $value, $fail) {

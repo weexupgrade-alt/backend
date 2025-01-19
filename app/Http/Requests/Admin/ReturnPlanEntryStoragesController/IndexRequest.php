@@ -21,8 +21,7 @@ class IndexRequest extends FormRequest
                 'bail',
             ],
             'container_id' => [
-                    'numeric',
-                    'gt:0',
+                    'string',
                     'nullable',
             ],
             GeneralParameterValidationParams::$validateWarehouseIdBig['rule'],
