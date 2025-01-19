@@ -8,11 +8,14 @@ use App\Helper;
 use App\OutboundOrder;
 use App\RangeMatcher;
 use App\Services\Charge\ChargeItem;
+use App\Services\UserPanel\UserPanelService;
 use App\ShippingChannel;
 use App\Warehouse;
 
 class OutboundOrderManager extends ChargeManager
 {
+    public const PACKAGE_NAME_OUTBOUND_ORDER = 'outbound_order';
+
     public function __construct(OutboundOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -66,19 +69,62 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $length = $this->chargeable->length;
+        $width = $this->chargeable->width;
+        $height = $this->chargeable->height;
+        $weight = $this->chargeable->weight;
+        $totalVolume = OutboundOrder::getTotalVolume($this->chargeable);
+        $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
+        $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
+        $isSigcon = $this->chargeable->isSigcon();
+        $address = $this->chargeable->shipToAddress();
+        $isResicence = $address->is_residence == 1;
+        $shipToState = $address->state;
+        $shipFromState = $this->chargeable->shipFromAddress()->state;
+        $packingCharge = $this->chargeable->packing_charge;
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'shipping_channel_key' => $this->chargeable->shipping_channel_key,
+            'postal_code' => $postalCode,
+            'country_code' => $countryCode,
+            'is_sigcon' => $isSigcon,
+            'is_residence' => $isResicence,
+            'ship_to_state' => $shipToState,
+            'ship_from_state' => $shipFromState,
+            'packing_material_charge' => $packingCharge,
+            'length' => $length,
+            'width' => $width,
+            'height' => $height,
+            'weight' => $weight,
+            'total_volume' => $totalVolume,
+        ];
+        $packageTable = $service->getChargePackages(
+            self::PACKAGE_NAME_OUTBOUND_ORDER,
+            UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+
+        // 运费、偏远地址附加费及依赖运费的燃油费
+        $packageTable[] = $this->getShippingCharge();
+        $packageTable[] = $this->getRemotePrice();
+        $packageTable[] = $this->getFuelCharge();
+        $packageTable[] = $this->getServiceCharge();
+
+        return collect($packageTable)->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
     public function doChargeSuccess()
     {
-        // $service = app('user_panel');
-        // $commodities = $this->chargeable->items();
-        // foreach($commodities as $commodity) {
-        //     $service->writeProductLog(
-        //         $this->getChargeOwner(),
-        //         $this->chargeable->warehouse_id,
-        //         $commodity->id,
-        //         get_class($commodity),
-        //         "putaway"
-        //     );
-        // }
+        $this->comparePriceTables();
     }
 
     private function rawShippingCharge()

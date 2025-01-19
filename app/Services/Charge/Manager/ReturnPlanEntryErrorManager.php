@@ -5,10 +5,13 @@ namespace App\Services\Charge\Manager;
 use App\Helper;
 use App\ReturnPlanEntryError;
 use App\Services\Charge\ChargeItem;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class ReturnPlanEntryErrorManager extends ChargeManager
 {
+    public const PACKAGE_NAME_ERROR_ITEMS = 'error_items';
+
     public function __construct(ReturnPlanEntryError $entryError)
     {
         $this->chargeable = $entryError;
@@ -23,6 +26,31 @@ class ReturnPlanEntryErrorManager extends ChargeManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'changes_count' => $this->chargeable->count,
+            'discards_count' => $this->chargeable->count,
+            'photos_count' => empty($this->chargeable->images) ? 0 : count($this->chargeable->images)
+        ];
+        return $service->getChargePackages(
+            self::PACKAGE_NAME_ERROR_ITEMS,
+            UserPanelService::PACKAGE_TYPE_RETURN_PLAN,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+    }
+    public function doChargeSuccess()
+    {
+        $this->comparePriceTables();
     }
 
     public function executeChargeAtOnce($force = false)

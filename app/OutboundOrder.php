@@ -1399,12 +1399,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->shipToAddress()->postal_code;
     }
 
-    /**
-     * @deprecated
-     */
     public function getCustomCountryCode()
     {
-        \App\Helper::deprecatedLog('OutboundOrder::getCustomCountryCode');
         return $this->shipToAddress()->country;
     }
 
