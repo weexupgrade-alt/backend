@@ -23,6 +23,16 @@ Fixes # (issue)
 
 [提供有关如何测试和验证此PR引入的更改的明确说明，包括您为演示更改而创建的任何特定单元测试。]
 
+### 请选择需要运行的测试套件(不选全部运行)
+- [ ] RUN Api
+- [ ] RUN Feature
+- [ ] RUN Feature-Http
+- [ ] RUN Commands
+- [ ] RUN Unit-Models-Default
+- [ ] RUN Unit-Models-HttpControllers-Default
+- [ ] RUN Unit-Models-HttpControllers-Admin
+- [ ] RUN Unit-Services
+
 ## Checklist
 
 [请检查下面的所有检查项并在适合当前PR的选项上打上勾 "✓"]
