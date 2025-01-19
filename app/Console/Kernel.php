@@ -46,6 +46,8 @@ use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
 use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
+use App\Console\Commands\Ones\Release\Message\HandleMessageNamespaceHistoryData;
+use App\Console\Commands\Ones\Release\Message\HandleMessageOrderOnHistoryData;
 use App\Console\Commands\Ones\Incrementer\SyncCacheSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
 use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
@@ -287,6 +289,10 @@ class Kernel extends ConsoleKernel
         OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
         AddOriginTrackingNumberToTemuQueryBulkBatchOrders::class, // 为temu查询大宗批次订单添加原始跟踪号
         AddReturnOrderDestroyPermissionsToAdminRole20250112::class, // 给管理员分配退件订单删除权限
+
+        // 处理站内信历史数据脚本
+        HandleMessageOrderOnHistoryData::class,
+        HandleMessageNamespaceHistoryData::class,
         UpdateUserCommodityBarcodeAndSku::class,
     ];
 
