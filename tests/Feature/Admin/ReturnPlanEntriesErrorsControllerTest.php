@@ -3,6 +3,7 @@
 namespace Feature\Admin;
 
 use App\Http\Controllers\ReturnPlan\ReturnPlanEntriesController;
+use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
 use App\Rules\SnowflakeId;
 use App\User;
@@ -119,5 +120,4 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
         );
         $response->assertStatus(400);
     }
-
 }

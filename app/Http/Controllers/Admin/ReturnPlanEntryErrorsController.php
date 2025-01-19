@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Helper;
+use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\ChangeBarcodePutAwayRequest;
 use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\IndexRequest;
 use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\ShowRequest;
 use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\UpdateRequest;
@@ -74,20 +75,12 @@ class ReturnPlanEntryErrorsController extends BaseController
 
     /**
      * 大宗异常货物换标上架
-     * @param Request $request
+     * @param ChangeBarcodePutAwayRequest $request
      * @throws \App\Exceptions\LogicException
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function changeBarcodePutAway(Request $request)
+    public function changeBarcodePutAway(ChangeBarcodePutAwayRequest $request)
     {
-        $commonShelvesValidate = StorageManager::validateShelvesArray();
-        unset($commonShelvesValidate['shelves_data.*.commodity_id']);
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            $commonShelvesValidate,
-            StorageManager::validateShelvesErrorMessageArray()
-        )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
         /** @var ReturnPlanEntryError|null $entryError */
@@ -213,16 +206,8 @@ class ReturnPlanEntryErrorsController extends BaseController
      * 认领条码并直接上架
      * @param Request $request
      */
-    public function claimBarcodePutAway(Request $request)
+    public function claimBarcodePutAway(ChangeBarcodePutAwayRequest $request)
     {
-        $commonShelvesValidate = StorageManager::validateShelvesArray();
-        unset($commonShelvesValidate['shelves_data.*.commodity_id']);
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            $commonShelvesValidate,
-            StorageManager::validateShelvesErrorMessageArray()
-        )->validate();
         $id = $request->input('id');
         $shelvesData = $request->input('shelves_data');
         /** @var ReturnPlanEntryError|null $entryError */
