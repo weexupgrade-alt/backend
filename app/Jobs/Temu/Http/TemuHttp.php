@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Temu\Http;
 
+use App\Services\Notify\Feishu;
 use App\Services\Notify\TemuNotify;
 use App\Services\Temu\Tools\TemuTools;
 use Illuminate\Support\Facades\Http;
@@ -57,7 +58,7 @@ trait TemuHttp
                     'response' => $res,
                     'push_id' => TemuTools::makeUniqueJobId()
                 ];
-                TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+                TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
                 $this->saveLogicError($message);
                 if ($pushType === config('temu.common_uri.token-info-push')) {
                     // 特殊处理一下建联接口
@@ -77,7 +78,7 @@ trait TemuHttp
                 'response' => ['error' => 'http链接错误: ' . $e->getMessage()],
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
             $this->saveErrorLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
@@ -97,7 +98,7 @@ trait TemuHttp
                 'response' => $logResponse,
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
             $this->saveFailLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getMessage()];
@@ -113,7 +114,7 @@ trait TemuHttp
                 'response' => ['error' => 'curl错误or代码异常: ' . $e->getTraceAsString()],
                 'push_id' => TemuTools::makeUniqueJobId()
             ];
-            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE));
+            TemuNotify::pushError(json_encode($message, JSON_UNESCAPED_UNICODE), $this->getSendLevel($pushType, $request));
             $this->saveErrorLog($message);
             if ($pushType === config('temu.common_uri.token-info-push')) {
                 return ['success' => false, 'message' => $e->getTraceAsString()];
@@ -152,5 +153,30 @@ trait TemuHttp
             'host' => $host,
             'temu_host' => $temuHost,
         ];
+    }
+
+    /**
+     * @desc 获取推送级别
+     * @param  string  $pushType
+     * @param  array  $request
+     * @return string
+     */
+    private function getSendLevel(string $pushType, array $request): string
+    {
+        if (
+            $pushType === config('temu.common_uri.token-info-push')
+            || (in_array(
+                $pushType,
+                [
+                        'bulk.' . config('temu.common_uri.order-status-change'),
+                        config('temu.common_uri.order-status-change'),
+                    ]
+            )
+                && $request['orderStatus'] == 30)
+        ) {
+            return Feishu::LEVEL_WARN;
+        }
+
+        return Feishu::LEVEL_ERROR;
     }
 }
