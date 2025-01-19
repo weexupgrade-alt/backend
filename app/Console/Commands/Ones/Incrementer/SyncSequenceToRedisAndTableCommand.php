@@ -16,8 +16,6 @@ class SyncSequenceToRedisAndTableCommand extends Command
 
     protected $description = '同步pg中的sequences到 redis 和 sequence_records 表';
 
-    private $persistentPrefix = 'commodity'; // 持久化的前缀
-
     /**
      * @desc 迁移pg中的sequences到redis
      * @return void

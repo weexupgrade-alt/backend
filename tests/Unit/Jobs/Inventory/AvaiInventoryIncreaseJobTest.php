@@ -37,7 +37,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
      */
     public function testHandleWhenBulkCommodityNotExist()
     {
-        $job = new AvaiInventoryIncreaseJob(1, 1, BulkOutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, 1, null, BulkOutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
     }
@@ -47,7 +47,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
      */
     public function testHandleWhenCommodityNotExist()
     {
-        $job = new AvaiInventoryIncreaseJob(1, 1, OutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, 1, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
     }
@@ -108,7 +108,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
 
         \Queue::fake();
-        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, OutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($commodity->user_id), OrderLockJob::class);
@@ -133,7 +133,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, OutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $commodity->id, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($commodity->user_id), OrderBacklogLockJob::class);
@@ -190,7 +190,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
         ]);
 
         \Queue::fake();
-        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, BulkOutboundOrder::class);
+        $job = new AvaiInventoryIncreaseJob(1, $bulk->id, null, BulkOutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
         \Queue::assertPushedOn(BusinessEventsInventory::getQueue($bulk->user_id), OrderLockJob::class);

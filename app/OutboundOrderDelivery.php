@@ -52,6 +52,16 @@ class OutboundOrderDelivery extends AppModel implements Auditable
 
     protected $hidden = ['current_order'];
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->order?->orderId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     /**
      * 获取拥有的发货单明细
      * HasMany<BulkOutboundOrderDeliveryItem>

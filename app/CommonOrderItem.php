@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
 use Illuminate\Database\Eloquent\Model;
 
@@ -36,5 +37,24 @@ class CommonOrderItem extends Model
             'commodity_id' => $this->commodity_id,
             'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->get();
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::saved(function (CommonOrderItem $model) {
+            // 检测一下创建的订单，产品SKU barcode 字符数量是否正常
+            /** @phpstan-ignore-line */
+            $commodity = $model->commodity;
+            $sku = $commodity->SKU;
+            $barcode = $commodity->barCode;
+            if (strlen($sku) < 5) {
+                throw new LogicException('产品SKU：' . $sku . '，字符数量少于5位，请联系管理人员修改');
+            }
+            if (strlen($barcode) < 5) {
+                throw new LogicException('产品条码：' . $barcode . '，字符数量少于5位，请联系管理人员修改');
+            }
+        });
     }
 }

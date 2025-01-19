@@ -27,6 +27,7 @@ trait MessagesController
         $warehouseId = $request->input('warehouseId');
         $status = $request->input('status');
         $queryDateRange = $request->input("queryDateRange");
+        $orderId = $request->input('orderId');
 
         $query = Message::query();
 
@@ -52,15 +53,17 @@ trait MessagesController
                 $to = Carbon::parse($endDate)->endOfDay();
                 $query->whereBetween('created_at', [$from, $to]);
             })
+            ->when($orderId, function ($query) use ($orderId) {
+                $query->where('order_no', $orderId)
+                    ->orWhere('tracking_no', $orderId);
+            })
             ->when($multiSkuOrBarCode, function ($query) use ($multiSkuOrBarCode) {
                 $skuOrBarcodeArray = explode(',', $multiSkuOrBarCode);
                 $skuOrBarcodeArray = array_map('strval', $skuOrBarcodeArray);
 
-                $query->whereIn(DB::raw("content->>'barcode'"), $skuOrBarcodeArray)
-                    ->orWhereIn(DB::raw("content->>'bar_code'"), $skuOrBarcodeArray)
-                    ->orWhereIn(DB::raw("content->>'origin_barcode'"), $skuOrBarcodeArray)
-                    ->orWhereIn(DB::raw("content->>'origin_sku'"), $skuOrBarcodeArray)
-                    ->orWhereIn(DB::raw("content->>'sku'"), $skuOrBarcodeArray);
+                $query->whereIn('SKU', $skuOrBarcodeArray)
+                    ->orWhereIn('barcode', $skuOrBarcodeArray)
+                    ->orWhereIn('original_barcode', $skuOrBarcodeArray);
             });
         if ($status) {
             $query->where('status', $status);

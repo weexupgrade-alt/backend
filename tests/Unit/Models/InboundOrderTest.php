@@ -58,4 +58,17 @@ class InboundOrderTest extends FeatureTestCase
             $inboundOrder->customs_file_url
         );
     }
+
+    public function testCalcEntryId()
+    {
+        $today = date('ymd');
+        $user1 = factory(User::class)->create();
+        $id1 = InboundOrder::calcEntryId($user1->id);
+        $this->assertEquals('A' . $user1->id . $today, substr($id1, 0, -4));
+        $id1 = substr($id1, -4);
+        $id2 = InboundOrder::calcEntryId($user1->id);
+        $id2 = substr($id2, -4);
+        $this->assertNotEquals($id1, $id2);
+        $this->assertEquals($id1 + 1, $id2);
+    }
 }

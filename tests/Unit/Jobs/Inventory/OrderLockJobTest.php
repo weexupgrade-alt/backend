@@ -50,7 +50,7 @@ class OrderLockJobTest extends FeatureTestCase
     {
         list($bulk, $batch, $orderUnsufficiency) = $this->prepareBulkOrderData();
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
 
@@ -69,7 +69,7 @@ class OrderLockJobTest extends FeatureTestCase
         list($commodity, $batch, $orderUnsufficiency) = $this->prepareOrderData();
         $batch->delete();
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, null, OutboundOrder::class);
         $job->handle();
 
         $this->assertEquals(false, $orderUnsufficiency->refresh()->stock_sufficiency);
@@ -85,7 +85,7 @@ class OrderLockJobTest extends FeatureTestCase
         list($bulk, $batch, $orderUnsufficiency) = $this->prepareBulkOrderData();
         $batch->delete();
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
         $job->handle();
 
         $this->assertEquals(false, $orderUnsufficiency->refresh()->stock_sufficiency);
@@ -100,7 +100,7 @@ class OrderLockJobTest extends FeatureTestCase
     {
         list($commodity, $batch, $orderUnsufficiency) = $this->prepareOrderData();
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, null, OutboundOrder::class);
 
         // 使 TryLockItems 异常
         Commodity::banByCommodityId($commodity->id);
@@ -121,7 +121,7 @@ class OrderLockJobTest extends FeatureTestCase
     {
         list($bulk, $batch, $orderUnsufficiency) = $this->prepareBulkOrderData();
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
 
         // 使 TryLockItems 异常
         Commodity::banByCommodityId($bulk->id);
@@ -145,7 +145,7 @@ class OrderLockJobTest extends FeatureTestCase
         list($commodity, $batch, $orderUnsufficiency) = $this->prepareOrderData();
         Commodity::banByCommodityId($commodity->id);
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, null, OutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
 
@@ -164,7 +164,7 @@ class OrderLockJobTest extends FeatureTestCase
         list($bulk, $batch, $orderUnsufficiency) = $this->prepareBulkOrderData();
         Commodity::banByCommodityId($bulk->id);
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
 
@@ -184,7 +184,7 @@ class OrderLockJobTest extends FeatureTestCase
     public function testHandleWhileAlreadyLockedOrder()
     {
         list($commodity, $batch, $orderUnsufficiency) = $this->prepareOrderData();
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, null, OutboundOrder::class);
         // 此时假设该订单 已经被锁定了
         $orderUnsufficiency->stock_sufficiency = true;
         $orderUnsufficiency->save();
@@ -196,7 +196,7 @@ class OrderLockJobTest extends FeatureTestCase
     public function testHandleWhileAlreadyLockedBulkOrder()
     {
         list($bulk, $batch, $orderUnsufficiency) = $this->prepareBulkOrderData();
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
         // 此时假设该订单 已经被锁定了
         $orderUnsufficiency->stock_sufficiency = true;
         $orderUnsufficiency->save();
@@ -216,7 +216,7 @@ class OrderLockJobTest extends FeatureTestCase
         // 因为没有库存，所以 tryLockStockSufficiency 返回空数组
         $this->assertEmpty($orderUnsufficiency->tryLockStockSufficiency());
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, null, OutboundOrder::class);
         $job->handle();
 
         // stock_sufficiency 应当为 false
@@ -233,7 +233,7 @@ class OrderLockJobTest extends FeatureTestCase
         // 因为没有库存，所以 tryLockStockSufficiency 返回空数组
         $this->assertEmpty($orderUnsufficiency->tryLockStockSufficiency());
 
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
         $job->handle();
 
         // stock_sufficiency 应当为 false
@@ -244,7 +244,7 @@ class OrderLockJobTest extends FeatureTestCase
     {
         \Queue::fake();
         list($commodity, $batch, $orderUnsufficiency) = $this->prepareOrderData();
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, null, OutboundOrder::class);
 
         // errorCount 不为0，应当抛出一个异常
         $this->setPrivateValue($job, 'errorCount', 1);
@@ -255,7 +255,7 @@ class OrderLockJobTest extends FeatureTestCase
         \Queue::assertPushedOn('inventory_2', OrderLockJob::class);
 
         // 假设重试，应当正常运行
-        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, OutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $commodity, null, OutboundOrder::class);
         $job->handle();
         $this->assertEquals(true, $orderUnsufficiency->refresh()->stock_sufficiency);
     }
@@ -264,7 +264,7 @@ class OrderLockJobTest extends FeatureTestCase
     {
         \Queue::fake();
         list($bulk, $batch, $orderUnsufficiency) = $this->prepareBulkOrderData();
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
 
         // errorCount 不为0，应当抛出一个异常
         $this->setPrivateValue($job, 'errorCount', 1);
@@ -275,7 +275,7 @@ class OrderLockJobTest extends FeatureTestCase
         \Queue::assertPushedOn('inventory_2', OrderLockJob::class);
 
         // 假设重试，应当正常运行
-        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, BulkOutboundOrder::class);
+        $job = new OrderLockJob([$orderUnsufficiency->id], $bulk, null, BulkOutboundOrder::class);
         $job->handle();
         $this->assertEquals(true, $orderUnsufficiency->refresh()->stock_sufficiency);
     }

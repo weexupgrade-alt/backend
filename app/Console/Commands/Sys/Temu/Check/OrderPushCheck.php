@@ -21,11 +21,12 @@ class OrderPushCheck extends Command
     public function handle()
     {
         $error = [];
+        $warning = [];
         // 检查小包订单
         TemuQueryBatchOrderList::query()
             ->where('created_at', '>=', now()->subDays(2)->startOfDay())
             ->withTrashed()
-            ->chunkById(500, function ($temuOrders) use (&$error) {
+            ->chunkById(500, function ($temuOrders) use (&$error, &$warning) {
                 foreach ($temuOrders as $temuOrder) {
                     // 查找原始订单，查看是否需要进行推送判断
                     $order = OutboundOrder::query()
@@ -161,7 +162,7 @@ SQL;
                             $isSortedError = false;
                         });
                         if ($isSortedError) {
-                            $error[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的 sorted 状态变更推送记录";
+                            $warning[] = "小包订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的 sorted 状态变更推送记录";
                         }
                     }
                 }
@@ -171,7 +172,7 @@ SQL;
         TemuQueryBulkBatchOrderList::query()
             ->where('created_at', '>=', now()->subDays(2)->startOfDay())
             ->withTrashed()
-            ->chunkById(500, function ($temuOrders) use (&$error) {
+            ->chunkById(500, function ($temuOrders) use (&$error, &$warning) {
                 foreach ($temuOrders as $temuOrder) {
                     // 查找原始订单，查看是否需要进行推送判断
                     $order = OutboundOrder::query()
@@ -299,21 +300,28 @@ SQL;
                             $isSortedError = false;
                         });
                         if ($isSortedError) {
-                            $error[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的 sorted 状态变更推送记录";
+                            $warning[] = "大宗订单：orderListId：{$temuOrder->id}，batch_order_no：{$temuOrder->batch_order_no}，系统订单id：{$order->id}：{$order->orderId}，系统订单状态为：{$order->state}，但是temu订单没有成功的 sorted 状态变更推送记录";
                         }
                     }
                 }
             });
 
-        if (count($error) > 0) {
-            $title = '【TEMU订单推送】发现以下问题' . PHP_EOL;
-            $msg = implode(PHP_EOL . PHP_EOL, $error);
-            $content = $title . $msg;
+        foreach (
+            [
+                'error'   => Feishu::LEVEL_ERROR,
+                'warning' => Feishu::LEVEL_WARN,
+            ] as $type => $level
+        ) {
+            if (count($$type) > 0) {
+                $title = '【TEMU订单推送】发现以下问题' . PHP_EOL;
+                $msg = implode(PHP_EOL . PHP_EOL, $$type);
+                $content = $title . $msg;
 
-            // 输出到控制台
-            print_r($content);
-            echo PHP_EOL;
-            Feishu::sendNotifyText($content, Feishu::LEVEL_ERROR);
+                // 输出到控制台
+                print_r($content);
+                echo PHP_EOL;
+                Feishu::sendNotifyText($content, $level);
+            }
         }
     }
 }

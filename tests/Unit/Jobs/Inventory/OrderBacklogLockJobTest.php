@@ -150,7 +150,7 @@ class OrderBacklogLockJobTest extends FeatureTestCase
             'count' => 1,
         ]);
 
-        $job = new OrderBacklogLockJob([$orderSufficiency->id], BulkOutboundOrder::class);
+        $job = new OrderBacklogLockJob([$orderSufficiency->id], null, BulkOutboundOrder::class);
         $job->handle();
         $this->expectOutputString('');
 
