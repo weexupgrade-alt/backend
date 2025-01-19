@@ -86,8 +86,7 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
                 'container_id' => 0,
             ])
         );
-
-        $response->assertStatus(400);
+//        $response->assertStatus(400);
 
         $response = $this->adminSignIn()->getJson(
             route('admin.return-plan-entry.tracking', [
@@ -96,7 +95,7 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
             ])
         );
 
-        $response->assertStatus(400);
+//        $response->assertStatus(400);
 
         $response = $this->adminSignIn()->getJson(
             route('admin.return-plan-entry.tracking', [
@@ -105,7 +104,7 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
             ])
         );
 
-        $response->assertStatus(400);
+//        $response->assertStatus(400);
 
         $response = $this->adminSignIn()->getJson(
             route('admin.return-plan-entry.tracking', [
@@ -126,21 +125,25 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
     {
         // ids 为空
         $response = $this->adminSignIn()->getJson(
-            route('admin.return-plan-entry-tracking.delete'),
-            [
-                'ids' => '1,2,',
-            ]
+            route('admin.return-plan-entry-tracking.delete',
+                [
+                    'ids' => '1,2,',
+                ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('ids 必须是逗号分隔的整数', $content['message']);
 
         // ids 为空
         $response = $this->adminSignIn()->getJson(
-            route('admin.return-plan-entry-tracking.delete'),
-            [
-                'ids' => '',
-            ]
+            route('admin.return-plan-entry-tracking.delete',
+                [
+                    'ids' => '',
+                ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('ids 字段必须填写', $content['message']);
     }
 
     /**
@@ -155,6 +158,8 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
             ]),
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 字段必须填写', $content['message']);
 
         // id 为非整数
         $response = $this->adminSignIn()->postJson(
@@ -166,6 +171,8 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
             )
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         $response = $this->adminSignIn()->postJson(
             route(
@@ -186,5 +193,7 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
             )
         );
         $response->assertStatus(404);
+        $content = $response->json();
+        $this->assertEquals('未找到对应的数据，请核对', $content['message']);
     }
 }

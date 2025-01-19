@@ -40,6 +40,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         // id 小于 1
         $response = $this->getJson(
@@ -48,6 +50,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
     }
 
     /**
@@ -89,6 +93,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'query3' => 'query3',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('query1 字段必须填写', $content['message']);
 
         // 测试 query2 为空
         $response = $this->getJson(route('admin.return-plan-entries.search', [
@@ -97,6 +103,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'query3' => 'query3',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('query2 字段必须填写', $content['message']);
 
         // 测试 query1 >= 34 长度但 query3 为空
         $response = $this->getJson(route('admin.return-plan-entries.search', [
@@ -105,6 +113,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'query3' => '',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('query3不能为空', $content['message']);
     }
 
     /**
@@ -173,6 +183,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'state' => 'draft',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('warehouse id 的最小长度为 1 位', $content['message']);
 
         // 测试 queryDateRange 非法
         $response = $this->getJson(route('admin.return-plan-entries.list', [
@@ -184,6 +196,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'state' => 'draft',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('日期范围格式错误', $content['message']);
 
         // 测试 exportExcel 非 bool
         $response = $this->getJson(route('admin.return-plan-entries.list', [
@@ -195,17 +209,21 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'state' => 'draft',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('export excel 字符必须是 true 或 false', $content['message']);
 
         // 测试 state 错误
         $response = $this->getJson(route('admin.return-plan-entries.list', [
             'queryUserId' => 80000,
             'warehouseId' => 1,
-            'queryDateRange' => '2024-12-01,2024-12-31',
+            'queryDateRange' => '2024-12-01 - 2024-12-31',
             'multiOrderIdOrTrackingNo' => '',
             'exportExcel' => false,
             'state' => 'draft 1',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('选定的 状态 是无效的', $content['message']);
     }
 
     /**
@@ -225,6 +243,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'type' => 1,
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         // 测试 type 非法
         $response = $this->getJson(route('admin.return-plan-entries.print-label', [
@@ -232,6 +252,8 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'type' => 'abc',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('type 必须是个整数', $content['message']);
     }
 
     /**
@@ -249,11 +271,15 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
             'return_plan_entry' => 'abc',
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         // 测试 id 不存在
         $response = $this->deleteJson(route('admin.return-plan-entries.destroy', [
             'return_plan_entry' => 0,
         ]));
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
     }
 }

@@ -39,6 +39,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         // id 小于 1
         $response = $this->getJson(
@@ -47,6 +49,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
     }
 
     /**
@@ -75,6 +79,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         // id 小于 1
         $response = $this->putJson(
@@ -86,6 +92,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
 
         // photos 为空
         $response = $this->putJson(
@@ -97,6 +105,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('photos 字段必须填写', $content['message']);
 
         // photos 不是数组
         $response = $this->putJson(
@@ -108,6 +118,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('photos 必须是个数组', $content['message']);
 
         // photos 中有非字符串
         $response = $this->putJson(
@@ -119,5 +131,7 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('photos.1 必须是字符串', $content['message']);
     }
 }

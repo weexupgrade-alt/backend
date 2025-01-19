@@ -41,6 +41,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('选定的 状态 是无效的', $content['message']);
 
         // state 为空
         $response = $this->getJson(
@@ -49,6 +51,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('状态 字段必须填写', $content['message']);
     }
 
     /**
@@ -70,6 +74,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         // id 小于 1
         $response = $this->getJson(
@@ -78,6 +84,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ])
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
     }
 
     /**
@@ -106,6 +114,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('action 字段必须填写', $content['message']);
 
         // action 不在 in 中
         $response = $this->patchJson(
@@ -117,6 +127,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('选定的 action 是无效的', $content['message']);
 
         // action 为 change-barcode 时，new_barcode 为空
         $response = $this->patchJson(
@@ -128,6 +140,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals(' 产品不存在，请确认', $content['message']);
 
         // action 为 change-barcode 时，new_barcode 不是字符串
         $response = $this->patchJson(
@@ -140,6 +154,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('new barcode 必须是字符串', $content['message']);
 
         // id 不是整数
         $response = $this->patchJson(
@@ -151,6 +167,8 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 必须是个整数', $content['message']);
 
         // id 小于 1
         $response = $this->patchJson(
@@ -162,5 +180,7 @@ class ReturnPlanEntriesErrorsControllerTest extends FeatureTestCase
             ]
         );
         $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('id 的最小长度为 1 位', $content['message']);
     }
 }
