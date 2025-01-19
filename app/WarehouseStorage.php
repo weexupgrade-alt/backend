@@ -195,6 +195,16 @@ class WarehouseStorage extends Storage implements Auditable
         ];
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // , 请求批次uuid,操作人名称，操作人角色名
+        return [
+            sprintf("%s-%s-%s", $this->warehouse_id, $this->storage_area, $this->container_id),//仓库id-区域-储位号
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function histories()
     {
         return $this->hasMany(WarehouseStorageHistory::class, 'container_id', 'id');

@@ -273,10 +273,10 @@ abstract class BackendTaskService
             Helper::writeLog(
                 static::$logFile,
                 'Queue Selection'
-                    . ', type => ' . static::$type
-                    . ', userId => ' . $this->model->user_id
-                    . ', targetsCount => ' . count($this->model->targets)
-                    . ', queue => ' . $queue
+                . ', type => ' . static::$type
+                . ', userId => ' . $this->model->user_id
+                . ', targetsCount => ' . count($this->model->targets)
+                . ', queue => ' . $queue
             );
             if (!$queue) {
                 //交替使用两个队列，防止堵死
@@ -353,6 +353,10 @@ abstract class BackendTaskService
             $targets[$targetId] = [
             ];
         }
+        $originAudit = [
+            'request_audit' => \Helper::getCurrentRequestUUidAndUserAndRoleName(),
+        ];
+        $originParams = array_merge($originParams, $originAudit);
         return [$targets, $originParams, count($targets)];
     }
 
@@ -430,8 +434,8 @@ abstract class BackendTaskService
     /**
      * @param $targetId
      * @param $target
-     * @throws \Exception
      * @return int $succeedNum=成功数加N
+     * @throws \Exception
      */
     abstract protected function doJob($targetId, &$target): int;
 
@@ -573,9 +577,11 @@ abstract class BackendTaskService
         return $this->model->progress_total;
     }
 
-    public function getDetails()
+    public function getDetails($isDecorateTask = true)
     {
-        BackendTask::decorateTask($this->model);
+        if ($isDecorateTask) {
+            BackendTask::decorateTask($this->model);
+        }
         $details = $this->model->toArray();
         $details['failedDetails'] = [];
         foreach ($this->model->targets as $tId => $t) {
@@ -602,6 +608,6 @@ abstract class BackendTaskService
         $date = time();
         return ($userId ? $userId . '-' : null) .
             ($warehouseCode ? $warehouseCode . '-' : null) .
-            $date . '—' . static::$name  . $postfix;
+            $date . '—' . static::$name . $postfix;
     }
 }

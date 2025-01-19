@@ -252,7 +252,7 @@ class LockableOrder extends AppModel
         Helper::writeLog('inventory', 'CheckingOrderInventoryJob queue:' . json_encode($order->getAttributes()));
 
 
-        CheckingOrderInventoryJob::dispatch($order)
+        CheckingOrderInventoryJob::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
             ->onQueue($queue)
             ->afterCommit();
     }

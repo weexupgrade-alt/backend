@@ -743,7 +743,7 @@ return [
                 'values' => [
                     'admin.outbound-orders.parcel-img-archive'
                 ],
-            ]
+            ],
         ],
     ],
     [

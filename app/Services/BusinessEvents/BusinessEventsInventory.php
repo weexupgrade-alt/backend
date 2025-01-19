@@ -22,7 +22,7 @@ class BusinessEventsInventory extends BusinessEventsAbstract
     {
         $queue = self::getQueue($userId);
         Helper::writeLog('inventory', 'fireInventoryIncreaseEvent, queue=' . $queue . ' | warehouse=' . $warehouseId . '|commodity=' . $commodityId . "|delay=" . $delay);
-        AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId)
+        AvaiInventoryIncreaseJob::dispatch($warehouseId, $commodityId, Helper::getCurrentRequestUUidAndUserAndRoleName())
             ->onQueue($queue)
             ->delay(\now()->addSecond($delay));
     }
