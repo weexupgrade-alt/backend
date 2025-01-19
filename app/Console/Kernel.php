@@ -43,6 +43,7 @@ use App\Console\Commands\Ones\BigSmallMergeTwoStage\AddStorageTray\AddTrayStorag
 use App\Console\Commands\Ones\ClearDataCommand\ClearBulkCommodityData;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateCommodityWarehousesStorageArea;
 use App\Console\Commands\Ones\ClearDataCommand\UpdateWarehouseStorageData;
+use App\Console\Commands\Ones\Commodity\UpdateUserCommodityBarcodeAndSku;
 use App\Console\Commands\Ones\Fixtures\FixOldInventoryLogCommodityId;
 use App\Console\Commands\Ones\Incrementer\SyncSequenceToRedisAndTableCommand;
 use App\Console\Commands\Ones\ResetTimestampWithoutTimeZone;
@@ -284,6 +285,7 @@ class Kernel extends ConsoleKernel
         OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
         AddOriginTrackingNumberToTemuQueryBulkBatchOrders::class, // 为temu查询大宗批次订单添加原始跟踪号
         AddReturnOrderDestroyPermissionsToAdminRole20250112::class, // 给管理员分配退件订单删除权限
+        UpdateUserCommodityBarcodeAndSku::class,
     ];
 
     /**
