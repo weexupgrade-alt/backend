@@ -1162,10 +1162,10 @@ class UpdateUserCommodityBarcodeAndSku extends Command
 //            if ($commodity->isDirty()) {
 //                $commodity->save();
 //            }
-
             $commodity = Commodity::query()->withTrashed()->where('barCode', $barcode)->first();
 
             if (empty($commodity)) {
+                echo PHP_EOL;
                 $this->warn('没有查找到产品信息：' . $barcode);
                 continue;
             }
@@ -1181,7 +1181,7 @@ class UpdateUserCommodityBarcodeAndSku extends Command
                 // 查一下是否有库存占用
                 $storageExists = WarehouseStorageBoxCommodity::query()
                     ->where('commodity_id', $commodity->id)
-                    ->where('mount_count', '>', 0)
+                    ->where('mounted_count', '>', 0)
                     ->exists();
 
                 // 没有库存的话可以删除

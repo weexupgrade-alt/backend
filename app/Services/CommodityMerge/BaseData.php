@@ -305,7 +305,7 @@ class BaseData
                     // 查询小包出库单， 产品是否被业务占用
                     OutboundOrder::query()
                         ->whereNotIn('state', [OutboundOrder::STATE_FINISHED])
-                        ->where('created_at', '>=', '2024-03-01 00:00:00')
+//                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -328,7 +328,7 @@ class BaseData
                     // 查询大宗出库单， 产品是否被业务占用
                     BulkOutboundOrder::query()
                         ->whereNotIn('state', [BulkOutboundOrder::STATE_FINISHED])
-                        ->where('created_at', '>=', '2024-03-01 00:00:00')
+//                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -350,7 +350,7 @@ class BaseData
                     $result = [];
                     WarehouseStorageTask::query()
                         ->where('commodity_id', $commodityId)
-                        ->where('created_at', '>=', '2024-03-01 00:00:00')
+//                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereNotIn('status', [WarehouseStorageTask::STATUS_CANCELED, WarehouseStorageTask::STATUS_REJECTED, WarehouseStorageTask::STATUS_FINISHED])
                         ->chunkById(1000, function ($tasks) use (&$result) {
                             foreach ($tasks as $task) {
@@ -371,7 +371,7 @@ class BaseData
                     // 查询大宗退仓订单， 产品是否被业务占用
                     ReturnPlanEntry::query()
                         ->whereNotIn('state', [ReturnPlanEntry::STATE_CHECKED, ReturnPlanEntry::SHOW_STATE_DELETED])
-                        ->where('created_at', '>=', '2024-03-01 00:00:00')
+//                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
@@ -394,7 +394,7 @@ class BaseData
                     // 查询小包退件订单， 产品是否被业务占用
                     ReturnOrder::query()
                         ->whereNotIn('state', [ReturnOrder::SHOW_STATE_DELETED, ReturnOrder::STATE_FINISHED])
-                        ->where('created_at', '>=', '2024-03-01 00:00:00')
+//                        ->where('created_at', '>=', '2024-03-01 00:00:00')
                         ->whereHas('items', function ($query) use ($commodityId) {
                             return $query->where('commodity_id', $commodityId);
                         })
