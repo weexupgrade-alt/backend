@@ -992,7 +992,7 @@ class OutboundOrdersController extends BaseController
 
 
     /**
-     * @desc 打印运单|平台自提直连|ups承运
+     * @desc 打印运单|平台自提直连|ups承运 - backendTask任务
      * @param $id
      * @return JsonResponse
      * @throws LogicException|Exception
