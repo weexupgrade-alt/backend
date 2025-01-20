@@ -1385,7 +1385,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function shipToAddress()
     {
-        return $this->shipTo;
+        if ($this->shipTo){
+            return $this->shipTo;
+        }
+        // @whj-notice ，由于地址和订单，是多态关联的关系，这里如果是用 OutboundOrder::class 来读取地址，
+        // 会读不到 orderable_type = BulkOutboundOrder::class 的地址。 所以这里直接通过 id 来查地址
+        // 类似的临时改动有 hasManyItems ，后面需要去掉
+        return OrderAddress::query()->where('orderable_id', $this->id)->first();
     }
 
     public function shipItems()

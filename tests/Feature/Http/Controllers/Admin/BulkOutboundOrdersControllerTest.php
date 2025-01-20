@@ -210,10 +210,8 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
                 'user_id' => 80000
             ]);
 
-            factory(OrderAddress::class)->create([
-                'orderable_id' => $bulkOutboundOrder->id,
-                'orderable_type' => OutboundOrder::class,
-            ]);
+            $bulkOutboundOrder->shipTo()->create();
+
             $bulkOutboundOrder->items()->create([
                 'commodity_id' => $commodity->id,
                 'count' => 1,

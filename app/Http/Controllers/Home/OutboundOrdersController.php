@@ -908,7 +908,7 @@ class OutboundOrdersController extends BaseController
                 ];
             }
 
-            $shipTo = $originOrder->shipTo()->first();
+            $shipTo = $originOrder->shipToAddress()->first();
             $formData = [
                 'shipping_channel_key' => $order->shipping_channel_key,
                 'ship_from' => [
@@ -968,7 +968,7 @@ class OutboundOrdersController extends BaseController
                 $commoditiyData[] = $itemData;
             }
 
-            $shipTo = $originOrder->shipTo;
+            $shipTo = $originOrder->shipToAddress();
             $formData = [
                 'consigneeAddress' => [
                     'street1' => $shipTo->street1,
