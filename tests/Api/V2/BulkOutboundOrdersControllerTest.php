@@ -154,12 +154,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         factory(OrderItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => BulkOutboundOrder::class,
             'orderable_id' => $order->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id,
-            'orderable_type' => OutboundOrder::class,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         return $order;
     }

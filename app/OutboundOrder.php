@@ -320,6 +320,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->morphMany(OrderItem::class, 'orderable');
     }
 
+    /**
+     * @whj-notice
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * 临时兼容，因为如果通过 OutboundOrder::items 多态关联，拿不到 BulkOutboundOrder 的 items
+     * 所以有这样一个临时函数，用于获取 items
+     * 后面 BulkOutboundOrder 和 OutboundOrder 合并后， 可以删除这个函数
+     */
+    public function hasManyItems()
+    {
+        return $this->hasMany(OrderItem::class, 'orderable_id');
+    }
+
 
     // IChargeable implements
     public function getOrderId()

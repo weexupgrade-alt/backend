@@ -159,7 +159,8 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'is_transport' => false,
         ]);
 
-        $item = factory(WarehouseStorageBoxCommodity::class)->create([
+
+        $item = factory(WarehouseStorageBoxCommodity::class)->make([
             'commodity_id' => $bulk->id,
             'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
@@ -170,6 +171,7 @@ class AvaiInventoryIncreaseJobTest extends FeatureTestCase
             'container_id' => $container->container_id,
             'warehouse_id' => 1,
         ]);
+        $item->saveQuietly();
 
         $container->take_batch_id = $item->id;
         $container->take_batch_time = $item->put_on_at;
