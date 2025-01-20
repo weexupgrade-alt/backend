@@ -5,10 +5,13 @@ namespace App\Services\Charge\Manager;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\Services\Charge\ChargeItem;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class ReturnPlanEntryManager extends ChargeManager
 {
+    public const PACKAGE_NAME_RETURN_PLAN = 'return_plan';
+
     public function __construct(ReturnPlanEntry $entry)
     {
         $this->chargeable = $entry;
@@ -23,6 +26,45 @@ class ReturnPlanEntryManager extends ChargeManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $itemsCount = 0; // 清点和优先入库都使用 itemsCount 计算
+        $inboundFirst = $this->chargeable->is_inbound_first ?? false;
+        $boxesWithSkusCount = [];
+
+        // note: 如果不 refresh ，后面则无法获取 item，原因未知。
+        $this->chargeable->refresh();
+        foreach ($this->chargeable->items as $item) {
+            $itemsCount += $item->count;
+        }
+        foreach ($this->chargeable->boxes as $box) {
+            $boxesWithSkusCount[] = $box->items()->get()->mapWithKeys(function ($item) {
+                return [$item->commodity_id => $item->count];
+            })->toArray();
+        }
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'is_inbound_first' => $inboundFirst,
+            'items_count' => $itemsCount,
+            'boxes_with_skus_count' => $boxesWithSkusCount
+        ];
+        return $service->getChargePackages(
+            self::PACKAGE_NAME_RETURN_PLAN,
+            UserPanelService::PACKAGE_TYPE_RETURN_PLAN,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+    }
+    public function doChargeSuccess()
+    {
+        $this->comparePriceTables();
     }
 
     public function executeChargeAtOnce($force = false)

@@ -69,6 +69,16 @@ class ReturnPlanEntryError extends Model implements Auditable
         'actions',
     ];
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->user_id . '-' . $this->id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function getActionsAttribute()
     {
         // discard 弃置
@@ -126,15 +136,13 @@ class ReturnPlanEntryError extends Model implements Auditable
         return $actions;
     }
 
-
-    public function getCurrencyAttribute()
+    public function getWarehouseIdAttribute()
     {
         // 如果头程存在
         $entry = $this->entry;
         if (isset($entry)) {
             // 通过头程仓库获取币种参数
-            $warehouseId = $entry->warehouse_id;
-            return Warehouse::getCurrencyForWarehouseId($warehouseId);
+            return $entry->warehouse_id;
         }
         $entryBox = $this->entryBox;
         if (isset($entryBox)) {
@@ -142,11 +150,14 @@ class ReturnPlanEntryError extends Model implements Auditable
             $entry = $entryBox->entry;
             if (isset($entry)) {
                 // 通过头程仓库获取币种参数
-                $warehouseId = $entry->warehouse_id;
-                return Warehouse::getCurrencyForWarehouseId($warehouseId);
+                return $entry->warehouse_id;
             }
         }
         throw new LogicException('未查找到关联头程');
+    }
+    public function getCurrencyAttribute()
+    {
+        return Warehouse::getCurrencyForWarehouseId($this->warehouse_id);
     }
 
     public function scopeWaitingForProcess($query)
@@ -289,7 +300,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function doCharge($type, $term = null, $hasBill = false)
     {
         $chargeManager = $this->getChargeManager();
-        $chargeManager->setMeta(['warehouse_id' => 0]);
+        $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id]);
         $chargeManager->setChargeType($type);
         $chargeManager->doCharge($term, $hasBill);
     }
