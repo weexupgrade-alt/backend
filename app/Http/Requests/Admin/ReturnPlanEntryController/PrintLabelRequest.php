@@ -15,14 +15,12 @@ class PrintLabelRequest extends FormRequest
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('id'),
             ],
             'type' => [
                 'required',
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('type'),
             ],
         ];
     }

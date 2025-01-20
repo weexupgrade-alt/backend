@@ -15,7 +15,6 @@ class UpdateRequest extends FormRequest
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('return_plan_entry_error'),
             ],
             'photos' => [
                 'required',

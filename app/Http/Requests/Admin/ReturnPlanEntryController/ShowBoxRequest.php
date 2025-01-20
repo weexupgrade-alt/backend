@@ -15,7 +15,6 @@ class ShowBoxRequest extends FormRequest
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('id'),
             ],
         ];
     }

@@ -15,7 +15,6 @@ class ShowRequest extends FormRequest
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('error'),
             ],
         ];
     }

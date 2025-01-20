@@ -15,7 +15,6 @@ class UpdateRequest extends FormRequest
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('error'),
             ],
             'action' => [
                 'required',

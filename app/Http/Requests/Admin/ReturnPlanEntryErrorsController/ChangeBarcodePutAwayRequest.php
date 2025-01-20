@@ -16,7 +16,6 @@ class ChangeBarcodePutAwayRequest extends FormRequest
                 'integer',
                 'min:1',
                 'bail',
-                new SnowflakeId('id'),
             ],
             'shelves_data' => [
                 'nullable',
