@@ -79,33 +79,6 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
         );
         $response->assertOk();
 
-        // storage_area 为 rack 时，container_id 为0
-        $response = $this->adminSignIn()->getJson(
-            route('admin.return-plan-entry.tracking', [
-                'storage_area' => 'rack',
-                'container_id' => 0,
-            ])
-        );
-//        $response->assertStatus(400);
-
-        $response = $this->adminSignIn()->getJson(
-            route('admin.return-plan-entry.tracking', [
-                'storage_area' => 'rack',
-                'container_id' => -1,
-            ])
-        );
-
-//        $response->assertStatus(400);
-
-        $response = $this->adminSignIn()->getJson(
-            route('admin.return-plan-entry.tracking', [
-                'storage_area' => 'rack',
-                'container_id' => 'string',
-            ])
-        );
-
-//        $response->assertStatus(400);
-
         $response = $this->adminSignIn()->getJson(
             route('admin.return-plan-entry.tracking', [
                 'storage_area' => 'rack',
@@ -125,10 +98,12 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
     {
         // ids 为空
         $response = $this->adminSignIn()->getJson(
-            route('admin.return-plan-entry-tracking.delete',
+            route(
+                'admin.return-plan-entry-tracking.delete',
                 [
                     'ids' => '1,2,',
-                ])
+                ]
+            )
         );
         $response->assertStatus(400);
         $content = $response->json();
@@ -136,10 +111,12 @@ class ReturnPlanEntriesStoragesControllerTest extends FeatureTestCase
 
         // ids 为空
         $response = $this->adminSignIn()->getJson(
-            route('admin.return-plan-entry-tracking.delete',
+            route(
+                'admin.return-plan-entry-tracking.delete',
                 [
                     'ids' => '',
-                ])
+                ]
+            )
         );
         $response->assertStatus(400);
         $content = $response->json();

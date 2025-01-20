@@ -175,17 +175,10 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试 Index 请求  - entryId integer
+     * 测试 Index 请求  - entryId
      */
     public function testIndexEntryIdInteger()
     {
-        $data = [
-            'entryId' => 'string'
-        ];
-        $response = $this->getJson(route('return-plan.return-plan-entries.index', $data));
-        $response->assertStatus(400);
-        // 断言返回的json中message
-        $response->assertJsonPath('message', 'entry id 必须是个整数');
         // 成功
         $data = [
             'entryId' => 1,

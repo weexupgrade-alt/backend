@@ -16,8 +16,8 @@ class WarehouseStorageRequest extends FormRequest
                 'in:stack,rack'
             ],
             'container_id' => [
-                'string',
                 'nullable',
+                'string',
             ],
             GeneralParameterValidationParams::$validateWarehouseIdBig['rule'],
         ];
