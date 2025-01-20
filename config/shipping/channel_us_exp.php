@@ -48,7 +48,7 @@ return [
         'price_table_weight_unit' => 'g',
         'vol_weight_parameter' => 6000,
         'zone_table' => 'osm_zone',
-        // 'use_remote_zone' => 'true',
+        'use_remote_zone' => 'true',
         'remote_extra_table' => 'osm_zone',
         'remote_extra_price' => [
             'default' => 1.75,
@@ -92,7 +92,7 @@ return [
         'price_table_weight_unit' => 'g',
         'vol_weight_parameter' => 6000,
         'zone_table' => 'osm_zone',
-        // 'use_remote_zone' => 'true',
+        'use_remote_zone' => 'true',
         'remote_extra_table' => 'osm_zone',
         'remote_extra_price' => [
             'default' => 1.75,

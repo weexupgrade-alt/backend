@@ -163,7 +163,7 @@ return [
         'price_table' => 'dhl_ec_exp_max',
         'price_table_weight_unit' => 'g',
         'use_warehouse_zone' => 'true',
-        // 'use_remote_zone' => 'true',
+        'use_remote_zone' => 'true',
         'remote_extra_table' => 'dhl_zone',
         'remote_extra_price' => [
             'default' => 1.75,
