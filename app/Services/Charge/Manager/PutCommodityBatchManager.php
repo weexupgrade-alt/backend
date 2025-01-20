@@ -241,6 +241,7 @@ class PutCommodityBatchManager extends ChargeManager
         $priceTable = WarehouseStorageBoxCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
         $discount = $this->chargeable->getRawStorageChargeDiscount();
 
+        // dd($priceTable);
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
             list($chargeMoney, $logMeta) = $this->getBoxItemCharge($_boxItem, $this->commodity, $priceTable, $discount);
@@ -253,6 +254,7 @@ class PutCommodityBatchManager extends ChargeManager
                 }
             }
         }
+        // dd($totalChargeMoney);
 
         //任何批次如果不为0，则至少收1美分
         if ($totalChargeMoney > 0) {
@@ -311,6 +313,7 @@ class PutCommodityBatchManager extends ChargeManager
         //这里的价格计算都要保持足够精度，留待合并
         $originPrice = $boxItem->getCurrentPrice($priceTable);
         $charge = $originPrice * $totalVolume;
+        // dd($originPrice, $totalVolume, $charge);
         $discount = $boxItem->getStorageChargeDiscountByPath($discount, $commodityType, $putOnDays);
         $finalCharge = ChargeManager::countMoneyByDiscount($charge, $discount, 6);
 
