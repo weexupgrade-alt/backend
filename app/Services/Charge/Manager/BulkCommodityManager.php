@@ -68,85 +68,32 @@ class BulkCommodityManager extends ChargeManager
     {
         $size = $this->chargeable->height + $this->chargeable->length + $this->chargeable->width;
         $weight = $this->chargeable->weight;
+        $chargeWeight = max($size / 6, $weight);
         $hasBattery = $this->chargeable->hasBattery;
 
-        $sizePrice = 0;
-        if ($size < 75) {
-            $sizePrice =  Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.1,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
-        } elseif ($size >= 75 && $size <= 130) {
-            $sizePrice =  Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.3,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
-        } elseif ($size > 130) {
-            $sizePrice =  Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 2,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
-        }
-
+        // 1. 去掉尺寸计费
+        // 2. 计费重: 体积/6 和 产品重量比较取最大值
+        // 3. 弃置费:
+        //      计费重 <= 5KG = 0.5
+        //      计费重 > 5KG = 0.3/KG（向上取整）
+        // 4. 如果有电池：弃置费 = 基础弃置费 * 1.3
         $weightPrice = 0;
-        if ($weight <= 6800 && $hasBattery) {
-            $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.5,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
+        if ($chargeWeight <= 5000) {
+            $weightPrice = 0.5;
+        } elseif ($chargeWeight > 5000) {
+            $weightPrice = ceil($chargeWeight / 1000) * 0.3;
         }
 
-        if (6800 < $weight && $weight <= 13600) {
-            $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.2,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
-
-            if ($hasBattery) {
-                $weightPrice = Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 0.2 + 1,
-                    Warehouse::CURRENCY_CAD => 0,
-                ], $this->chargeable->currency);
-            }
-        } elseif (13600 < $weight && $weight <= 22670) {
-            $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.5,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
-
-            if ($hasBattery) {
-                $weightPrice = Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 0.5 + 1.5,
-                    Warehouse::CURRENCY_CAD => 0,
-                ], $this->chargeable->currency);
-            }
-        } elseif (22670 < $weight && $weight <= 31750) {
-            $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 1,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
-
-            if ($hasBattery) {
-                $weightPrice = Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 1 + 2,
-                    Warehouse::CURRENCY_CAD => 0,
-                ], $this->chargeable->currency);
-            }
-        } elseif ($weight > 31750) {
-            $weightPrice = Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 5,
-                Warehouse::CURRENCY_CAD => 0,
-            ], $this->chargeable->currency);
-
-            if ($hasBattery) {
-                $weightPrice = Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 5 + 10,
-                    Warehouse::CURRENCY_CAD => 0,
-                ], $this->chargeable->currency);
-            }
+        if ($hasBattery) {
+            $weightPrice = $weightPrice * 1.3;
         }
 
-        $usdCharge = ($sizePrice + $weightPrice) * $this->chargeable->transferCount;
+        $weightPrice = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => $weightPrice,
+            Warehouse::CURRENCY_CAD => 0,
+        ], $this->chargeable->currency);
+
+        $usdCharge = round($weightPrice * $this->chargeable->transferCount, 2);
 
         // 以上是美元计费
         // 一下是加元计费
