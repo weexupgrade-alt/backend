@@ -43,7 +43,9 @@ class BulkOrderBillToThirdManager extends BulkOutboundOrderManager
         $extraParam = [
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
-            'boxes_weights' => $boxesWeights
+            'boxes_weights' => $boxesWeights,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         return $service->getChargePackages(
             self::PACKAGE_NAME_BILL_TO_THIRD,

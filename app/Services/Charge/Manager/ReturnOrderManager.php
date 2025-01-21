@@ -34,6 +34,10 @@ class ReturnOrderManager extends ChargeManager
 
     public function chargeItemsAtOnceUserPanel()
     {
+        if($this->chargeable->isUserDefinedChannelOrder()){
+            // 自选渠道不计算
+            return collect();
+        }
         $service = app('user_panel');
 
         $length = $this->chargeable->length;
@@ -53,6 +57,8 @@ class ReturnOrderManager extends ChargeManager
             'height' => $height,
             'weight' => $weight,
             'total_volume' => $totalVolume,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
             self::PACKAGE_NAME_RETURN_ORDER,
