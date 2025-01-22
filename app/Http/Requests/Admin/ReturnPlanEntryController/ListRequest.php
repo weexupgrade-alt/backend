@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\ReturnPlanEntryController;
 use App\ReturnPlanEntry;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ListRequest extends FormRequest
 {
@@ -25,8 +26,7 @@ class ListRequest extends FormRequest
                 'string',
             ],
             'exportExcel' => [
-                'nullable',
-                'boolean',
+                Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],
             'state' => [
                 'nullable',

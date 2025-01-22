@@ -391,7 +391,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('return-plan-entries/box/{id}', 'ReturnPlanEntriesController@showBox')->name('admin.return-plan-entries.show-box');
     Route::get('return-plan-entries/search', 'ReturnPlanEntriesController@search')->name('admin.return-plan-entries.search');
     Route::get('return-plan-entries/list', 'ReturnPlanEntriesController@list')->name('admin.return-plan-entries.list');
-    Route::patch('return-plan-entries/warehouse', 'ReturnPlanEntriesController@warehousePlan')->name('admin.return-plan-entries.warehouse');
     Route::get('return-plan-entries/print-label/{id}/{type}', 'ReturnPlanEntriesController@printLabel')->name('admin.return-plan-entries.print-label');
     Route::resource('return-plan-entries', 'ReturnPlanEntriesController', ['as' => 'admin']);
 

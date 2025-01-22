@@ -6,6 +6,7 @@ use App\ReturnPlanEntry;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexRequest extends FormRequest
 {
@@ -15,9 +16,11 @@ class IndexRequest extends FormRequest
             'state'          => 'nullable|string|in:' . implode(',', [
                     ReturnPlanEntry::STATE_DRAFT,
                     ReturnPlanEntry::STATE_CONFIRMED,
-                    ReturnPlanEntry::STATE_CHECKING,
                     ReturnPlanEntry::STATE_CHECKED,
-                    ReturnPlanEntry::SHOW_STATE_DELETED
+                    ReturnPlanEntry::STATE_CHECKING,
+                    ReturnPlanEntry::SHOW_STATE_DELETED,
+                    'stock_take',
+                    'waiting_check'
                 ]),
             'entryId'        => [
                 'nullable',
@@ -29,7 +32,7 @@ class IndexRequest extends FormRequest
                     return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
                 },
             ],
-            'exportExcel'    => 'nullable|boolean',
+            'exportExcel' => Rule::in(GeneralParameterValidationParams::$validateBoolean)
         ];
     }
 }

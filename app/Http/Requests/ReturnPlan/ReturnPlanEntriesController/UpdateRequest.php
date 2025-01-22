@@ -5,6 +5,7 @@ namespace App\Http\Requests\ReturnPlan\ReturnPlanEntriesController;
 use App\Rules\SnowflakeId;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateRequest extends FormRequest
 {
@@ -18,9 +19,9 @@ class UpdateRequest extends FormRequest
                 'bail',
             ],
             'data'                        => ['required', 'array'],
-            'data.hasCantSoldBarcodes'    => ['required', 'boolean'],
-            'data.is_truck'               => ['required', 'boolean'],
-            'data.is_check_repair'        => ['required', 'boolean'],
+            'data.hasCantSoldBarcodes'    => Rule::in(GeneralParameterValidationParams::$validateBoolean),
+            'data.is_truck'               => Rule::in(GeneralParameterValidationParams::$validateBoolean),
+            'data.is_check_repair'        => Rule::in(GeneralParameterValidationParams::$validateBoolean),
             'data.type'                   => ['required', 'string'],
             'data.boxes'                  => ['required', 'array', 'min:1'],
             'data.boxes.*.box_id'         => ['required', 'integer', 'min:1'],

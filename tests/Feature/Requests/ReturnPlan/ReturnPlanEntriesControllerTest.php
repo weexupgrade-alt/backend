@@ -252,7 +252,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $response = $this->getJson(route('return-plan.return-plan-entries.index', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', 'export excel 字符必须是 true 或 false');
+        $response->assertJsonPath('message', '选定的 export excel 是无效的');
         // 成功
         $data = [
             'exportExcel' => true,
@@ -330,17 +330,15 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
                                 'count' => 1,
                             ]
                         ],
-                        'trackingNumber' => 'string',
+                        'trackingNumber' => 'string§§§§',
                     ]
-                ]
+                ],
             ],
         ];
         $response = $this->postJson(route('return-plan.return-plan-entries.store', $data));
         $response->assertStatus(400);
-        //data.hasCantSoldBarcodes 字段必须填写
-        $response->assertJsonPath('message', 'data.has cant sold barcodes 字段必须填写');
-        //把 data.hasCantSoldBarcodes 加上
-        $data['data']['hasCantSoldBarcodes'] = true;
+        $response->assertJsonPath('message', 'data.boxes.0.trackingNumber 格式是无效的');
+        $data['data']['boxes'][0]['trackingNumber'] = 'admin123456';
         $response = $this->postJson(route('return-plan.return-plan-entries.store', $data));
         $response->assertStatus(200);
     }

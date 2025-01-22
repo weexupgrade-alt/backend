@@ -210,7 +210,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(400);
         $content = $response->json();
-        $this->assertEquals('export excel 字符必须是 true 或 false', $content['message']);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
 
         // 测试 state 错误
         $response = $this->getJson(route('admin.return-plan-entries.list', [
