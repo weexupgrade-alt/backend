@@ -1348,9 +1348,15 @@ class OutboundOrdersController extends BaseController
         return $this->response($boxes);
     }
 
+    /**
+     * @desc 出库单-打印拣货单(批量中转)[等待分箱|等待tracking|等待箱唛]-无backendTask
+     * @param $id
+     * @param  PrintPickListRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function printPickList($id, PrintPickListRequest $request)
     {
-        /** @var BulkOutboundOrder $order */
         $order = BulkOutboundOrder::find($id);
 
         if (!$order->canPrintBatch()) {
@@ -1360,8 +1366,12 @@ class OutboundOrdersController extends BaseController
         // 转运订单
         if ($order->is_transport) {
             $commodities = $order->commodityStorages();
-
-            return view('admin.bulk.outbound-orders.pick-list-transport', ['order' => $order, 'commodities' => $commodities]);
+            foreach ($commodities as $commodity) {
+                $commodity['storages']->each(function ($storage) {
+                    $storage->load(['box.container', 'box.entryBox']);
+                });
+            }
+            return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => $commodities, 'pickLists' => null, 'is_transport' => true]);
         } else {
             // 非转运订单
             $pickLists = [];
@@ -1382,7 +1392,12 @@ class OutboundOrdersController extends BaseController
                 }
             }
 
-            return view('admin.bulk.outbound-orders.pick-list', ['order' => $order, 'pickLists' => $pickLists]);
+            foreach ($pickLists as $pickList) {
+                $pickList->barcode = $pickList->commodity->barCode;
+                $pickList->join_container_id = $pickList->container->join_container_id;
+                $pickList->total_mounted_count = $pickList->container->total_mounted_count;
+            }
+            return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'commodities' => null, 'pickLists' => $pickLists, 'is_transport' => false]);
         }
     }
 
