@@ -239,6 +239,16 @@ class WarehouseStorageTask extends Model implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 商品SKU, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->commodity?->SKU . '-' . $this->commodity?->user_id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function getActionsAttribute()
     {
         // cancel 取消
@@ -854,6 +864,8 @@ class WarehouseStorageTask extends Model implements Auditable
             $task->log()->create([
                 'meta' => [
                     'from_container_id' => $fromContainer->id,
+                    'from_storage_area' => $fromContainer->storage_area,
+                    'from_container_id' => $fromContainer->container_id,
                 ],
             ]);
             // 如果是跨区域转移(大宗/小包)，需要生成下架方案

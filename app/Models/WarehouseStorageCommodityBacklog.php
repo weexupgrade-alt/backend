@@ -53,6 +53,16 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
         'put_on_at' => 'datetime',
     ];
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 商品SKU, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->commodity?->SKU . '-' . $this->commodity?->user_id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public static function sourceToName($source)
     {
         $name = "";
