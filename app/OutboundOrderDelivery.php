@@ -356,7 +356,7 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         // 去掉渠道显性判断 FedEx_GRD_LARGE 4. 平台自提（直连）三方账号是否必填
 
         // 验证第三方账号
-        if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this->order)) { /** @phpstan-ignore-line */
+        if ($shippingChannel && true === $shippingChannel->validateThirdPartyAccount($this->order)) { /** @phpstan-ignore-line */
             return true;
         }
 
