@@ -12,7 +12,7 @@ class RestoreSequenceRecordsCommand extends Command
 {
     use ConfirmableTrait;
 
-    protected $signature = 'manuals:restore-sequence-records';
+    protected $signature = 'manuals:restore-sequence-records {--days= : 恢复多少天内的数据}';
 
     protected $description = '将 sequence_records 表的(部分)序列恢复到 Redis 中';
 
@@ -25,8 +25,17 @@ class RestoreSequenceRecordsCommand extends Command
 
         $this->line('开始恢复序列数据');
 
+        $days = intval($this->option('days'));
         // 先同步持久化数据 产品条码序列
-        $query = SequenceRecord::query()->where('persistent', true)->orWhere('updated_at', '>', Carbon::now()->startOfDay());
+        $query = SequenceRecord::query()->where('persistent', true);
+
+        if ($days) {
+            $query->orWhere('updated_at', '>', Carbon::now()->subDays($days));
+            $this->line("恢复持久化与 {$days} 天内的数据");
+        } else {
+            $query->orWhere('updated_at', '>', Carbon::now()->startOfDay());
+            $this->line("恢复持久化与当天的序列");
+        }
 
         $count = $query->count();
         $this->line("共有 {$count} 条数据需要恢复");

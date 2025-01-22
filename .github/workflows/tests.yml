@@ -10,20 +10,55 @@ on:
       - "subject/**"
 
 jobs:
+  get-testsuites:
+    runs-on: ubuntu-22.04
+    outputs:
+      testsuites: ${{ steps.get_pr.outputs.testsuites }}
+    steps:
+      - name: Get PR description
+        id: get_pr
+        run: |
+          set -x 
+          PR_BODY=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}")
+           
+          # 提取 PR 描述中的符合 "RUN" 开头的复选框并检查是否选中
+          TEST_SUITES=()
+          
+          # 查找所有匹配的复选框，检查其状态
+          CHECKED=$(echo "$PR_BODY" | grep -oP '\- \[x\] RUN [a-zA-Z-]*' || true)
+          if [ -z "$CHECKED" ]; then
+            # 如果没有勾选任何复选框，使用默认的测试套件
+            TEST_SUITES=("Api" "Feature" "Feature-Http" "Commands" "Unit-Models-Default" "Unit-Models-HttpControllers-Default" "Unit-Models-HttpControllers-Admin" "Unit-Services")
+          else
+            # 如果有勾选复选框，提取测试套件名称
+           
+            while read -r line; do
+              TEST_SUITE=$(echo "$line" | sed -E 's/- \[x\] RUN (.*)/\1/' | tr -d '\r' | sed 's/^ *//;s/ *$//')
+              echo "Extracted TEST_SUITE: $TEST_SUITE"
+              TEST_SUITES+=("$TEST_SUITE")
+            done <<< "$CHECKED"
+          fi
+          
+          TEST_SUITES_STRING=$(printf '%s\n' "${TEST_SUITES[@]}" | jq -R . | jq -s -c .)
+          echo "testsuites=$TEST_SUITES_STRING" >> $GITHUB_OUTPUT
+          echo "testsuites: ${TEST_SUITES_STRING}"  # 调试：打印最终的测试套件字符串
   #############
   # Run tests
   #############
   tests:
+    needs: get-testsuites 
     strategy:
       fail-fast: false
       matrix:
         php-version: [ '8.0' ]
         postgres-version: [ '15.3' ]
-        testsuite: [ Api, Feature, Feature-Http, Commands, Unit-Models-Default, Unit-Models-HttpControllers-Default, Unit-Models-HttpControllers-Admin, Unit-Services ]
+        testsuite:  ${{ fromJson(needs.get-testsuites.outputs.testsuites) }}
 
     name: "Zipto Unit Test"
     runs-on: ubuntu-22.04
 
+    
     # postgres,redis install
     services:
       postgres:
@@ -43,7 +78,6 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
-
       # PHP
       - name: Setup PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2

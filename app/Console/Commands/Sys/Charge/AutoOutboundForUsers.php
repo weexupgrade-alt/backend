@@ -39,7 +39,7 @@ class AutoOutboundForUsers extends Command
         Helper::writeLog('auto-outbound-for-users', $message);
     }
 
-    private $userIds = [82911, 82945, 82350];
+    private $userIds = [82945, 82350];
 
     /**
      * Execute the console command.
@@ -50,8 +50,14 @@ class AutoOutboundForUsers extends Command
         $orders = OutboundOrder::whereIn("user_id", $this->userIds)
             ->where('state', 'sorted')
             ->where('warehouse_id', 1)
-            ->where('item_count', 1)
-            ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER) // 先限定小包订单，也是原先的需求
+            ->where(function ($query) {
+                // 用户82350 需要多单和单单都出， 其他两个用户只出单单
+                $query->where(function ($q) {
+                    $q->where('user_id', '!=', 82350)
+                        ->where('item_count', 1);
+                })->orWhere('user_id', 82350);
+            })
+            ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
             ->cursor();
 
         $count = $orders->count();

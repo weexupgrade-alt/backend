@@ -97,6 +97,16 @@ class ReturnOrder extends ShippingOrder implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->orderId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public static function getFilters()
     {
         return [
@@ -317,12 +327,8 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return $this->shipFromAddress()->postal_code;
     }
 
-    /**
-     * @deprecated
-     */
     public function getCustomCountryCode()
     {
-        \App\Helper::deprecatedLog('OutboundOrder::getCustomCountryCode');
         return $this->shipFromAddress()->country;
     }
 
