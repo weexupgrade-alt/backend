@@ -1402,18 +1402,24 @@ class OutboundOrdersController extends BaseController
     }
 
 
+    /**
+     * @desc 打印分箱单(大宗类)[等待tracking|等待发货|已完成] - 无backendTask
+     * @param $id
+     * @param  PrintSubBoxListRequest  $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function printSubBoxList($id, PrintSubBoxListRequest $request)
     {
         /** @var BulkOutboundOrder $order */
         $order = $request->input('order');
 
         if (!$order->canPrintSubBox()) {
-            throw new \Exception(__("invalid-order-state", ['state' => $order->state]));
+            throw new LogicException(__("exceptions.invalid-order-state", ['state' => $order->state]));
         }
 
         $boxes = $order->boxCommodityStorages();
-
-        return view('admin.bulk.outbound-orders.subbox-list', ['order' => $order, 'boxes' => $boxes]);
+        return $this->response(['order' => ['id' => $order->id, 'orderId' => $order->orderId], 'boxes' => $boxes]);
     }
 
     public function update($id, Request $request)
