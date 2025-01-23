@@ -9,6 +9,7 @@ use App\Services\GeometryExternally\GeometryService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class GeometryExternallyController extends ApiController
 {
@@ -81,19 +82,19 @@ class GeometryExternallyController extends ApiController
         $params = request()->all();
         $request->validate([
             'weight' => 'required|numeric',
-            'length' => 'required|integer',
-            'width'  => 'required|integer',
-            'height' => 'required|integer',
+            'length' => 'required|numeric',
+            'width'  => 'required|numeric',
+            'height' => 'required|numeric',
             'type'   => 'required|string',
         ], [
             'weight.required' => 'weight is required',
             'weight.numeric'  => 'weight must be a number',
             'length.required' => 'length is required',
-            'length.integer'  => 'length must be an integer',
+            'length.numeric'  => 'length must be an numeric',
             'width.required'  => 'width is required',
-            'width.integer'   => 'width must be an integer',
+            'width.numeric'   => 'width must be an numeric',
             'height.required' => 'height is required',
-            'height.integer'  => 'height must be an integer',
+            'height.numeric'  => 'height must be an numeric',
             'type.required'   => 'type is required',
             'type.string'     => 'type must be a string',
         ]);
@@ -108,8 +109,52 @@ class GeometryExternallyController extends ApiController
                 ]);
             } elseif ($params['type'] == 'scanOutboundOrder') {
                 $request->validate([
-                    'tracking' => 'required|string',
+                    'tracking' => [
+                        'required',
+                        'string',
+                        function ($attribute, $value, $fail) {
+                            // 定义符合要求的规则
+                            $valid = false;
+                            // 1. 以 "PAGM" 开头
+                            if (str_starts_with($value, 'PAGM')) {
+                                $valid = true;
+                            }
+                            // 2. 以 "1Z" 开头 且长度18位
+                            if (str_starts_with($value, '1Z') && strlen($value) === 18) {
+                                $valid = true;
+                            }
+                            // 3. 以 "420" 开头 且长度30位
+                            if (str_starts_with($value, '420') && strlen($value) === 30) {
+                                $valid = true;
+                            }
+                            // 4. 仅包含数字 且长度34位
+                            if (ctype_digit($value) && strlen($value) === 34) {
+                                $valid = true;
+                            }
+                            // 5. 仅包含数字 且长度22位
+                            if (ctype_digit($value) && strlen($value) === 22) {
+                                $valid = true;
+                            }
+                            // 6. 仅包含数字 且长度12位
+                            if (ctype_digit($value) && strlen($value) === 12) {
+                                $valid = true;
+                            }
+                            // 7. 支持O 开头的订单号
+                            if (str_starts_with($value, 'O')) {
+                                $valid = true;
+                            }
+                            // 若所有条件都不匹配，则验证失败
+                            if (!$valid) {
+                                throw new LogicException("Tracking 格式无效，仅支持: 'PAGM' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。");
+                            }
+                        },
+                    ],
                 ]);
+                $params = array_merge($params, $this->processTracking($params['tracking']));
+                //$query1长度大于34的时候$query3必填
+                if (strlen($params['query1']) >= 34 && strlen($params['query3']) < 1) {
+                    throw new LogicException('tracking格式错误');
+                }
             }
             //日志记录请求体
             Helper::writeLog('geometry-Externally-uploadPost', json_encode($params, true));
@@ -125,10 +170,8 @@ class GeometryExternallyController extends ApiController
             } else {
                 throw new LogicException('上传失败');
             }
-        } catch (LogicException $e) {
+        } catch (LogicException | Exception $e) {
             throw new LogicException($e->getMessage());
-        } catch (Exception $e) {
-            throw new Exception($e->getMessage());
         }
     }
 
@@ -150,5 +193,42 @@ class GeometryExternallyController extends ApiController
             'msg'     => '上传成功',
             'success' => true,
         ]);
+    }
+
+
+    /**
+     * @param $tracking
+     * @return array
+     * 处理截断 tracking 字符串
+     */
+    public function processTracking($tracking)
+    {
+        // query1: 原文输出
+        $query1 = $tracking;
+
+        // query2: 处理 USPS、FedEx 规则
+        $query2 = $tracking;
+        if (str_starts_with($tracking, '420') && strlen($tracking) === 30) {
+            $query2 = substr($tracking, -22);  // 截取后 22 位
+        } elseif (ctype_digit($tracking) && strlen($tracking) === 34) {
+            $query2 = substr($tracking, -12);  // 截取后 12 位
+        } elseif (ctype_digit($tracking) && strlen($tracking) === 22) {
+            $query2 = substr($tracking, -15);  // 截取后 15 位
+        }
+
+        // query3: 处理 34 位 Tracking 规则
+        $query3 = $tracking;
+        if (ctype_digit($tracking) && strlen($tracking) === 34) {
+//            1234567890123456789012345678901234
+            $query3 = substr($tracking, 11, 12); // 从第 12 位到第 23 位（不包含 23 位）
+        } elseif (str_starts_with($tracking, '420') && strlen($tracking) === 34) {
+            $query3 = substr($tracking, 12);  // 从第 13 位到结尾
+        }
+
+        return [
+            'query1' => $query1,
+            'query2' => $query2,
+            'query3' => $query3,
+        ];
     }
 }

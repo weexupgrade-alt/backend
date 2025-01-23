@@ -49,8 +49,16 @@ class GeometryService
     {
         //根据tracking查询到订单id
         $orderInfo = OutboundOrder::decideTrashed()
-            ->where('orderId', $params['tracking'])
-            ->orWhere('tracking_no', $params['tracking'])->first();
+            ->where('orderId', $params['query1'])
+            ->orWhere('tracking_no', $params['query1'])
+            ->orWhere('orderId', $params['query2'])
+            ->orWhere('tracking_no', $params['query2']);
+        if (strlen($params['query1']) >= 34 && strlen($params['query3']) >= 1) {
+            $orderInfo->orWhere('orderId', $params['query3'])
+                ->orWhere('tracking_no', $params['query3']);
+        }
+        $orderInfo = $orderInfo->first();
+
         if (!$orderInfo) {
             throw new LogicException('订单不存在');
         }

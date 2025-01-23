@@ -3374,7 +3374,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         \DB::transaction(function () use (&$order, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
 
-            $order->actual_weight = $actualWeight;
+            $order->actual_weight = $actualWeight * 1000;
             $order->actual_length = $actualLength;
             $order->actual_width = $actualWidth;
             $order->actual_height = $actualHeight;
