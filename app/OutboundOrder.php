@@ -329,7 +329,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function hasManyItems()
     {
-        return $this->hasMany(OrderItem::class, 'orderable_id');
+        return $this->hasMany(OrderItem::class, 'orderable_id')
+            ->with('commodity');
     }
 
 
@@ -3348,5 +3349,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 self::STATE_FINISHED
             ]
         );
+    }
+
+
+    public function toArray()
+    {
+        $array = parent::toArray();
+        $array['items'] = $this->hasManyItems;
+        $array['ship_to'] = $this->shipToAddress();
+        return $array;
     }
 }

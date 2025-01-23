@@ -198,7 +198,6 @@ class OutboundOrderWriter extends DefaultWriter
             if ($item->deleted_at && !$this->hasDeleted) {
                 continue;
             }
-            $trackingsArr = $item->makeCachedTrackings(true);
             // 转化为前端使用的格式
             $item->skus = $item->getCachedSkus(true, 2);
 
@@ -212,7 +211,7 @@ class OutboundOrderWriter extends DefaultWriter
             $commodityProps = $this->getCommodityProps($item);
             if ($item->isBulkOrder()) {
                 $weight = $item->pluck('boxes')->flatten()->sum('weight');
-                $tracking = $item->trackings(true, 2, $trackingsArr);
+                $tracking = $item->trackings(true, 2);
                 $commodityProps['SKUs'] = $item->pluck('items')->flatten()->reduce(function ($carry, $item) {
                     return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
                 }, '');

@@ -591,9 +591,8 @@ class OutboundOrdersController extends BaseController
 
         $orders = $pagination->getCollection();
         foreach ($orders as $order) {
-            $trackingsArr = $order->makeCachedTrackings(true);
             // 转化为前端使用的格式
-            $order->trackings = $order->trackings(true, 2, $trackingsArr);
+            $order->trackings = $order->trackings(true, 2);
             $order->skus = $order->getCachedSkus(true, 2);
 
             $references = [];
