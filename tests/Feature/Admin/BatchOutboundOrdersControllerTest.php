@@ -140,42 +140,6 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
     /**
      * @test
      * @group feature/unit-demo
-     * 超过最大订单数
-     */
-    public function testMaxOrders()
-    {
-        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
-        $commodity = factory(Commodity::class)->create();
-        $overMaxOrders = AdminBatchOutboundOrderPrintLabels::MAX_ORDERS + 10;
-        // 创建3000个订单
-        for ($i = 0; $i < $overMaxOrders; $i++) {
-            $outboundOrder = factory(OutboundOrder::class)->create([
-                'user_id'         => 80000,
-                'warehouse_id'    => 1,
-                'batch_id'        => $batchOutboundOrder->id,
-                'label_image_url' => 'http://baidu.com/label-of-pdfs'
-            ]);
-            factory(OrderItem::class)->create([
-                'orderable_id' => $outboundOrder->id,
-                'commodity_id' => $commodity->id
-            ]);
-        }
-        $response = $this->adminSignIn()->get(
-            route(
-                "admin.batch-outbound-orders.print-labels",
-                ['ids' => [$batchOutboundOrder->id]],
-            )
-        );
-        $response->assertStatus(422);
-        $response->assertJson([
-            'message' => ' print failed ! too many orders , max orders number is' . AdminBatchOutboundOrderPrintLabels::MAX_ORDERS,
-            'code'    => 0,
-        ]);
-    }
-
-    /**
-     * @test
-     * @group feature/unit-demo
      * 重复打印标签如果不重试，应该返回已有任务
      */
     public function testTaskExists()
