@@ -134,38 +134,25 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
-        $outboundOrder = factory(OutboundOrder::class)->create([
-            'user_id' => $userId,
-            'entry_id' => $entry->id,
-            'warehouse_id' => 1,
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $outboundOrder->id,
-            'orderable_type' => OutboundOrder::class
-        ]);
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $outboundOrder->id,
-            'orderable_type' => OutboundOrder::class
-        ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'event' => 'confirm_shipping',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/warehouse-entries/480308596404523008/change-state
-             * method = PATCH
-             * body = [{"event":"confirm_shipping"}]
-             */
-            $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/change-state', $body);
-            $response->assertStatus(200);
-        }
+
+        $response = $this->json('PATCH', route('home.warehouse-entries.change-state', [
+            'id' => $entry->id,
+            'event' => 'confirm_shipping',
+        ]));
+        $response->assertStatus(200);
+
+        // 测试头程单不存在或已删除，不能执行该操作
+        $response = $this->json('PATCH', route('home.warehouse-entries.change-state', [
+            'id' => 23432,
+            'event' => 'confirm_shipping',
+        ]));
+        $response->assertStatus(400);
+        $content = json_decode($response->getContent(), true);
+        $this->assertEquals('头程单不存在或已删除，不能执行该操作', $content['message']);
     }
 
     public function testIndex()

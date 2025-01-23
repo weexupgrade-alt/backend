@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Home\WarehouseEntriesController\ChangeStateRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
@@ -296,17 +297,12 @@ trait WarehouseEntriesController
         ]);
     }
 
-    public function changeState($id, Request $request)
+    public function changeState(ChangeStateRequest $request)
     {
         try {
-            $entry = $this->findResourceById($id);
+            $entry = $request->input('inboundOrder');
             $message = null;
-
             $eventName = $request->input('event');
-
-            if (!$entry) {
-                throw new LogicException('头程单不存在或已删除，不能执行该操作');
-            }
 
             if ($eventName == 'confirm' || $eventName == 'confirm_shipping') {
                 if ($entry->is_official_shipper && (!$entry->commercial_invoice_url || !$entry->packing_list_url || !$entry->customs_file_url)) {
