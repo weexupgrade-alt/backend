@@ -1838,14 +1838,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false)
     {
-        $this->makeCachedCommodities();
+        $items = $this->hasManyItems;
         $ret = [];
-        for ($i = 0; $i < count($this->cached_commodities); $i++) {
-            list($cId, $cCount) = $this->cached_commodities[$i];
-            $bulk = Commodity::miniSingleton($cId);
+        for ($i = 0; $i < count($items); $i++) {
+            $bulk = $items[$i]->commodity;
             $sku = $bulk ? $bulk->SKU : "";
             if ($withCount) {
-                $sku .= '*' . $cCount;
+                $sku .= '*' . $items[$i]->count;
             }
             $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
         }

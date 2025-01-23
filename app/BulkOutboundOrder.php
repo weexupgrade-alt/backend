@@ -712,29 +712,6 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
     }
 
-    /**
-     * 从缓存中生成SKU的组合。（因为暂不排除SKU被改的可能，这里没做到极致的缓存，后面有需要再做。）
-     *
-     * @param bool $insertBr
-     * @param int $brCount
-     * @param bool $withCount
-     */
-    public function getCachedSkus($insertBr = false, $brCount = 2, $withCount = false)
-    {
-        $this->makeCachedCommodities();
-        $ret = [];
-        for ($i = 0; $i < count($this->cached_commodities); $i++) {
-            list($cId, $cCount) = $this->cached_commodities[$i];
-            $bulk = Commodity::miniSingleton($cId);
-            $sku = $bulk ? $bulk->SKU : "";
-            if ($withCount) {
-                $sku .= '*' . $cCount;
-            }
-            $ret = Helper::appendStr($ret, $i, $sku, $insertBr, $brCount);
-        }
-        return implode('', $ret);
-    }
-
 
     public function hasFullDataAccess($currentWarehouse = null)
     {
