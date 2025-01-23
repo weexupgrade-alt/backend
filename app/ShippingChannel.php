@@ -5,10 +5,12 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
+use App\Services\Factories\ShippingChannelFactory;
 use App\Services\Logistics\Carrier;
 use App\Services\SingletonPool\PoolShippingChannel;
-use App\Services\SingletonPool\SingletonPoolService;
 use Webit\Util\EvalMath\EvalMath;
+use App\Services\Notify\Feishu;
+use Illuminate\Support\Facades\Cache;
 
 class ShippingChannel
 {
@@ -28,7 +30,13 @@ class ShippingChannel
      * ShippingChannel constructor.
      * @param $attributes
      */
-    public function __construct($attributes)
+    public function __construct(array $attributes = [])
+    {
+        $this->attributes = $attributes;
+    }
+
+    // 配置应用方法
+    public function applyConfig(array $attributes)
     {
         $this->attributes = $attributes;
     }
@@ -130,9 +138,11 @@ class ShippingChannel
      * @return array|int|mixed|null
      * @throws LogicException
      * 得到超长超重附加费 和 偏远地址附加费组成的数组
+     * @deprecated 未查到调用
      */
     public function getExtraPriceWithRemote($order)
     {
+        \App\Helper::deprecatedLog('ShippingChannel::getExtraPriceWithRemote');
         $class = get_class($order);
         $isReturnOrder = $class == ReturnOrder::class;
 
@@ -161,6 +171,7 @@ class ShippingChannel
     public function getExtraPrice(ShippingOrderInterface $order, $withOverResults = false)
     {
         $api = $this->getApiClassInstance($order);
+
         $apiParams = $this->getAttribute('api_params');
         return $api->extraPrice($apiParams, $withOverResults);
     }
@@ -840,11 +851,6 @@ class ShippingChannel
         return !!$this->getAttribute('international_channel');
     }
 
-    public function isDomesticChannel()
-    {
-        return !$this->isInternationalChannel();
-    }
-
     /**
      * get api instance
      *
@@ -992,9 +998,19 @@ class ShippingChannel
         return null;
     }
 
+    /**
+     * 是否可以转换渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
     public function canTransformPackage()
     {
-        return in_array($this->getAttribute('key'), static::packageChannelKeys());
+        // 去掉渠道显性判断 DHL_EC_EXP 1. 是否可以转换渠道
+        // 去掉渠道显性判断 DHL_EC_EXP_PLUS 1. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_LTWT 1. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_EXP 2. 是否可以转换渠道
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 1. 是否可以转换渠道
+        return false;
     }
 
     public static function packageChannelKeys()
@@ -1009,15 +1025,6 @@ class ShippingChannel
         ];
     }
 
-    public static function packageChannels($userId, $warehouseId)
-    {
-        return static::channelsByKeys(
-            static::packageChannelKeys(),
-            $userId,
-            $warehouseId
-        );
-    }
-
     public static function channelsByKeys($keys, $userId, $warehouseId)
     {
         return collect($keys)->map(function ($key) use ($userId, $warehouseId) {
@@ -1025,8 +1032,14 @@ class ShippingChannel
         });
     }
 
+
+    /**
+     * @return array|mixed|null
+     * @deprecated 未查到有调用
+     */
     public function getBusySeasonPrice()
     {
+        \App\Helper::deprecatedLog('ShippingChannel::getBusySeasonPrice');
         return $this->getAttribute('busy_season_price');
     }
 
@@ -1039,6 +1052,14 @@ class ShippingChannel
     }
 
     /**
+     * 是否收取住宅地址旺季附加费
+     */
+    public function supportResidentialExtraPrice()
+    {
+        return $this->getAttribute('support_residential_extra_price', 'false') == 'true' ? : false;
+    }
+
+    /**
      * 住宅地址旺季附加费收费时间段
      */
     public function getResidentialExtraTime()
@@ -1048,10 +1069,13 @@ class ShippingChannel
 
     /**
      * 获取住宅地址旺季附加费收费金额
+     * 默认不支持，其他渠道如果支持需要重写该方法进行支持
+     * @return mixed
+     * @throws LogicException
      */
     public function getResidentialExtraPrice()
     {
-        return $this->getAttribute('residential_extra_price');
+        throw new LogicException("住宅地址附加费：该渠道不支持 - " . $this->getAttribute('key'));
     }
 
     public function getSigconPrice()
@@ -1066,55 +1090,61 @@ class ShippingChannel
         return ends_with($key, ['PLUS', '+']) || $key == 'ZIPTO_PS';
     }
 
-    public function isZIPTOHDLTL()
-    {
-        return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
-    }
+    // 废弃
+    // public function isZIPTOHDLTL()
+    // {
+    //     // 去掉渠道显性判断 ZIPTO_HD_LTL 1. 是否 ZIPTO_HD_LTL渠道「计划废弃」
+    //     return str_starts_with($this->getAttribute('key'), 'ZIPTO_HD_LTL');
+    // }
 
-    public function isUPS()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
-    }
+    // 未使用，废弃
+    // public function isUPS()
+    // {
+    //     return 0 === strpos($this->getAttribute('key'), 'UPS_GRD');
+    // }
 
-    public function isUPSCAD()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
-    }
+    // 废弃
+    // public function isUPSCAD()
+    // {
+    //     // 去掉渠道显性判断 UPS_CAD_GRD 1. 未使用不做处理
+    //     return 0 === strpos($this->getAttribute('key'), 'UPS_CAD_GRD');
+    // }
 
+    /**
+     * @return bool
+     * @deprecated 未查到有调用
+     */
     public function isPOSTCAD()
     {
+        \App\Helper::deprecatedLog('ShippingChannel::isPOSTCAD');
+        // 去掉渠道显性判断 POST_CAD 1. 已废弃不做处理
         return 0 === strpos($this->getAttribute('key'), 'POST_CAD');
     }
 
-    public function isUSPS()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'USPS');
-    }
+    // 废弃
+    // public function isUSPS()
+    // {
+    //     return 0 === strpos($this->getAttribute('key'), 'USPS');
+    // }
 
     public function isDHL()
     {
         return 0 === strpos($this->getAttribute('key'), 'DHL');
     }
 
-    public function isFEDEX()
-    {
-        return $this->getAttribute('key') == 'FedEx_GRD';
-    }
+    // 去掉渠道显性判断 FedEx_GRD 3. 未使用不做处理
+    // 废弃
+    // public function isFEDEX()
+    // {
+    //     return $this->getAttribute('key') == 'FedEx_GRD';
+    // }
 
-    public function isFEDEXLARGE()
-    {
-        return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
-    }
-
-    public function isOSM()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'ZIPTO_PS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_LTWT');
-    }
-
-    public function isEXP()
-    {
-        return 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP_PLUS') || 0 === strpos($this->getAttribute('key'), 'ZIPTO_EXP');
-    }
+    // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 未使用
+    // 废弃
+    // public function isFEDEXLARGE()
+    // {
+    //     return $this->getAttribute('key') == 'FedEx_GRD_LARGE';
+    // }
 
     /**
      * @param $weight
@@ -1390,51 +1420,76 @@ class ShippingChannel
     }
 
     /**
-     * get shipping channel object from key
+     * 从 key 获取 shipping channel 对象
      *
-     * @param $key
-     * @param bool $noException
-     * @return ShippingChannel|null
+     * @param string $key 渠道标识
+     * @param int|null $userId 用户 ID
+     * @param int|null $warehouseId 仓库 ID
+     * @param bool $noException 如果为 true，则不会抛出异常
+     * @return ShippingChannel|null 返回渠道对象
      * @throws LogicException
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
         $channelsConfig = config('shipping.channels');
 
+        // 获取渠道的配置信息
+        $channelsConfig = config('shipping.channels');
         if (!isset($channelsConfig[$key])) {
             if ($noException) {
                 return null;
             } else {
-                throw new LogicException(__("exceptions.invalid-shipping-channel", [
-                    'key' => $key
-                ]));
+                throw new LogicException(__("exceptions.invalid-shipping-channel", ['key' => $key]));
             }
         }
 
         $channelConfig = $channelsConfig[$key];
         $channelConfig['key'] = $key;
 
-        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key); #数据库里的配置
+        // 获取数据库配置
+        $dbConfig = Setting::get(Setting::SHPPING_CHANNEL_CONFIG_PREFIX . $key);
         $dbConfig = $dbConfig ?: [];
 
+        // 获取面板配置
         $panelConfig = [];
         if ($userId && $warehouseId) {
             $service = app('user_panel');
             $panelConfig = $service->getVendorConfig($userId, $warehouseId, $key) ?: [];
             $panelConfig = collect($panelConfig)->filter()->all();
         }
+
+        // 合并配置
         $finalConfig = collect($channelConfig);
         $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
-        return new ShippingChannel($attributes);
+
+        // 使用工厂类创建渠道实例
+        $channel = ShippingChannelFactory::create($key);
+        // 将配置应用到渠道对象
+        $channel->applyConfig($attributes);
+
+        return $channel;
     }
 
+    /**
+     * 从池中获取 shipping channel 对象
+     *
+     * @param string $key 渠道标识
+     * @param int|null $userId 用户 ID
+     * @param int|null $warehouseId 仓库 ID
+     * @param bool $noException 如果为 true，则不会抛出异常
+     * @return ShippingChannel|null 返回渠道对象
+     */
     public static function getFromPool($key, $userId = null, $warehouseId = null, $noException = false)
     {
         $singletonId = $key . '|' . (string)$userId . '|' . (string)$warehouseId;
         $sPool = PoolShippingChannel::i();
+
         if (!$sPool->exists($singletonId)) {
-            $sPool->set($singletonId, static::get($key, $userId, $warehouseId, $noException));
+            // 使用工厂类来创建渠道对象
+            $channel = static::get($key, $userId, $warehouseId, $noException);
+            $sPool->set($singletonId, $channel);
         }
+
         return $sPool->get($singletonId);
     }
 
@@ -1461,24 +1516,248 @@ class ShippingChannel
             $finalConfig = collect($channelConfig);
             $attributes = $finalConfig->replaceRecursive($dbConfig)->replaceRecursive($panelConfig)->toArray();
 
-            $channels[] = new static($attributes);
+            $channel = ShippingChannelFactory::create($channelName);
+            $channel->applyConfig($attributes);
+            $channels[] = $channel;
         }
 
         return collect($channels);
     }
 
-    public static function domesticChannels()
+    /**
+     * 检测订单的产品与包材重量是否符合渠道限制
+     * @return string|LogicException
+     */
+    public function verifyOrderShippingLimits($order)
     {
-        // 非international的渠道都是国内可用
-        return static::all()->filter(function (ShippingChannel $channel) {
-            return !$channel->getAttribute('international', false);
-        });
+
+        $packingMaterialsConfig = config('packing_materials');
+
+        // 仅一件代发订单进行检测
+        if ($order->order_type != null && !in_array($order->order_type, $packingMaterialsConfig['order_type'])) {
+            return 'skipped';
+        }
+
+        $warehouse = Warehouse::query()->find($order->getWarehouseId());
+
+        $weight = ShippingOrder::itemsSumWeightWithPackage($order->items, $order->package_type, $warehouse);
+
+        $dimensions = ShippingOrder::getDimensions($order);
+        $length = $dimensions['length'];
+        $width  = $dimensions['width'];
+        $height = $dimensions['height'];
+
+        $weight = $this->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
+
+        $errors = $this->available($weight, $length, $width, $height);
+
+        if (!empty($errors)) {
+            $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
+            $packageType = $order->package_type;
+            $packingMaterialsConfig = config('packing_materials');
+            $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
+            if ($packingMaterialBarcode) {
+                $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
+                    return PackingMaterial::all(); // 从数据库中获取所有包材
+                });
+                $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
+                $errorMsg .= "<br>**包材**：" . $packingMaterial->name . "<br>**包材重量**: " . $packingMaterial->weight;
+            } else {
+                $errorMsg .= "<br>**包材**：无";
+            }
+            $errorMsg .= "<br>**渠道**: " . $order->shipping_channel_key;
+            $errorMsg .= "<br>**客户ID**: {$order->user_id}<br>**仓库**: {$warehouse->code}<br>**产品列表**:";
+
+            $commodities = array_map(function ($item) {
+                return [
+                    'count' => $item['count'],
+                    'id' => $item['commodity']['id'],
+                    'SKU' => $item['commodity']['SKU'],
+                    'barCode' => $item['commodity']['barCode'],
+                    'weight' => $item['commodity']['weight'],
+                    'length' => $item['commodity']['length'],
+                    'width' => $item['commodity']['width'],
+                    'height' => $item['commodity']['height'],
+                ];
+            }, $order->items->toArray());
+
+            $errorMsg .= json_encode($commodities);
+            \App\Helper::writeLog('outbound-order-shipping-channel-verify-erros', $errorMsg);
+            // 观察一周无异常，关闭飞书推送，仅保留日志
+            // Feishu::sendNotifyText('一件代发订单保存失败，产品与包材的尺寸重量超过渠道限制。' . $errorMsg);
+            throw new LogicException('产品与包材的尺寸重量超过渠道限制');
+        }
+
+        return 'passed';
     }
 
-    public static function internationalChannels()
+    /**
+     * 验证第三方账号
+     * 默认通过，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
     {
-        return static::all()->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('wild', false) || $channel->getAttribute('international', false);
-        });
+        return true;
+    }
+
+    /**
+     * 是否允许修改地址
+     * 默认允许，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canChangeAddress(OutboundOrderDelivery $delivery): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否自动获取 label
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isAutoGetLable(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 获取 label image 时是否裁剪图片
+     * 默认否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isResizeWhenGetLabelImage(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 获取物流查询公司
+     * 默认 null，子类可根据具体渠道需求重写
+     * @return string|null
+     */
+    public function getTrackingQueryCompany(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * 是否为 api 设置 bill thrid party 信息
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isSetBillThirdPartyInApi(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否支持退件
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isSupportReturnOrder(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 费用项目是否为空
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isChargeEmpty(OutboundOrder $order): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否允许执行扣费
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canExecCharge(OutboundOrder $order): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否用户自定义渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isUserDefined(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否可以手动修改订单
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canEditOrderManually(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否可以和其他渠道一起分拣
+     * 默认 可以，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canSortWithOhterChannel(): bool
+    {
+        return true;
+    }
+
+    /**
+     * 是否 osm 渠道
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function isOsmChannel(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否需要合规
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function needCompliance(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 是否单独计算燃油附加费
+     * 默认 否，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function calcFuelSurchargeSeparate(): bool
+    {
+        return false;
+    }
+
+    /**
+     * 计算扫描「实际」重量
+     * 默认返回原始重量，子类可根据具体渠道需求重写
+     * @return mixed
+     */
+    public function calcActualWeight(OutboundOrder $order, $actualWeight): mixed
+    {
+        return $actualWeight;
+    }
+
+    /**
+     * 是否可以退回草稿
+     * 默认 是，子类可根据具体渠道需求重写
+     * @return bool
+     */
+    public function canCancelConfirm(): bool
+    {
+        return true;
     }
 }

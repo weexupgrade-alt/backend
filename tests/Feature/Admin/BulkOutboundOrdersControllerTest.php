@@ -2,18 +2,18 @@
 
 namespace Tests\Feature\Admin;
 
-use Database\Seeders\AdminUserSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\FeatureTestCase;
-use Illuminate\Support\Facades\Queue;
-use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\BackendTask;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
-use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
+use APp\Services\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
+use Database\Seeders\AdminUserSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -67,10 +67,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
         ]);
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $bulkOutboundOrderDelivery->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
             'meta' => ['ups_label' => true]
@@ -159,10 +159,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
 
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
-        $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $bulkOutboundOrderDelivery->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
             'meta' => ['ups_label' => true]
@@ -210,10 +210,10 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
                 'order_type' => BulkOutboundOrder::TYPE_BILL_TO_THIRD
             ]);
-            $bulkOutboundOrderDelivery = factory(BulkOutboundOrderDelivery::class)->create([
+            $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $bulkOutboundOrder->id
             ]);
-            factory(BulkOutboundOrderDeliveryBox::class)->create([
+            factory(OutboundOrderDeliveryBox::class)->create([
                 'delivery_id' => $bulkOutboundOrderDelivery->id,
                 'label_image_url' => 'http://baidu.com/label-of-pdfs',
                 'meta' => ['ups_label' => true]

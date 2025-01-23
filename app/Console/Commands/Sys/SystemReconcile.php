@@ -70,11 +70,10 @@ class SystemReconcile extends Command
             // \App\ReturnPlanEntryError::class,
             ReturnOrder::class,
             // \App\ReturnPlanEntryBox::class,
-            // \App\BulkWarehouseEntry::class,
+            // \App\InboundOrder::class,
             // \App\ReturnPlanEntry::class,
-            // \App\BulkStorageHistory::class,
             // \App\Commodity::class,
-            // \App\BulkCommodity::class,
+            // \App\Commodity::class,
         ];
 
         /** @var AppModel $class */
@@ -99,7 +98,7 @@ class SystemReconcile extends Command
                 //                    $query->where('state', ReturnPlanEntry::STATE_CHECKED);
                 //                    break;
                 //                case ReturnPlanEntryError::class:
-                //                case BulkWarehouseEntry::class:
+                //                case InboundOrder::class:
                 //                case BulkStorageHistory::class:
                 //                    break;
             }
@@ -109,7 +108,7 @@ class SystemReconcile extends Command
                 //                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
                     $classIn = [$class];
-                    if ($class == OutboundOrder::class){
+                    if ($class == OutboundOrder::class) {
                         $classIn = [$class, BulkOutboundOrder::class];
                     }
                     $query = ChargeDetail::query()->whereIn('chargeable_type', $classIn)

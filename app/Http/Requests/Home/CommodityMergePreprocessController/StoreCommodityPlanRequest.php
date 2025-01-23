@@ -5,7 +5,6 @@ namespace App\Http\Requests\Home\CommodityMergePreprocessController;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Services\CommodityMerge\BaseData;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,7 +30,6 @@ class StoreCommodityPlanRequest extends FormRequest
                 'bail',
                 function ($attribute, $value, $fail) {
                     $fromCommodities = Commodity::query()
-                        ->withoutGlobalScope(DataTypeScope::class)
                         ->whereIn('id', $value)
                         ->get();
                     if (0 == $fromCommodities->count()) {
@@ -50,7 +48,6 @@ class StoreCommodityPlanRequest extends FormRequest
                     // 合并类型判断是否提交了该用户该 SKU 的所有待处理产品
                     if (CommodityPlan::PLAN_TYPE_MERGE == $this->planType) {
                         $skuAllCommodities = Commodity::query()
-                            ->withoutGlobalScope(DataTypeScope::class)
                             ->where('user_id', \auth()->id())
                             ->where("SKU", $fromCommodities->first()->SKU)
                             ->whereNull('unique_commodity_id')
@@ -118,8 +115,8 @@ class StoreCommodityPlanRequest extends FormRequest
                     $rules['SKU'][] = Rule::unique('v2_commodities')
                         ->whereNull('deleted_at')
                         ->whereNotIn('id', $this->fromCommodityIds);
-                    $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
-                    $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+                    $rules['SKU'][] = Rule::unique('commodities')->whereNull('deleted_at');
+                    $rules['barCode'][] = Rule::unique('commodities')->whereNull('deleted_at');
                     $rules['barCode'][] = Rule::unique('v2_commodities')
                         ->whereNull('deleted_at')
                         ->whereNotIn('id', $this->fromCommodityIds);

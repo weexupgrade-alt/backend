@@ -2,16 +2,15 @@
 
 namespace Tests\Commands\Ones\BulkWarehouse3;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\Warehouse;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Tests\FeatureTestCase;
 
 class ExpandBulkWarehouseStorageTest extends FeatureTestCase
@@ -19,28 +18,28 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
     public static function crateContainerHasMuiltSkus(int $userId)
     {
         // 构造大宗商品
-        $bulkCommodity1 = factory(BulkCommodity::class)->create([
+        $bulkCommodity1 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $bulkCommodity2 = factory(BulkCommodity::class)->create([
+        $bulkCommodity2 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $bulkCommodity3 = factory(BulkCommodity::class)->create([
+        $bulkCommodity3 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $bulkCommodity4 = factory(BulkCommodity::class)->create([
+        $bulkCommodity4 = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
 
         // 给储位1箱子1放入商品1
-        $bulkStorageBoxItem = factory(BulkStorageBoxItem::class)->create([
+        $bulkStorageBoxItem = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity1->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
-                'container_id' => factory(BulkWarehouseStorage::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
+                'container_id' => factory(WarehouseStorage::class)->create([
                     'warehouse_id' => 1,
-                    'type' => BulkWarehouseStorage::TYPE_BOX,
+                    'type' => WarehouseStorage::TYPE_BOX,
                     'user_id' => $userId,
-                    'source' => BulkWarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
+                    'source' => WarehouseStorage::SOURCE_SCATTERED_PUT_AWAY,
                 ]),
             ]),
             'mounted_count' => 88,
@@ -53,26 +52,26 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
         $container1 = $bulkStorageBoxItem->box->container;
 
         // 给储位1的箱子1放入商品2
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity2->id,
             'box_id' => $box1->id,
             'mounted_count' => 88,
         ]);
 
         // 构造箱子2
-        $box2 = factory(BulkStorageBox::class)->create([
+        $box2 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container1->id,
         ]);
 
         // 给储位1箱子2放入商品3
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity3->id,
             'box_id' => $box2->id,
             'mounted_count' => 88,
         ]);
 
         // 给储位1箱子2放入商品3
-        factory(BulkStorageBoxItem::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity4->id,
             'box_id' => $box2->id,
             'mounted_count' => 88,
@@ -109,20 +108,20 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
             // mock 储位之前存放商品的弃置记录
             [
                 'container_id' => $container1->id,
-                'barCode' => factory(BulkCommodity::class)->create([
+                'barCode' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->barCode,
             ],
             [
                 'container_id' => $container1->id,
-                'barCode' => factory(BulkCommodity::class)->create([
+                'barCode' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->barCode,
             ],
         ]);
 
-        // v2_warehouse_inventory_logs
-        factory(BulkWarehouseInventoryLog::class)->createMany([
+        // warehouse_inventory_logs
+        factory(WarehouseInventoryLog::class)->createMany([
             [
                 'container_id' => $container1->id,
                 'commodity_id' => $bulkCommodity1->id,
@@ -142,20 +141,20 @@ class ExpandBulkWarehouseStorageTest extends FeatureTestCase
             // mock 储位之前存放商品的出入库记录
             [
                 'container_id' => $container1->id,
-                'commodity_id' => factory(BulkCommodity::class)->create([
+                'commodity_id' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->id,
             ],
             [
                 'container_id' => $container1->id,
-                'commodity_id' => factory(BulkCommodity::class)->create([
+                'commodity_id' => factory(Commodity::class)->create([
                     'user_id' => $userId
                 ])->id,
             ],
         ]);
 
         // bulk_storage_histories
-        factory(BulkStorageHistory::class)->create([
+        factory(WarehouseStorageHistory::class)->create([
             'container_id' => $container1->id,
             'user_id' => $userId,
             'released_at' => null,

@@ -4,10 +4,10 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\InventoryLog;
+use App\PutawayWarehouseStorageBatch;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
-use App\WarehousesPutStorageBatch;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -73,7 +73,7 @@ class ScatteredShelvesManager extends InventoryManager
             }
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $commodity->user_id;
             $storageBatch->warehouse_id = $warehouseId;
             $storageBatch->source = InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY;

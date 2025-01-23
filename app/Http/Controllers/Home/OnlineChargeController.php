@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
@@ -33,7 +33,6 @@ use PayPal\Api\PaymentExecution;
 use PayPal\Api\RedirectUrls;
 use PayPal\Api\Transaction;
 use PayPal\Exception\PayPalConnectionException;
-use phpDocumentor\Reflection\Types\Self_;
 use Throwable;
 
 class OnlineChargeController extends Controller
@@ -93,7 +92,7 @@ class OnlineChargeController extends Controller
         $order = null;
 
         if ($orderNumber) {
-            $order = AccountChargeOrder::query()->where([
+            $order = ChargeOrder::query()->where([
                 'charge_order_id' => $orderNumber,
                 'user_id' => \auth()->id()
             ])->first();

@@ -2,17 +2,17 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Api\V2\BulkOutboundOrdersControllerTest;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
+use App\Commodity;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Tests\Unit\Controllers\Http\Controllers\Traits\ImagesToPdfTest;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use phpmock\phpunit\PHPMock;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
+use Tests\Unit\Controllers\Http\Controllers\Traits\ImagesToPdfTest;
 
 class StoreCustomerLabelTest extends TestCase
 {
@@ -62,7 +62,7 @@ class StoreCustomerLabelTest extends TestCase
 
         $url = route('api.v2.bulk-OutboundOrders.storeCustomerLabel');
         $user = User::query()->find(80000);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
 

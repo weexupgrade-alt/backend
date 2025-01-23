@@ -2,12 +2,8 @@
 
 namespace Tests\Feature\Service\Logistics;
 
-use App\BulkCommodity;
-use App\Commodity;
-use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use App\WeightConverter;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;

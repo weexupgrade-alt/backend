@@ -2,19 +2,17 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Http\Request;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDeliveryBox;
-use App\Warehouse;
-use App\User;
-use App\Helper;
 use App\Exceptions\LogicException;
+use App\Helper;
+use App\Http\Requests\Api\V2\BulkOutboundOrdersController\StoreCustomerLabelRequest;
+use App\OutboundOrderDeliveryBox;
+use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\User;
+use App\Warehouse;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use OSS\OssClient;
 
 class BulkOutboundOrdersController extends ApiController
 {
@@ -35,6 +33,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function index(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.index');
         $warehouseId = $request->input('warehouse_id');
         $startDate = $request->input('from');
         $endDate   = $request->input('to');
@@ -74,6 +73,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function show($queryValue)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.show');
         $erpName = request('erp_name');
         $queryType = request('query_type', 'orderId');
 
@@ -102,6 +102,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function updateTracking(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.updateTracking');
         // 验证下箱子里面的tracking_no参数是否合法
         $request->validate(
             GeneralParameterValidationParams::$validateTrackingNo['rule'],
@@ -113,7 +114,7 @@ class BulkOutboundOrdersController extends ApiController
             return response()->json(['message' => '请输入Tracking'], 400);
         }
 
-        $box = BulkOutboundOrderDeliveryBox::query()
+        $box = OutboundOrderDeliveryBox::query()
             ->whereHas('delivery.order', function ($query) {
                 $query->where('user_id', \auth()->id());
             })
@@ -179,6 +180,7 @@ class BulkOutboundOrdersController extends ApiController
 
     public function store(Request $request)
     {
+        \App\Helper::deprecatedLog('v2.BulkOutboundOrdersController.store');
         $erpName = $request->input('erp_name');
         $erpOrderId = $request->input('erp_order_id');
         $warehouseId = $request->input('warehouse_id');
@@ -349,7 +351,7 @@ class BulkOutboundOrdersController extends ApiController
         /** @var BulkOutboundOrder $order */
         $order =  $this->baseQuery->where('orderId', $id)->first();
         if ($order) {
-            if ($order->canDelete()) {
+            if ($order->canDelete() && !$order->isTemuOrder()) {
                 $order->delete();
             } else {
                 throw new LogicException('该订单目前状态已无法删除，请联系至美通。');

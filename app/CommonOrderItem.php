@@ -2,11 +2,9 @@
 
 namespace App;
 
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
+use App\Exceptions\LogicException;
+use App\Models\WarehouseStorageCommodityBacklog;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
-use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  *  订单 item 类
@@ -16,7 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  *  也是为真正合并阶段做准备
  * @property int $orderable_id
  * @property int $commodity_id
- * @property BulkOutboundOrderDelivery|null $delivery
+ * @property OutboundOrderDelivery|null $delivery
  */
 class CommonOrderItem extends Model
 {
@@ -35,10 +33,29 @@ class CommonOrderItem extends Model
     public function backlogs()
     {
         $sourceId = $this instanceof OrderItem ? $this->orderable_id : $this->delivery->order_id;
-        return WarehousesStorageCommoditiesBacklog::where([
+        return WarehouseStorageCommodityBacklog::where([
             'source_id' => $sourceId,
             'commodity_id' => $this->commodity_id,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
         ])->get();
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::saved(function (CommonOrderItem $model) {
+            // 检测一下创建的订单，产品SKU barcode 字符数量是否正常
+            /** @phpstan-ignore-line */
+            $commodity = $model->commodity;
+            $sku = $commodity->SKU;
+            $barcode = $commodity->barCode;
+            if (strlen($sku) < 5) {
+                throw new LogicException('产品SKU：' . $sku . '，字符数量少于5位，请联系管理人员修改');
+            }
+            if (strlen($barcode) < 5) {
+                throw new LogicException('产品条码：' . $barcode . '，字符数量少于5位，请联系管理人员修改');
+            }
+        });
     }
 }

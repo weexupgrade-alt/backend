@@ -2,18 +2,18 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BatchOutboundOrder;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrderPickingBatch;
 use Illuminate\Contracts\Container\BindingResolutionException;
-use Psr\Container\NotFoundExceptionInterface;
-use Psr\Container\ContainerExceptionInterface;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use InvalidArgumentException as GlobalInvalidArgumentException;
 use LogicException;
-use SebastianBergmann\RecursionContext\InvalidArgumentException;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Util\Xml\Exception;
-use InvalidArgumentException as GlobalInvalidArgumentException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Psr\Container\ContainerExceptionInterface;
+use Psr\Container\NotFoundExceptionInterface;
+use SebastianBergmann\RecursionContext\InvalidArgumentException;
 use Spatie\ArrayToXml\ArrayToXml;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 
@@ -26,7 +26,7 @@ class UpdateRobotSortTest extends RobotTestCase
 
     /**
      * 更新作业回调
-     * @param BatchOutboundOrder $batchOutboundOrder
+     * @param OutboundOrderPickingBatch $batchOutboundOrder
      * @return void
      * @throws BindingResolutionException
      * @throws NotFoundExceptionInterface
@@ -39,7 +39,7 @@ class UpdateRobotSortTest extends RobotTestCase
      * @throws GlobalInvalidArgumentException
      * @throws ModelNotFoundException
      */
-    public function updateRobotSortCallBack(BatchOutboundOrder $batchOutboundOrder)
+    public function updateRobotSortCallBack(OutboundOrderPickingBatch $batchOutboundOrder)
     {
         $batchOutboundOrder->refresh();
         /** @var RobotOrderJob $orderJob */
@@ -135,9 +135,9 @@ class UpdateRobotSortTest extends RobotTestCase
      */
     public function testUpdateRobotSortStateNotSorting()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTED;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTED;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
         $response = $this->adminSignIn()->patch(
             route('admin.batch-outbound-orders.update-robot-sort', [
@@ -177,9 +177,9 @@ class UpdateRobotSortTest extends RobotTestCase
      */
     public function testUpdateRobotSortBatchOutboundOrderNotSortWithRobot()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTING;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_MANUAL;
         $batchOutboundOrder->save();
         $response = $this->adminSignIn()->patch(
             route('admin.batch-outbound-orders.update-robot-sort', [
@@ -230,9 +230,9 @@ class UpdateRobotSortTest extends RobotTestCase
      */
     public function testUpdateRobotSortRobotJobsNotComplete()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTING;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
 
         $response = $this->adminSignIn()->patchJson(
@@ -261,9 +261,9 @@ class UpdateRobotSortTest extends RobotTestCase
      */
     public function testUpdateRobotSortRobotJobNotFound()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTING;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
 
         $response = $this->adminSignIn()->patchJson(
@@ -293,9 +293,9 @@ class UpdateRobotSortTest extends RobotTestCase
      */
     public function testUpdateRobotSortRobotJobsEmpty()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_ROBOT;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTING;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_ROBOT;
         $batchOutboundOrder->save();
 
         $response = $this->adminSignIn()->patchJson(

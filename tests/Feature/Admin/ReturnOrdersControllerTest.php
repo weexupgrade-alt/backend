@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use Carbon\Carbon;
 use App\AdminUser;
 use App\Commodity;
 use App\Models\WarehouseStoragePutawayHoldLog;
@@ -11,11 +10,12 @@ use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ReturnOrdersControllerTest extends FeatureTestCase
 {
@@ -83,7 +83,7 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $user->can_claim = true;
         $user->save();
         // 已被占用的储位
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => 123,
         ]);
@@ -102,5 +102,20 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         ])->assertStatus(422);
         // 没有未释放的排他锁
         $this->assertEquals(0, WarehouseStoragePutawayHoldLog::whereNull('released_at')->count());
+    }
+
+    public function testDestroySuccess()
+    {
+        // 创建一个测试订单
+        $order = factory(ReturnOrder::class)->create();
+        // 调用 destroy 方法
+        // $response = $this->delete("/admin/return-orders/{$order->id}");
+
+        $this->adminSignIn(factory(AdminUser::class)->create())->delete(
+            route('admin.return-orders.destroy', $order->id)
+        )->assertStatus(200);
+
+        // 断言订单已被删除
+        $this->assertNotNull($order->fresh()->deleted_at);
     }
 }

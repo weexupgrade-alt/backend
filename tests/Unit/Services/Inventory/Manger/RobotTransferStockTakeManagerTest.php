@@ -3,15 +3,15 @@
 namespace Tests\Unit\Services\Inventory\Manger;
 
 use App\Commodity;
-use App\Warehouse;
-use App\WarehousesStorage;
-use Tests\FeatureTestCase;
-use App\WarehouseEntriesStocktake;
-use App\WarehousesStorageCommodity;
-use Database\Seeders\TestingSeeder;
+use App\InboundOrderStocktake;
 use App\Models\WarehouseStorageRobotTask;
-use Illuminate\Foundation\Testing\WithFaker;
 use App\Services\Inventory\StockTakeManager\RobotTransferStockTakeManager;
+use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class RobotTransferStockTakeManagerTest extends FeatureTestCase
 {
@@ -29,7 +29,7 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
      */
     public function testGetRobotTransferManagerSuccess()
     {
-        $class = WarehouseEntriesStocktake::getRobotStockTakeManager(WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER);
+        $class = InboundOrderStocktake::getRobotStockTakeManager(InboundOrderStocktake::SOURCE_TYPE_ROBOTTRANSFER);
         $this->assertEquals(RobotTransferStockTakeManager::class, $class);
     }
     /**
@@ -39,7 +39,7 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
     public function testGetRobotTaskFailWithException()
     {
         $this->expectExceptionMessage('未找到对应的机器人补货任务');
-        new RobotTransferStockTakeManager([], WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER, 1, 1);
+        new RobotTransferStockTakeManager([], InboundOrderStocktake::SOURCE_TYPE_ROBOTTRANSFER, 1, 1);
     }
     /**
      * 测试传入多个补货商品
@@ -70,7 +70,7 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
                     'unqualified_count' => 0,
                 ]
             ],
-            WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER,
+            InboundOrderStocktake::SOURCE_TYPE_ROBOTTRANSFER,
             $robotTask->id,
             1
         );
@@ -97,7 +97,7 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
                     'unqualified_count' => 0,
                 ]
             ],
-            WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER,
+            InboundOrderStocktake::SOURCE_TYPE_ROBOTTRANSFER,
             $robotTask->id,
             1
         );
@@ -116,13 +116,13 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
         ]);
         $robotTask = factory(WarehouseStorageRobotTask::class)->create([]);
         // 构建储位信息
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'release_at' => null,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $commodity->user_id,
@@ -141,7 +141,7 @@ class RobotTransferStockTakeManagerTest extends FeatureTestCase
                     'unqualified_count' => 0,
                 ]
             ],
-            WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER,
+            InboundOrderStocktake::SOURCE_TYPE_ROBOTTRANSFER,
             $robotTask->id,
             1
         );

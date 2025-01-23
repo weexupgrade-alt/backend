@@ -7,14 +7,12 @@ use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Charge\Manager\ReturnOrderManager;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\CurrencyStorage;
-use App\Traits\StateMachine;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -97,6 +95,16 @@ class ReturnOrder extends ShippingOrder implements Auditable
         ];
 
         $this->createMachine($states, $defaultState, $events);
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->orderId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
     }
 
     public static function getFilters()
@@ -184,7 +192,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 if (empty($item->stockTake)) {
                     continue;
                 }
-                if (in_array($item->stockTake->status, WarehouseEntriesStocktake::getStockingStatus())) {
+                if (in_array($item->stockTake->status, InboundOrderStocktake::getStockingStatus())) {
                     return self::SHOW_STATE_STOCKING;
                 }
             }
@@ -238,6 +246,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
     {
         $actions = ['view'];
 
+        if ($this->isState(static::STATE_DRAFT)) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
         if (!$this->allMounted() && $this->isState(static::STATE_CONFIRMED)) {
             $actions = array_merge($actions, ['put-away']);
         }
@@ -284,17 +296,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
             // 获取Label
             $this->getLabel();
-
-            // 阿里订单先不生成计费
-            if ($this->source != ReturnOrder::SOURCE_ALI) {
-                // 保存价格表
-                $this->savePriceTable();
-
-                // 计费以及扣费
-                $chargeManager = $this->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id,]);
-                $chargeManager->doCharge();
-            }
         });
     }
 
@@ -351,14 +352,14 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     public function performWarehouseHandleItems()
     {
-        WarehouseHandleItem::createWarehouseHandleItem(
+        DataScopePermission::createWarehouseHandleItem(
             $this->user_id,
             User::class,
             $this->warehouse_id,
             "return-orders"
         );
         foreach ($this->items as $item) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $item->commodity_id,
                 Commodity::class,
                 $this->warehouse_id,
@@ -433,12 +434,6 @@ class ReturnOrder extends ShippingOrder implements Auditable
         self::observe(CommodityMergeBuCreatedObserver::class);
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
-
-        self::creating(function (ReturnOrder $model) {
-            if (Helper::isAliUser($model->user_id)) {
-                $model->source = static::SOURCE_ALI;
-            }
-        });
 
         self::observe(UserDisableObserver::class);
     }

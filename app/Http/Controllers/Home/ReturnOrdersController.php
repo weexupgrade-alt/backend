@@ -2,29 +2,28 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\ReturnOrdersController\EditRequest;
 use App\Http\Requests\Home\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Home\ReturnOrdersController\ShowRequest;
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\OutboundOrdersHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderHomeExcelWriter;
-use App\Services\ExcelWriter\ReturnOrderWriter;
-use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
-use App\User;
-use App\WarehouseEntriesStocktake;
-use Excel;
-use Carbon\Carbon;
-use App\Commodity;
+use App\InboundOrderStocktake;
 use App\OrderAddress;
 use App\OrderItem;
 use App\ReturnOrder;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
+use App\User;
+use App\Warehouse;
+use Carbon\Carbon;
+use Excel;
 use Exception;
 use Illuminate\Http\Request;
-use App\Exceptions\LogicException;
-use App\Services\ExcelReader\ReturnOrderReader;
-use App\Services\ExcelReader\MutipleSheetReader;
 use Illuminate\Support\Facades\Auth;
 
 class ReturnOrdersController extends BaseController
@@ -103,7 +102,7 @@ class ReturnOrdersController extends BaseController
         $stockingCount = $stockingCountQuery->where('state', ReturnOrder::STATE_CONFIRMED)
             ->whereHas('items', function ($query) {
                 $query->whereHas('stockTake', function ($query2) {
-                    $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                    $query2->whereIn('status', InboundOrderStocktake::getStockingStatus());
                 });
             });
 
@@ -116,7 +115,7 @@ class ReturnOrdersController extends BaseController
                     $ordersQuery->where('state', ReturnOrder::STATE_CONFIRMED)
                         ->whereHas('items', function ($query) {
                             $query->whereHas('stockTake', function ($query2) {
-                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                                $query2->whereIn('status', InboundOrderStocktake::getStockingStatus());
                             });
                         });
                     break;
@@ -145,10 +144,12 @@ class ReturnOrdersController extends BaseController
             if (!$removeTime) {
                 $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['exportName'] = ReturnOrderHomeExcelWriter::$name;
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $data['exportName'] = ReturnOrderClientExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
             $data['list'] = (new ReturnOrderWriter($ordersQuery->with('warehouse')->get(), $data['exportName']))->toDataArray();
             try {
-                $makeData = ReturnOrderHomeExcelWriter::makeNew(
+                $makeData = ReturnOrderClientExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     Auth::user(),
                     [
@@ -158,12 +159,12 @@ class ReturnOrdersController extends BaseController
                             'warehouseId'    => $warehouseId,
                             'queryDateRange' => $queryDateRange,
                         ],
-                        'concurrency' => ReturnOrderHomeExcelWriter::$concurrency
+                        'concurrency' => ReturnOrderClientExcelWriter::$concurrency
                     ],
                     $startTime
                 );
                 $data['id'] = $makeData->getModelId();
-                $res = (new AsyncTaskService())->redisLPush(ReturnOrderHomeExcelWriter::TYPE, $data);
+                $res = (new AsyncTaskService())->redisLPush(ReturnOrderClientExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $data['exportName'],
@@ -172,7 +173,7 @@ class ReturnOrdersController extends BaseController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    ReturnOrderHomeExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    ReturnOrderClientExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
@@ -224,7 +225,9 @@ class ReturnOrdersController extends BaseController
             $order->update($orderData);
             $order->shipFrom->update($addressData);
 
-            $order->items()->delete();
+            $order->items()->each(function ($returnOrderItem) {
+                $returnOrderItem->delete();
+            });
 
             foreach ($items as $item) {
                 $id = $item['key'];
@@ -248,9 +251,9 @@ class ReturnOrdersController extends BaseController
     {
         /** @var User|null $user */
         $user = \Auth::user();
-        $reader = new ReturnOrderReader($user->id);
+        $reader = new ReturnOrderReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();

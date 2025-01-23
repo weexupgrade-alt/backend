@@ -2,16 +2,14 @@
 
 namespace App\Jobs\Kafka;
 
-use App\Jobs\Kafka\KafkaJob;
+use App\BackendTask;
+use App\OutboundOrderPickingBatch;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use App\BackendTask;
-use App\BatchOutboundOrder;
-use Carbon\Carbon;
-use App\Exceptions\LogicException;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 
 /**
  * Kafka异步任务-出库批量打印标签
@@ -60,7 +58,7 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
         $task->params = $this->data;
 
         $id = $this->data->ids;
-        $batchOrder = BatchOutboundOrder::find($id);
+        $batchOrder = OutboundOrderPickingBatch::find($id);
         if (isset($this->data->progress->result) && $this->data->progress->result == 100) {
             $task->status = BackendTask::STATUS_ENDED;
             $log .= ' task finished，';
@@ -68,7 +66,6 @@ class AdminBatchOutboundOrderBulkPrintLabels extends KafkaJob implements ShouldQ
             if (isset($this->data->fileUrls)) {
                 $task->progress_current = $task->succeed_num = count($this->data->fileUrls);
             }
-            // todo: 如果合成完成，标记为成功，并记录 label_url
             $batchOrder->bulkPrintSuccess($this->data->result->pdf->oss);
             $log .= ' save label image to batch order';
         } else {

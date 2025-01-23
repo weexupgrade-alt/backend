@@ -5,7 +5,7 @@ namespace App\Console\Commands\Ones\Warehouse3;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
@@ -43,7 +43,7 @@ class AddStackStorage1 extends Command
         $end = intval($end);
 
         // 查看现在的储位有没有本次新增占用的
-        $exists = WarehousesStorage::query()
+        $exists = WarehouseStorage::query()
             ->whereRaw("CAST(container_id as bigint) > $start")
             ->whereRaw("CAST(container_id as bigint) < $end")
             ->where('storage_area', Warehouse::AREA_STACK)
@@ -93,13 +93,12 @@ class AddStackStorage1 extends Command
                     'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                     'allow_type' => 'all',
                     'is_transport' => false,
-                    'data_type' => 'commodity',
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
                 if ($i % $this->batchDataNum == 0) {
                     if ($save === 1) {
-                        WarehousesStorage::insert($tempData);
+                        WarehouseStorage::insert($tempData);
                     }
                     // 步进批量插入数据数量
                     $bar->advance(count($tempData));
@@ -109,7 +108,7 @@ class AddStackStorage1 extends Command
             }
             if (count($tempData) > 0) {
                 if ($save === 1) {
-                    WarehousesStorage::insert($tempData);
+                    WarehouseStorage::insert($tempData);
                 }
                 $bar->advance(count($tempData));
             }

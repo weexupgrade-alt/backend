@@ -2,25 +2,26 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\BulkOutboundOrder;
 use App\AdminUser;
-use App\OutboundOrder;
-use App\Models\RobotToteBin;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobTask;
+use App\BulkOutboundOrder;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Database\Eloquent\Builder;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotOrderJobsRequest;
-use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
 use App\Http\Requests\Admin\Robot\RobotOrderJobTasksRequest;
+use App\Http\Requests\Admin\Robot\RobotScanOrderReqeust;
+use App\Models\RobotOrderJob;
+use App\Models\RobotOrderJobTask;
+use App\Models\RobotToteBin;
+use App\OutboundOrder;
 use App\Services\DataType\Scopes\OutboundOrderTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
+use App\ShippingChannel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class RobotOrderJobsAdminController extends Controller
@@ -176,9 +177,13 @@ class RobotOrderJobsAdminController extends Controller
                         // 已经扫描出库贴上LABEL的订单不允许再次扫描，这个时候订单因为缺货等其他原因，可能还没有被标记为完成
                         throw new LogicException("订单：{$order->orderId} 已被扫描并已打印LABEL。");
                     }
+
+                    // 去掉渠道显性判断 PAC_SS 11. 是否允许执行扣费
                     // PAC_SS 渠道,未填写价格不允许执行扣费
-                    if ('PAC_SS' == $order->shipping_channel_key && !$order->getRawOriginal('price_table')) {
-                        throw new LogicException("订单：{$order->orderId} 为 PAC_SS 渠道，未添加费用，不能扫描出库。");
+                    /** @var ShippingChannel $shippingChannel */
+                    $shippingChannel = $order->getShippingChannel();
+                    if ($shippingChannel && !$shippingChannel->canExecCharge($order)) { /** @phpstan-ignore-line */
+                        throw new LogicException("订单：{$order->orderId} 为 {$order->shipping_channel_key} 渠道，未添加费用，不能扫描出库。");
                     }
                 } catch (LogicException $e) {
                     // 找到的出库单不符合出库条件
@@ -220,14 +225,64 @@ class RobotOrderJobsAdminController extends Controller
 
             $data = $order->toArray();
             $newItems = [];
-            // 存在一样的商品 需要合并
-            foreach ($data['items'] as $item) {
-                if (isset($newItems[$item['commodity_id']])) {
-                    $newItems[$item['commodity_id']]['count'] += $item['count'];
-                } else {
-                    $newItems[$item['commodity_id']] = $item;
+            // 一件代发
+            if ($order->isSmallOrder()) {
+                // 存在一样的商品 需要合并
+                foreach ($data['items'] as $item) {
+                    // 追溯合并前的 SKU
+                    $item['commodity']['old_barCode'] = $item['commodity']['platformBarCodes'];
+                    $item['commodity']['old_SKU'] = $item['commodity']['platformSKUs'];
+
+                    if (isset($newItems[$item['commodity_id']])) {
+                        $newItems[$item['commodity_id']]['count'] += $item['count'];
+                    } else {
+                        $newItems[$item['commodity_id']] = $item;
+                    }
                 }
+            } elseif ($order->isBulkOrder()) {
+                /** @var BulkOutboundOrder $order */
+                $order = $order; // 避免静态检查报错
+
+                // 平台自提
+                if (!in_array($order->order_type, OutboundOrder::typesForScan())) {
+                    return $this->response([], '订单类型不正确，该订单类型为：' . $order->order_type, 422);
+                }
+
+                $boxes = $order->boxes;
+                if ($order->scanTypeButIgnore($boxes)) { //历史订单：如果一个订单有多个box，其中有tracking不相同的box。
+                    return $this->response([], '订单：' . $order->orderId . ' 里的箱子包含有两种以上的tracking，请到订单列表中操作发货。', 422);
+                }
+
+                foreach ($boxes as $_box) {
+                    foreach ($_box->items as $item) {
+                        $exists = false;
+                        foreach ($newItems as $key => $newItem) {
+                            // 存在一样的商品 需要合并
+                            if ($newItem['commodity_id'] == $item->commodity_id) {
+                                $newItems[$key]['count'] += $item->count;
+                                $exists = true;
+                                break;
+                            }
+                        }
+                        if (!$exists) {
+                            $_new = [
+                                'commodity_id' => $item->commodity_id,
+                                'count' => $item->count,
+                                'commodity' => Commodity::query()->find($item->commodity_id)
+                            ];
+
+                            // 追溯合并前的 SKU
+                            $_new['commodity']['old_barCode'] = $_new['commodity']->platformBarCodes;
+                            $_new['commodity']['old_SKU'] = $_new['commodity']->platformSKUs;
+
+                            $newItems[] = $_new;
+                        }
+                    }
+                }
+                $data['package_type'] = $boxes->first()->package_type;
+                $data['label_image_url'] = $boxes->first()->label_image_url;
             }
+
             $data['items'] = array_values($newItems);
             $data['all_label_sn'] = $allLabelSn;
             $data['hit_lock'] = $hitLock;

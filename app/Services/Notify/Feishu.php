@@ -22,9 +22,15 @@ class Feishu
     public const LEVEL_ERROR = "error";
     public const LEVEL_CRITICAL = "critical";
 
+    public const TAG_OSS_PATH = "oss_wrong_path_warn";
     public const TAG_TIMEOUT = "timeout";
     public const TAG_EXCEPTION = "exception";
     public const TAG_CHARGE = 'charge';
+    public const TAG_TEMU_ZIPTO_RESPONSE = 'TEMU-temu请求zipto响应异常';
+    public const TAG_TEMU_ZIPTO_PUSH = 'TEMU-zipto推送temu错误';
+    public const TAG_TEMU_CONFIRM_WARN = 'TEMU-zipto异步确认订单失败';
+    public const TAG_TEMU_ADMIN_DELETE_ORDER_WARN = 'TEMU-管理员删除订单通知';
+    public const TAG_TEMU_STATISTICS = 'TEMU-统计推送';
     public const TAG_USER = 'user';
     public const TAG_OUTBOUND_ORDER = 'outbound_order';
     public const TAG_WATERMARK = 'watermark';
@@ -113,7 +119,6 @@ class Feishu
                 'query' => [
                     'receive_id_type' => 'chat_id'
                 ],
-                'headers' => static::getTokenHeader()
             ];
 
             $sender = app(SenderService::class);

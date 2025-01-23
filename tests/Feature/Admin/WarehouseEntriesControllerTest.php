@@ -2,17 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
-use App\User;
 use App\Commodity;
-use App\CommodityPlan;
-use App\Warehouse;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 
 class WarehouseEntriesControllerTest extends FeatureTestCase
@@ -41,33 +38,33 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'barCode' => date('ymdH') . rand(1000, 9999),
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $Commodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        $warehouseEntryBox2 = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox2 = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $Commodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 1,
             'real_count' => 1,
             'count' => 2,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $Commodity->id,
             'box_id' => $warehouseEntryBox2->id,
             'mounted_count' => 1,
             'real_count' => 1,
             'count' => 2,
         ]);
-        $warehouseEntry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $warehouseEntry->changeState(InboundOrder::STATE_SHIPPING);
         $this->adminSignIn()->get(
             route('admin.warehouse-entries.search', [
                 'id' => $warehouseEntry->entryId,
@@ -84,23 +81,23 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'barCode' => date('ymdH') . rand(1000, 9999),
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $Commodity->user_id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
-            'entry_type' => WarehouseEntry::TYPE_EXPRESS
+            'entry_type' => InboundOrder::TYPE_EXPRESS
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $warehouseEntry->id,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $Commodity->id,
             'box_id' => $warehouseEntryBox->id,
             'mounted_count' => 1,
             'real_count' => 1,
             'count' => 2,
         ]);
-        $warehouseEntry->changeState(WarehouseEntry::STATE_SHIPPING);
+        $warehouseEntry->changeState(InboundOrder::STATE_SHIPPING);
         $this->adminSignIn()->get(
             route('admin.warehouse-entries.search', [
                 'id' => $warehouseEntry->entryId . '.' . $warehouseEntryBox->boxId,

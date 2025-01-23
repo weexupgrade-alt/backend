@@ -4,7 +4,6 @@ namespace Tests\Feature\Middleware;
 
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Str;
 use Tests\FeatureTestCase;
 
 class ValidateSourceMiddlewareTest extends FeatureTestCase

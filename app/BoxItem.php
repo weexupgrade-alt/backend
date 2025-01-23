@@ -2,16 +2,14 @@
 
 namespace App;
 
-use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * 大宗批次 BulkStorageBoxItem 模型 和 小包批次模型 WarehousesStorageCommodity
+ * 大宗批次 WarehouseStorageBoxCommodity 模型 和 小包批次模型 WarehousesStorageCommodity
  * 有很多逻辑类似，集中到这里，避免代码重复，也为了后续真正合并做准备
  * @property int $mounted_count
  * @property Carbon|null $released_at
@@ -22,7 +20,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $commodity_id
  * @property int $count
- * @property BulkWarehouseStorage|WarehousesStorage $container
  */
 class BoxItem extends Model
 {
@@ -52,7 +49,7 @@ class BoxItem extends Model
      */
     public function container()
     {
-        $storageClass = $this instanceof WarehousesStorageCommodity ? WarehousesStorage::class : BulkWarehouseStorage::class;
+        $storageClass = WarehouseStorage::class;
         return $this->belongsTo($storageClass, 'container_id', 'container_id')->where([
             'warehouse_id' => $this->warehouse_id,
             'storage_area' => $this->storage_area
@@ -79,8 +76,8 @@ class BoxItem extends Model
 
     public function backlogsDraft()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'batch_id')
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'batch_id')
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
 
 
@@ -90,7 +87,7 @@ class BoxItem extends Model
 
         // 创建了新 小包箱子物品 或 大宗非转运 箱子物品，需要触发增加库存事件
         self::created(function ($model) {
-            if ($model instanceof WarehousesStorageCommodity || ($model->contaiener && $model->container->is_transport === false)) {
+            if ($model instanceof WarehouseStorageBoxCommodity || ($model->contaiener && $model->container->is_transport === false)) {
                 BusinessEventsInventory::availableIncreaseEvent(
                     $model->user_id,
                     $model->warehouse_id,
@@ -101,10 +98,8 @@ class BoxItem extends Model
         });
 
         self::updated(function ($batch) {
-            // 小包箱子物品 或 大宗非转运 箱子物品, 如果增加库存，那么需要 触发增加库存事件
             if (
-                $batch->mounted_count > $batch->getOriginal('mounted_count')
-                && ($batch instanceof WarehousesStorageCommodity || ($batch->contaiener && $batch->container->is_transport === false))
+                $batch->container && $batch->container->is_transport === false
             ) {
                 Helper::writeLog('inventory', 'dispatch by WarehousesStorageCommodity update:' . $batch->id . '|' . $batch->commodity_id);
                 BusinessEventsInventory::availableIncreaseEvent(

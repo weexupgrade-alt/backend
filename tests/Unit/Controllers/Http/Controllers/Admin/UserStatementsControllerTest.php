@@ -3,13 +3,12 @@
 namespace Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
+use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -128,12 +127,11 @@ class UserStatementsControllerTest extends \Tests\FeatureTestCase
         ]))->assertStatus(422)
         ->assertSee('\u8ba2\u5355\u67e5\u627e\u5931\u8d25'); // 订单查找失败
         $orderList = [
-            BulkWarehouseEntry::class => 'entryId',
             ReturnPlanEntry::class => 'entryId',
             OutboundOrder::class => 'orderId',
             BulkOutboundOrder::class => 'orderId',
             ReturnOrder::class => 'orderId',
-            WarehouseEntry::class => 'entryId',
+            InboundOrder::class => 'entryId',
         ];
         foreach ($orderList as $class => $idKey) {
             $order = factory($class)->create([

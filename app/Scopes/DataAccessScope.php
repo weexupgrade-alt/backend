@@ -3,15 +3,13 @@
 namespace App\Scopes;
 
 use App\AdminUser;
-use App\BulkCommodity;
 use App\Commodity;
 use App\DataSchema;
 use App\User;
 use App\Warehouse;
-use App\WarehouseHandleItem;
-use Illuminate\Database\Eloquent\Scope;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Scope;
 
 class DataAccessScope implements Scope
 {
@@ -21,8 +19,8 @@ class DataAccessScope implements Scope
      * 数据访问过滤器
      * 对满足一定条件的数据访问进行限制
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $builder
-     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @param \Illuminate\Database\Eloquent\Builder $builder
+     * @param \Illuminate\Database\Eloquent\Model $model
      * @return void
      */
     public function apply(Builder $builder, Model $model)
@@ -34,7 +32,7 @@ class DataAccessScope implements Scope
         $userIDs = AdminUser::ownUsersFromPool();
         $currentWarehouse = $this->currentWarehouse($builder);
         $isUserClass = get_class($model) == User::class;
-        $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class, BulkCommodity::class]);
+        $isUserOrCommodityClass = in_array(get_class($model), [User::class, Commodity::class,]);
         $key = $isUserClass ? "id" : "user_id";
         $key = $model->getTable() . '.' . $key;
 
@@ -45,13 +43,25 @@ class DataAccessScope implements Scope
             return;
         }
 
+        //生产环境跑Cypress，指定测试管理员专用账号。通过配置归属账号来限制此管理员的更多的数据访问
+        //https://github.com/zipto/backend-app/issues/3481
+        $user = \Auth::guard('admin')->user();
+        $cypressTestUserID = env('CYPRESS_TEST_USER_IDS');
+        if ($cypressTestUserID) {
+            $cypressTestUserIDs = explode(',', $cypressTestUserID);
+            if ($user && in_array($user->id, $cypressTestUserIDs)) {
+                $builder->whereIn($key, $userIDs);
+                return;
+            }
+        }
+
         // true: 不限制数据访问，全数据返回
         // false: 「向下」判断是否限制按仓库访问
         if ($this->hasFullDataAccess($model, $currentWarehouse)) {
             return;
         }
 
-        // User、Commodity、BulkCommodity
+        // User、Commodity
         // true: 限制按仓库访问，筛选仓库可看的客户或产品数据返回
         // false: 不限制按仓库访问，「向下」按客户归属筛选数据返回
         $permissions = $this->warehouseDataFilters($currentWarehouse);
@@ -67,6 +77,10 @@ class DataAccessScope implements Scope
         }
 
         $builder->whereIn($key, $userIDs);
+        //归属账号导致的索引命中问题，所以此处增加user_id>=min($userIDs)条件来命中索引
+        if (in_array(get_class($model), [\App\OutboundOrder::class])) {
+            $builder->where($key, '>=', min($userIDs));
+        }
     }
 
     private function hasFullDataAccess($model, $warehouse)

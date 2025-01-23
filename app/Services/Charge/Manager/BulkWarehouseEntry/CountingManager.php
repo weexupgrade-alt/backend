@@ -3,16 +3,20 @@
 namespace App\Services\Charge\Manager\BulkWarehouseEntry;
 
 use App\Helper;
+use App\InboundOrder;
+use App\MessageHelper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
-use App\BulkWarehouseEntry;
-use App\MessageHelper;
 use App\Warehouse;
 
+/**
+ * @deprecated
+ */
 class CountingManager extends ChargeManager
 {
-    public function __construct(BulkWarehouseEntry $bulkEntry)
+    public function __construct(InboundOrder $bulkEntry)
     {
+        \App\Helper::deprecatedLog('BulkWarehouseEntry.CountingManager');
         $this->chargeable = $bulkEntry;
     }
 

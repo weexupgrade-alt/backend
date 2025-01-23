@@ -2,13 +2,11 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
 use App\Helper;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
 use App\Services\Notify\Feishu;
 use App\WarehouseInventoryLog;
@@ -25,19 +23,10 @@ class InventoryCheck4 extends Command
 
     protected $description = '库存对账检查4';
 
-    private $commodityForUnique;
-
     public function handle(): void
     {
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
-
-        $commodity = Commodity::query()
-            ->withoutGlobalScopes()
-            ->withTrashed()
-            ->setEagerLoads([]) // 什么都不加载，节约性能
-            ->get();
-        $this->commodityForUnique = $commodity->groupBy('unique_commodity_id');
 
         list($totalCount, $errCount) = $this->checkOrders();
 
@@ -72,8 +61,8 @@ class InventoryCheck4 extends Command
                 $this->info($totalCount);
 
                 // 一次性查出所有订单的下架方案，减少查询次数
-                $backlogs = WarehousesStorageCommoditiesBacklog::whereIn('source_id', $orders->pluck('id'))
-                    ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM)
+                $backlogs = WarehouseStorageCommodityBacklog::whereIn('source_id', $orders->pluck('id'))
+                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_CONFIRM)
                     ->get()->groupBy('source_id');
 
                 foreach ($orders as $order) {
@@ -143,30 +132,6 @@ class InventoryCheck4 extends Command
     }
 
 
-    public function checkBulkOrders()
-    {
-        $totalCount = 0;
-        $errCount = 0;
-
-        BulkOutboundOrder::with('items')
-            ->where('created_at', '>=', now()->subMonth()->startOfDay())
-            ->where('updated_at', '>=', now()->subDay()->startOfDay())
-            ->where('state', BulkOutboundOrder::STATE_FINISHED)
-            ->orderBy('id')
-            ->chunkById(100, function ($orders) use (&$totalCount, &$errCount) {
-                $totalCount += count($orders);
-                $this->info($totalCount);
-                foreach ($orders as $order) {
-                    gc_collect_cycles();
-                    $result = $this->checkOneBulkOrder($order);
-                    if (!$result) {
-                        $errCount++;
-                    }
-                }
-            });
-        return array($totalCount, $errCount);
-    }
-
     /**
      * @param BulkOutboundOrder $order
      * @return bool
@@ -182,7 +147,7 @@ class InventoryCheck4 extends Command
         foreach ($orderByCommodity as $commodityId => $items) {
             $count = $items->sum('count');
             $commodityIds = [$commodityId];
-            $logs = BulkWarehouseInventoryLog::where([
+            $logs = WarehouseInventoryLog::where([
                 'change_method' => InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
             ])->whereIn('commodity_id', $commodityIds)
                 ->where(function ($q) use ($order) {

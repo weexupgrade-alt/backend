@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Home;
 
+use App\Models\TruckQueryOrder;
 use App\User;
 use Carbon\Carbon;
-use Tests\FeatureTestCase;
-use App\Models\TruckQueryOrder;
-use Illuminate\Http\UploadedFile;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Redis;
+use Tests\FeatureTestCase;
 
 class TruckQueryControllerTest extends FeatureTestCase
 {

@@ -5,12 +5,14 @@ namespace App;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\SupportTicketManager;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class SupportTicket extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     private $chargeManager = null;
     public $imageCount = 0;
@@ -92,32 +94,34 @@ class SupportTicket extends AppModel implements Auditable
         return $query->where('ticket_id', $ticket_id);
     }
 
-    public function getImagesAttribute($value)
+    /**
+     * @desc 获取图片地址时候自动转换为oss绝对路径
+     *       兼容处理历史数据
+     * @param $value
+     * @return array
+     */
+    public function getImagesAttribute($value): array
     {
         if (is_null($value) || !json_decode($value)) {
             return [];
         }
 
-        $images = [];
-
-        foreach (json_decode($value, true) as $item) {
-            if (!$item || is_array($item)) {
-                continue;
-            }
-            $images[] = Helper::ossUrl($item);
-        }
-
-        return $images;
+        return array_filter(array_map(function ($item) {
+            return $item && !is_array($item) ? Helper::ossUrl($item) : null;
+        }, json_decode($value, true)));
     }
 
-    public function setImagesAttribute($value)
+    /**
+     * @desc 保存图片地址时候自动转换为oss相对路径
+     * @param $value
+     * @return void
+     */
+    public function setImagesAttribute($value): void
     {
-        if (!is_array($value)) {
-            $value = [$value];
-        }
-
-        if ($value) {
-            $this->attributes['images'] = json_encode($value);
+        if (!empty($value)) {
+            $value = is_array($value) ? $value : [$value];
+            $images = array_map([Helper::class, 'ossPath'], $value);
+            $this->attributes['images'] = json_encode($images);
         }
     }
 
@@ -172,7 +176,7 @@ class SupportTicket extends AppModel implements Auditable
 
     public function getStatementAmountAttribute()
     {
-        $statement = UserStatement::where('statementId', $this->serial_number)->first();
+        $statement = DeprecatedUserStatement::where('statementId', $this->serial_number)->first();
 
         if ($statement) {
             return $statement->in > 0 ? $statement->in : $statement->out;

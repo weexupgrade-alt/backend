@@ -23,18 +23,15 @@ use App\Http\Requests\Admin\UserPanel\TakeStatementsTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeTruckChargesTransferRequest;
 use App\Http\Requests\Admin\UserPanel\TakeVendorsTransferRequest;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\AdminReturnPlanEntriesExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
-use App\Services\ExcelWriter\UserPanelExportWriter;
-use App\Services\ExcelWriter\UserStatementWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\User\UserPanelExportWriter;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
 use App\Services\UserPanel\UserPanelService;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use App\Services\Lock\SimpleRoughLock;
 use Illuminate\Support\Facades\Auth;
 
 class UserPanelController extends BaseController
@@ -1193,19 +1190,23 @@ class UserPanelController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;
+                $dataRedis['exportName'] = HostUserStatementsExcelWriter::getExcelName($user->id);
                 $res = (new AsyncTaskService())
                     ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
                     'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
+            } catch (LogicException $e) {
+                $message = $e->getMessage();
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException($e->getMessage());
+            } catch (Exception $e) {
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
                     HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
+                    Feishu::LEVEL_ERROR
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
                 throw new LogicException($e->getMessage());

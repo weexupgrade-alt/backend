@@ -2,31 +2,28 @@
 
 namespace App\Console\Commands\Sys\CommodityMerge;
 
-use App\BulkCommodity;
 use App\BulkCommodityDiscard;
-use App\BulkCommodityWarehouse;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkOutboundOrderDeliveryTempBox;
-use App\BulkOutboundOrderDeliveryTempItem;
-use App\BulkStorageBoxItem;
 use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Commodity;
 use App\CommodityPlan;
+use App\CommodityWarehouse;
+use App\DataScopePermission;
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\InboundOrderStocktakeItem;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Models\WarehouseStorageTask;
-use App\RecommendWarehouseStorage;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
 use App\ReturnPlanEntryBoxItem;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
-use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseHandleItem;
+use App\WarehouseStocktakeRecommendStorageLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 
 class CheckOneToManyMergeResult extends Command
@@ -50,7 +47,7 @@ class CheckOneToManyMergeResult extends Command
             ->each(function ($toCommodityId) use (&$log) {
                 // 这些查询出来的数据 就是一度多合并的数据
                 // 查询唯一产品表
-                /** @var UniqueCommodity|Commodity|BulkCommodity|null $uniqueCommodity */
+                /** @var UniqueCommodity|Commodity|null $uniqueCommodity */
                 $uniqueCommodity = UniqueCommodity::query()->find($toCommodityId);
                 if (is_null($uniqueCommodity)) {
                     $log[] = 'to_commodity_id：' . $toCommodityId . ' 在唯一产品表中未查找到对应产品';
@@ -59,7 +56,7 @@ class CheckOneToManyMergeResult extends Command
 
                 // 继续进行检测
                 /** @psalm-suppress UndefinedMagicPropertyFetch */
-                $bulkCommodity = BulkCommodity::query()
+                $bulkCommodity = Commodity::query()
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
                     ->where('SKU', $uniqueCommodity->SKU)
                     ->get();
@@ -72,7 +69,7 @@ class CheckOneToManyMergeResult extends Command
 
                 // 查询被删除掉的大宗产品
                 /** @psalm-suppress UndefinedMagicPropertyFetch */
-                $oldBulkCommodityIds = BulkCommodity::query()
+                $oldBulkCommodityIds = Commodity::query()
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
                     ->where('SKU', $uniqueCommodity->SKU)
                     ->where('id', '!=', $newBulkCommodity->id)
@@ -82,7 +79,7 @@ class CheckOneToManyMergeResult extends Command
                     ->toArray();
 
                 // 去不同的表里面去查询是否还存在旧的产品id
-                $query = WarehousesStorageCommoditiesBacklog::query()
+                $query = WarehouseStorageCommodityBacklog::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->withTrashed()
                     ->exists();
@@ -91,12 +88,12 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehousesStorageCommoditiesBacklog，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = WarehouseCommoditiesArea::query()
+                $query = CommodityWarehouse::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
                     // 如果存在，则进行报错推送
-                    $log[] = "模型：WarehouseCommoditiesArea，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
+                    $log[] = "模型：CommodityWarehouse，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
                 $query = WarehouseStoragePutawayHoldLog::query()
@@ -107,7 +104,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehouseStoragePutawayHoldLog，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = WarehouseHandleItem::query()
+                $query = DataScopePermission::query()
                     ->where('handleable_type', 'App\BulkCommodity')
                     ->whereIn('handleable_id', $oldBulkCommodityIds)
                     ->exists();
@@ -116,7 +113,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehouseHandleItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = WarehouseEntriesStocktakeItem::query()
+                $query = InboundOrderStocktakeItem::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
@@ -124,7 +121,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：WarehouseEntriesStocktakeItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkWarehouseStorage::query()
+                $query = WarehouseStorage::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
@@ -148,23 +145,23 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：ReturnPlanEntryBoxItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkWarehousesPutCommodityBatch::query()
+//                $query = BulkWarehousesPutCommodityBatch::query()
+//                    ->whereIn('commodity_id', $oldBulkCommodityIds)
+//                    ->exists();
+//                if ($query) {
+//                    // 如果存在，则进行报错推送
+//                    $log[] = "模型：BulkWarehousesPutCommodityBatch，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
+//                }
+
+                $query = CommodityWarehouse::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
                     // 如果存在，则进行报错推送
-                    $log[] = "模型：BulkWarehousesPutCommodityBatch，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
+                    $log[] = "模型：CommodityWarehouse，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkCommodityWarehouse::query()
-                    ->whereIn('commodity_id', $oldBulkCommodityIds)
-                    ->exists();
-                if ($query) {
-                    // 如果存在，则进行报错推送
-                    $log[] = "模型：BulkCommodityWarehouse，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
-                }
-
-                $query = BulkStorageBoxItem::query()
+                $query = WarehouseStorageBoxCommodity::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->withTrashed()
                     ->exists();
@@ -173,7 +170,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：BulkStorageBoxItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = RecommendWarehouseStorage::query()
+                $query = WarehouseStocktakeRecommendStorageLog::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
@@ -190,15 +187,15 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：ChargeDetail，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkWarehouseEntryBoxItem::query()
-                    ->whereIn('commodity_id', $oldBulkCommodityIds)
-                    ->exists();
-                if ($query) {
-                    // 如果存在，则进行报错推送
-                    $log[] = "模型：BulkWarehouseEntryBoxItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
-                }
+//                $query = BulkWarehouseEntryBoxItem::query()
+//                    ->whereIn('commodity_id', $oldBulkCommodityIds)
+//                    ->exists();
+//                if ($query) {
+//                    // 如果存在，则进行报错推送
+//                    $log[] = "模型：BulkWarehouseEntryBoxItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
+//                }
 
-                $query = BulkOutboundOrderDeliveryTempItem::query()
+                $query = OutboundOrderDeliveryTempItem::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
@@ -206,7 +203,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：BulkOutboundOrderDeliveryTempItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkOutboundOrderDeliveryTempBox::query()
+                $query = OutboundOrderDeliveryTempBox::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
@@ -214,7 +211,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：BulkOutboundOrderDeliveryTempBox，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkOutboundOrderDeliveryItem::query()
+                $query = OutboundOrderDeliveryItem::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {
@@ -222,7 +219,7 @@ class CheckOneToManyMergeResult extends Command
                     $log[] = "模型：BulkOutboundOrderDeliveryItem，依然存在旧产品ID，" . json_encode($oldBulkCommodityIds) . "，请查找原因并进行修复";
                 }
 
-                $query = BulkOutboundOrderDeliveryBoxItem::query()
+                $query = OutboundOrderDeliveryBoxItem::query()
                     ->whereIn('commodity_id', $oldBulkCommodityIds)
                     ->exists();
                 if ($query) {

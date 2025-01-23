@@ -2,11 +2,11 @@
 
 namespace Tests\Http\Controllers\Api\V1;
 
-use App\User;
-use Tests\FeatureTestCase;
 use App\Models\TruckQueryOrder;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class TruckQueryControllerTest extends FeatureTestCase
 {

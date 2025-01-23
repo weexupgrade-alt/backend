@@ -6,11 +6,11 @@ use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Services\Sender\SenderService;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Redis;
 use Mockery;
-use GuzzleHttp\Psr7\Response;
 use Tests\FeatureTestCase;
 
 class EmailForStrongPwTest extends FeatureTestCase

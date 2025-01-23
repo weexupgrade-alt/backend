@@ -4,10 +4,11 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use OwenIt\Auditing\Contracts\Auditable;
 
+/**
+ * @deprecated 已作废，bulk_commodity_discard_records表已删除
+ */
 class BulkCommodityDiscardRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
@@ -42,17 +43,9 @@ class BulkCommodityDiscardRecord extends AppModel implements Auditable
 
     public static function boot()
     {
+        \App\Helper::deprecatedLog('BulkCommodityDiscardRecord');
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
         self::observe(UserDisableObserver::class);
-    }
-
-    /**
-     * storageContainer
-     * @return BelongsTo
-     */
-    public function storageContainer()
-    {
-        return $this->belongsTo(BulkWarehouseStorage::class, 'container_id');
     }
 }

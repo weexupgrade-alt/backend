@@ -4,10 +4,10 @@ namespace Http\Controllers\Admin\WarehouseStorageTaskControllerTest;
 
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -73,7 +73,7 @@ class CanTransferListTest extends TestCase
         // 商品3，补货中状态
         // 三个商品都是流通区不满, 密集区有很多货
         foreach ([$commodity1, $commodity2, $commodity3] as $commodity) {
-            $storageRack = WarehousesStorage::query()
+            $storageRack = WarehouseStorage::query()
                 ->whereNull('commodity_id')
                 ->where('warehouse_id', 1)
                 ->where('storage_area', Warehouse::AREA_RACK)
@@ -83,11 +83,11 @@ class CanTransferListTest extends TestCase
             $storageRack->is_full = false;
             $storageRack->save();
 
-            $boxRack = factory(StorageBox::class)->create([
+            $boxRack = factory(WarehouseStorageBox::class)->create([
                 'container_id' => $storageRack->id,
             ]);
             // 流通区创建一个批次数据
-            factory(WarehousesStorageCommodity::class)->create([
+            factory(WarehouseStorageBoxCommodity::class)->create([
                 'container_id' => $storageRack->container_id,
                 'count' => 10,
                 'warehouse_id' => 1,
@@ -103,7 +103,7 @@ class CanTransferListTest extends TestCase
             $this->assertEquals(1, $storageRack->total_mounted_count);
 
             // 在给这个商品做个密集区
-            $storageStack = WarehousesStorage::query()
+            $storageStack = WarehouseStorage::query()
                 ->whereNull('commodity_id')
                 ->where('warehouse_id', 1)
                 ->where('storage_area', Warehouse::AREA_STACK)
@@ -112,11 +112,11 @@ class CanTransferListTest extends TestCase
             $storageStack->maxcount = 100;
             $storageStack->save();
 
-            $boxStack = factory(StorageBox::class)->create([
+            $boxStack = factory(WarehouseStorageBox::class)->create([
                 'container_id' => $storageStack->id,
             ]);
             // 密集区配套个批次数据
-            $batch = factory(WarehousesStorageCommodity::class)->create([
+            $batch = factory(WarehouseStorageBoxCommodity::class)->create([
                 'container_id' => $storageStack->container_id,
                 'count' => 100,
                 'warehouse_id' => 1,

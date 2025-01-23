@@ -2,14 +2,13 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkStorageBox;
-use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\WarehouseManager;
+use App\WarehouseStorageBox;
 
 class BulkReturnPlanDeleteManager extends InventoryManager
 {
     // 库存变更业务: 大宗退仓入库删除指定 Tracking
-    public function __construct(BulkStorageBox $box)
+    public function __construct(WarehouseStorageBox $box)
     {
         $this->inventoryable = $box;
     }
@@ -20,7 +19,7 @@ class BulkReturnPlanDeleteManager extends InventoryManager
 
     public function saveInventories()
     {
-        /** @var BulkStorageBox $bulkStorageBox */
+        /** @var WarehouseStorageBox $bulkStorageBox */
         $bulkStorageBox = $this->inventoryable;
 
         $inventoryManager = new WarehouseManager();

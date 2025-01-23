@@ -4,16 +4,15 @@ namespace Tests\Unit\Services\Inventory\StorageManager;
 
 use App\AdminUser;
 use App\Commodity;
-use App\Exceptions\LogicException;
+use App\InboundOrder;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
-use Tests\FeatureTestCase;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class StorageManagerTest extends FeatureTestCase
 {
@@ -35,7 +34,7 @@ class StorageManagerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
         foreach (StorageManager::getSourceType() as $type) {
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'storage_area' => Warehouse::AREA_RACK
             ]);
             $shelvesData = [[
@@ -63,7 +62,7 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK
         ]);
@@ -92,7 +91,7 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK
         ]);
@@ -139,12 +138,12 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 100
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $commodity->warehouse_id,
             'user_id' => $commodity->user_id,
         ]);
@@ -156,7 +155,7 @@ class StorageManagerTest extends FeatureTestCase
             'source_type' => StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             'admin_id' => $this->admin->id,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'count' => 10,
             'held_at' => now(),
         ]);
@@ -169,7 +168,7 @@ class StorageManagerTest extends FeatureTestCase
         $storageManager->exclusiveBatchStorageLock(
             StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             $entry->id,
-            WarehouseEntry::class,
+            InboundOrder::class,
             $this->admin->id,
             $entry->warehouse_id,
             $shelvesData
@@ -183,12 +182,12 @@ class StorageManagerTest extends FeatureTestCase
     {
         $commodity = factory(Commodity::class)->create();
         $storageManager = new StorageManager();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 10
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => $commodity->warehouse_id,
             'user_id' => $commodity->user_id,
         ]);
@@ -200,7 +199,7 @@ class StorageManagerTest extends FeatureTestCase
             'source_type' => StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             'admin_id' => $this->admin->id,
             'orderable_id' => $entry->id,
-            'orderable_type' => WarehouseEntry::class,
+            'orderable_type' => InboundOrder::class,
             'count' => 10,
             'held_at' => now(),
         ]);
@@ -214,7 +213,7 @@ class StorageManagerTest extends FeatureTestCase
         $storageManager->exclusiveBatchStorageLock(
             StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             $entry->id,
-            WarehouseEntry::class,
+            InboundOrder::class,
             $this->admin->id,
             $entry->warehouse_id,
             $shelvesData

@@ -4,22 +4,22 @@ namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
 use App\Commodity;
+use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
+use App\Exceptions\LogicException;
+use App\Exceptions\UserStatementException;
+use App\Helper;
 use App\Http\Requests\Admin\ScanOrderController\UnchargedOrdersRequest;
+use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
+use App\Services\DataType\Scopes\OutboundOrderTypeScope;
+use App\Services\Lock\SimpleRoughLock;
 use App\Services\WeChatService;
 use App\ShippingChannel;
 use App\WxUser;
-use App\Helper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use App\Exceptions\UserStatementException;
-use App\Exceptions\LogicException;
-use App\Exceptions\ChargeException;
-use App\Models\RobotOrderJobTask;
-use App\Services\DataType\Scopes\OutboundOrderTypeScope;
-use App\Services\Lock\SimpleRoughLock;
 
 class ScanOrderController extends BaseController
 {
@@ -166,8 +166,11 @@ class ScanOrderController extends BaseController
 
             // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
             // 因为出口易以客户传的重量扣费
-            if ($order->shipping_channel_key == "ZIPTO_USPS" && $order->weight) {
-                $actualWeight = max($actualWeight, $order->weight);
+            // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
+            /** @var ShippingChannel $shippingChannel */
+            $shippingChannel = $order->getShippingChannel();
+            if ($shippingChannel) { /** @phpstan-ignore-line */
+                $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
             }
 
             $actualLength = $request->json('actual_length');

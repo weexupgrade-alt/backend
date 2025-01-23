@@ -2,9 +2,6 @@
 
 namespace App\Services\SingletonPool;
 
-use App\Helper;
-use Exception;
-
 abstract class SingletonPoolAbstract
 {
     protected $poolService;
@@ -90,13 +87,9 @@ abstract class SingletonPoolAbstract
 
     final public function clear()
     {
-        //Helper::logTest('singleton_debug SERVICE clearing data:', array_keys($this->poolData));
-
         $this->poolData = null;
         unset($this->poolData);
         $this->poolData = [];
-        //Helper::writeLog('singleton_debug', static::class.' cleared.'.' | '.$this->poolService->sid);
-
         $this->afterClear();
     }
 

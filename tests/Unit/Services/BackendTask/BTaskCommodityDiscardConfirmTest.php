@@ -1,17 +1,15 @@
 <?php
 
-namespace Tests\Services\BackendTask;
+namespace Tests\Unit\Services\BackendTask;
 
 use App\Commodity;
 use App\CommodityDiscard;
-use App\CommodityWarehouse;
-use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use App\Exceptions\LogicException;
+use App\Services\BackendTask\BTaskCommodityDiscardConfirm;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
 class BTaskCommodityDiscardConfirmTest extends FeatureTestCase
@@ -31,13 +29,13 @@ class BTaskCommodityDiscardConfirmTest extends FeatureTestCase
     public function factoryWarehouseStorage($commodity, $userId, $warehouseId, $storageArea)
     {
         // 构造仓储货物
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => $storageArea,
             'warehouse_id' => $warehouseId,
         ]);
 
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $userId,
@@ -51,13 +49,13 @@ class BTaskCommodityDiscardConfirmTest extends FeatureTestCase
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
 
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'sorting_count' => 0
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $warehouseId,
             'storage_area' => $storageArea,

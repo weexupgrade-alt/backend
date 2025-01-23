@@ -2,34 +2,30 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\CommoditiesController\EditRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
+use App\Jobs\Temu\SkuInfoChangePush;
+use App\Models\TemuSkuMap;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\CommoditiesExcelWriter;
-use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\ExcelReader\CommodityReader;
-use App\Services\ExcelReader\MutipleSheetReader;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
 use App\Services\Notify\Feishu;
-use App\UniqueCommodity;
 use App\Services\SnowflakeService;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Exception;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Validation\Rule;
-use Maatwebsite\Excel\Facades\Excel;
 
 trait CommoditiesController
 {
@@ -56,11 +52,12 @@ trait CommoditiesController
         $categoryId = $request->input('categoryId');
         $name = $request->input('name');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $needStorage = $request->input('needStorage');
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
 
+        $commodityWarehouseTable = (new CommodityWarehouse())->getTable();
         $query = Commodity::query();
 
         if ($full) {
@@ -69,10 +66,10 @@ trait CommoditiesController
 
         $query = $query->select(DB::raw("*,
     (
-        select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-        where v2_commodity_warehouses.commodity_id = unique_commodities.id
-        and v2_commodity_warehouses.deleted_at IS NULL
-        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+        select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+        where {$commodityWarehouseTable}.commodity_id = commodities.id
+        and {$commodityWarehouseTable}.deleted_at IS NULL
+        and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
         $commoditiesQuery = $query->where('user_id', Auth::user()->id)
             ->orderBy('created_at')
@@ -119,7 +116,7 @@ trait CommoditiesController
             try {
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] = $warehouse->code . '-' . Auth::user()->id . '-产品导出';
+                $dataRedis['exportName'] = CommoditiesExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
                 $list = $commoditiesQuery->get();
                 $model = new Warehouse();
                 foreach ($list as &$v) {
@@ -170,7 +167,7 @@ trait CommoditiesController
         }
         // 是否带库存查询
         if ($needStorage) {
-            $countGroupByType = WarehousesStorage::getCountGroupByType($commodities->pluck('id'), $warehouseId);
+            $countGroupByType = WarehouseStorage::getCountGroupByType($commodities->pluck('id'), $warehouseId);
             foreach ($commodities as $commodity) {
                 $commodity->in_stock_count_detail = $countGroupByType[$commodity->id];
                 $commodity->in_stock_count = $commodity->in_stock_count_detail['total'];
@@ -185,32 +182,22 @@ trait CommoditiesController
         return $this->response($commodities);
     }
 
-    public function batchStore(Request $request)
+    /**
+     * @throws LogicException
+     */
+    public function batchStore(Request $request): JsonResponse
     {
-        /** @var User|null $user */
-        $user = \Auth::user();
-        $reader = new CommodityReader($user->id);
+        $reader = new CommodityReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
-        } catch (\PhpOffice\PhpSpreadsheet\Exception) {
-            // 当用户上传的产品信息为空时，会触发该异常
-            // 异常信息 Start row (2) is beyond highest row (1)
-            throw new LogicException("没找到产品信息，请检查后重新提交");
         } catch (LogicException $e) {
             $message = $e->getMessage();
             throw new LogicException($message);
-        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) {
-            $failures = $e->failures();
-            $err = "";
-            foreach ($failures as $failure) {
-                foreach ($failure->errors() as $error) {
-                    $err .= "Line: " . $failure->row() . " " . $error . "; \n";
-                }
-            }
+        } catch (Exception $e) {
             $message = $e->getMessage();
-            Helper::writeLog('async_excel_reader_log', $message);
-            throw new LogicException($err);
+            Helper::writeLog('async_excel_writer_log', $message);
+            throw new LogicException($message);
         }
     }
 
@@ -220,8 +207,8 @@ trait CommoditiesController
 
         // 添加唯一性校验
 //        $rules['SKU'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
-        $rules['SKU'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
-        $rules['barCode'][] = Rule::unique('unique_commodities')->whereNull('deleted_at');
+        $rules['SKU'][] = Rule::unique('commodities')->whereNull('deleted_at');
+        $rules['barCode'][] = Rule::unique('commodities')->whereNull('deleted_at');
 //        $rules['barCode'][] = Rule::unique('v2_commodities')->whereNull('deleted_at');
 
         $this->validate($request, $rules);
@@ -243,7 +230,7 @@ trait CommoditiesController
         $commodity = $this->createCommodity($data);
 
         // 异常货物认领
-//        if ($this->getResourceModelName() == BulkCommodity::class) {
+//        if ($this->getResourceModelName() == Commodity::class) {
         $commodity->fetchReturnPlanEntryError();
 //        }
 
@@ -275,13 +262,13 @@ trait CommoditiesController
         $ignoreIds = [$commodity->id];
 
         // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('unique_commodities')
+        $rules['SKU'][] = Rule::unique('commodities')
             ->where(function (Builder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
             ->whereNull('deleted_at');
 
-        $rules['barCode'][] = Rule::unique('unique_commodities')
+        $rules['barCode'][] = Rule::unique('commodities')
             ->where(function (Builder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
@@ -301,6 +288,10 @@ trait CommoditiesController
         unset($data['weight'], $data['length'], $data['width'], $data['height']);
 
         $commodity->update($data);
+        // temu商品信息变更推送-用户端
+        if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+            SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+        }
 
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
@@ -321,7 +312,7 @@ trait CommoditiesController
 
     public function show($id, ShowRequest $request)
     {
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $commodity = Commodity::query()->find($id);
         if ($commodity) {

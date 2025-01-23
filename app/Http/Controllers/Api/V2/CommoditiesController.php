@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Api\V2;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\User;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Auth;
 
+/**
+ * @deprecated  v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ */
 class CommoditiesController extends ApiController
 {
     public function index()
     {
+        \App\Helper::deprecatedLog('v2.CommoditiesController.index');
         $barCode = request('barCode');
         $SKU = request('SKU');
         $name = request('name');
@@ -52,6 +56,7 @@ class CommoditiesController extends ApiController
 
     public function show($key)
     {
+        \App\Helper::deprecatedLog('v2.CommoditiesController.show');
         $erpName = request('erp_name');
 
         if (!$erpName) {
@@ -77,6 +82,7 @@ class CommoditiesController extends ApiController
 
     public function stockInfoList()
     {
+        \App\Helper::deprecatedLog('v2.CommoditiesController.stockInfoList');
         $warehouseId = request('warehouse_id');
 
         $erpName = request('erp_name');
@@ -123,6 +129,7 @@ class CommoditiesController extends ApiController
 
     public function stockInfo($key)
     {
+        \App\Helper::deprecatedLog('v2.CommoditiesController.stockInfo');
         $warehouseId = request('warehouse_id');
 
         $erpName = request('erp_name');
@@ -170,6 +177,7 @@ class CommoditiesController extends ApiController
 
     public function getTotalCount($commodityWarehouses)
     {
+        \App\Helper::deprecatedLog('v2.CommoditiesController.getTotalCount');
         $result = [];
         if ($commodityWarehouses->count() == 0) {
             return $result;
@@ -182,7 +190,7 @@ class CommoditiesController extends ApiController
             return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
         });
 
-        $storage_batch = WarehousesStorageCommodity::whereIn('commodity_id', $commodity_ids)
+        $storage_batch = WarehouseStorageBoxCommodity::whereIn('commodity_id', $commodity_ids)
             ->where('mounted_count', '>', 0)
             ->get();
 

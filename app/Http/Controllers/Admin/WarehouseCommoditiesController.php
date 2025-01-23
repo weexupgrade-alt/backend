@@ -2,18 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Http\Controllers\Traits\WarehouseCommoditiesTrait;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\BatchRequest;
 use App\Http\Requests\Admin\WarehouseCommoditiesController\IndexRequest;
-use App\OutboundOrder;
 use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\Request;
 
 class WarehouseCommoditiesController extends BaseController
@@ -49,7 +45,7 @@ class WarehouseCommoditiesController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $userId = $request->input('userId');
 
-        $query = WarehousesStorageCommodity::query()
+        $query = WarehouseStorageBoxCommodity::query()
             ->with([
                 'box',
                 'box.container',
@@ -87,7 +83,7 @@ class WarehouseCommoditiesController extends BaseController
         }
         $warehouseId = request('warehouseId', Commodity::currentWarehouse());
         // 获取储位信息
-        $containers = WarehousesStorage::query()
+        $containers = WarehouseStorage::query()
             ->where('commodity_id', $commodityId)->where('warehouse_id', $warehouseId)
             ->get()->groupBy('storage_area');
         $data = [
@@ -106,9 +102,8 @@ class WarehouseCommoditiesController extends BaseController
         $this->validate($request, [
             'maxcount' => 'required|integer',
         ]);
-        /** @var WarehousesStorage|null $container */
-        $container = WarehousesStorage::query()
-            ->withoutGlobalScope(DataTypeScope::class) // 兼容大宗储位
+        /** @var WarehouseStorage|null $container */
+        $container = WarehouseStorage::query()
             ->find($id);
         if (empty($container)) {
             return $this->response([], '储位不存在', 400);
@@ -117,12 +112,6 @@ class WarehouseCommoditiesController extends BaseController
         $currentMountedCount = $container->getTotalMountedCountAttribute();
         if ($maxCount < $currentMountedCount) {
             return $this->response([], '最大容量不能小于当前库存:' . $currentMountedCount, 400);
-        }
-
-        // 为了保证审计日志类型正确，如果是大宗储位，用大宗 model 重新查询一下
-        if ('bulk_commodity' == $container->data_type) {
-            $container = BulkWarehouseStorage::query()
-                ->find($container->id);
         }
 
         $container->update([

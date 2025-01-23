@@ -2,15 +2,16 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
 use App\Exceptions\LogicException;
+use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class OrderAddress extends Model implements Auditable
 {
     use HasSnowflakePrimary;
-
+    use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
 
     private $sourceEncode = 'UTF-8,GBK,GB2312,BIG5,ISO-8859-1,SJIS';
@@ -29,6 +30,21 @@ class OrderAddress extends Model implements Auditable
         'state',
         'postal_code',
     ];
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        if (get_class($this->order) == OutboundOrderDelivery::class) {
+            $identifier = $this->order?->order?->orderId;
+        } else {
+            $identifier = $this->order?->orderId;
+        }
+        return [
+            $identifier,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
 
     public static function fullStateToAbbr($fullState)
     {
@@ -80,6 +96,7 @@ class OrderAddress extends Model implements Auditable
         $postalCode = str_replace(' ', '', $postalCode); // 去除邮编中间的空格
         return trim(str_replace('-', '', $postalCode), chr(0xC2) . chr(0xA0) . " \t\n\r");
     }
+
 
     public function order()
     {

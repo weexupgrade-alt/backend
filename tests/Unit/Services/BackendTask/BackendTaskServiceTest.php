@@ -2,24 +2,22 @@
 
 namespace Tests\Unit\Services\BackendTask;
 
-use Mockery;
-use Mockery\MockInterface;
-use Tests\FeatureTestCase;
-use App\BackendTask;
-use App\Helper;
-use App\User;
-use App\Services\BackendTask\BackendTaskService;
-use App\Services\BackendTask\BTaskCreateManifests;
-use App\Services\Lock\LockDefine;
-use App\Exceptions\LogicException;
-use Illuminate\Support\Facades\Cache;
-use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
-use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
+use App\Jobs\BackendTaskProcessJob;
+use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\Services\BackendTask\BackendTaskService;
+use App\Services\BackendTask\BTaskBulkOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskCreateManifests;
+use App\Services\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\BackendTask\BTaskOutboundOrdersDelete;
+use App\User;
+use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use App\Services\AliLog;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class BackendTaskServiceTest extends FeatureTestCase
 {
@@ -35,22 +33,11 @@ class BackendTaskServiceTest extends FeatureTestCase
         $this->user = factory(User::class)->make();
         $this->targets = ['target'];
         $this->originParams = [];
+        factory(Warehouse::class)->create([
+            'id' => 1
+        ]);
     }
 
-    /**
-     * @deprecated 此测试已弃用，因为 https://github.com/zipto/backend-app/pull/3003 去掉了锁的判断
-     * 任务拿锁失败
-     */
-    public function testGetLockFailed()
-    {
-        $this->markTestSkipped('deprecated');
-        // 占锁
-        //Cache::lock(LockDefine::backendTaskUser($this->user), 50)->get();
-        // 预期抛出异常
-        //$this->expectException(LogicException::class);
-        //$this->expectExceptionMessage('当前有相同类型的任务正在创建中，请重试。');
-        //BTaskOutboundOrdersConfirm::makeNew($this->targets, $this->user, $this->originParams);
-    }
 
     /**
      * 任务仅允许实体类进行创建
@@ -125,10 +112,10 @@ class BackendTaskServiceTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $originParams = [];
@@ -148,10 +135,10 @@ class BackendTaskServiceTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $originParams = [];
@@ -171,10 +158,10 @@ class BackendTaskServiceTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create();
         $bulkOutboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
         $bulkOutboundOrder->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $originParams = [];
@@ -187,5 +174,100 @@ class BackendTaskServiceTest extends FeatureTestCase
         $service->processJob($bulkOutboundOrder->id);
         $detail = $service->getDetails();
         $this->assertEquals(1, $detail['failed_num']);// 进度没有变化
+    }
+
+    /**
+     * 测试指定用户批量确认作业分配特定队列
+     */
+    public function testQueueSelectionByUserId()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1
+        ]);
+        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->save();
+        $originParams = [];
+        $targets = [$outboundOrder->id];
+        $user = factory(User::class)->make([
+            'id' => 82978
+        ]);
+        $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task_user_82978', BackendTaskProcessJob::class);
+    }
+
+    /**
+     * 测试指定用户其它任务类型（非批量确认）走默认队列
+     */
+    public function testQueueSelectionByUserIdWrongType()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1
+        ]);
+        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->save();
+        $originParams = [];
+        $targets = [$outboundOrder->id];
+        $user = factory(User::class)->make([
+            'id' => 83177
+        ]);
+        $job = BTaskOutboundOrdersDelete::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
+    }
+
+    /**
+     * 测试非指定用户批量确认超过100个订单走特定队列
+     */
+    public function testQueueSelectionByTargetsCount()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $targets = [];
+        for ($i = 0; $i < 100; $i++) {
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'warehouse_id' => 1
+            ]);
+            $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+            $outboundOrder->save();
+            $targets[] = $outboundOrder->id;
+        }
+        $originParams = [];
+        $user = factory(User::class)->make([
+            'id' => 80001,
+            'default_warehouse' => 1,
+        ]);
+        $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task_massive_confirm', BackendTaskProcessJob::class);
+    }
+
+    /**
+     * 测试非指定用户批量确认超过100个订单走特定队列
+     */
+    public function testQueueName()
+    {
+        Queue::fake();
+        $this->mockUserPanel([]);
+        $targets = [];
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1
+        ]);
+        $outboundOrder->state = BulkOutboundOrder::STATE_DRAFT;
+        $outboundOrder->save();
+        $targets[] = $outboundOrder->id;
+        $originParams = [];
+        $user = factory(User::class)->make([
+            'id' => 80001
+        ]);
+        $job = BTaskOutboundOrdersConfirm::makeNew($targets, $user, $originParams);
+        $job->dispatch();
+        Queue::assertPushedOn('backend_task', BackendTaskProcessJob::class);
+        $model = $this->getPrivateValue($job, 'model');
+        $this->assertEquals('backend_task', $model->queue_name);
     }
 }

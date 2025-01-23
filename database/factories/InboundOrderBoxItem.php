@@ -1,0 +1,27 @@
+<?php
+
+use App\Commodity;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use Faker\Generator as Faker;
+use Illuminate\Support\Carbon;
+
+/** @var \Illuminate\Database\Eloquent\Factory $factory */
+$factory->define(InboundOrderBoxItem::class, function (Faker $faker) {
+    $count = $faker->randomNumber();
+    return [
+        'count' => $count,
+        'state' => $faker->word(),
+        'created_at' => Carbon::now(),
+        'updated_at' => Carbon::now(),
+        'mounted_count' => $count,
+        'real_count' => $count,
+        'unqualified_count' => $faker->randomNumber(),
+        'commodity_id' => function () {
+            return factory(Commodity::class)->create()->id;
+        },
+        'box_id' => function () {
+            return factory(InboundOrderBox::class)->create()->id;
+        },
+    ];
+});

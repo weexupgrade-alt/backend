@@ -10,6 +10,7 @@ use App\Services\UserPanel\UserPanelService;
 use App\Services\WeChatService;
 use App\Traits\RoleUser;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Overtrue\Pinyin\Pinyin;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -77,14 +78,14 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read \App\AdminUser|null $adminUser
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkCommodity[] $bulkCommodities
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $bulkCommodities
  * @property-read int|null $bulk_commodities_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrder[] $bulkOutboundOrders
  * @property-read int|null $bulk_outbound_orders_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
  * @property-read int|null $commodities_count
  * @property-read mixed $name_to_string
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseHandleItem[] $handleItems
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DataScopePermission[] $handleItems
  * @property-read int|null $handle_items_count
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection|\Illuminate\Notifications\DatabaseNotification[] $notifications
  * @property-read int|null $notifications_count
@@ -92,11 +93,11 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read int|null $outbound_orders_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ProfitRecord[] $profitRecords
  * @property-read int|null $profit_records_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserManagerProfit[] $profits
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DeprecatedUserManagerProfit[] $profits
  * @property-read int|null $profits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\UserStatement[] $statements
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\DeprecatedUserStatement[] $statements
  * @property-read int|null $statements_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\WarehouseEntry[] $warehouseEntries
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\InboundOrder[] $warehouseEntries
  * @property-read int|null $warehouse_entries_count
  * @method static \Illuminate\Database\Eloquent\Builder|User canAssignUser($admin_id)
  * @method static \Illuminate\Database\Eloquent\Builder|User newModelQuery()
@@ -164,6 +165,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     use \OwenIt\Auditing\Auditable;
     use Notifiable;
     use RoleUser;
+    use SoftDeletes;
 
     public const ERP_MABANG = 'Mabang';
     public const ERP_DIANXIAOMI = 'DXM';
@@ -193,9 +195,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_WDT = 'WDT';
     public const ERP_NATUREHIKE = 'NATUREHIKE';
 
-    public const SALES_WAYFAIR = 'wayfair';
-    public const SALES_WALMART = 'walmart';
-
     protected $userFromUserpanel;
 
     /**
@@ -221,6 +220,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         'default_warehouse',
         'state',
         'state_comment',
+        'support_tickets',
     ];
 
     /**
@@ -285,17 +285,27 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         );
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @deprecated 未查到有调用
+     */
     public function bulkOutboundOrders()
     {
+        \App\Helper::deprecatedLog('User::bulkOutboundOrders');
         return $this->hasMany(BulkOutboundOrder::class)->where(
             'warehouse_id',
             $this->default_warehouse
         );
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @deprecated 未查到有调用
+     */
     public function warehouseEntries()
     {
-        return $this->hasMany(WarehouseEntry::class)->where(
+        \App\Helper::deprecatedLog('User::warehouseEntries');
+        return $this->hasMany(InboundOrder::class)->where(
             'warehouse_id',
             $this->default_warehouse
         );
@@ -303,12 +313,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function handleItems()
     {
-        return $this->morphMany(WarehouseHandleItem::class, 'handleable');
+        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function profits()
     {
-        return $this->hasMany(UserManagerProfit::class);
+        return $this->hasMany(DeprecatedUserManagerProfit::class);
     }
 
     public function commodities()
@@ -316,9 +326,14 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->hasMany(Commodity::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @deprecated 未查到有调用
+     */
     public function bulkCommodities()
     {
-        return $this->hasMany(BulkCommodity::class);
+        \App\Helper::deprecatedLog('User::bulkCommodities');
+        return $this->hasMany(Commodity::class);
     }
 
     public function adminUser()
@@ -416,12 +431,15 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
         // 用户自建ERP
         $users = [
-            82115,
-            81712,
-            82141,
-            81848,
-            81999,
-            82085,
+            // 2024-11-02 以下用户已全部禁用
+            // 82115,
+            // 81712,
+            // 82141,
+            // 81848,
+            // 81999,
+            // 82085,
+
+            83444,
         ];
 
         if (Helper::isStaging()) {
@@ -455,8 +473,13 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return ['unsubmit', 'disabled'];
     }
 
+    /**
+     * @return string
+     * @deprecated 未查到有调用
+     */
     public function discountReviewState()
     {
+        \App\Helper::deprecatedLog('User::discountReviewState');
         switch ($this->discounts_review_state) {
             case 'in_review':
                 return '等待审核';
@@ -471,7 +494,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function statements()
     {
-        return $this->hasMany(UserStatement::class);
+        return $this->hasMany(DeprecatedUserStatement::class);
     }
 
     public function discounts()
@@ -479,14 +502,14 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $this->hasOne(UserDiscount::class);
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     * @deprecated 未查到有调用
+     */
     public function profitRecords()
     {
+        \App\Helper::deprecatedLog('User::profitRecords');
         return $this->hasMany(ProfitRecord::class);
-    }
-
-    public function creditPlusAmount()
-    {
-        return $this->credit + $this->balance;
     }
 
     public function getJWTIdentifier()
@@ -506,15 +529,12 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return true;
     }
 
-    public function hasEnoughAmount($amount)
-    {
-        return $this->creditPlusAmount() >= $amount;
-    }
 
-    public function getDiscount($warehouseId, $name, $productType, $mode, $path = null)
+
+    public function getDiscount($warehouseId, $discountType, $name, $productType, $mode, $path = null)
     {
         $service = app('user_panel');
-        return $service->getOneDiscount($this->id, $warehouseId, $name, $productType, $mode, $path);
+        return $service->getOneDiscount($this->id, $warehouseId, $discountType, $name, $productType, $mode, $path);
     }
 
     /**
@@ -525,13 +545,16 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      * @param $path
      * @return mixed
      * 一个快捷函数，用于获取小包储位折扣
+     * @deprecated 未查到有调用
      */
     public function getStorageDiscount($warehouseId)
     {
+        \App\Helper::deprecatedLog('User::getStorageDiscount');
         $service = app('user_panel');
         return $service->getDiscount(
             $this->id,
             $warehouseId,
+            UserPanelService::DISCOUNT_TYPE_DEFAULT,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
@@ -553,6 +576,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         return $service->getDiscount(
             $this->id,
             $warehouseId,
+            UserPanelService::DISCOUNT_TYPE_DEFAULT,
             UserPanelService::NAME_STORAGE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_CARGO
@@ -576,14 +600,6 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         $this->discounts_reviewer_id = $reviewerId;
         $this->discounts_review_at = Carbon::now();
         $this->save();
-    }
-
-    protected function notifyInsufficientBalance()
-    {
-        $namespace = 'insufficient_balance_send' . $this->id;
-        if (!Setting::get($namespace, false)) {
-            MessageHelper::createInsufficientBalanceMessage($this);
-        }
     }
 
     public function isDisabled()
@@ -635,35 +651,26 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         }
     }
 
-    public function getProfitOfAllType($type, $year, $month, $rate = 1)
-    {
-        return null;
-    }
-
+    /**
+     * @return int
+     * @deprecated 未查到有调用
+     */
     public function unreadMessageCount()
     {
-        $messageServer = app('message_server')->getUnreadMessageCount($this->id);
+        \App\Helper::deprecatedLog('User::unreadMessageCount');
 
-        return $messageServer ? $messageServer['data'] : 0;
+        $unreadMessageCount = Message::query()
+            // @phpstan-ignore-next-line
+            ->where('recipient_id', \Auth::user()->id)
+            ->where('status', Message::STATUS_UNREAD)
+            ->count();
+        return min($unreadMessageCount, 99);
     }
 
-    public function unreadMessages($limit)
-    {
-        $messageServer = app('message_server')->getUnreadMessage($this->id, 'main', 1, $limit);
-
-        return $messageServer ? $messageServer['data'] : 0;
-    }
 
     public function messageIdentification()
     {
         return $this->id;
-    }
-
-    public function isMws()
-    {
-        return MwsAccount::where('status', 1)
-            ->where('user_id', $this->id)
-            ->count();
     }
 
     public function sendRecommendRewardIfNeeded()
@@ -682,7 +689,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
 
     public function orderConsume()
     {
-        return UserStatement::where('user_id', $this->id)
+        return DeprecatedUserStatement::where('user_id', $this->id)
             ->where('order_id', '>', 0)
             ->sum('out');
     }
@@ -727,16 +734,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      */
     public function changeEmail($newEmail, $verified = true)
     {
+        Helper::deprecatedLog('User::changeEmail');
         \DB::transaction(function () use ($newEmail, $verified) {
             $this->email = $newEmail;
             $verified && $this->email_verify = 1;
             $this->save();
-
-            $dispatch = app('dispatch_service');
-            $dispatch->updateUser([
-                'user_id' => $this->id,
-                'email' => $newEmail,
-            ]);
 
             $service = app('user_panel');
             $service->updateUserInfo($this->id, $newEmail);
@@ -748,17 +750,11 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
      */
     public function changeMobile($newMobile, $mobileCountryCode)
     {
+        Helper::deprecatedLog('User::changeMobile');
         \DB::transaction(function () use ($newMobile, $mobileCountryCode) {
             $this->mobile = $newMobile;
             $this->mobile_country_code = $mobileCountryCode;
             $this->save();
-
-            $dispatch = app('dispatch_service');
-            $dispatch->updateUser([
-                'user_id' => $this->id,
-                'mobile' => $newMobile,
-                'mobile_country_code' => $mobileCountryCode,
-            ]);
         });
     }
 
@@ -832,5 +828,29 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         } else {
             return $this->attributes['default_warehouse'];
         }
+    }
+
+    /**
+     * @desc 获取 certificate_image 时候 去掉前缀
+     * @param $certificateImage
+     * @return string|null
+     */
+    public function getCertificateImageAttribute($certificateImage): ?string
+    {
+        if (empty($certificateImage)) {
+            return $certificateImage;
+        }
+        // 这里特殊处理一下 保持原样返回不加 oss 路径，之前就是不加的
+        return ltrim($certificateImage, '/');
+    }
+
+    /**
+     * @desc 设置 certificate_image 时候 转换为 oss 相对路径
+     * @param $certificateImage
+     * @return void
+     */
+    public function setCertificateImageAttribute($certificateImage): void
+    {
+        $this->attributes['certificate_image'] = Helper::ossPath($certificateImage);
     }
 }

@@ -2,15 +2,14 @@
 
 namespace Tests\Feature\Bulk\Outbound;
 
-use App\BulkCommodity;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Commodity;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -48,7 +47,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function prepareContainer(mixed $bulkCommodity, $area, $putOnAt1, $putOnAt2): array
     {
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'type' => 'box',
             'warehouse_id' => 1,
             'user_id' => null,
@@ -56,14 +55,11 @@ class BacklogTest extends FeatureTestCase
             'container_id' => $this->faker->randomNumber(),
             'storage_area' => $area,
             'commodity_id' => $bulkCommodity->id,
-            'data_type' => 'bulk_commodity',
             'maxcount' => 1000,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
-            'data_type' => 'bulk_commodity'
         ]);
-        $box->data_type = 'bulk_commodity';
         $box->save();
 
         $attributes = [
@@ -74,11 +70,11 @@ class BacklogTest extends FeatureTestCase
             'warehouse_id' => 1,
             'storage_area' => $container->storage_area
         ];
-        $batch1 = factory(BulkStorageBoxItem::class)->create(array_merge($attributes, [
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($attributes, [
             'put_on_at' => $putOnAt1,
             'box_id' => $box->id,
         ]));
-        $batch2 = factory(BulkStorageBoxItem::class)->create(array_merge($attributes, [
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge($attributes, [
             'put_on_at' => $putOnAt2,
             'box_id' => $box->id,
         ]));
@@ -92,7 +88,7 @@ class BacklogTest extends FeatureTestCase
 
     public function testOutboundBackLog()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         list($container, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2021-01-01', '2021-01-02');
@@ -100,7 +96,7 @@ class BacklogTest extends FeatureTestCase
         $this->assertEquals($container->storageCommodity->count(), 2);
 
         // 假设生成一个订单的下架方案
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -108,17 +104,17 @@ class BacklogTest extends FeatureTestCase
         $container->take_batch_id = $batch1->id;
         $container->take_batch_time = $batch1->put_on_at;
         $container->save();
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             2,
             123,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
         );
 
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+        $backlogs = WarehouseStorageCommodityBacklog::where([
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'source_id' => 123
@@ -144,23 +140,23 @@ class BacklogTest extends FeatureTestCase
      */
     public function testBacklogBySpecifyContainer()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create(['user_id' => $this->user->id]);
+        $bulkCommodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         list($container1, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2022-01-01', '2022-02-02');
         list($container2, ,) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2023-01-01', '2023-02-02');
 
         // 指定从 container2 下架, 那么虽然 $container 拥有更早的批次，但还是会从 $container2 下架
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             2,
             123,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
             [$container2->id]
         );
 
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+        $backlogs = WarehouseStorageCommodityBacklog::where([
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
             'source_id' => 123
@@ -174,7 +170,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function testBulkTransfer()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create(['user_id' => $this->user->id]);
+        $bulkCommodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         list($container1, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2022-01-01', '2022-02-02');
         list($containerStack, ,) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_STACK, '2023-01-01', '2023-02-02');
         $source = $this->faker->randomElement([  // 只要是这些任务当中的1个，都应该从密集区下架
@@ -183,7 +179,7 @@ class BacklogTest extends FeatureTestCase
             WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
             WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
         ]);
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             2,
@@ -192,7 +188,7 @@ class BacklogTest extends FeatureTestCase
             [$containerStack->id]
         );
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
+        $backlogs = WarehouseStorageCommodityBacklog::where([
             'source' => $source,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,
@@ -209,7 +205,7 @@ class BacklogTest extends FeatureTestCase
      */
     public function testStackFirst()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create(['user_id' => $this->user->id]);
+        $bulkCommodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
         list($containerRack, $batch1, $batch2) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_RACK, '2022-01-01', '2022-02-02');
         list($containerStack, ,) = $this->prepareContainer($bulkCommodity, Warehouse::AREA_STACK, '2023-01-01', '2023-02-02');
 
@@ -218,11 +214,11 @@ class BacklogTest extends FeatureTestCase
             WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
             WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
             WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
         ]);
 
         // 那么此时如果下架3个，会有3条记录，其中1、2 是从密集区储位下架的，3是从流通区储位下架的
-        WarehousesStorageCommoditiesBacklog::generate(
+        WarehouseStorageCommodityBacklog::generate(
             $bulkCommodity->id,
             1,
             3,
@@ -231,7 +227,7 @@ class BacklogTest extends FeatureTestCase
         );
 
         // 断言有生成下架方案, 有2个记录：即批次1和批次2 各下架1个
-        $backlogs = WarehousesStorageCommoditiesBacklog::where([
+        $backlogs = WarehouseStorageCommodityBacklog::where([
             'source' => $source,
             'commodity_id' => $bulkCommodity->id,
             'warehouse_id' => 1,

@@ -3,10 +3,8 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -33,10 +31,10 @@ class ScatteredPutAwayControllerTest extends FeatureTestCase
     public function testIndex()
     {
         $commodity = factory(Commodity::class)->create();
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
         ]);
-        factory(WarehousesStorage::class)->create([
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,

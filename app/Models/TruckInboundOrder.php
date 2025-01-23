@@ -2,21 +2,22 @@
 
 namespace App\Models;
 
-use App\Traits\CurrencyStorage;
-use App\User;
-use Exception;
-use App\Helper;
-use App\Warehouse;
-use App\Incrementer;
 use App\ChargeDetail;
-use App\Traits\StateMachine;
 use App\Exceptions\LogicException;
-use Illuminate\Support\Facades\DB;
-use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
-use OwenIt\Auditing\Auditable as AuditableTrait;
+use App\Helper;
+use App\Incrementer;
 use App\Services\Charge\Manager\TruckInboundOrderManager;
+use App\Traits\CurrencyStorage;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\User;
+use App\Warehouse;
+use Exception;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class TruckInboundOrder extends Model implements Auditable
 {
@@ -24,6 +25,7 @@ class TruckInboundOrder extends Model implements Auditable
     use StateMachine;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_SUBMITTED = 'submitted';

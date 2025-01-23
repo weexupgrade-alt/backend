@@ -4,10 +4,9 @@ namespace App\Services\Inventory\Manager;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\InboundOrderStocktake;
 use App\InventoryLog;
-use App\ReturnOrder;
 use App\Services\Inventory\WarehouseManager;
-use App\WarehouseEntriesStocktake;
 
 class ReturnOrderManager extends InventoryManager
 {
@@ -55,8 +54,8 @@ class ReturnOrderManager extends InventoryManager
     {
         // 修改清点单状态，
         $stockTakeId = $this->externalData['stocktake_id'];
-        /** @var WarehouseEntriesStocktake $stockTake */
-        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('没有查找到对应清点单');
         }

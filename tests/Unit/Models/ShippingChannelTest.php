@@ -4,12 +4,18 @@ namespace Tests\Unit\Models;
 
 use App\OrderAddress;
 use App\OutboundOrder;
+use App\Commodity;
+use App\OrderItem;
 use App\ShippingChannel;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Exception;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Exceptions\LogicException;
+use App\PackingMaterial;
 use Tests\FeatureTestCase;
+
+use function PHPSTORM_META\map;
 
 class ShippingChannelTest extends FeatureTestCase
 {
@@ -255,5 +261,92 @@ class ShippingChannelTest extends FeatureTestCase
         $this->assertEquals($order1->shipTo->postal_code, $order2->shipTo->postal_code);
         // 相同区域
         $this->assertEquals($zone, $chargeable['zone']);
+    }
+
+    /**
+     * 测试订单产品和包材重量是否超过渠道限制
+     */
+    public function testverifyOrderShippingLimits()
+    {
+        // 创建订单
+        $order = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'user_id' => $this->user_id,
+            'warehouse_id' => $this->warehouse_id,
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
+            'shipping_channel_key' => 'ZIPTO_EXP'
+        ]);
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user_id,
+            'length' => 5,
+            'width' => 5,
+            'height' => 1,
+            'weight' => 300,
+        ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => get_class($order),
+        ]);
+
+        $shippingChannel = ShippingChannel::get(
+            $order->shipping_channel_key,
+            $this->user_id,
+            $this->warehouse_id,
+        );
+
+        factory(PackingMaterial::class)->create([
+            'weight' => 160,
+            'currency' => 'USD',
+            'barcode' => 'BOX_XS'
+        ]);
+
+        factory(PackingMaterial::class)->create([
+            'weight' => 15,
+            'currency' => 'USD',
+            'barcode' => 'PAK_PAD'
+        ]);
+
+        // 总重量 460g = 产品重量300g + 包材 XS纸箱 160g 大于渠道 ZIPTO_EXP 的 450g 限制
+        $this->expectException(LogicException::class); // 预期抛出 LogicException 异常
+        $shippingChannel->verifyOrderShippingLimits($order);
+
+        // 改变包材类型，检测通过 总重量 315g
+        $order->package_type = OutboundOrder::PACKAGE_TYPE_BUBBLE;
+        $result = $shippingChannel->verifyOrderShippingLimits($order);
+        $this->assertEquals('passed', $result);
+
+        // 改变订单类型，不进行检测
+        $order->order_type = OutboundOrder::TYPE_BILL_TO_THIRD;
+        $result = $shippingChannel->verifyOrderShippingLimits($order);
+        $this->assertEquals('skipped', $result);
+    }
+
+    /**
+     * 测试是否可以转换渠道
+     */
+    public function testCanTransformPackageSuccess()
+    {
+        $channels = [
+            'DHL_EC_EXP',
+            'DHL_EC_EXP_PLUS',
+            'ZIPTO_LTWT',
+            'ZIPTO_PS',
+            'ZIPTO_EXP',
+            'ZIPTO_EXP_PLUS',
+        ];
+
+        foreach ($channels as $channelKey) {
+            $channel = ShippingChannel::get($channelKey);
+            $this->assertTrue($channel->canTransformPackage());
+        }
     }
 }

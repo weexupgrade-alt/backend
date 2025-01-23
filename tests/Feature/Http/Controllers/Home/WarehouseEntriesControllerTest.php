@@ -3,13 +3,13 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -35,6 +35,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      * @todo 上传文件暂不支持测试
+     * @group 332
      */
     public function testBatchStore()
     {
@@ -49,6 +50,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         foreach ($bodyList as $body) {
             $response = $this->json('POST', 'home/warehouse-entries/batch-create', $body);
             $response->assertStatus(422);
+            $resMessage = $response->json('message');
+            $this->assertEquals('上传文件为空', $resMessage);
         }
     }
 
@@ -62,16 +65,16 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
             'is_official_shipper' => true,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -108,7 +111,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     public function testPrintWithErrorId()
     {
         $response = $this->json('GET', 'home/warehouse-entries/' . $this->faker->numberBetween(1, 9999999) . '/print');
-        $response->assertStatus(404);
+        $response->assertStatus(403);
     }
 
 
@@ -122,16 +125,16 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
             'is_official_shipper' => true,
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -210,15 +213,15 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -264,7 +267,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testShow()
     {
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -294,15 +297,15 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
         ]);
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);
@@ -352,7 +355,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
 //    public function testDestroy()
 //    {
-//        $entry = factory(WarehouseEntry::class)->create([
+//        $entry = factory(InboundOrder::class)->create([
 //            'user_id' => 80000,
 //            'warehouse_id' => 1,
 //            'entryId' => $this->faker->word(),
@@ -377,7 +380,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testEntryDetail()
     {
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -409,17 +412,17 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $userId
         ]);
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'user_id' => $userId,
             'warehouse_id' => $warehouseId,
             'entryId' => $this->faker->word(),
         ]);
-        $entry->state = WarehouseEntry::STATE_CONFIRMED;
+        $entry->state = InboundOrder::STATE_CONFIRMED;
         $entry->save();
-        $warehouseEntryBox = factory(WarehouseEntryBox::class)->create([
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
             'entry_id' => $entry->id,
         ]);
-        $warehouseEntryBoxItem = factory(WarehouseEntryBoxItem::class)->create([
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $warehouseEntryBox->id,
         ]);

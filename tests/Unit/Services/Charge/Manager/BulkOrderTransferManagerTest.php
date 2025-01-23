@@ -2,17 +2,17 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use Illuminate\Foundation\Testing\WithFaker;
-use Mockery;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
 use App\Helper;
-use Tests\FeatureTestCase;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\Services\Charge\Manager\BulkOrderTransferManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class BulkOrderTransferManagerTest extends FeatureTestCase
 {
@@ -76,8 +76,8 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
-            $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
+            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $manager = Mockery::mock(BulkOrderTransferManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $order->currency = $item['currency'];
@@ -108,12 +108,12 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
-            $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
+            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $manager = Mockery::mock(BulkOrderTransferManager::class)->makePartial();
             $order->shouldReceive('getPickupSelfChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $delivery->custom_channel = true;
-            $delivery->shipping_channel_key = $item['is_truck'] ? BulkOutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_TRUCK : '';
+            $delivery->shipping_channel_key = $item['is_truck'] ? OutboundOrderDelivery::TYPE_SHIPPING_CHANNEL_TRUCK : '';
             $delivery->boxes = collect(array_fill(0, $item['boxes_count'], $box));
             $order->currency = $item['currency'];
             $order->meta = ['tray_count' => $item['tray_count']];
@@ -141,9 +141,9 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
-            $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
-            $boxItem = Mockery::mock(BulkOutboundOrderDeliveryBoxItem::class)->makePartial();
+            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
+            $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
             $manager = Mockery::mock(BulkOrderTransferManager::class)->makePartial();
             $box->items = collect(array_fill(0, $item['items_count'], $boxItem));
             $delivery->boxes = collect(array_fill(0, $item['boxes_count'], $box));

@@ -3,11 +3,11 @@
 namespace App\Models;
 
 use App\Commodity;
-use App\Traits\StateMachine;
-use App\WarehouseEntriesStocktake;
-use App\Traits\HasSnowflakePrimary;
-use Illuminate\Support\Facades\Cache;
+use App\InboundOrderStocktake;
 use App\Services\Lock\SimpleRoughLock;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -125,9 +125,9 @@ class WarehouseStorageRobotTask extends WarehouseStorageTask implements Auditabl
         if ($this->isState(static::STATUS_FINISHED)) {
             return ;
         }
-        $allStocktake = WarehouseEntriesStocktake::where('is_robot_job', true)
-                    ->where('status', WarehouseEntriesStocktake::STATUS_FINISHED)
-                    ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_ROBOTTRANSFER)
+        $allStocktake = InboundOrderStocktake::where('is_robot_job', true)
+                    ->where('status', InboundOrderStocktake::STATUS_FINISHED)
+                    ->where('source', InboundOrderStocktake::SOURCE_TYPE_ROBOTTRANSFER)
                     ->where('source_id', $this->id)
                     ->get();
         $totalCount = 0;

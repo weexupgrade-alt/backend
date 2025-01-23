@@ -2,26 +2,25 @@
 
 namespace App\Models;
 
-use App\Traits\CurrencyStorage;
-use App\User;
-use Exception;
+use App\ChargeDetail;
+use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
+use App\Incrementer;
+use App\OrderAddress;
+use App\Services\Charge\Manager\TruckOutboundOrderManager;
+use App\Traits\ChargeTable;
+use App\Traits\CurrencyStorage;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\User;
 use App\Warehouse;
 use Carbon\Carbon;
-use App\Incrementer;
-use App\ChargeDetail;
-use App\OrderAddress;
-use App\WarehouseEntry;
-use App\BulkWarehouseEntry;
-use App\Traits\ChargeTable;
-use App\Traits\StateMachine;
-use App\Models\TruckInboundOrder;
-use App\Exceptions\LogicException;
-use App\Traits\HasSnowflakePrimary;
+use Exception;
 use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
-use App\Services\Charge\Manager\TruckOutboundOrderManager;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class TruckOutboundOrder extends Model implements Auditable
 {
@@ -30,6 +29,7 @@ class TruckOutboundOrder extends Model implements Auditable
     use AuditableTrait;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_WAITING_FOR_SORT = 'waiting_for_sort';
@@ -321,11 +321,11 @@ class TruckOutboundOrder extends Model implements Auditable
             $entryOrder = null;
             $entryState = '';
             if ($isBulk) {
-                $entryOrder = BulkWarehouseEntry::where('entryId', $this->zipto_ref)->first();
-                $entryState = BulkWarehouseEntry::STATE_ON_SHELVES;
+                $entryOrder = InboundOrder::where('entryId', $this->zipto_ref)->first();
+                $entryState = InboundOrder::STATE_ON_SHELVES;
             } else {
-                $entryOrder = WarehouseEntry::where('entryId', $this->zipto_ref)->first();
-                $entryState = WarehouseEntry::STATE_ON_SHELVES;
+                $entryOrder = InboundOrder::where('entryId', $this->zipto_ref)->first();
+                $entryState = InboundOrder::STATE_ON_SHELVES;
             }
             if (empty($entryOrder)) {
                 throw new LogicException("{$this->outbound_sn}:至美通头程单未找到");

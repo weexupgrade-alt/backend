@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
-use App\WarehouseEntriesStocktake;
+use App\InboundOrderStocktake;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,10 +13,10 @@ class StockTakeRequest extends FormRequest
         $rules['source_type'] = [
             'required',
             'string',
-            Rule::in(WarehouseEntriesStocktake::getSourceList())
+            Rule::in(InboundOrderStocktake::getSourceList())
         ];
 
-        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_PLAN) {
+        if ($this->source_type == InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN) {
             $rules['tracking'] = [
                 'required',
                 'string',
@@ -34,7 +34,7 @@ class StockTakeRequest extends FormRequest
             ];
         }
         // 转运是按照箱子清点的，所以不需要传递商品信息
-        if ($this->source_type == WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
+        if ($this->source_type == InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT) {
             $rules['boxes'] = [
                 'required',
                 'array',
@@ -47,7 +47,7 @@ class StockTakeRequest extends FormRequest
                 'required',
                 'numeric',
                 'min:1',
-                'max:100000'
+                'max:999999'
             ];
             $rules['boxes.*.weight'] = $weightAndLenghtRule;
             $rules['boxes.*.length'] = $weightAndLenghtRule;
@@ -75,7 +75,7 @@ class StockTakeRequest extends FormRequest
             $weightAndLenghtRule = [
                 'numeric',
                 'gt:0',
-                'max:100000000',
+                'max:999999',
             ];
             $rules['commodities.*.weight'] = $weightAndLenghtRule;
             $rules['commodities.*.length'] = $weightAndLenghtRule;
@@ -100,7 +100,7 @@ class StockTakeRequest extends FormRequest
             'commodities.*.length.gt' => '长度不能小于等于0',
             'commodities.*.width.gt' => '宽度不能小于等于0',
             'commodities.*.height.gt' => '高度不能小于等于0',
-            'commodities.*.weight.max' => '重量最大值为100,000,000，请检查是否超出最大值',
+            'commodities.*.weight.max' => '重量最大值为999,999，请检查是否超出最大值',
             'commodities.*.length.max' => '长度最大值为100,000,000，请检查是否超出最大值',
             'commodities.*.width.max' => '宽度最大值为100,000,000，请检查是否超出最大值',
             'commodities.*.height.max' => '高度最大值为100,000,000，请检查是否超出最大值',

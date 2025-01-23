@@ -2,12 +2,8 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkStorageBoxItem;
-use App\BulkStorageHistory;
-use App\BulkWarehouseStorage;
-use App\Helper;
-use App\RangeMatcher;
-use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageHistory;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
@@ -50,8 +46,8 @@ class BulkStorageHistoryTest extends FeatureTestCase
             ],
         ];
         $this->mockUserPanel([], ['getDiscount' => ['return' => $mockDiscount]]);
-        $history = factory(BulkStorageHistory::class)->create([
-            'type' => $this->faker->randomElement([BulkWarehouseStorage::TYPE_BOX, BulkWarehouseStorage::TYPE_TRUCK]), // 非转运
+        $history = factory(WarehouseStorageHistory::class)->create([
+            'type' => $this->faker->randomElement([WarehouseStorage::TYPE_BOX, WarehouseStorage::TYPE_TRUCK]), // 非转运
         ]);
        // 库龄时间
         $putOnDaysList = [30, 60, 90, 120, 180, 360, 9999];
@@ -71,8 +67,8 @@ class BulkStorageHistoryTest extends FeatureTestCase
     {
         $mockDiscount = ['value' => $this->faker->randomFloat(2, 0, 1)];
         $this->mockUserPanel([], ['getDiscount' => ['return' => $mockDiscount]]);
-        $history = factory(BulkStorageHistory::class)->create([
-            'type' => $this->faker->randomElement([BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK]), // 转运
+        $history = factory(WarehouseStorageHistory::class)->create([
+            'type' => $this->faker->randomElement([WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK]), // 转运
         ]);
         $discount = $history->getStorageChargeDiscount();
         $this->assertEquals($discount, $mockDiscount['value']);
@@ -84,8 +80,8 @@ class BulkStorageHistoryTest extends FeatureTestCase
     {
         $mockDiscount = ['value' => 0];
         $this->mockUserPanel([], ['getDiscount' => ['return' => $mockDiscount]]);
-        $history = factory(BulkStorageHistory::class)->create([
-            'type' => $this->faker->randomElement([BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK]), // 转运
+        $history = factory(WarehouseStorageHistory::class)->create([
+            'type' => $this->faker->randomElement([WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK]), // 转运
         ]);
         $discount = $history->getStorageChargeDiscount();
         $this->assertEquals($discount, 0);

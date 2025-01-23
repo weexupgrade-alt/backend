@@ -3,13 +3,13 @@
 namespace Http\Controllers\Admin\DailyOrdersControllerTest;
 
 use App\Commodity;
+use App\OrderItem;
 use App\OutboundOrder;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Support\Facades\DB;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
-use App\OrderItem;
 
 class IndexTest extends UnitTestCase
 {
@@ -51,12 +51,12 @@ class IndexTest extends UnitTestCase
            'commodity_id' => $commodity->id,
            'count' => 2,
         ]);
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'commodity_id' => $commodity->id,
             'maxcount' => 10000,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'warehouse_id' => 1,
             'user_id' => 80000,
             'commodity_id' => $commodity,

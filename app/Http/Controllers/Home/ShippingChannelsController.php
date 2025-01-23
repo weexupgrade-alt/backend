@@ -2,17 +2,15 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\Http\Requests\Home\ShippingChannelsController\AllRequest;
-use App\Models\WarehouseBindChannel;
-use App\Warehouse;
-use DB;
-use Auth;
 use App\Commodity;
-use App\DirectOrder;
+use App\Http\Requests\Home\ShippingChannelsController\AllRequest;
+use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
 use App\ShippingOrder;
+use App\OutboundOrder;
+use App\Warehouse;
+use Auth;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use stdClass;
 
 class ShippingChannelsController extends BaseController
@@ -34,7 +32,7 @@ class ShippingChannelsController extends BaseController
         // 根据当前仓库拿取对应仓库绑定的渠道
         $channelKeys = [];
         if ($warehouseId) {
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
         // 如果是上传箱唛场景，那么返回箱唛支持的渠道
@@ -65,24 +63,11 @@ class ShippingChannelsController extends BaseController
         $queryData = $request->json('items');
         $country = $request->json('country');
         $orderType = $request->json('orderType');
+        $packageType = $request->json('packageType');
         $warehouseId = $request->json('warehouseId', Commodity::currentWarehouse());
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
         $warehouseCountry = $warehouse->country;
-
-        if ($orderType == "direct_order") {
-            $channels = ShippingChannel::channelsByKeys(
-                DirectOrder::channelKeys(),
-                Auth::user()->id,
-                $warehouseId
-            );
-            $channels = $this->filterCanUseChannels($channels, $warehouseId)->map(function ($channel) {
-                $obj = $channel->toArray();
-                $obj['errors'] = [];
-                return $obj;
-            });
-            return $this->response($channels);
-        }
 
         //获取商品ID where in 查询 避免N+1
         $commodityIds = array_map(function ($queryItem) {
@@ -111,6 +96,10 @@ class ShippingChannelsController extends BaseController
 
         $weight = ShippingOrder::itemsSumWeight($items);
 
+        if ($orderType == ShippingOrder::TYPE_OUTBOUND_ORDER && $packageType != null) {
+            $weight = ShippingOrder::itemsSumWeightWithPackage($items, $packageType, $warehouse);
+        }
+
         $stdClass = new stdClass();
         $stdClass->items = $items;
         $dimensions = ShippingOrder::getDimensions($stdClass);
@@ -125,7 +114,7 @@ class ShippingChannelsController extends BaseController
         );
 
         // 拿取仓库绑定渠道
-        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
 
         // 在这里筛选仓库绑定渠道
         foreach ($channels as $k => $channel) {

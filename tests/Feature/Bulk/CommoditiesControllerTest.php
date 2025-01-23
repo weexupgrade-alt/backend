@@ -2,21 +2,13 @@
 
 namespace Tests\Feature\Bulk;
 
-use App\BackendTask;
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
-use App\InventoryLog;
+use App\Commodity;
 use App\ReturnPlanEntryError;
 use App\User;
-use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Tests\FeatureTestCase;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
@@ -41,7 +33,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $user->save();
 
         $this->user = $user;
-        factory(BulkCommodity::class)->createMany([
+        factory(Commodity::class)->createMany([
             [
                 'user_id' => $user->id,
                 'barCode' => 'BARCODE001',
@@ -114,7 +106,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      */
     public function testGetBulkCommoditiesMultiSkuOrBarCodeFilterSuccess()
     {
-        $bulkCommodities = BulkCommodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
+        $bulkCommodities = Commodity::query()->where(["barCode" => "BARCODE008", "state" => "enabled", "user_id" => $this->user->id])->first();
         $params = [
             'barCode' => $bulkCommodities->barCode,
             'isEnabled' => 'true',
@@ -146,76 +138,6 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response->assertStatus(200);
     }
 
-    /**
-     * 查询大宗商品出入库记录 - 成功
-     * @test
-     * @group feature/bulk
-     */
-    public function testStorageRecordsSuccess()
-    {
-        $response = $this->signIn($this->user)->get(
-            route('bulk.commodities.storage-records', [
-                'queryCommodityName' => 'rem',
-                'changeMethod' => 'transfer',
-                'queryType' => 'in',
-                'warehouseId' => 1,
-                'queryDateRange' => '2023-01-01 - 2023-06-08'
-            ])
-        );
-
-        $response->assertStatus(200);
-    }
-
-    /**
-     * 导出大宗商品出入库记录 - 三个月以内 - 成功
-     * @test
-     * @group feature/bulk
-     * @group ExcelExport
-     */
-    public function testExportStorageRecordsInThressMonthsSuccess()
-    {
-        $response = $this->signIn($this->user)->get(
-            route('bulk.commodities.storage-records', [
-                'queryCommodityName' => 'rem',
-                'changeMethod' => 'transfer',
-                'queryType' => 'out',
-                'warehouseId' => 1,
-                'queryDateRange' => '2023-01-01 - 2023-04-01',
-                'exportExcel' => true
-            ])
-        );
-        $response->assertStatus(200);
-        $responseContent = $response->getContent();
-        $responseArray = json_decode($responseContent, true);
-        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
-        $this->assertTrue($res);
-    }
-
-    /**
-     * 导出大宗商品出入库记录 - 超出三个月 - 失败
-     * @test
-     * @group feature/bulk
-     */
-    public function testExportStorageRecordsOutThressMonthsFail()
-    {
-        $response = $this->signIn($this->user)->get(
-            route('bulk.commodities.storage-records', [
-                'queryCommodityName' => 'rem',
-                'changeMethod' => 'transfer',
-                'warehouseId' => 1,
-                'queryDateRange' => '2023-01-01 - 2023-06-31',
-                'exportExcel' => true
-            ])
-        );
-
-        $response->assertStatus(422)
-            ->assertJsonFragment(
-                [
-                    'message' => '导出时间范围不能超过三个月'
-                ]
-            );
-    }
-
 
     /**
      * 测试异常货物认领 及其生成的出入库日志
@@ -232,9 +154,9 @@ class CommoditiesControllerTest extends FeatureTestCase
             'state' => 'waiting_for_process',
             'count' => 1,
             'tracking' => function () {
-                return factory(BulkStorageBox::class)->create([
+                return factory(WarehouseStorageBox::class)->create([
                     'container_id' => function () {
-                        return factory(BulkWarehouseStorage::class)->create([
+                        return factory(WarehouseStorage::class)->create([
                             'source' => 'return_plan_entry',
                             'warehouse_id' => 1,
                             'user_id' => $this->user->id,
@@ -244,7 +166,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             },
         ]);
 
-        $commodity = factory(BulkCommodity::class)->make([
+        $commodity = factory(Commodity::class)->make([
             'user_id' => $this->user->id,
             'barCode' => $barcode,
             'state' => 'enabled',

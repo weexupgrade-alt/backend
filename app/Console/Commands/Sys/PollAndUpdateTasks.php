@@ -76,7 +76,7 @@ class PollAndUpdateTasks extends Command
         }
 
         // 对很久以前的任务物理删除
-        $deleteTimePoint = Carbon::parse($now)->subSeconds(3600 * 24 * 90);
+        $deleteTimePoint = Carbon::parse($now)->subSeconds(3600 * 24 * 365);
         $forceDeleteTasks = BackendTask::query()
             ->where('status', '=', BackendTask::STATUS_ENDED)
             ->where('created_at', '<', $deleteTimePoint)

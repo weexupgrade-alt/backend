@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBoxItem;
+use App\InboundOrderBoxItem;
 
+/**
+ * @deprecated
+ * 没有路由引用到这个控制器了
+ */
 class BulkWarehouseEntryBoxItemsController extends BaseController
 {
     use \App\Http\Controllers\Traits\WarehouseEntryBoxItemsController;
 
     protected function getResourceModelName()
     {
-        return BulkWarehouseEntryBoxItem::class;
+        return InboundOrderBoxItem::class;
     }
 
     public function show($id)

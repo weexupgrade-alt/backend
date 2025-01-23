@@ -2,12 +2,10 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkOutboundOrderDeliveryItem;
 use App\Exceptions\InventoryException;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkWarehouseOutboundLogBuilder;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\OutboundOrderDeliveryItem;
 use App\Services\Inventory\WarehouseManager;
 
 class BulkOutboundOrderManager extends InventoryManager
@@ -15,7 +13,7 @@ class BulkOutboundOrderManager extends InventoryManager
     private $order;
 
     // 库存变更业务: 大宗产品 出库订单
-    public function __construct(BulkOutboundOrderDeliveryItem $deliveryItem)
+    public function __construct(OutboundOrderDeliveryItem $deliveryItem)
     {
         $this->inventoryable = $deliveryItem;
         $this->inventoryChangeCount = $deliveryItem->count;
@@ -63,7 +61,7 @@ class BulkOutboundOrderManager extends InventoryManager
                 $this->inventoryChangeCount,
                 InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,
                 $this->order->id,
-                WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
                 "出库单单号：" . $this->order->orderId,
             );
         }

@@ -2,10 +2,13 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkWarehousesPutCommodityBatch;
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Charge\Manager\BulkPutCommodityBatchManager;
 use App\Services\Charge\Manager\ChargeManager;
 
+/**
+ * @deprecated
+ */
 class ScheduleBulkPutCommodityBatch extends ScheduleServer
 {
     public static $type = ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH;
@@ -14,7 +17,7 @@ class ScheduleBulkPutCommodityBatch extends ScheduleServer
 
     public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
 
-    public static $chargeableClass = BulkWarehousesPutCommodityBatch::class;
+    public static $chargeableClass = PutawayWarehouseCommodityBatch::class;
 
     /**
      * @param $scheduleSymbol
@@ -22,6 +25,7 @@ class ScheduleBulkPutCommodityBatch extends ScheduleServer
      */
     protected function init($chargeable, $scheduleSymbol)
     {
+        \App\Helper::deprecatedLog('ScheduleBulkPutCommodityBatch');
         if (!$chargeable->id) {
             throw new \Exception('chargeable no id');
         }

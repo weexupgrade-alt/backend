@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Home;
 
 use App\Http\Controllers\Controller;
+use App\User;
 use Auth;
 
 class BaseController extends Controller
 {
-    protected $user;
+    protected mixed $user;
 
     public function __construct()
     {

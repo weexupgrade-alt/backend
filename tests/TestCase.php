@@ -3,7 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
-use Lauthz\Facades\Enforcer;
+use Tests\Helper\CommodityWarehouseHelper;
 use Tests\Helper\ResetPanelUser;
 use Tests\Traits\CreatesApplication;
 
@@ -13,6 +13,7 @@ use Tests\Traits\CreatesApplication;
 abstract class TestCase extends BaseTestCase
 {
     use CreatesApplication;
+    use CommodityWarehouseHelper;
 
     protected function setUp(): void
     {

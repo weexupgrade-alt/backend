@@ -2,13 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Reservation;
 use App\Commodity;
+use App\InboundOrderReservation;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
-use Auth;
-use Carbon\Carbon;
-use App\Exceptions\LogicException;
 
 class ReservationController extends BaseController
 {
@@ -19,7 +15,7 @@ class ReservationController extends BaseController
         $end = $request->input('end');
         $entryId = $request->input('entry_id');
 
-        $query = Reservation::with('reservable')->where('warehouse_id', $warehouseId);
+        $query = InboundOrderReservation::with('reservable')->where('warehouse_id', $warehouseId);
 
         if (!!$start && !!$end) {
             $query->where(function ($query) use ($start, $end) {
@@ -39,12 +35,12 @@ class ReservationController extends BaseController
 
     public function store(Request $request)
     {
-        $this->validate($request, Reservation::$rules);
+        $this->validate($request, InboundOrderReservation::$rules);
 
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $data = $request->all();
 
-        $warehouseEntry = Reservation::checkEntryIdValid($data['entryId']);
+        $warehouseEntry = InboundOrderReservation::checkEntryIdValid($data['entryId']);
 
         if (!$warehouseEntry) {
             return $this->response([], "Can't found entry", 404);
@@ -54,13 +50,13 @@ class ReservationController extends BaseController
             return $this->response([], '订单已预约', 404);
         }
 
-        $exist = Reservation::checkTimeRange($warehouseId, $data['location'], $data['start_at'], $data['end_at']);
+        $exist = InboundOrderReservation::checkTimeRange($warehouseId, $data['location'], $data['start_at'], $data['end_at']);
 
         if ($exist) {
             return $this->response(['status' => 0], '该时间段已经被占用', '400');
         }
 
-        $reservation = new Reservation($data);
+        $reservation = new InboundOrderReservation($data);
         $reservation->is_bulk = $data['entryId'][0] == 'B';
         $warehouseEntry->reservation()->save($reservation);
 
@@ -69,16 +65,16 @@ class ReservationController extends BaseController
 
     public function update(Request $request, $id)
     {
-        $this->validate($request, Reservation::$rules);
+        $this->validate($request, InboundOrderReservation::$rules);
 
-        $warehouseEntry = Reservation::checkEntryIdValid($request->input('entryId'));
+        $warehouseEntry = InboundOrderReservation::checkEntryIdValid($request->input('entryId'));
 
         if (!$warehouseEntry) {
             return $this->response([], "Can't found entry", 404);
         }
 
-        $reservation = Reservation::find($id);
-        $exist = Reservation::checkTimeRange(
+        $reservation = InboundOrderReservation::find($id);
+        $exist = InboundOrderReservation::checkTimeRange(
             $reservation->warehouse_id,
             $request->input('location'),
             $request->input('start_at'),
@@ -97,7 +93,7 @@ class ReservationController extends BaseController
 
     public function destroy($id)
     {
-        $role = Reservation::find($id);
+        $role = InboundOrderReservation::find($id);
         if ($role) {
             $role->delete();
         }

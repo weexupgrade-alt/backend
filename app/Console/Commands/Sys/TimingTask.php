@@ -2,19 +2,18 @@
 
 namespace App\Console\Commands\Sys;
 
-use App\BulkStorageHistory;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntryError;
-use App\Services\Charge\Manager\BulkStorageBoxItemManager;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -73,7 +72,7 @@ class TimingTask extends Command
      */
     private function checkBulkStorageCharge()
     {
-        $storages = BulkStorageHistory::query()
+        $storages = WarehouseStorageHistory::query()
             ->where(function (Builder $query) {
                 // 要扣储位费的储位应该是未释放的储位（released_at is null）
                 // 或者已经释放的储位但释放时间离上次扣费时间超过15天，
@@ -136,25 +135,6 @@ class TimingTask extends Command
     }
 
     /**
-     * 大宗「非转运」「非退仓」储位
-     * 按库龄和货型计算
-     */
-    private function checkBulkBoxItemCharge()
-    {
-        $storages =  BulkStorageBoxItemManager::getAllChargeables();
-
-        foreach ($storages as $storage) {
-            try {
-                $chargeManager = $storage->getChargeManager();
-                $chargeManager->setMeta(['warehouse_id' => $storage->container()->warehouse_id]);
-                $chargeManager->doCharge(ChargeManager::CHARGE_TERM_PERIODICALLY);
-            } catch (\Exception $ex) {
-                Helper::WriteLog('bulk-storage-charge-15days', $ex->getTraceAsString());
-            }
-        }
-    }
-
-    /**
      * 小包储位
      * 按库龄和货型计算
      */
@@ -175,7 +155,7 @@ class TimingTask extends Command
 
     private function clearEmptyWarehouseStorageCommodities()
     {
-        $storages = WarehousesStorageCommodity::query()
+        $storages = WarehouseStorageBoxCommodity::query()
             ->where('count', 0)
             ->whereDate('updated_at', '<=', Carbon::now()->subDays(30))
             ->get();

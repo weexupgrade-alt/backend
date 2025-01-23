@@ -2,7 +2,7 @@
 
 namespace Http\Controllers\Admin\WarehousesStorageController;
 
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -47,7 +47,7 @@ class ContainerTest extends TestCase
     {
         $url = route('admin.warehouse-storage.container');
         // 整理请求数据
-        $warehouseStorage = WarehousesStorage::query()->first();
+        $warehouseStorage = WarehouseStorage::query()->first();
         $requestData = [
             'container_id' => $warehouseStorage->container_id,
             'warehouse_id' => $warehouseStorage->warehouse_id,

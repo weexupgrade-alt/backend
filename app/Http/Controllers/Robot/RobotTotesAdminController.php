@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\Models\RobotTote;
 use App\Exceptions\LogicException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use App\Http\Requests\Admin\Robot\RobotToteRequest;
+use App\Models\RobotTote;
 
 class RobotTotesAdminController extends Controller
 {

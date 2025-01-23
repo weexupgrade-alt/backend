@@ -4,8 +4,6 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Observers\UserDisableObserver;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
@@ -17,7 +15,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 /**
  * @property Warehouse $warehouse
  */
-class ReturnPlanEntry extends WarehouseEntry implements Auditable
+class ReturnPlanEntry extends InboundOrder implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -62,6 +60,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         'total_items_count',
         'total_items_real_count',
         'show_state',
+        'actions',
     ];
 
     //由于父类里指定了$table，所以子类需要重写$table
@@ -151,6 +150,60 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
+    public function getActionsAttribute()
+    {
+        // view 查看
+        // confirm 确认退仓计划
+        // delete 删除
+        // print 打印
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = ['print'];
+        if (empty($this->deleted_at)) {
+            $actions = array_merge($actions, ['delete']);
+        }
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = [];
+
+        if (!empty($this->deleted_at)) {
+            return $actions;
+        }
+
+        $actions[] = 'view';
+
+        if ($this->isState(static::STATE_DRAFT)) {
+            $actions = array_merge($actions, ['confirm', 'delete']);
+        }
+
+        if ($this->isState(static::STATE_CONFIRMED)) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
+        return $actions;
+    }
+
     public function boxes()
     {
         return $this->hasMany(ReturnPlanEntryBox::class, 'entry_id');
@@ -205,18 +258,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function getScanOrderAtAttribute()
     {
-        // 2020-02-27 不再考虑夏令时
         return $this->attributes['scan_order_at'];
-
-        // if (!$this->attributes['scan_order_at']) {
-        //     return null;
-        // }
-
-        // 夏令时调整
-        // $scanedAtUTC = \Carbon\Carbon::parse($this->attributes['scan_order_at'])->setTimezone('UTC');
-        // $utcOffset = Warehouse::find($this->attributes['warehouse_id'])->getUTCOffset($scanedAtUTC);
-
-        // return $scanedAtUTC->addRealHours($utcOffset);
     }
 
     public function getTrackingUrlsAttribute()
@@ -254,13 +296,6 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $this->save();
     }
 
-    public function getTrackingNumbers()
-    {
-        return $this->boxes->map(function ($item) {
-            return $item->trackingNumber;
-        });
-    }
-
     public function isAllChecked()
     {
         return $this->boxes->every(function ($item, $key) {
@@ -284,6 +319,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
      */
     public function charge($unExistsBarCode = [])
     {
+        Helper::deprecatedLog('ReturnPlanEntry.Charge');
         \DB::transaction(function () use ($unExistsBarCode) {
             // 所有box都checked时收费
             if ($this->isAllChecked()) {
@@ -360,7 +396,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         $scanedAt = null;
 
         if ($realCount) {
-            // $box typeof BulkStorageBox
+            // $box typeof WarehouseStorageBox
             $trackingNo = $box->tracking_no;
             $containerId = $box->container->join_container_id;
 
@@ -370,7 +406,7 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         } else {
             // $box typeof ReturnPlanEntryBox
             $trackingNo = $box->trackingNumber;
-            $container = StorageBox::where('tracking_no', $trackingNo)->first();
+            $container = WarehouseStorageBox::where('tracking_no', $trackingNo)->first();
             $containerId = $container ? $container->container->join_container_id : '';
 
             if ($box->entry->scan_order_at) {
@@ -387,8 +423,12 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
         return $urls;
     }
 
+    /**
+     * @deprecated
+     */
     public function labelParams($val, $trackingNo, $containerId)
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntry::labelParams');
         $desc = $this->itemsToDescription($val, $trackingNo, $containerId);
 
         $descB64 = str_replace('/', '_', str_replace('+', '-', base64_encode($desc)));
@@ -518,14 +558,14 @@ class ReturnPlanEntry extends WarehouseEntry implements Auditable
 
     public function performWarehouseHandleItems()
     {
-        WarehouseHandleItem::createWarehouseHandleItem(
+        DataScopePermission::createWarehouseHandleItem(
             $this->user_id,
             User::class,
             $this->warehouse_id,
             'return-plan-entries'
         );
         foreach ($this->items as $item) {
-            WarehouseHandleItem::createWarehouseHandleItem(
+            DataScopePermission::createWarehouseHandleItem(
                 $item->commodity_id,
                 Commodity::class,
                 $this->warehouse_id,

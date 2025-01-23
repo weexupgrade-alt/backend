@@ -2,15 +2,15 @@
 
 namespace App\Console\Commands\Sys;
 
-use App\Services\Notify\Feishu;
-use App\Warehouse;
-use Illuminate\Console\Command;
-use App\OutboundOrder;
 use App\BulkOutboundOrder;
 use App\Helper;
+use App\OutboundOrder;
+use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use Illuminate\Support\Facades\Redis;
+use App\Warehouse;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Redis;
 
 class CalculateUserUncharged extends Command
 {
@@ -83,11 +83,13 @@ class CalculateUserUncharged extends Command
             }
         }
 
-        // 小包订单
+        // 所有未扣费订单，包含原小包 和 大宗
         $outBoundOrders = OutboundOrder::whereIn('state', $this->outbound_uncharged_state)
-            ->where('order_type', OutboundOrder::TYPE_OUTBOUND_ORDER)
             ->get();
         foreach ($outBoundOrders as $order) {
+            if ($order->isBulkOrder()) { // 大宗订单重新获取模型
+                $order = BulkOutboundOrder::find($order->id);
+            }
             $table = $order->getPriceTable();
             if (isset($table['error'])) {
                 $notify = true;
@@ -183,36 +185,6 @@ class CalculateUserUncharged extends Command
     public static function getUserOutBoundCADUncharged($userId)
     {
         $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_OUTBOUND_CAD,$userId])));
-        if (empty($total)) {
-            $total = 0;
-        }
-        return $total;
-    }
-
-    /**
-     * 获取大宗美元未扣费订单缓存
-     * @param $userId
-     * @return float
-     * @deprecated
-     */
-    public static function getUserBulkOutBoundUncharged($userId)
-    {
-        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND,$userId])));
-        if (empty($total)) {
-            $total = 0;
-        }
-        return $total;
-    }
-
-    /**
-     * 获取大宗加元未扣费订单缓存
-     * @param $userId
-     * @return float
-     * @deprecated
-     */
-    public static function getUserBulkOutBoundCADUncharged($userId)
-    {
-        $total = floatval(Redis::get(join('|', [static::CACHE_KEY,static::TYPE_BULK_OUTBOUND_CAD,$userId])));
         if (empty($total)) {
             $total = 0;
         }

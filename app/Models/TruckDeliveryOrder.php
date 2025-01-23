@@ -2,25 +2,25 @@
 
 namespace App\Models;
 
-use App\Traits\CurrencyStorage;
-use App\User;
-use Exception;
-use App\Helper;
 use App\AdminUser;
-use Carbon\Carbon;
-use App\Incrementer;
 use App\ChargeDetail;
-use App\MessageHelper;
-use App\Traits\ChargeTable;
-use App\Traits\StateMachine;
-use App\Models\ExternalShortLink;
 use App\Exceptions\LogicException;
-use App\Traits\HasSnowflakePrimary;
-use App\Services\Sender\SenderService;
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
-use OwenIt\Auditing\Auditable as AuditableTrait;
+use App\Helper;
+use App\Incrementer;
+use App\MessageHelper;
 use App\Services\Charge\Manager\TruckDeliveryOrderManager;
+use App\Services\Sender\SenderService;
+use App\Traits\ChargeTable;
+use App\Traits\CurrencyStorage;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\User;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class TruckDeliveryOrder extends Model implements Auditable
 {
@@ -29,6 +29,7 @@ class TruckDeliveryOrder extends Model implements Auditable
     use AuditableTrait;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_SUBMITTED = 'submitted';
@@ -579,7 +580,7 @@ class TruckDeliveryOrder extends Model implements Auditable
                 'delivery_sn' => $this->deliverySN,
                 'charge_total' => $this->getPrice(),
                 'charge_names' => rtrim($chargeNames, "，")
-            ]);
+            ], 'user');
         }
     }
 

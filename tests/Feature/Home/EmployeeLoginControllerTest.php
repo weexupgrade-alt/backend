@@ -4,10 +4,10 @@ namespace Tests\Feature\Home;
 
 use App\User;
 use App\UserEmployee;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class EmployeeLoginControllerTest extends FeatureTestCase
 {

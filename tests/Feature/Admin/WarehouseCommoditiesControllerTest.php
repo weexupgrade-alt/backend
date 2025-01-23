@@ -3,20 +3,15 @@
 namespace Tests\Feature\Admin;
 
 use App\BackendTask;
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\TestResponse;
@@ -89,17 +84,17 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
     public function testBatch()
     {
         $commodity = factory(Commodity::class)->create();
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $storageBox = factory(StorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         for ($i = 0; $i < 10; $i++) {
-            factory(WarehousesStorageCommodity::class)->create([
+            factory(WarehouseStorageBoxCommodity::class)->create([
                 'user_id' => 80000,
                 'warehouse_id' => $container->warehouse_id,
                 'commodity_id' => $commodity->id,
@@ -126,27 +121,27 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
         ]);
-        $container2 = factory(WarehousesStorage::class)->create([
+        $container2 = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => $commodity->id,
         ]);
-        $storageBox = factory(StorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $storageBox2 = factory(StorageBox::class)->create([
+        $storageBox2 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container2->id,
             'storage_area' => Warehouse::AREA_STACK,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'user_id' => $commodity->user_id,
             'warehouse_id' => $container->warehouse_id,
             'commodity_id' => $commodity->id,
@@ -155,7 +150,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
             'mounted_count' => $this->faker->randomDigitNotNull(),
             'box_id' => $storageBox->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'user_id' => $commodity->user_id,
             'warehouse_id' => $container2->warehouse_id,
             'commodity_id' => $commodity->id,
@@ -231,47 +226,47 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
         ]);
 
         // 初始化非转运库存 100
-        $boxItem1 = factory(WarehousesStorageCommodity::class)->create([
+        $boxItem1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'box_id' => factory(StorageBox::class)->create([
-                'container_id' => factory(WarehousesStorage::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
+                'container_id' => factory(WarehouseStorage::class)->create([
                     'warehouse_id' => 1,
-                    'type' => WarehousesStorage::TYPE_BOX,
+                    'type' => WarehouseStorage::TYPE_BOX,
                     'user_id' => $this->user->id,
                     'storage_area' => Warehouse::AREA_RACK,
                     'commodity_id' => $bulkCommodity->id,
                     'is_transport' => false,
-                    'letter_container_id'=>'J100',
-                    'container_id'=>108,
+                    'letter_container_id' => 'J100',
+                    'container_id' => 108,
                 ]),
             ]),
-            'container_id'=>108,
+            'container_id' => 108,
             'mounted_count' => 88,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
-            'source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY,
+            'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
             'released_at' => null,
         ]);
 
         // 初始化转运库存 200
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulkCommodity->id,
-            'box_id' => factory(StorageBox::class)->create([
-                'container_id' => factory(WarehousesStorage::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
+                'container_id' => factory(WarehouseStorage::class)->create([
                     'warehouse_id' => 1,
-                    'type' => WarehousesStorage::TYPE_TRANSPORT_BOX,
+                    'type' => WarehouseStorage::TYPE_TRANSPORT_BOX,
                     'user_id' => $this->user->id,
                     'commodity_id' => $bulkCommodity->id,
                     'storage_area' => Warehouse::AREA_RACK,
                     'is_transport' => true,
-                    'container_id'=>209,
+                    'container_id' => 209,
                 ]),
             ]),
-            'container_id'=>209,
+            'container_id' => 209,
             'mounted_count' => 99,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
-            'source' => WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+            'source' => WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
             'released_at' => null,
         ]);
 

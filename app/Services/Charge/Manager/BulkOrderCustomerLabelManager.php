@@ -3,11 +3,14 @@
 namespace App\Services\Charge\Manager;
 
 use App\Helper;
-use App\Warehouse;
 use App\Services\Charge\ChargeItem;
+use App\Services\UserPanel\UserPanelService;
+use App\Warehouse;
 
 class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
 {
+    public const PACKAGE_NAME_CUSTOMER_LABEL = 'customer_label';
+
     public function chargeItemsAtOnce()
     {
         return collect([
@@ -16,6 +19,40 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $trayCount = $this->getTrayCount();
+        $packingMaterialCharge = 0;
+        $boxesWeights = [];
+        foreach ($this->chargeable->deliveryBoxes() as $box) {
+            if ($box->packingMaterial) {
+                $packingMaterialCharge += $box->packingMaterial->charge;
+            }
+            $weight = $box->calculateBoxTotalWeight();
+            if ($box->packingMaterial) {
+                $weight += $box->packingMaterial->weight;
+            }
+            $boxesWeights[] = $weight;
+        }
+
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'tray_count' => $trayCount,
+            'packing_material_charge' => $packingMaterialCharge,
+            'boxes_weights' => $boxesWeights
+        ];
+        return $service->getChargePackages(
+            self::PACKAGE_NAME_CUSTOMER_LABEL,
+            UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
     }
 
     public function getPackingCharge()

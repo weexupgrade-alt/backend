@@ -3,20 +3,23 @@
 namespace Tests\Feature\Home;
 
 use App\BackendTask;
+use App\BulkOutboundOrder;
 use App\Commodity;
-use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\ShippingChannel;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -37,7 +40,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->mockUserPanel([]);
         $user = User::query()->first();
         $this->user = $user;
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
     }
 
     /**
@@ -80,6 +83,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $data = $response->json('data');
             // 断言有 ship_to 和 items.commodity
             $this->assertArrayHasKey('items', $data);
+            // 断言 items 中有 status
+            $this->assertArrayHasKey('status', $data['items'][0]);
             $this->assertArrayHasKey('commodity', $data['items'][0]);
             $this->assertArrayHasKey('ship_to', $data);
         }
@@ -194,7 +199,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersStoreSuccess()
     {
         $user = User::find(80000);
-        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         $items = [
             [
                 'key' => $commodity->id,
@@ -212,7 +223,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'shipping_channel_key' => 'FedEx_GRD',
                 'package_type' => null,
                 'is_sigcon' => false,
-                'sku_info' => $this->faker->word(),
                 'remark' => $this->faker->sentence(),
                 'is_package' => false,
                 'orderType' => 'outbound_order',
@@ -241,13 +251,18 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersStoreWithPackageType()
     {
-        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         $orderData = [
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'orderType' => 'outbound_order',
@@ -262,7 +277,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1 ,
                 ],
             ],
         ];
@@ -305,9 +320,15 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
         $user = $order->user;
-        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         // 绑定仓库对应渠道
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $this->signIn($user)->patchJson(
             route('home.outbound-orders.update', ['outbound_order' => $order->id]),
             [
@@ -316,7 +337,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'shipping_channel_key' => 'FedEx_GRD',
                 'package_type' => null,
                 'is_sigcon' => false,
-                'sku_info' => $this->faker->word(),
                 'remark' => $this->faker->sentence(),
                 'is_package' => false,
                 'orderType' => 'outbound_order',
@@ -331,7 +351,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'items' => [
                     [
                         'key' => $commodity->id,
-                        'count' => $this->faker->numberBetween(1, 100)
+                        'count' => 1,
                     ],
                 ],
             ]
@@ -411,15 +431,20 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'orderable_id' => $order->id
         ]);
         $user = $order->user;
-        $commodity = factory(Commodity::class)->create(['user_id' => $user->id]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $user->id,
+            'width' => 1,
+            'height' => 1,
+            'length' => 1,
+            'weight' => 1,
+        ]);
         // 绑定仓库对应渠道
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $order->warehouse_id, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'orderType' => 'outbound_order',
@@ -434,7 +459,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1,
                 ],
             ],
         ];
@@ -471,7 +496,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      * 小包出库复制订单 - 成功
      * @group OutboundOrders
      */
-    public function testOutboundOrdersDulicateSuccess()
+    public function testOutboundOrdersDuplicateSuccess()
     {
         $order = factory(OutboundOrder::class)->create();
         factory(OrderAddress::class)->create([
@@ -480,6 +505,134 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])
         )->assertStatus(200);
+    }
+
+    /**
+     * 非转运批量中转订单一键重发 - 成功
+     * @group OutboundOrders
+     */
+    public function testTransferOrdersDuplicateSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+
+
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => OutboundOrderDelivery::class,
+        ]);
+
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 平台自提直连订单一键重发 - 成功
+     * @group OutboundOrders
+     */
+    public function testBillToThirdOrdersDuplicateSuccess()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD
+        ]);
+
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => OutboundOrderDelivery::class,
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 转运批量中转订单一键重发 - 失败（不支持）
+     * @group OutboundOrders
+     */
+    public function testTransportTransferOrdersDulicateFailed()
+    {
+        $order = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'is_transport' => true,
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id' => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id' => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $delivery->id,
+            'orderable_type' => OutboundOrderDelivery::class,
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(422)->assertSee('\u8be5\u8ba2\u5355\u7c7b\u578b\u4e0d\u652f\u6301\u4e00\u952e\u91cd\u53d1transfer');
     }
 
     /**
@@ -568,17 +721,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $order->refresh();
         $commodity->refresh();
         // 构造需要核算的仓储货物
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => $order->warehouse->id,
             'type' => null,
             'maxcount' => 1000,
         ]);
-        $storageBox = factory(StorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 1,
             'mounted_count' => 1,
             'user_id' => $order->user->id,
@@ -592,12 +745,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
-        factory(CommodityWarehouse::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'sorting_count' => 0
         ]);
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => $order->warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
@@ -779,7 +932,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'shipping_channel_key' => 'FedEx_GRD_LARGE',
                 'package_type' => null,
                 'is_sigcon' => false,
-                'sku_info' => $this->faker->word(),
                 'remark' => $this->faker->sentence(),
                 'is_package' => false,
                 'orderType' => 'outbound_order',
@@ -809,7 +961,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'shipping_channel_key' => 'FedEx_GRD_LARGE',
                 'package_type' => null,
                 'is_sigcon' => false,
-                'sku_info' => $this->faker->word(),
                 'remark' => $this->faker->sentence(),
                 'is_package' => false,
                 'orderType' => 'outbound_order',

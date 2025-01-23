@@ -2,15 +2,12 @@
 
 namespace Commands\Manuals\Check;
 
-use App\BulkWarehouseInventoryLog;
 use App\Commodity;
-use App\InventoryLog;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -37,14 +34,14 @@ class CommodityTotalMountedCountCheckTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         $random = random_int(1, 100);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => $random,
             'user_id' => $this->user->id,
@@ -53,7 +50,7 @@ class CommodityTotalMountedCountCheckTest extends FeatureTestCase
             'warehouse_id' => 1,
             'released_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
-            'box_id' => factory(StorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container->id
             ])
         ]);

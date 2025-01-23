@@ -3,15 +3,15 @@
 namespace App\Models;
 
 use App\AdminUser;
-use App\Traits\StateMachine;
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  *
@@ -38,8 +38,6 @@ class RobotOrderJobTask extends Model implements Auditable
     public const TASK_TYPE_PICK = 'PICK';
     public const TASK_TYPE_PACK = 'PACK';
 
-    public const TASK_STATUS_COMPLETED = 'COMPLETED';
-    public const TASK_STATUS_CANCELED = 'CANCELED';
 
     public const EXCEPTION_CODE_SHORT = 'SHORT';
     public const EXCEPTION_CODE_TOTEFULL = 'TOTEFULL';
@@ -149,7 +147,7 @@ class RobotOrderJobTask extends Model implements Auditable
      */
     public function picks()
     {
-        return $this->hasMany(RobotOrderJobPick::class, 'task_id')->withTrashed();
+        return $this->hasMany(RobotOrderJobPicking::class, 'task_id')->withTrashed();
     }
 
     /**
@@ -174,6 +172,26 @@ class RobotOrderJobTask extends Model implements Auditable
             }
         }
         return $userName;
+    }
+
+    /**
+     * @desc 保存图片地址时候自动转换为oss相对路径 这里取的是商品的图片 会有一个问题商品图片更新的时候这里的图片地址不会更新
+     * @param $itemImageUrl
+     * @return void
+     */
+    public function setItemImageUrlAttribute($itemImageUrl): void
+    {
+        $this->attributes['item_image_url'] = Helper::ossPath($itemImageUrl);
+    }
+
+    /**
+     * @desc 机器人获取商品图片地址
+     * @param $itemImageUrl
+     * @return string|null
+     */
+    public function getItemImageUrlAttribute($itemImageUrl): ?string
+    {
+        return Helper::ossUrl($itemImageUrl);
     }
 
     /**

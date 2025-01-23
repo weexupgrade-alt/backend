@@ -2,10 +2,8 @@
 
 namespace App\Providers;
 
-use App\Observers\DimensionsObserver;
 use App\Commodity;
-use App\BulkCommodity;
-use App\BulkPackingMaterial;
+use App\Observers\DimensionsObserver;
 use App\PackingMaterial;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
@@ -31,6 +29,8 @@ class EventServiceProvider extends ServiceProvider
             'App\Listeners\StateMachineAfterListener',
             // 关于产品合并的事件监听在单独的监听器内完成
 //            'App\Services\CommodityMerge\Listeners\StateAfterListener',
+            // Temu 关于出入库事件的监听
+            'App\Services\Temu\Listeners\StateAfterListener',
         ],
     ];
 
@@ -45,8 +45,6 @@ class EventServiceProvider extends ServiceProvider
         parent::boot();
         //注册尺寸观察者
         Commodity::observe(DimensionsObserver::class);
-        BulkCommodity::observe(DimensionsObserver::class);
         PackingMaterial::observe(DimensionsObserver::class);
-        BulkPackingMaterial::observe(DimensionsObserver::class);
     }
 }

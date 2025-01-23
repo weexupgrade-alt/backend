@@ -2,12 +2,12 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\BulkOutboundOrder;
 use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Charge\ChargeItem;
-use App\BulkOutboundOrder;
 use App\Services\Charge\ChargeItemWithReduce;
 use App\Warehouse;
 use Carbon\Carbon;
@@ -43,17 +43,7 @@ class BulkOutboundOrderManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        // $service = app('user_panel');
-        // $commodities = $this->chargeable->items();
-        // foreach($commodities as $commodity) {
-        //     $service->writeProductLog(
-        //         $this->getChargeOwner(),
-        //         $this->chargeable->warehouse_id,
-        //         $commodity->id,
-        //         get_class($commodity),
-        //         "outbound"
-        //     );
-        // }
+        $this->comparePriceTables();
     }
 
     public function getPackingCharge()

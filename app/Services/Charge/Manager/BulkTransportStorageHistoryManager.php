@@ -2,23 +2,21 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\BulkWarehouseStorage;
 use App\Exceptions\ChargeException;
 use App\Helper;
+use App\InboundOrder;
 use App\InventoryLog;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
-use App\StorageBox;
-use App\StorageHistory;
 use App\Warehouse;
-use App\WarehouseEntry;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 
 class BulkTransportStorageHistoryManager extends ChargeManager
 {
-    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
-    private $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
     private $chargeBusyPerBox = 0.1;
 
     private $today;
@@ -33,10 +31,10 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     public static function getAllChargeables()
     {
-        $query = StorageHistory::query()
+        $query = WarehouseStorageHistory::query()
             ->where('next_paid_at', '<=', Carbon::now())
             ->where(function ($query) {
-                $types = [BulkWarehouseStorage::TYPE_TRANSPORT_BOX, BulkWarehouseStorage::TYPE_TRANSPORT_TRUCK];
+                $types = [WarehouseStorage::TYPE_TRANSPORT_BOX, WarehouseStorage::TYPE_TRANSPORT_TRUCK];
                 return $query->whereRaw('released_at is null and (type = ? or type = ?)', $types);
             });
 
@@ -47,7 +45,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         return $query->get();
     }
 
-    public function __construct(StorageHistory $currentStorage)
+    public function __construct(WarehouseStorageHistory $currentStorage)
     {
         // 大宗储位，转运，按每箱固定N美金收费
         $this->chargeable = $currentStorage;
@@ -57,13 +55,8 @@ class BulkTransportStorageHistoryManager extends ChargeManager
             return;
         }
 
-        $this->busyTime = [
-            Carbon::parse($this->busyTime[0]),
-            Carbon::parse($this->busyTime[1]),
-        ];
-
         $this->containerId = $currentStorage->container_id;
-        $this->boxIds = StorageBox::where('container_id', $this->containerId)->pluck('id');
+        $this->boxIds = WarehouseStorageBox::where('container_id', $this->containerId)->pluck('id');
 
         if (!$this->chargeable->isTransport()) {
             throw new ChargeException("Bulk storage charge of box must be from transport container.");
@@ -136,13 +129,13 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         }
 
         // 开始计仓储费的时间 = 开始占用储位的时间 + 免租期
-        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(StorageHistory::FREE_DAYS);
+        $startPaidAt = Carbon::parse($this->chargeable->held_at)->startOfHour()->addDays(WarehouseStorageHistory::FREE_DAYS);
 
         // 当下扣费提前收取的费用周期 = 上次扣费的周期结束日期开始，加 costTerm 天，到下次扣费周期的开始日期结束
         $this->meta["nextFeeStartedAt"] = $this->lastPaidAt()->format('Y-m-d');
         $this->meta["nextFeeEndedAt"] = $this->nextPaidAt()->format('Y-m-d');
 
-        $totalMountedCount = WarehousesStorageCommodity::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
+        $totalMountedCount = WarehouseStorageBoxCommodity::whereIn('box_id', $this->boxIds)->get()->filter(function ($item, $key) {
             return $item->mounted_count >= 0;
         })->sum("mounted_count");
 
@@ -152,12 +145,12 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
         // 查询当前在占据的储位下依然存放的箱子tracking；因为是转运储位，其tracking应必然包含头程号；
         $warehouseEntryId = null;
-        $currentBoxesCollect = StorageBox::query()->where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
+        $currentBoxesCollect = WarehouseStorageBox::query()->where('container_id', $this->containerId)->get()->pluck('tracking_no')->unique();
         if ($currentBoxesCollect->count() == 1) {
             $first = $currentBoxesCollect->first();
             if (starts_with($first, 'bulk_warehouse_entry-BA')) {
                 $warehouseEntryId = substr($first, 21);
-            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . WarehouseEntry::orderIdPrefix())) {
+            } elseif (starts_with($first, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY . '-' . InboundOrder::orderIdPrefix())) {
                 //大宗小包合并增加新的tracking格式：warehouse-entry-A810842011100001
                 $maxLen = strlen(InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY) + 1;
                 $warehouseEntryId = substr($first, $maxLen);
@@ -190,7 +183,7 @@ class BulkTransportStorageHistoryManager extends ChargeManager
         if ($warehouseEntryId) {
             $warehouseEntryId = $warehouseEntryId . ', ';
         } else {
-            \App\Services\Notify\Feishu::sendNotifyText('BulkWarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...', Feishu::LEVEL_WARN, [
+            \App\Services\Notify\Feishu::sendNotifyText('WarehouseStorage ID ' . $this->containerId . ' 当前关联的箱子未查到头程号...', Feishu::LEVEL_WARN, [
                 Feishu::TAG_BULK_OUTBOUND_ORDER, Feishu::TAG_STORAGE
             ]);
         }
@@ -206,11 +199,16 @@ class BulkTransportStorageHistoryManager extends ChargeManager
 
     /**
      * 旺季附加费
+     * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
      * @return ChargeItem|null
      */
     public function extraCharge()
     {
-        if (!$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+        $busyTime = $this->getChargeManagerBusyTimeConfig();
+        if (count($busyTime) != 2) {
+            return null;
+        }
+        if (!$this->today->isBetween($busyTime[0], $busyTime[1])) {
             return null;
         }
 

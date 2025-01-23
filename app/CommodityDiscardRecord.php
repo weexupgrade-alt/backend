@@ -4,13 +4,14 @@ namespace App;
 
 use App\Observers\UserDisableObserver;
 use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class CommodityDiscardRecord extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'entry_id',
@@ -41,7 +42,7 @@ class CommodityDiscardRecord extends AppModel implements Auditable
 
     public function storageContainer()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 
     public static function boot()

@@ -44,11 +44,10 @@
         </testsuite>
 
         <testsuite name="Feature">
-            <directory suffix="Test.php">./tests/Feature/Admin</directory>
+            <directory suffix="Test.php">./tests/Feature/Home</directory>
             <directory suffix="Test.php">./tests/Feature/Bulk</directory>
             <directory suffix="Test.php">./tests/Feature/Console</directory>
             <directory suffix="Test.php">./tests/Feature/External</directory>
-            <directory suffix="Test.php">./tests/Feature/Home</directory>
             <directory suffix="Test.php">./tests/Feature/Middleware</directory>
             <directory suffix="Test.php">./tests/Feature/Models</directory>
             <directory suffix="Test.php">./tests/Feature/Service</directory>
@@ -56,6 +55,7 @@
 
         <testsuite name="Feature-Http">
             <directory suffix="Test.php">./tests/Feature/Http</directory>
+            <directory suffix="Test.php">./tests/Feature/Admin</directory>
         </testsuite>
     </testsuites>
     <coverage>
@@ -77,5 +77,8 @@
         <server name="FEISHU_GROUP_ID" value="abc"/>
         <server name="API_FOR_ROBOT_TOKEN" value="abc"/>
         <server name="API_FOR_ROBOT_TOKEN_OLD" value="abcold"/>
+        <server name="OSS_ENDPOINT" value="oss-cn-hongkong.aliyuncs.com"/>
+        <server name="OSS_BUCKET" value="zipto-stage"/>
+        <server name="OSS_DOMAINS" value="https://zipto-stage.oss-cn-hongkong.aliyuncs.com"/>
     </php>
 </phpunit>

@@ -5,7 +5,7 @@ namespace Tests\Unit\Services\ShippingOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
@@ -54,11 +54,11 @@ class OutboundTest extends \Tests\TestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
         // 绑定仓库渠道
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => 'UPS_CAD_GRD'
         ]);
-        factory(WarehouseBindChannel::class)->create([
+        factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
             'channel_key' => 'POST_CAD'
         ]);
@@ -189,9 +189,9 @@ class OutboundTest extends \Tests\TestCase
         // 测试附加费，超大件附加费 换一种边界条件
         $commodity->update([
             'weight' => '20',
-            'length' => '100',
+            'length' => '80',
             'width' => '70',
-            'height' => '70',
+            'height' => '60',
         ]);
         $postData['items'] = [
             [
@@ -212,6 +212,18 @@ class OutboundTest extends \Tests\TestCase
 
         // 首先测试不同价格分区的渠道 h5
         $postData['shipping_channel_key'] = 'POST_CAD';
+        $commodity->update([
+            'weight' => '20',
+            'length' => '60',
+            'width' => '50',
+            'height' => '49',
+        ]);
+        $postData['items'] = [
+            [
+                "count" => 1,
+                "key" => $commodity->id
+            ]
+        ];
 
         $postal_code = 'A0AA0K';
         $postData['consigneeAddress']['postal_code'] = $postal_code;
@@ -265,18 +277,6 @@ class OutboundTest extends \Tests\TestCase
         $this->assertEquals('a2', $zone);
 
         // 测试超长附加费， 先测试个达不到条件的
-        $commodity->update([
-            'weight' => '20',
-            'length' => '100',
-            'width' => '70',
-            'height' => '70',
-        ]);
-        $postData['items'] = [
-            [
-                "count" => 1,
-                "key" => $commodity->id
-            ]
-        ];
         $this->signIn($user)->postJson(route('home.outbound-orders.store'), $postData)->assertOk();
         $outbound = OutboundOrder::query()->orderBy('id', 'desc')->first();
         $channel = $outbound->getShippingChannel();
@@ -290,8 +290,8 @@ class OutboundTest extends \Tests\TestCase
         $commodity->update([
             'weight' => '20',
             'length' => '101',
-            'width' => '70',
-            'height' => '70',
+            'width' => '30',
+            'height' => '30',
         ]);
         $postData['items'] = [
             [

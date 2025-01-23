@@ -2,16 +2,11 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
-use Auth;
-use App\BulkCommodityWarehouse;
-use App\Exceptions\LogicException;
 use App\User;
+use Auth;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redis;
 
 class BulkCommoditiesController extends ApiController
 {

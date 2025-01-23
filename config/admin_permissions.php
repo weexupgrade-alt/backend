@@ -497,6 +497,18 @@ return [
                 ],
             ],
             [
+                'key' => 'reservations-ndex',
+                'name' => '预约入库',
+                'values' => [
+                    'admin.reservations.index',
+                    'admin.reservations.create',
+                    'admin.reservations.store',
+                    'admin.reservations.destroy',
+                    'admin.reservations.update',
+                    'admin.warehouse-entries.change-state',
+                ],
+            ],
+            [
                 'key' => 'warehouse-entries.put-away',
                 'name' => '头程单上架',
                 'values' => [
@@ -689,6 +701,13 @@ return [
                 ],
             ],
             [
+                'key' => 'outbound-orders-print-pick-list',
+                'name' => '打印拣货单',
+                'values' => [
+                    'admin.outbound-orders.print-pick-list'
+                ],
+            ],
+            [
                 'key' => 'outbound-orders-print-subbox-list',
                 'name' => '打印分箱单',
                 'values' => [
@@ -724,7 +743,7 @@ return [
                 'values' => [
                     'admin.outbound-orders.parcel-img-archive'
                 ],
-            ]
+            ],
         ],
     ],
     [
@@ -761,7 +780,7 @@ return [
             ],
             [
                 'key' => 'batch-outbound-orders-print-pick-list',
-                'name' => '打印拣货单',
+                'name' => '查看拣货单',
                 'values' => [
                     'admin.batch-outbound-orders.print-pick-list',
                 ],
@@ -938,7 +957,14 @@ return [
                     'admin.return-orders.claim',
                     'admin.return-orders.update'
                 ],
-            ]
+            ],
+            [
+                'key' => 'return-orders-destroy',
+                'name' => '退件订单删除',
+                'values' => [
+                    'admin.return-orders.destroy'
+                ],
+            ],
         ],
     ],
     [
@@ -1586,13 +1612,6 @@ return [
                 ],
             ],
             [
-                'key' => 'chukouyi-oauth2',
-                'name' => '出口易OAuth鉴权',
-                'values' => [
-                    'admin.chukouyi.oauth2'
-                ],
-            ],
-            [
                 'key' => 'Ffedex-oauth2-start',
                 'name' => 'FedEx鉴权',
                 'values' => [
@@ -1618,18 +1637,6 @@ return [
                 'name' => 'USPS获取token',
                 'values' => [
                     'admin.usps.oauth2.token'
-                ],
-            ],
-            [
-                'key' => 'reservations-ndex',
-                'name' => '预约入库',
-                'values' => [
-                    'admin.reservations.index',
-                    'admin.reservations.create',
-                    'admin.reservations.store',
-                    'admin.reservations.destroy',
-                    'admin.reservations.update',
-                    'admin.warehouse-entries.change-state',
                 ],
             ],
             [

@@ -2,37 +2,29 @@
 
 namespace Tests\Unit;
 
-use App\AccountChargeOrder;
-use App\Address;
-use App\BatchOutboundOrder;
-use App\BulkCommodity;
 use App\BulkCommodityDiscardRecord;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\BulkOutboundOrderDeliveryTempBox;
-use App\BulkOutboundOrderDeliveryTempItem;
 use App\BulkPackingMaterial;
-use App\BulkWarehouseStorage;
+use App\ChargeOrder;
+use App\DeprecatedUserManagerProfit;
+use App\DeprecatedUserStatement;
 use App\EventLog;
-use App\Http\Controllers\Home\UserEmployeeRolesController;
 use App\InventoryCheck;
 use App\Manifest;
-use App\MwsAccount;
+use App\OutboundOrderDeliveryTempBox;
+use App\OutboundOrderDeliveryTempItem;
+use App\OutboundOrderPickingBatch;
 use App\ProfitRecord;
 use App\ReconcileLog;
 use App\ReturnPlanEntryError;
 use App\Setting;
-use App\ShopifyToken;
 use App\SmsCode;
-use App\StatisticalData;
 use App\UserArrearageNotice;
 use App\UserBill;
 use App\UserEmployee;
 use App\UserEmployeeRole;
-use App\UserManagerProfit;
-use App\UserStatement;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Tests\TestCase;
 
 /**
@@ -42,18 +34,12 @@ class SnowFlakeIdTest extends TestCase
 {
     public function testAccountChargeOrders()
     {
-        $item = factory(AccountChargeOrder::class)->create(['user_id' => 81001]);
+        $item = factory(ChargeOrder::class)->create(['user_id' => 81001]);
     }
-
-//    public function testAddress()
-//    {
-//        $item = factory(Address::class)->create();
-//        dd($item);
-//    }
 
     public function testBatchOutboundOrders()
     {
-        $item = factory(BatchOutboundOrder::class)->create();
+        $item = factory(OutboundOrderPickingBatch::class)->create();
     }
 
     public function testBulkCommodityDiscardRecord()
@@ -64,10 +50,10 @@ class SnowFlakeIdTest extends TestCase
     public function testBulkOutboundOrderDelivery()
     {
         //        $boxitem = factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
-        //            'commodity_id' => BulkCommodity::first()->id
+        //            'commodity_id' => Commodity::first()->id
         //        ]);
-        $tempbox = factory(BulkOutboundOrderDeliveryTempBox::class)->create();
-        $tempitem = factory(BulkOutboundOrderDeliveryTempItem::class)->create();
+        $tempbox = factory(OutboundOrderDeliveryTempBox::class)->create();
+        $tempitem = factory(OutboundOrderDeliveryTempItem::class)->create();
     }
 
     public function testBulkPackingMaterials()
@@ -77,7 +63,7 @@ class SnowFlakeIdTest extends TestCase
 
     public function testBulkWarehouseStorage()
     {
-        $bulkWarehouseStorage = factory(BulkWarehouseStorage::class)->create([
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'type' => 'truck'
         ]);
@@ -106,11 +92,6 @@ class SnowFlakeIdTest extends TestCase
         $item = factory(ProfitRecord::class)->create();
     }
 
-    public function testMwsAccount()
-    {
-        $item = factory(MwsAccount::class)->create();
-    }
-
     public function testReconcileLogs()
     {
         $item = factory(ReconcileLog::class)->create();
@@ -130,21 +111,9 @@ class SnowFlakeIdTest extends TestCase
         $item = factory(Setting::class)->create();
     }
 
-    public function testShopifyToken()
-    {
-        $item = factory(ShopifyToken::class)->create([
-            'user_id' => 81001
-        ]);
-    }
-
     public function testSmsCode()
     {
         $item = factory(SmsCode::class)->create();
-    }
-
-    public function testStatisticalData()
-    {
-        $item = factory(StatisticalData::class)->create();
     }
 
 
@@ -159,12 +128,12 @@ class SnowFlakeIdTest extends TestCase
 
     public function testUserManagerProfit()
     {
-        $item = factory(UserManagerProfit::class)->create();
+        $item = factory(DeprecatedUserManagerProfit::class)->create();
     }
 
     public function testUserStatement()
     {
-        $item = factory(UserStatement::class)->create(['user_id' => 81001]);
+        $item = factory(DeprecatedUserStatement::class)->create(['user_id' => 81001]);
     }
 
     public function testWarehouse()
@@ -174,8 +143,8 @@ class SnowFlakeIdTest extends TestCase
 
     public function testWarehousesStorageCommodities()
     {
-        $item = factory(WarehousesStorageCommodity::class)->create(['commodity_id' => 32845034822342]);
-        $item = factory(WarehousesStorage::class)->create(['commodity_id' => 32845034822342]);
+        $item = factory(WarehouseStorageBoxCommodity::class)->create(['commodity_id' => 32845034822342]);
+        $item = factory(WarehouseStorage::class)->create(['commodity_id' => 32845034822342]);
     }
 
     public function testUserEmployee()

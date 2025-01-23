@@ -11,9 +11,6 @@ class TakeDiscountsTransferRequest extends FormRequest
     public function rules(): array
     {
         return [
-//            'name' => [
-//                Rule::in(UserPanelService::getUserPanelNameList()),
-//            ],
             'name' => [
                 'string',
             ],
@@ -28,6 +25,10 @@ class TakeDiscountsTransferRequest extends FormRequest
             'product_type' => [
                 'string',
                 Rule::in(UserPanelService::getUserPanelProductTypeList()),
+            ],
+            'discount_type' => [
+                'string',
+                Rule::in(UserPanelService::getUserPanelDiscountTypeList()),
             ],
         ];
     }

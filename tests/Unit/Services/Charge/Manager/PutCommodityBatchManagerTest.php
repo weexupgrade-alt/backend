@@ -4,20 +4,19 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
 use App\Helper;
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Charge\Manager\PutCommodityBatchManager;
-use App\StorageHistory;
-use App\Warehouse;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use Mockery;
-use App\User;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
-use App\Services\Charge\Manager\CommodityStorageManager;
 use App\Services\Charge\Schedule\ScheduleCommodityStorage;
-use App\WarehousesStorageCommodity;
+use App\User;
+use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Config;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class PutCommodityBatchManagerTest extends FeatureTestCase
 {
@@ -32,6 +31,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD
         ]);
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-charge-items-periodically
@@ -43,21 +43,22 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             'getStorageCharge',
             'extraCharge',
         ];
-        $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-        $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $commodity = Mockery::mock(Commodity::class)->makePartial();
         $commodity->user_id = 80000;
         $warehousesStorageCommodity->commodity = $commodity;
         $putCommodityBatch->commodity = $commodity;
         $mock = $this->getMockBuilder(PutCommodityBatchManager::class)
-                ->setMethods($methods)
-                ->setConstructorArgs([$putCommodityBatch])
-                ->getMock();
+            ->setMethods($methods)
+            ->setConstructorArgs([$putCommodityBatch])
+            ->getMock();
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
         $mock->chargeItemsPeriodically();
     }
+
     /**
      * 获取测试数据
      */
@@ -67,6 +68,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-put-commodity-storage-charge
@@ -75,14 +77,13 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
     public function testGetStorageCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_STORAGE') as $item) {
-            $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-            $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+            $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+            $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
             $schedule = Mockery::mock(ScheduleCommodityStorage::class)->makePartial();
             $commodity = Mockery::mock(Commodity::class)->makePartial();
-            $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
-            $history = Mockery::mock(StorageHistory::class)->makePartial();
+            $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+            $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
             $user = Mockery::mock(User::class)->makePartial();
-            $user->shouldReceive('getStorageDiscount')->andReturn($item['discount']);
             $user->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
             $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
             $commodity->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
@@ -94,8 +95,8 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $storage->shouldReceive('getMutatedAttributes')->andReturn([]);
             $commodity->shouldReceive('getMutatedAttributes')->andReturn([]);
             $warehousesStorageCommodity->shouldReceive('getMutatedAttributes')->andReturn([]);
-            $putCommodityBatch->shouldReceive('getStorageChargeDiscount')->andReturn($item['discount']);
-            $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscount')->andReturn($item['discount']);
+            $putCommodityBatch->shouldReceive('getRawStorageChargeDiscount')->andReturn([]);
+            $warehousesStorageCommodity->shouldReceive('getStorageChargeDiscount')->andReturn([]);
             $warehousesStorageCommodity->shouldReceive('putOnDays')->andReturn($item['put_on_days']);
             $warehousesStorageCommodity->currency = $item['currency'];
             $warehousesStorageCommodity->mounted_count = $item['mounted_count'];
@@ -127,6 +128,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));
         }
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-get-storage-charge-exception-in-twelve-hours
@@ -134,8 +136,8 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionInTwelveHours()
     {
-        $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-        $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $warehousesStorageCommodity->last_executed_at = Carbon::now();
         $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$warehousesStorageCommodity]));
         $warehousesStorageCommodity->shouldReceive('getMutatedAttributes')->andReturn([]);
@@ -144,6 +146,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-get-storage-charge-exception-in-already-released
@@ -151,14 +154,14 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionInAlreadyReleased()
     {
-        $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-        $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+        $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $putCommodityBatch->shouldReceive('chargeableBoxItems')->andReturn(collect([$warehousesStorageCommodity]));
+        $putCommodityBatch->shouldReceive('getRawStorageChargeDiscount');
         $commodity = Mockery::mock(Commodity::class)->makePartial();
-        $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
-        $history = Mockery::mock(StorageHistory::class)->makePartial();
+        $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+        $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
         $user = Mockery::mock(User::class)->makePartial();
-        $user->shouldReceive('getStorageDiscount');
         $history->released_at = Carbon::now();
         $history->shouldReceive('isTransport')->andReturn(false);
         $storage->shouldReceive('currentHistory')->andReturn($history);
@@ -176,6 +179,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
         $this->expectExceptionMessage('released_at storage found. itemId=' . $warehousesStorageCommodity->id);
         $manager->getStorageCharge();
     }
+
     /**
      * @group Unit/Services/Charge/Manager
      * @group test-extra-charge
@@ -184,12 +188,12 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
     public function testExtraCharge()
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_STORAGE_BUSY_SEASON_ADDITIONAL') as $item) {
-            $putCommodityBatch = Mockery::mock(WarehousesPutCommodityBatch::class)->makePartial();
-            $warehousesStorageCommodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+            $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
+            $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
             $schedule = Mockery::mock(ScheduleCommodityStorage::class)->makePartial();
             $commodity = Mockery::mock(Commodity::class)->makePartial();
-            $storage = Mockery::mock(WarehousesStorage::class)->makePartial();
-            $history = Mockery::mock(StorageHistory::class)->makePartial();
+            $storage = Mockery::mock(WarehouseStorage::class)->makePartial();
+            $history = Mockery::mock(WarehouseStorageHistory::class)->makePartial();
             $history->released_at = null;
 
             $history->shouldReceive('isTransport')->andReturn(false);
@@ -224,9 +228,11 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
             $manager = new PutCommodityBatchManager($putCommodityBatch);
             $manager->setMeta(['warehouse_id' => $putCommodityBatch->warehouse_id]);
             $this->setPrivateValue($manager, 'scheduleService', $schedule);
-            $this->setPrivateValue($manager, 'busyTime', [
-                Carbon::yesterday(),
-                Carbon::tomorrow()
+            Config::set('charge_manager', [
+                'busyTime' => [
+                    Carbon::yesterday(),
+                    Carbon::tomorrow()
+                ]
             ]);
             $charge = $manager->extraCharge();
             $this->assertEquals($item['charge_base'], $charge->price(), "测试数据:" . json_encode($item));

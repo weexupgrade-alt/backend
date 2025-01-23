@@ -2,18 +2,17 @@
 
 namespace App\Models;
 
-use App\Services\DataType\Scopes\DataTypeScope;
+use App\Helper;
 use App\Services\Notify\Feishu;
-use App\WarehousesStorage;
-use App\Traits\StateMachine;
-use App\Traits\HasSnowflakePrimary;
 use App\Services\Notify\NotifyServer;
-use App\WarehouseEntriesStocktakeItem;
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
 use App\Services\Robot\RobotPutawayService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\WarehouseStorage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class RobotPutawayJobTask extends Model implements Auditable
 {
@@ -30,14 +29,10 @@ class RobotPutawayJobTask extends Model implements Auditable
     public const STATE_CANCELED = 'CANCELED';
     public const STATE_REJECT = 'REJECT';
 
-    public const TASK_STATUS_COMPLETED = 'COMPLETED';
-    public const TASK_STATUS_CANCELLED = 'CANCELLED';
 
     public const TASK_TYPE_PUT = 'PUT';
     public const TASK_TYPE_PUTDROP = 'PUTDROP';
 
-    public const EXCEPTION_CODE_SHORT = 'SHORT';
-    public const EXCEPTION_CODE_PROBLEM = 'PROBLEM';
 
     protected $fillable = [
         'job_id',
@@ -193,10 +188,30 @@ class RobotPutawayJobTask extends Model implements Auditable
     public function warehouseStorage()
     {
         // 包含大宗和小包储位
-        return WarehousesStorage::withoutGlobalScope(DataTypeScope::class)
-        ->where('container_id', $this->container_id)
+        return WarehouseStorage::where('container_id', $this->container_id)
         ->where('storage_area', $this->storage_area)
         ->where('warehouse_id', $this->warehouse_id)
         ->first();
+    }
+
+    /**
+     * @desc 机器人保存图片地址时候自动转换为oss相对路径 这里取的是商品的图片 会有一个问题商品图片更新的时候这里的图片地址不会更新
+     * @param $itemImageUrl
+     * @return void
+     */
+    public function setItemImageUrlAttribute($itemImageUrl): void
+    {
+        $this->attributes['item_image_url'] = Helper::ossPath($itemImageUrl);
+    }
+
+
+    /**
+     * @desc 机器人获取商品图片地址
+     * @param $itemImageUrl
+     * @return string|null
+     */
+    public function getItemImageUrlAttribute($itemImageUrl): ?string
+    {
+        return Helper::ossUrl($itemImageUrl);
     }
 }

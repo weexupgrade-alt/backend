@@ -13,6 +13,9 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * @property string $name
+ */
 abstract class BackendTaskService
 {
     public static $logFile = 'backend_task';
@@ -261,15 +264,35 @@ abstract class BackendTaskService
         if (!is_null($specificQueue)) {
             $queue = $specificQueue;
         } else {
-            //交替使用两个队列，防止堵死
-            $queue = 'backend_task';
-            $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
-            $queueSeq = Cache::get($queueCacheKey, 0);
-            if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
-                $queue = 'backend_task_second';
+            // 批量确认任务，根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+            $queue = $this->queueSelectionByRules(
+                static::$type,
+                $this->model->user_id,
+                count($this->model->targets)
+            );
+            Helper::writeLog(
+                static::$logFile,
+                'Queue Selection'
+                . ', type => ' . static::$type
+                . ', userId => ' . $this->model->user_id
+                . ', targetsCount => ' . count($this->model->targets)
+                . ', queue => ' . $queue
+            );
+            if (!$queue) {
+                //交替使用两个队列，防止堵死
+                $queue = 'backend_task';
+                $queueCacheKey = 'BACKEND_TASK|QUEUE_SEQ';
+                $queueSeq = Cache::get($queueCacheKey, 0);
+                if ($queueSeq > 0 && ($queueSeq % 2 === 1)) {
+                    $queue = 'backend_task_second';
+                }
             }
         }
-
+        // 保存 BackendTask 任务的队列名称
+        \DB::transaction(function () use ($queue) {
+            $this->model->queue_name = $queue;
+            $this->model->save();
+        });
         Helper::writeLog(static::$logFile, 'Using queue:' . $queue);
 
         foreach ($this->model->targets as $targetId => $_v) {
@@ -289,6 +312,32 @@ abstract class BackendTaskService
     }
 
     /**
+     * 根据规则选择不同队列 https://github.com/zipto/backend-app/issues/3412
+     * @param string $type 任务类型
+     * @param int $userId 用户ID
+     * @param int $targetsCount 标的数量
+     * @return string|false
+     */
+    public function queueSelectionByRules($type, $userId, $targetsCount)
+    {
+        $queueSelectionConfig = config('backend_task.queueSelection');
+        if (in_array($type, $queueSelectionConfig['taskTypes'])) {
+            $rules = $queueSelectionConfig['rules'];
+            $rulesByUserId = $rules['byUserId'];
+            if (isset($rulesByUserId[$userId])) {
+                return $rulesByUserId[$userId]['queueName'];
+            }
+            $rulesByTargetsCount = $rules['byTargetsCount'];
+            foreach ($rulesByTargetsCount as $count => $queue) {
+                if ($targetsCount >= $count) {
+                    return $queue['queueName'];
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * @param array $originTargets
      * @param $user
      * @param array $originParams
@@ -304,6 +353,10 @@ abstract class BackendTaskService
             $targets[$targetId] = [
             ];
         }
+        $originAudit = [
+            'request_audit' => \Helper::getCurrentRequestUUidAndUserAndRoleName(),
+        ];
+        $originParams = array_merge($originParams, $originAudit);
         return [$targets, $originParams, count($targets)];
     }
 
@@ -381,8 +434,8 @@ abstract class BackendTaskService
     /**
      * @param $targetId
      * @param $target
-     * @throws \Exception
      * @return int $succeedNum=成功数加N
+     * @throws \Exception
      */
     abstract protected function doJob($targetId, &$target): int;
 
@@ -524,9 +577,11 @@ abstract class BackendTaskService
         return $this->model->progress_total;
     }
 
-    public function getDetails()
+    public function getDetails($isDecorateTask = true)
     {
-        BackendTask::decorateTask($this->model);
+        if ($isDecorateTask) {
+            BackendTask::decorateTask($this->model);
+        }
         $details = $this->model->toArray();
         $details['failedDetails'] = [];
         foreach ($this->model->targets as $tId => $t) {
@@ -545,5 +600,14 @@ abstract class BackendTaskService
     public function getModelId()
     {
         return $this->model->id;
+    }
+
+    public static function getExcelName(string $userId = null, string $warehouseCode = null): string
+    {
+        $postfix = '.csv';
+        $date = time();
+        return ($userId ? $userId . '-' : null) .
+            ($warehouseCode ? $warehouseCode . '-' : null) .
+            $date . '—' . static::$name . $postfix;
     }
 }

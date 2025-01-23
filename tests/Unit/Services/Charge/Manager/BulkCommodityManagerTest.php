@@ -2,12 +2,12 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use App\BulkCommodity;
+use App\Commodity;
 use App\Services\Charge\Manager\BulkCommodityManager;
-use Mockery;
 use App\User;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class BulkCommodityManagerTest extends FeatureTestCase
 {
@@ -61,7 +61,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
             ['base' => 0, 'currency' => 'CAD', 'discount' => 0, 'transferCount' => 100, 'warehouseId' => 6 ],
         ];
         foreach ($testList as $item) {
-            $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
+            $commodity = Mockery::mock(Commodity::class)->makePartial();
             $manager = Mockery::mock(BulkCommodityManager::class)->makePartial();
             $commodity->shouldReceive('getChangeBarcodeDiscount')->withArgs([$item['warehouseId']])->andReturn($item['discount']);
             $commodity->currency = $item['currency'];
@@ -106,7 +106,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
             ['base' => 170, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 11,'weight' => 31751,'hasBattery' => true,'transferCount' => 10],
         ];
         foreach ($testList as $item) {
-            $commodity = Mockery::mock(BulkCommodity::class)->makePartial();
+            $commodity = Mockery::mock(Commodity::class)->makePartial();
             $manager = Mockery::mock(BulkCommodityManager::class)->makePartial();
             $commodity->weight = $item['weight'];
             $commodity->height = $item['height'];

@@ -3,17 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
-use App\Exceptions\LogicException;
-use App\Exceptions\InventoryException;
 use App\Helper;
 use App\Http\Requests\Admin\ScatteredPutAwayController\IndexRequest;
-use App\InventoryLog;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
-use App\Services\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use Carbon\Carbon;
+use App\WarehouseStorage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -80,7 +74,7 @@ class ScatteredPutAwayController extends BaseController
         try {
             DB::transaction(function () use (&$res, $storageNumberList, $storageManager, $warehouseId, $shelvesData) {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_SCATTER_PUTAWAY,
@@ -108,38 +102,4 @@ class ScatteredPutAwayController extends BaseController
 
         return $this->response($res);
     }
-
-//    public function update($id, Request $request)
-//    {
-//        $changeMethod = $request->input('change-method');
-//        $quantity = $request->input('quantity');
-//        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-//
-//        $this->validate($request, [
-//            'quantity' => 'required|numeric|min:1',
-//        ], [
-//            'quantity.required' => '请填写数量',
-//            'quantity.numeric' => '请填写正确的数量',
-//            'quantity.min' => '请填写正确的数量',
-//        ]);
-//
-//        $commodity = Commodity::find($id);
-//
-//        if (is_null($commodity)) {
-//            return $this->response([], '商品不存在', 400);
-//        }
-//
-//        if ($changeMethod == 'add') {
-//            $commodity->addCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
-//        } elseif ($changeMethod == 'deduce') {
-//            // @deprecated 零星下架入口已经不走这里了， 走 app/Http/Controllers/Admin/WarehouseStorageTaskController.php ->createScatterdDeduce
-//            try {
-//                $commodity->deduceCount($quantity, InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY, $warehouseId);
-//            } catch (InventoryException $e) {
-//                return $this->response([], $e->getMessage(), 400);
-//            }
-//        }
-//
-//        return $this->response();
-//    }
 }

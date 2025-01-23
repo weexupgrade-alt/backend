@@ -2,17 +2,10 @@
 
 namespace App\Services\CommodityMerge;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
 use App\Commodity;
-use App\Exceptions\PublishCancelException;
 use App\Helper;
-use App\Jobs\CommodityMerge\QueryBuCommodityJob;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
-use App\WarehouseEntry;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Redis;
 
 /**
  * @description 检测产品在系统内的状态，是否可以合并
@@ -20,7 +13,7 @@ use Illuminate\Support\Facades\Redis;
 class CheckBuCommodityStatus
 {
     public int|string $commodityId;
-    public Commodity|BulkCommodity|Model|null $commodity;
+    public Commodity|Model|null $commodity;
     public array $log = [];
     public array $sendLog = [];
     public $result = [];
@@ -33,7 +26,6 @@ class CheckBuCommodityStatus
     {
         $this->commodityId = $commodityId;
         $this->commodity = Commodity::query()
-            ->withoutGlobalScope(DataTypeScope::class) // 取消全局作用域
             ->withTrashed()
             ->find($commodityId);
 

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Robot;
 
-use App\Models\RobotToteBin;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Admin\Robot\RobotRequest;
 use App\Http\Controllers\Traits\ChainQuerySearch;
 use App\Http\Controllers\Traits\RobotCommonTrait;
+use App\Http\Requests\Admin\Robot\RobotRequest;
+use App\Models\RobotToteBin;
 
 class RobotToteBinsAdminController extends Controller
 {

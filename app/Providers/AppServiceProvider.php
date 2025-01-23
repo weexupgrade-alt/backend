@@ -6,7 +6,6 @@ use App;
 use App\DataCaches;
 use App\Helper;
 use App\Message;
-use App\Services\AliLog;
 use App\Services\DispatchService;
 use App\Services\Robot\RobotService;
 use App\Services\SingletonPool\SingletonPoolService;
@@ -65,22 +64,18 @@ class AppServiceProvider extends ServiceProvider
 
         \App::terminating(function () {
             //TODO 如果使用了swoole等，那还要看看是否每个请求都会执行terminating,不行就改其它方式
-            //Helper::logTest('App terminating');
             AppServiceProvider::appBusinessEnd();
             app('AliLog')->sendBatch();
         });
         \Queue::before(function () {
-            //Helper::logTest('Queue before');
             AppServiceProvider::appBusinessStart();
         });
         \Queue::failing(function (JobFailed $event) {
-            //Helper::logTest('Queue failing');
             App\Queues\JobFailed::queueFailing($event);
             AppServiceProvider::appBusinessEnd();
             app('AliLog')->sendBatch();
         });
         \Queue::after(function () {
-            //Helper::logTest('Queue after');
             AppServiceProvider::appBusinessEnd();
             app('AliLog')->sendBatch();
         });
@@ -191,6 +186,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(App\Services\Sender\SenderService::class, function () {
             return new App\Services\Sender\SenderService();
+        });
+
+        $this->app->singleton(App\Services\DataCompass\DataCompassService::class, function () {
+            return new App\Services\DataCompass\DataCompassService();
         });
     }
 }

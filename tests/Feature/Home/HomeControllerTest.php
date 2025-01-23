@@ -2,13 +2,10 @@
 
 namespace Tests\Feature\Home;
 
-use App\OrderAddress;
-use App\ReturnOrder;
 use App\User;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class HomeControllerTest extends FeatureTestCase
 {
@@ -29,6 +26,7 @@ class HomeControllerTest extends FeatureTestCase
      */
     public function testVerifyEmailSuccess()
     {
+        $this->withoutExceptionHandling();
         $this->get(route('home.verify-email', ['token' => $this->user->email_verify_token]))
             ->assertJsonPath('code', 302)
             ->assertJsonPath('data', [

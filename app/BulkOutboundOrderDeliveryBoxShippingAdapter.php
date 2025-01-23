@@ -10,7 +10,6 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\ShippingOrder;
 
 class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
 {
@@ -31,6 +30,7 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public $width = null;
     public $height = null;
     public $total_volume = null;
+    public $actual_weight = null;
 
     public function __construct($box, $channel)
     {
@@ -164,5 +164,35 @@ class BulkOutboundOrderDeliveryBoxShippingAdapter implements ShippingOrderInterf
     public function isSigcon()
     {
         return false;
+    }
+
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
+    }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
     }
 }

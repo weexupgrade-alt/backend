@@ -3,13 +3,13 @@
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
 $factory->define(WarehouseStoragePutawayHoldLog::class, function (Faker $faker) {
-    $container = factory(WarehousesStorage::class)->create([
+    $container = factory(WarehouseStorage::class)->create([
         'storage_area' => Warehouse::AREA_RACK
     ]);
     return [
@@ -20,5 +20,6 @@ $factory->define(WarehouseStoragePutawayHoldLog::class, function (Faker $faker) 
         'admin_id' => 1,
         'count' => $faker->numberBetween(1, 10),
         'held_at' => Carbon::now(),
+        'warehouse_id' => 1,
     ];
 });

@@ -3,14 +3,14 @@
 namespace Tests\Commands\Sys\Check;
 
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
+use App\InboundOrderBox;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Notify\Feishu;
 use App\User;
-use App\WarehouseEntryBox;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -79,10 +79,10 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
     public function testCheckBulkOutboundOrderDeliveryBox()
     {
         $order = factory(BulkOutboundOrder::class)->create();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
         ]);
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
         $box->weight = -10;
@@ -126,7 +126,7 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
      */
     public function testCheckWarehouseEntryBoxes()
     {
-        $query = factory(WarehouseEntryBox::class)->create();
+        $query = factory(InboundOrderBox::class)->create();
         $fields = ['weight', 'weight', 'length', 'width', 'height'];
         $queryFieldKey = array_rand($fields);
         $checkField = $fields[$queryFieldKey];

@@ -2,22 +2,24 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkStorageBoxMap;
 use App\Commodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
-use App\Models\WarehouseEntriesStockTakeBox;
-use App\StorageBox;
-use App\StorageHistory;
+use App\Models\InboundOrderStocktakeBox;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\Services\Charge\Manager\WarehouseEntry\ThirdParty\UnloadingFullManager ;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\Assert;
@@ -40,40 +42,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('pay')->withAnyArgs();
-            $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_UNLOADING',
-                    'chinese_name' => 'CHARGE_NAME_UNLOADING',
-                    'name' => 'UNLOADING'
-                ],
-                [
-                    'key' => 'CHARGE_NAME_LIVE_UNLOADING',
-                    'chinese_name' => 'CHARGE_NAME_LIVE_UNLOADING',
-                    'name' => 'LIVE_UNLOADING'
-                ],
-                [
-                    'key' => 'CHARGE_NAME_UNLOADING_BOXES',
-                    'chinese_name' => 'CHARGE_NAME_UNLOADING_BOXES',
-                    'name' => 'UNLOADING_BOXES'
-                ],
-                [
-                    'key' => 'CHARGE_NAME_UNLOADING_SKUS',
-                    'chinese_name' => 'CHARGE_NAME_UNLOADING_SKUS',
-                    'name' => 'UNLOADING_SKUS'
-                ],
-            ]);
-        });
+        $this->mockUserPanel();
         $this->mockMessageServer();
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
@@ -83,10 +52,10 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->commodity1 = factory(Commodity::class)->create();
     }
 
-    private function getEntryData($boxNum = 3, $oneBoxItemCount = 2, $isTruck = false, $isOfficialShipper = false, $entryType = WarehouseEntry::TYPE_EXPRESS, $hasLiveUnloadingCharge = false, $containerStandard = '', $arrivedTruckCount = 0)
+    private function getEntryData($boxNum = 3, $oneBoxItemCount = 2, $isTruck = false, $isOfficialShipper = false, $entryType = InboundOrder::TYPE_EXPRESS, $hasLiveUnloadingCharge = false, $containerStandard = '', $arrivedTruckCount = 0)
     {
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => $isTruck,
@@ -96,14 +65,14 @@ class TransportEntryPutAwayTest extends FeatureTestCase
             'container_standard' => $containerStandard,
             'arrived_truck_count' => $arrivedTruckCount
         ]);
-        $entry->state = $entryType == WarehouseEntry::TYPE_EXPRESS ? WarehouseEntry::STATE_SHIPPING : WarehouseEntry::STATE_RESERVED;
+        $entry->state = $entryType == InboundOrder::TYPE_EXPRESS ? InboundOrder::STATE_SHIPPING : InboundOrder::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, $boxNum)->create([
+        $warehouseEntryBoxs = factory(InboundOrderBox::class, $boxNum)->create([
             'entry_id' => $entry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,
@@ -118,19 +87,19 @@ class TransportEntryPutAwayTest extends FeatureTestCase
     private function getStockTakeBoxData($entry, $warehouseEntryBoxs)
     {
         $userId = 80000;
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT,
             'source_id' => $entry->id,
             'is_transport' => true,
         ]);
-        $stockTake->status = WarehouseEntriesStocktake::STATUS_PRINTED;
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
         $stockTake->save();
 
         //清点箱子
         $returnBoxItem = [];
         foreach ($warehouseEntryBoxs as $box) {
-            $stockTakeBoxItem = factory(WarehouseEntriesStockTakeBox::class)->create([
+            $stockTakeBoxItem = factory(InboundOrderStocktakeBox::class)->create([
                 'stocktake_id' => $stockTake->id,
                 'user_id' => $userId,
                 'box_id' => $box->id,
@@ -189,12 +158,11 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertStringContainsString(' 储位不存在', $content['message']);
 
         //储位不能上架
-        $storageStack = factory(WarehousesStorage::class)->create([
+        $storageStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_STACK,
             'allow_type' => 'outbound',
-            'data_type' => null,
         ]);
         $requestData = [
             'id' => $entry->id,
@@ -214,7 +182,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertStringContainsString('系统中未查找到需要上架的储位', $content['message']);
 
         //储位已经放满，不可以在继续放入
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -326,7 +294,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0], $warehouseEntryBoxs[1]]);
         $stockTakeBox2Item1 = $stockTakeBoxItems[0];
         $stockTakeBox2Item2 = $stockTakeBoxItems[1];
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -353,7 +321,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBox2Item1 = $stockTakeBoxItems[0];
         //不能上到历史储位
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => null,
             'warehouse_id' => 1,
@@ -390,7 +358,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
 
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -457,7 +425,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
         $stockTakeBoxItem2 = $stockTakeBoxItems[1];
 
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -483,14 +451,14 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($storage->is_full, false);
         //头程完成状态
         $entry->refresh();
-        $this->assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($entry->state, InboundOrder::STATE_ON_SHELVES);
         //验证item_real_count
         $this->assertEquals($entry->item_real_count, 4);
         //验证box状态和item数据
         foreach ($entryBoxs as $box) {
             $box->refresh();
             $this->assertNotNull($box->items);
-            $this->assertEquals($box->state, WarehouseEntryBox::STATE_CHECKED);
+            $this->assertEquals($box->state, InboundOrderBox::STATE_CHECKED);
             foreach ($box->items as $item) {
                 $item->refresh();
                 $this->assertNotNull($item->put_on_at);
@@ -499,7 +467,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
 
         //再次上架，不能对已上架的箱子重复上架
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -526,7 +494,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         //再上架一个箱子
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[2]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -584,7 +552,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, $entryBoxs);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
         $stockTakeBoxItem2 = $stockTakeBoxItems[1];
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -619,7 +587,6 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($log->add_quantity, 2);
         $this->assertEquals($log->container, $storage->container_id);
         $this->assertEquals($log->storage_area, $storage->storage_area);
-        $this->assertEquals($log->data_type, 'commodity');
     }
 
     /**
@@ -636,7 +603,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $stockTakeBoxItem2 = $stockTakeBoxItems[1];
         $stockTakeBoxItem3 = $stockTakeBoxItems[2];
         $stockTakeBoxItem4 = $stockTakeBoxItems[3];
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -676,14 +643,14 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         $this->assertEquals($storage2->is_full, true);
 
         $entry->refresh();
-        $this->assertEquals($entry->state, WarehouseEntry::STATE_ON_SHELVES);
+        $this->assertEquals($entry->state, InboundOrder::STATE_ON_SHELVES);
         //验证item_real_count
         $this->assertEquals($entry->item_real_count, 8);
         //验证box状态和item数据
         foreach ($entryBoxs as $box) {
             $box->refresh();
             $this->assertNotNull($box->items);
-            $this->assertEquals($box->state, WarehouseEntryBox::STATE_CHECKED);
+            $this->assertEquals($box->state, InboundOrderBox::STATE_CHECKED);
             foreach ($box->items as $item) {
                 $item->refresh();
                 $this->assertNotNull($item->put_on_at);
@@ -692,39 +659,39 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
 
         //验证上架箱子数和头程箱子数一致
-        $storageBoxs = StorageBox::query()->whereIn('container_id', [
+        $storageBoxs = WarehouseStorageBox::query()->whereIn('container_id', [
             $storage1->id, $storage2->id
         ])->get();
         $this->assertEquals($storageBoxs->count(), 4);
 
         //箱子物品表
-        $boxItems = WarehousesStorageCommodity::query()->where('warehouse_id', 1)
+        $boxItems = WarehouseStorageBoxCommodity::query()->where('warehouse_id', 1)
             ->whereIn('container_id', [$storage1->container_id, $storage1->container_id])
             ->where('commodity_id', $this->commodity1->id)
             ->whereNull('released_at')->get();
         $this->assertEquals($boxItems->count(), 2);
 
         //验证储位上架历史
-        $historyCount = StorageHistory::query()->whereIn('container_id', [
+        $historyCount = WarehouseStorageHistory::query()->whereIn('container_id', [
             $storage1->id, $storage2->id
         ])->count();
         $this->assertEquals($historyCount, 2);
 
         //验证储位上架批次
-        $batchCount = WarehousesPutStorageBatch::query()->whereIn('id', $boxItems->pluck('storage_batch_id'))->count();
-        $batchCommodityCount = WarehousesPutCommodityBatch::query()->whereIn('parent_batch_id', $boxItems->pluck('storage_batch_id'))->count();
+        $batchCount = PutawayWarehouseStorageBatch::query()->whereIn('id', $boxItems->pluck('storage_batch_id'))->count();
+        $batchCommodityCount = PutawayWarehouseCommodityBatch::query()->whereIn('parent_batch_id', $boxItems->pluck('storage_batch_id'))->count();
         $this->assertEquals($batchCount, 1);
         $this->assertEquals($batchCommodityCount, 1);
 
         //bulk_storage_box_maps
         $entryBoxIds = $warehouseEntryBoxs->pluck('id');
         $storageBoxIds = $storageBoxs->pluck('id');
-        $boxMaps = BulkStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)->get();
+        $boxMaps = InboundOrderWarehouseStorageBoxMap::query()->whereIn('bulk_warehouse_entry_box_id', $entryBoxIds)->get();
         $this->assertEquals($boxMaps->count(), 4);
         foreach ($boxMaps as $maps) {
             $this->assertTrue(in_array($maps->bulk_storage_box_id, $storageBoxIds->toArray()), true);
         }
-        $boxMaps = BulkStorageBoxMap::query()->whereIn('bulk_storage_box_id', $storageBoxIds)->get();
+        $boxMaps = InboundOrderWarehouseStorageBoxMap::query()->whereIn('bulk_storage_box_id', $storageBoxIds)->get();
         $this->assertEquals($boxMaps->count(), 4);
         foreach ($boxMaps as $maps) {
             $this->assertTrue(in_array($maps->bulk_warehouse_entry_box_id, $entryBoxIds->toArray()), true);
@@ -741,7 +708,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         list($entry, $warehouseEntryBoxs) = $this->getEntryData(3, 2, true);
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -764,11 +731,11 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        $historys = StorageHistory::query()->whereIn('container_id', [
+        $historys = WarehouseStorageHistory::query()->whereIn('container_id', [
             $storage1->id
         ])->get();
         foreach ($historys as $his) {
-            $this->assertEquals($his->type, WarehousesStorage::TYPE_TRANSPORT_TRUCK);
+            $this->assertEquals($his->type, WarehouseStorage::TYPE_TRANSPORT_TRUCK);
             $this->assertEquals($his->source, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
         }
 
@@ -809,11 +776,11 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        $historys = StorageHistory::query()->whereIn('container_id', [
+        $historys = WarehouseStorageHistory::query()->whereIn('container_id', [
             $storage2->id
         ])->get();
         foreach ($historys as $his) {
-            $this->assertEquals($his->type, WarehousesStorage::TYPE_TRANSPORT_BOX);
+            $this->assertEquals($his->type, WarehouseStorage::TYPE_TRANSPORT_BOX);
             $this->assertEquals($his->source, InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY);
         }
     }
@@ -826,25 +793,25 @@ class TransportEntryPutAwayTest extends FeatureTestCase
     {
         $url = route('admin.warehouse-entries.do-put-away');
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => true,
-            'entry_type' => WarehouseEntry::TYPE_PARTLY,
+            'entry_type' => InboundOrder::TYPE_PARTLY,
             'is_official_shipper' => false,
             'has_live_unloading_charge' => true,
             'container_standard' => '',
             'arrived_truck_count' => 2,
         ]);
         $entry->currency = 'CAD';
-        $entry->state = WarehouseEntry::STATE_RESERVED;
+        $entry->state = InboundOrder::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
+        $warehouseEntryBoxs = factory(InboundOrderBox::class, 3)->create([
             'entry_id' => $entry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,
@@ -855,7 +822,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         }
         list($stockTake, $stockTakeBoxItems) = $this->getStockTakeBoxData($entry, [$warehouseEntryBoxs[0]]);
         $stockTakeBoxItem1 = $stockTakeBoxItems[0];
-        $storages = WarehousesStorage::query()
+        $storages = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -876,39 +843,47 @@ class TransportEntryPutAwayTest extends FeatureTestCase
                 ],
             ],
         ];
+
+        $entry->refresh();
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_PARTLY,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $entry->user_id,
+            $entry->warehouse_id,
+            [
+                "container_standard" => $entry->container_standard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $entry->has_live_unloading_charge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        // 测试费用
-        $entry->refresh();
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        $chargeDetails = array_reverse($chargeDetails);
-        Assert::assertArraySubset([['name' => "CHARGE_NAME_UNLOADING"]], $chargeDetails);
-        foreach ($chargeDetails as $detail) {
-            if (isset($detail['name']) && $detail['name'] == 'CHARGE_NAME_UNLOADING') {
-                $this->assertEquals($detail['amount'], 10);
-            }
-        }
 
         // 整理测试数据
-        $entry = factory(WarehouseEntry::class)->create([
+        $entry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
             'is_transport' => true,
             'is_truck' => false,
-            'entry_type' => WarehouseEntry::TYPE_FULL,
+            'entry_type' => InboundOrder::TYPE_FULL,
             'is_official_shipper' => false,
             'has_live_unloading_charge' => true,
             'container_standard' => '20GP',
             'arrived_truck_count' => 0,
         ]);
-        $entry->state = WarehouseEntry::STATE_RESERVED;
+        $entry->state = InboundOrder::STATE_RESERVED;
         $entry->save();
-        $warehouseEntryBoxs = factory(WarehouseEntryBox::class, 3)->create([
+        $warehouseEntryBoxs = factory(InboundOrderBox::class, 3)->create([
             'entry_id' => $entry->id,
-            'state' => WarehouseEntryBox::STATE_WAIT,
+            'state' => InboundOrderBox::STATE_WAIT,
         ]);
         foreach ($warehouseEntryBoxs as $box) {
-            factory(WarehouseEntryBoxItem::class)->create([
+            factory(InboundOrderBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $this->commodity1->id,
                 'mounted_count' => 0,
@@ -932,33 +907,26 @@ class TransportEntryPutAwayTest extends FeatureTestCase
                 ],
             ],
         ];
+
+        $entry->refresh();
+        // 即将调用的获取价格表的函数
+        $call_arg = [
+            UnloadingFullManager::PACKAGE_NAME_THIRDPARTY_FULL,
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $entry->currency,
+            $entry->user_id,
+            $entry->warehouse_id,
+            [
+                "container_standard" => $entry->container_standard,
+                'arrived_truck_count' => $entry->arrived_truck_count,
+                "is_live_unloading" => $entry->has_live_unloading_charge,
+                "boxes_count" => $entry->boxes()->count(),
+                "skus_count" => 1,
+            ]
+        ];
+        $this->mockUserPanel([], ['getChargePackages' => ['args' => $call_arg]]);
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
-        // 测试费用
-        $entry->refresh();
-        $chargeDetails = $entry->chargeDetails()->getResults()->toArray();
-        Assert::assertNotEmpty($chargeDetails);
-        $chargeDetails = array_reverse($chargeDetails);
-        $exits = collect($chargeDetails)->filter(function ($chargeVal) {
-            if (isset($chargeVal['name']) && $chargeVal['name'] == 'CHARGE_NAME_UNLOADING') {
-                return true;
-            }
-        });
-        $this->assertEquals(1, $exits->count());
-        $exits = collect($chargeDetails)->filter(function ($chargeVal) {
-            if (isset($chargeVal['name']) && $chargeVal['name'] == 'CHARGE_NAME_LIVE_UNLOADING') {
-                return true;
-            }
-        });
-        $this->assertEquals(1, $exits->count());
-        foreach ($chargeDetails as $detail) {
-            if (isset($detail['name'])) {
-                if ($detail['name'] == 'CHARGE_NAME_UNLOADING') {
-                    $this->assertEquals($detail['amount'], 300);
-                } elseif ($detail['name'] == 'CHARGE_NAME_LIVE_UNLOADING') {
-                    $this->assertEquals($detail['amount'], 50);
-                }
-            }
-        }
     }
 }

@@ -2,30 +2,29 @@
 
 namespace App\Http\Controllers\Api\V2;
 
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
-use App\Exceptions\LogicException;
-use App\Services\BackendTask\BTaskBulkWarehouseEntriesDelete;
-use Illuminate\Http\Request;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 
+/**
+ * @deprecated v2 接口的初衷应该不包含这个接口，是从v1直接复制过来了
+ */
 class BulkWarehouseEntriesController extends ApiController
 {
     use Traits\WarehouseEntriesController;
 
     protected function getResourceModelName()
     {
-        return BulkWarehouseEntry::class;
+        return InboundOrder::class;
     }
 
     protected function getWarehouseEntryBoxModelName()
     {
-        return BulkWarehouseEntryBox::class;
+        return InboundOrderBox::class;
     }
 
     protected function getWarehouseEntryBoxItemModelName()
     {
-        return BulkWarehouseEntryBoxItem::class;
+        return InboundOrderBoxItem::class;
     }
 }

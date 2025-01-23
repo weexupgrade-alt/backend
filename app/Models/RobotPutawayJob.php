@@ -2,23 +2,23 @@
 
 namespace App\Models;
 
-use App\Helper;
 use App\AdminUser;
-use App\Warehouse;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\Traits\StateMachine;
-use App\WarehouseEntriesStocktake;
-use Illuminate\Support\Facades\DB;
 use App\Exceptions\LogicException;
-use App\Traits\HasSnowflakePrimary;
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Robot\RobotPutawayService;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Auditable as AuditableTrait;
+use App\Helper;
+use App\InboundOrder;
+use App\InboundOrderStocktake;
 use App\Services\Inventory\StorageManager\StorageManager;
+use App\Services\Robot\RobotPutawayService;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\Warehouse;
+use App\WarehouseStorage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class RobotPutawayJob extends Model implements Auditable
 {
@@ -63,6 +63,7 @@ class RobotPutawayJob extends Model implements Auditable
         'item_barcode',
         'last_request_event',
         'last_callback_event',
+        'actions',
     ];
 
     protected $fillable = [
@@ -173,6 +174,40 @@ class RobotPutawayJob extends Model implements Auditable
             $this->robot_id = $robot->id;
         }
     }
+
+    /**
+     * 获取作业的 actions
+     * @return array
+     */
+    public function getActionsAttribute(): array
+    {
+        // view-tasks 查看子任务
+        // view-logs 查看作业日志
+        // resend 重新推送
+        // cancel 终止拣货
+
+        return $this->getAdminActions();
+    }
+
+    /**
+     * 获取作业的 admin actions
+     * @return array
+     */
+    protected function getAdminActions(): array
+    {
+        $actions = ['view-tasks', 'view-logs'];
+
+        if ($this->state == static::STATE_SYSTEM_PUTAWAY_FAILED) {
+            $actions = array_merge($actions, ['resend']);
+        }
+
+        if ($this->state == static::STATE_ACCEPT || $this->state == static::STATE_PROCESSING) {
+            $actions = array_merge($actions, ['cancel']);
+        }
+
+        return $actions;
+    }
+
     public static function getSourceLists()
     {
         return [
@@ -315,7 +350,7 @@ class RobotPutawayJob extends Model implements Auditable
          * 若为 0 ，则释放储位
          * */
         foreach ($storageNumberList as $containerId => $storageArea) {
-            $storage = WarehousesStorage::where('container_id', $containerId)
+            $storage = WarehouseStorage::where('container_id', $containerId)
                                         ->where('storage_area', $storageArea)
                                         ->where('warehouse_id', $this->warehouse_id)
                                         ->first();
@@ -417,8 +452,8 @@ class RobotPutawayJob extends Model implements Auditable
     {
         $entry = $this->getTaskOrder();
         if (
-            (!$entry instanceof WarehouseEntry && $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) ||
-            (!$entry instanceof WarehouseEntry && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
+            (!$entry instanceof InboundOrder && $this->source_type == self::SOURCE_TYPE_WAREHOUSE_ENTRY) ||
+            (!$entry instanceof InboundOrder && $this->source_type == self::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT)
         ) {
             throw new LogicException('头程订单不存在');
         }
@@ -462,7 +497,7 @@ class RobotPutawayJob extends Model implements Auditable
         $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
         try {
             // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+            WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
             $entry->runCharge([$shelvesData, $this->stocktake_id, false]);
 
             // 解除储位锁定
@@ -529,6 +564,6 @@ class RobotPutawayJob extends Model implements Auditable
     }
     public function stocktake()
     {
-        return $this->hasOne(WarehouseEntriesStocktake::class, 'id', 'stocktake_id');
+        return $this->hasOne(InboundOrderStocktake::class, 'id', 'stocktake_id');
     }
 }

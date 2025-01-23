@@ -2,16 +2,12 @@
 
 namespace Tests\Commands\Sys\Warehouse3;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseStorage;
 use App\Commodity;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -50,7 +46,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
         $commodities = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodities->first(),
             'warehouse_id' => 1,
             'release_at' => null,
@@ -58,10 +54,10 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'maxcount' => 1000,
             'is_transport' => false,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => 80000,
@@ -72,7 +68,7 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'storage_area' => Warehouse::AREA_RACK,
             'box_id' => $box->id,
         ]);
-        $batch2 = factory(WarehousesStorageCommodity::class)->create([
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => 80000,
@@ -95,21 +91,22 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
      */
     public function testBulkStorageWithMultiCommodity()
     {
-        $bulks = factory(BulkCommodity::class, 2)->create([
+        $bulks = factory(Commodity::class, 2)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulks->first(),
             'container_id' => $this->faker->randomNumber(),
             'maxcount' => 1000,
             'is_transport' => false,
+            'release_at' => null,
         ]);
 
-        $box = factory(BulkStorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container,
         ]);
         $batchAttribute = [
@@ -121,15 +118,15 @@ class CheckWarehouseStorageCommodityTest extends FeatureTestCase
             'warehouse_id' => 1,
             'put_on_at' => now(),
             'released_at' => null,
+            'deleted_at' => null,
         ];
-        $batch1 = factory(BulkStorageBoxItem::class)->create(array_merge([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge([
             'commodity_id' => $bulks->first()
         ], $batchAttribute));
 
-        $batch2 = factory(BulkStorageBoxItem::class)->create(array_merge([
+        $batch2 = factory(WarehouseStorageBoxCommodity::class)->create(array_merge([
             'commodity_id' => $bulks->last()
         ], $batchAttribute));
-        ;
 
         $this->artisan("sys:check-warehouse3-storage-commodity");
         $logPath = storage_path('logs/check-warehouse3-storage-commodity.log');

@@ -2,17 +2,17 @@
 
 namespace App;
 
-use App\Mail\CodeVerify;
 use App\Observers\UserDisableObserver;
 use App\Services\Sender\SenderService;
+use App\Traits\HasSnowflakePrimary;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use App\Traits\HasSnowflakePrimary;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class EmailCode extends Model
 {
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'email',

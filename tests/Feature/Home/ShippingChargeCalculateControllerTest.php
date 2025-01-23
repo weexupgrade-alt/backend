@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Home;
 
-use App\Models\WarehouseBindChannel;
+use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
 use App\User;
-use Tests\Traits\SignIn;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ShippingChargeCalculateControllerTest extends FeatureTestCase
 {
@@ -27,7 +27,7 @@ class ShippingChargeCalculateControllerTest extends FeatureTestCase
             return $channel->getAttribute("disabled") != "true" && $channel->getAttribute("key") !== "PAC_SS";
         });
         foreach ($channels as $ch) {
-            factory(WarehouseBindChannel::class)->create(["warehouse_id" => 1, "channel_key" => $ch->getAttribute("key")]);
+            factory(WarehouseShippingChannel::class)->create(["warehouse_id" => 1, "channel_key" => $ch->getAttribute("key")]);
         }
     }
 

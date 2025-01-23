@@ -2,20 +2,22 @@
 
 namespace App\Services\Charge\Manager;
 
-use App\Exceptions\LogicException;
-use App\ChargeSchedules;
-use App\Services\Charge\Schedule\ScheduleServer;
-use App\User;
 use App\ChargeDetail;
+use App\ChargeSchedules;
+use App\Exceptions\ChargeException;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Charge\AddtionChargeItem;
-use App\Exceptions\ChargeException;
-use App\Warehouse;
+use App\Services\Charge\ChargeItem;
+use App\Services\Charge\Schedule\ScheduleServer;
+use App\Services\Notify\Feishu;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 class ChargeManager
 {
@@ -806,10 +808,17 @@ class ChargeManager
 
         $channelPrice = $channel->getBusySeasonPrice();
 
-        if (isset($channelPrice['old']) && isset($channelPrice['old'][$type]) && isset($channelPrice['old']['until_date'])) {
-            $untilDate = Carbon::parse($channelPrice['old']['until_date']);
-            if (Carbon::now()->isBefore($untilDate)) {
-                return $channelPrice['old'][$type];
+        if (isset($channelPrice['stages']) && count($channelPrice['stages']) > 0) {
+            foreach ($channelPrice['stages'] as $stage) {
+                if (!isset($stage['>=']) || !isset($stage['<']) || !isset($stage[$type])) {
+                    continue;
+                }
+
+                $startedAt = Carbon::parse($stage['>=']);
+                $endedAt = Carbon::parse($stage['<']);
+                if (Carbon::now()->isBetween($startedAt, $endedAt)) {
+                    return $stage[$type];
+                }
             }
         }
 
@@ -904,5 +913,83 @@ class ChargeManager
             unset($value); // 避免潜在的引用问题
         }
         return $input;
+    }
+
+    /**
+     * 读取ChargeManager配置
+     * @param string $key
+     * @return \Illuminate\Config\Repository|\Illuminate\Contracts\Foundation\Application|mixed
+     */
+    protected function getChargeManagerConfigs(string $key)
+    {
+        return config('charge_manager.' . $key);
+    }
+
+    /**
+     *  获取配置文件中的 旺季时间配置
+     * @return \Illuminate\Config\Repository|\Illuminate\Contracts\Foundation\Application|mixed
+     */
+    protected function getChargeManagerBusyTimeConfig()
+    {
+        return $this->getChargeManagerConfigs('busyTime');
+    }
+
+    /**
+     * 从用户面板获取价格表
+     * (后期可删除)
+     */
+    public function chargeItemsAtOnceUserPanel()
+    {
+        return [];
+    }
+    /**
+     * 用于比较主服务和用户面板计算的两个价格表，判断是否有差异，并将结果推送飞书
+     * (后期可删除)
+     * @return string 错误信息
+     */
+    public function comparePriceTables()
+    {
+        try {
+            $origin = $this->chargeItemsAtOnce();
+            $userPanel = $this->chargeItemsAtOnceUserPanel();
+        } catch (\Throwable $th) {
+            Feishu::sendNotifyText('比较计算的价格表异常：' . $th->getMessage() . PHP_EOL . $th->getTraceAsString(), Feishu::LEVEL_ERROR, [Feishu::TAG_CHARGE]);
+            return $th->getMessage();
+        }
+        $mapFunc = function ($item) {
+            if ($item instanceof ChargeItem) {
+                return $item->toArray(); // 将ChargeItem转换为数组，后续才可以JSON序列化
+            }
+            return [];
+        };
+        $originArr = array_values(array_map($mapFunc, $origin));
+        $userPanelArr = array_values(array_map($mapFunc, $userPanel));
+        $originSum = round(array_sum(data_get($originArr, '*.price', 0)), 2);
+        $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
+
+        $chargeableClass = get_class($this->chargeable);
+        $message = "【{$chargeableClass}】{$this->chargeable->id}计算总价:{$originSum}";
+        if ($originSum != $userPanelSum) {
+            $message = "主服务与用户面板计算价格表有误：【{$chargeableClass}】{$this->chargeable->id}" . PHP_EOL;
+            $message .= '```JSON' . PHP_EOL;
+            $message .= '// 主服务价格表：' . PHP_EOL ;
+            $message .= json_encode($originArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            $message .= '// 用户面板价格表：'  . PHP_EOL;
+            $message .= json_encode($userPanelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            $message .= '```' . PHP_EOL;
+            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
+            return $message;
+        }
+
+        $threshold = 5; // 校验成功累计数量推送消息的阈值
+        $redisKey = 'PRICE_TABLE_COMPARE_REDIS_KEY';
+        $redisData = Redis::get($redisKey) ?? '';
+        $redisData .= $message . PHP_EOL;
+        if (substr_count($redisData, PHP_EOL) >= $threshold) {
+            Feishu::sendNotifyText("主服务与用户面板计算价格表一致：" . PHP_EOL . $redisData, Feishu::LEVEL_INFO, [Feishu::TAG_CHARGE]);
+            $redisData = '';
+        }
+        Redis::set($redisKey, $redisData);
+        return $message;
     }
 }

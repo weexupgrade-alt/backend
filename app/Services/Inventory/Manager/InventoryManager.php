@@ -2,7 +2,6 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\Exceptions\InventoryException;
 use App\Services\Inventory\Logger\BulkWarehouseInventoryBuilder;
 
 class InventoryManager
@@ -12,8 +11,6 @@ class InventoryManager
     protected $warehouseManager = null;
     protected $bulkWarehouseManager = null;
     protected $inventoryOwner = null;
-
-    protected BulkWarehouseInventoryBuilder $loggerBuilder;
 
     protected $meta = [];
     protected $externalData = [];
@@ -59,11 +56,6 @@ class InventoryManager
     public function getStorageArea()
     {
         return $this->storageArea;
-    }
-
-    public function setOwner($inventoryOwner)
-    {
-        $this->inventoryOwner = $inventoryOwner;
     }
 
     public function setMeta($meta)
@@ -145,43 +137,8 @@ class InventoryManager
         $this->doInventoryAfter();
     }
 
-    public function getInventoryOwner()
-    {
-        if ($this->inventoryOwner) {
-            return $this->inventoryOwner;
-        }
-
-        if (!isset($this->inventoryable->user_id)) {
-            throw new InventoryException(get_class($this->inventoryable) . " 没有找到user_id属性");
-        }
-
-        $this->inventoryOwner = $this->inventoryable->user;
-        return $this->inventoryOwner;
-    }
-
-    public function getBulkWarehouseManager()
-    {
-        return $this->bulkWarehouseManager;
-    }
-
     public function getInventoryable()
     {
         return $this->inventoryable;
-    }
-
-    /**
-     * @return array
-     */
-    public function getExternalData(): array
-    {
-        return $this->externalData;
-    }
-
-    /**
-     * @return int
-     */
-    public function getInventoryChangeCount(): int
-    {
-        return $this->inventoryChangeCount;
     }
 }

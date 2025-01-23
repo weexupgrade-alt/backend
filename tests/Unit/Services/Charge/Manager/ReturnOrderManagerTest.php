@@ -4,14 +4,13 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Helper;
 use App\OrderAddress;
-use Mockery;
 use App\ReturnOrder;
-use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\ReturnOrderManager;
-use App\Setting;
-use App\ShippingChannel;
+use App\Services\Factories\ShippingChannelFactory;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class ReturnOrderManagerTest extends FeatureTestCase
 {
@@ -27,7 +26,8 @@ class ReturnOrderManagerTest extends FeatureTestCase
      */
     public function getChargeTestData($name)
     {
-        $filePath = 'tests/files/ChargeManager/ReturnOrder.csv';
+        // $filePath = 'tests/files/ChargeManager/ReturnOrder.csv'; // 旺季用这个
+        $filePath = 'tests/files/ChargeManager/ReturnOrderNotBusy.csv'; // 非旺季用这个
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
@@ -65,11 +65,10 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
             // 重新创建 ShippingChannel
-            $shippingChannel = Mockery::mock(ShippingChannel::class)->makePartial();
             $channelsConfig = config('shipping.channels');
             $key = $item['channel_key'];
-            $this->setPrivateValue($shippingChannel, 'attributes', collect($channelsConfig[$key])->toArray());
-            $shippingChannel->shouldReceive('getRemoteExtraPrice')->andReturn(0); // 退件单不收取偏远地区附加费
+            $shippingChannel = ShippingChannelFactory::create($key);
+            $shippingChannel->applyConfig($channelsConfig[$key]);
 
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
@@ -222,20 +221,5 @@ class ReturnOrderManagerTest extends FeatureTestCase
                 $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
             }
         }
-    }
-    /**
-     * @group Unit/Services/Charge/Manager
-     * 测试处理费
-     */
-    public function testGetHandleCharge()
-    {
-        $order = Mockery::mock(ReturnOrder::class)->makePartial();
-        $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
-        $order->source = ReturnOrder::SOURCE_ALI;
-        // ali user
-        $order->user_id = 82528;
-        $manager->chargeable = $order;
-        $charge = $manager->getHandleCharge();
-        $this->assertEquals(2, $charge->price());
     }
 }

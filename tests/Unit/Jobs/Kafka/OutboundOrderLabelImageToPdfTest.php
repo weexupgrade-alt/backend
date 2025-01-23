@@ -2,9 +2,9 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
-use Tests\TestCase;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
 
 class OutboundOrderLabelImageToPdfTest extends TestCase
 {
@@ -44,6 +44,17 @@ class OutboundOrderLabelImageToPdfTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '测试费用',
+                ]
+            ]);
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
         });
 
         \App\OutboundOrder::unsetEventDispatcher();

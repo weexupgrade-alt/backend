@@ -4,10 +4,9 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
+use App\InboundOrderStocktakeItem;
 use App\OrderItem;
 use App\ReturnOrder;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
 
 class ReturnOrderStockTakeManager extends StockTakeManager
 {
@@ -97,7 +96,7 @@ class ReturnOrderStockTakeManager extends StockTakeManager
         $user = auth('admin')->user();
         // 在这里继续存放明细数据，头程能获取到更多的数据，所有在这里进行额外的存储
         foreach ($this->commodities as $commodity) {
-            $modelItem = new WarehouseEntriesStocktakeItem();
+            $modelItem = new InboundOrderStocktakeItem();
             $modelItem->stocktake_id = $this->stockTake->id;
             $modelItem->commodity_id = $commodity['id'];
             $modelItem->warehouse_id = $returnOrder->warehouse_id;

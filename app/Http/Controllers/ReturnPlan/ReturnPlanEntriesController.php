@@ -9,30 +9,25 @@
 
 namespace App\Http\Controllers\ReturnPlan;
 
-use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\BulkOutboundOrdersHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\ClientUserStatementsExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\UserReturnPlanEntryExcelWriter;
-use App\Services\ExcelWriter\BulkOutboundOrderWriter;
-use App\Services\ExcelWriter\ReturnPlanEntryWriter;
-use App\Services\ExcelWriter\UserReturnPlanEntryWriter;
-use App\Services\Notify\Feishu;
-use App\Services\SnowflakeService;
-use App\User;
-use DB;
-use Excel;
-use App\BulkCommodity;
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryBoxItem;
+use App\Services\AsyncTask\AsyncTaskService;
+use App\Services\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Return\UserReturnPlanEntryWriter;
+use App\Services\Notify\Feishu;
+use App\Services\SnowflakeService;
+use App\Warehouse;
 use Carbon\Carbon;
+use DB;
+use Excel;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\ExcelReader\ReturnPlanEntryReader;
-use App\Services\ExcelReader\MutipleSheetReader;
 
 class ReturnPlanEntriesController extends BaseController
 {
@@ -49,21 +44,21 @@ class ReturnPlanEntriesController extends BaseController
         return $data;
     }
 
-    public function batchStore(Request $request)
+    /**
+     * @throws LogicException
+     * 计划退仓批量异步导入
+     */
+    public function batchStore(Request $request): JsonResponse
     {
-        /** @psalm-suppress NoInterfaceProperties */
-        /** @var User|null $user */
-        $user = \Auth::user();
-        $reader = new ReturnPlanEntryReader($user->id);
+        $reader = new ReturnPlanEntryReader();
         try {
-            $response = $reader->getCollection($request->file('file'));
+            $response = $reader->pushAsyncTask($request->file('file'));
             return $this->response($response);
         } catch (LogicException $e) {
             $message = $e->getMessage();
             throw new LogicException($message);
         } catch (Exception $e) {
             $message = $e->getMessage();
-            $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_writer_log', $message);
             throw new LogicException($message);
         }
@@ -100,8 +95,10 @@ class ReturnPlanEntriesController extends BaseController
     {
         $state = $request->input('state');
         $entryId = $request->input('entryId', null);
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
-
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+        $queryDateRange = $request->input('queryDateRange');
+        $exportExcel = $request->input('exportExcel');
+        $removeTime = false;
         $resourcesQuery = $this->getResourceQuery()
             ->where(['user_id' => Auth::user()->id])
             ->where('warehouse_id', $warehouseId);
@@ -111,8 +108,18 @@ class ReturnPlanEntriesController extends BaseController
                 ->OrwhereHas('boxes', function ($query) use ($entryId) {
                     return $query->where('trackingNumber', $entryId);
                 });
+            $removeTime = true;
         }
-
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException('导出时间范围不能超过三个月');
+            }
+            $removeTime = true;
+        }
         $countQuery = clone $resourcesQuery;
 
         if ($state) {
@@ -125,8 +132,16 @@ class ReturnPlanEntriesController extends BaseController
 
         if ($request->input('exportExcel')) {
             $startTime = date('Y-m-d H:i:s', time());
+            //默认三个月
+            if (!$removeTime) {
+                $to = \now()->endOfDay();
+                $from = $to->copy()->addMonths(-3)->startOfDay();
+                $resourcesQuery->whereBetween('created_at', [$from, $to]);
+            }
             //创建任务
-            $dataRedis['exportName'] = UserReturnPlanEntryExcelWriter::$name;
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $dataRedis['exportName'] = UserReturnPlanEntryExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
             $dataRedis['list'] = (new UserReturnPlanEntryWriter(
                 ['resources' => $resourcesQuery->with('warehouse')->get()],
                 $dataRedis['exportName']
@@ -202,7 +217,9 @@ class ReturnPlanEntriesController extends BaseController
             $warehouseEntry->update($data);
 
             foreach ($warehouseEntry->boxes as $box) {
-                $box->items()->delete();
+                $box->items()->each(function ($boxItem) {
+                    $boxItem->delete();
+                });
                 $box->delete();
             }
 

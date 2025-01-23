@@ -3,28 +3,22 @@
 namespace App\Http\Controllers\Home;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
-use App\OldWarehouseInventoryLog;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\BulkWarehouseCommodityHomeExcelWriter;
-use App\Services\AsyncTask\ExcelWriter\InventoryLogExcelWriter;
-use App\Services\ExcelWriter\InventoryLogWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Warehouse\InventoryLogWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Exception;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Excel;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Auth;
 use LogicException;
 
 class InventoryLogsController extends BaseController
@@ -40,10 +34,6 @@ class InventoryLogsController extends BaseController
 
         $startDate = null;
         $endDate = null;
-
-        //$oldModel = new OldWarehouseInventoryLog();
-        // 新表旧表对齐字段
-        //$fields = Schema::getColumnListing($oldModel->getTable());
 
         $logsQuery = WarehouseInventoryLog::query()
             ->with('commodity')
@@ -79,6 +69,9 @@ class InventoryLogsController extends BaseController
             } else {
                 if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
                     $logsQuery->whereIn('change_method', $newChangeMethod);
+                } elseif (in_array($changeMethod, [WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD, WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB])) {
+                    $logsQuery->where('change_method', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY)
+                        ->where($changeMethod == WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD ? 'add_quantity' : 'deduce_quantity', '>', 0);
                 } else {
                     $logsQuery->where('change_method', $changeMethod);
                 }
@@ -113,9 +106,11 @@ class InventoryLogsController extends BaseController
                 $logsQuery->whereBetween('created_at', [$from, $to]);
                 $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
             }
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
             $data['list'] = (new InventoryLogWriter(
                 $logsQuery->with('warehouse')->get(),
-                InventoryLogExcelWriter::$name
+                InventoryLogExcelWriter::getExcelName(Auth::user()->id, $warehouse->code)
             ))->toDataArray();
             try {
                 $makeData = InventoryLogExcelWriter::makeNew(
@@ -135,12 +130,12 @@ class InventoryLogsController extends BaseController
                     $startTime
                 );
                 $data['id'] = $makeData->getModelId();
-                $data['fileName'] = InventoryLogExcelWriter::$name;
+                $data['exportName'] = InventoryLogExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
                 $res = (new AsyncTaskService())
                     ->redisLPush(InventoryLogExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
-                    'taskName' => InventoryLogExcelWriter::$name,
+                    'taskName' => $data['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -163,7 +158,7 @@ class InventoryLogsController extends BaseController
         });
 
         // 批量查询储位
-        $containers = WarehousesStorage::query()
+        $containers = WarehouseStorage::query()
             ->whereIn('id', $containerIds)
             ->get();
 

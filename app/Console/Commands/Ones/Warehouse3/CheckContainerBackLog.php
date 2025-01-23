@@ -3,10 +3,9 @@
 namespace App\Console\Commands\Ones\Warehouse3;
 
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Services\DataType\Scopes\DataTypeScope;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Notify\Feishu;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
 
 /**
@@ -25,8 +24,7 @@ class CheckContainerBackLog extends Command
 
         $log = 'check-container-backlog';
         Helper::writeLog($log, '开始检测储位锁定和储位最老批次时间字段');
-        $containers = WarehousesStorage::whereNotNull('commodity_id')
-            ->withoutGlobalScope(DataTypeScope::class) // 这样同时读取到大宗和小包的储位
+        $containers = WarehouseStorage::whereNotNull('commodity_id')
             ->where('updated_at', '>', now()->subDays(60)) // 只检测近期内有变动的储位就可以，全面检测耗费较多资源
             ->where('is_transport', false) // 不用检测转运储位
             ->cursor();
@@ -47,7 +45,6 @@ class CheckContainerBackLog extends Command
     {
         // 校验储位的最老批次对不对
         $batches = $container->storageCommodity()
-            ->withoutGlobalScope(DataTypeScope::class) // 这样不管小包还是大宗，都能拿到批次
             ->cursor();
         foreach ($batches as $batch) {
             $batch->refresh();
@@ -79,9 +76,9 @@ class CheckContainerBackLog extends Command
 
         // 从储位的角度来看，如果其为 null 了，那么锁定的数量，应当等于当前的库存数量
         if ($container->take_batch_id === null) {
-            $lockCount = WarehousesStorageCommoditiesBacklog::where([
+            $lockCount = WarehouseStorageCommodityBacklog::where([
                 'warehouses_storages_id' => $container->id,
-                'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
             ])->sum('count');
             if ($lockCount !== $container->getTotalMountedCountAttribute()) {
                 $message = '储位：' . $container->id . ' ' . $container->container_id . ' 最老批次为 null，但当前锁定数量：' . $lockCount . ' 库存数量：' . $container->getTotalMountedCountAttribute();

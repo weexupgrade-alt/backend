@@ -2,22 +2,16 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkCommodity;
-use App\Helper;
-use DB;
-use Auth;
-use Excel;
 use App\Commodity;
-use App\ReturnPlanEntryBoxItem;
-use App\BulkWarehouseEntry;
-use App\WarehouseEntry;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseEntryBox;
-use App\ReturnPlanEntryBox;
-use App\Services\ExcelReader\MutipleSheetReader;
 use App\Exceptions\LogicException;
-use App\Exceptions\UserStatementException;
+use App\Helper;
+use App\InboundOrder;
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
+use Auth;
+use DB;
+use Excel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -55,36 +49,22 @@ trait ReturnPlanEntriesController
         $isTransport = $request->input('data.isTransport', false);
         $directOrderIds = $request->input('data.directOrderIds');
 
-        if ($type == 'direct_order') {
-            if (count($directOrderIds) < 1) {
-                throw new LogicException(__("exceptions.direct-order-required"));
-            }
-        } else {
-            if (count($boxes) < 1) {
-                throw new LogicException(__("exceptions.box-required"));
-            }
+        if (count($boxes) < 1) {
+            throw new LogicException(__("exceptions.box-required"));
         }
 
         $data = $this->beforeStore($request);
 
-        DB::transaction(function () use ($data, $boxes, $type, $isTransport, $directOrderIds) {
+        DB::transaction(function () use ($data, $boxes, $isTransport) {
             $warehouseEntryModelName = $this->getResourceModelName();
-
-            if ($type == 'direct_order') {
-                $warehouseEntryModelName = \App\DirectWarehouseEntry::class;
-            }
 
             $data['user_id'] = \auth()->id();
             $warehouseEntry = new $warehouseEntryModelName($data);
 
-            if ($warehouseEntryModelName == WarehouseEntry::class) {
+            if ($warehouseEntryModelName == InboundOrder::class) {
                 $warehouseEntry->is_transport = !!$isTransport;
             }
             $warehouseEntry->save();
-
-            if ($type == 'direct_order') {
-                $warehouseEntry->orders()->saveMany(\App\OutboundOrder::whereIn('id', $directOrderIds)->get());
-            }
 
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();

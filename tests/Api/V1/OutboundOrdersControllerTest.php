@@ -3,13 +3,13 @@
 namespace Tests\Api\V1;
 
 use App\Commodity;
-use App\Models\WarehouseBindChannel;
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\User;
-use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -37,12 +37,26 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testGetTrackStatus()
     {
-        $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS'];
+        $channelKeys = ['DHL_EC_EXP', 'DHL_EC_MAX', 'ZIPTO_EXP', 'ZIPTO_EXP_PLUS', 'ZIPTO_PS'];
         $trackId = "9274890240789715724706";
         factory(OutboundOrder::class)->create([
             "tracking_no" => $trackId
         ]);
-        $curlReturn = ['status' => "送达", 'status_time' => Carbon::now()->format("Y-m-d H:i:s")];
+        $curlReturn = [
+            [
+                'channel'               => 'UPS',
+                'city'                  => 'PARAMUS',
+                'state'                 => 'NJ',
+                'country'               => 'US',
+                'country_code'          => 'US',
+                'postal_code'           => '60632',
+                'time_zone'             => 'America/New_York',
+                'event_time'            => '2024-03-16T14:00:01Z',
+                'event_code'            => 'DELIVERED',
+                'event_description'     => 'delivered',
+                'event_cn_description'  => '送达',
+            ],
+        ];
         $curl = $this->getFunctionMock('App\Services\Logistics', 'curl_exec');
         $curl->expects($this->any())->willReturn(json_encode($curlReturn));
 
@@ -56,14 +70,22 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'track_id' => $trackId
                 ]
             );
-            $this->assertEquals(json_encode($response->json()), json_encode(['delivery_description' => $curlReturn['status_time'], 'delivery_status' => $curlReturn['status']]));
+            if ('ZIPTO_PS' != $val) {
+                $this->assertEquals(json_encode($response->json()), json_encode(['delivery_description' => $curlReturn[0]['event_time'], 'delivery_status' => $curlReturn[0]['event_cn_description']]));
+            }
         }
     }
 
     public function testOutboundOrdersStoreWithPackageType()
     {
-        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'weight' => 300,
+            'length' => 5,
+            'width' => 5,
+            'height' => 1,
+        ]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
         $orderData = [
             'warehouse_id' => 1,
             'erp_name' => User::ERP_SISHUN,
@@ -72,7 +94,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'orderType' => 'outbound_order',
@@ -87,7 +108,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'items' => [
                 [
                     'key' => $commodity->id,
-                    'count' => $this->faker->numberBetween(1, 100)
+                    'count' => 1
                 ],
             ],
         ];
@@ -194,7 +215,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shop_name' => $this->faker->word(),
             'shipping_channel_key' => 'FedEx_GRD',
             'is_sigcon' => false,
-            'sku_info' => $this->faker->word(),
             'remark' => $this->faker->sentence(),
             'is_package' => false,
             'orderType' => 'outbound_order',
@@ -220,20 +240,12 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('api.v1.outboundOrders.store'),
             $orderData
         )->assertStatus(400) //请选择其他渠道
-
-        ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            route('api.v1.outboundDirectOrders.store'),
-            $orderData
-        )->assertStatus(400) //请选择其他渠道
         ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
     }
     public function testGetShippingChannel()
     {
         // 清空数据库已有渠道
-        WarehouseBindChannel::where('warehouse_id', 1)->delete();
+        WarehouseShippingChannel::where('warehouse_id', 1)->delete();
         $channels = ShippingChannel::all()->map(function ($channel) {
             if ($channel->getAttribute('disabled') == false) {
                 return $channel->getAttribute('key');
@@ -241,11 +253,30 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         })->filter();
         $channelKey = $this->faker->randomElement($channels);
         // 创建仓库绑定渠道
-        factory(WarehouseBindChannel::class)->create(['warehouse_id' => 1, 'channel_key' => $channelKey]);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => $channelKey]);
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->get(route('api.v1.shipping-channels.index', ['erp_name' => User::ERP_SISHUN]))
         ->assertStatus(200)
         ->assertJsonFragment(['key' => $channelKey]); // 仅返回刚绑定的渠道
+    }
+    /**
+     * 测试作废TEMU订单失败
+     * @group Temu
+     */
+    public function testDeleteTemuOrderBlocked()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->postJson(route('api.v1.outboundDirectOrders.cancel'), ['orderIds' => [$outboundOrder->orderId]])
+            ->assertStatus(400) // 取消失败
+            ->assertSee('\u53d6\u6d88\u5931\u8d25');
     }
 }

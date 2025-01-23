@@ -3,11 +3,11 @@
 namespace Http\Controllers\Home;
 
 use App\Commodity;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Traits\SignIn;
@@ -50,29 +50,29 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
             ]),
         ];
 
-        $container1 = factory(WarehousesStorage::class)->create([
+        $container1 = factory(WarehouseStorage::class)->create([
             'commodity_id' => $arrData['commodity1']->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $storageBox1 = factory(StorageBox::class)->create([
+        $storageBox1 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container1->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $container2 = factory(WarehousesStorage::class)->create([
+        $container2 = factory(WarehouseStorage::class)->create([
             'commodity_id' => $arrData['commodity1']->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $storageBox2 = factory(StorageBox::class)->create([
+        $storageBox2 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container2->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
         $arrWarehouseData = [
-            'ware1' => factory(WarehousesStorageCommodity::class)->create([
+            'ware1' => factory(WarehouseStorageBoxCommodity::class)->create([
                 'user_id' => 80000,
                 'commodity_id' => $arrData['commodity1'],
                 'warehouse_id' => 1,
@@ -80,7 +80,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
                 'storage_area' => Warehouse::AREA_RACK,
                 'box_id' => $storageBox1->id,
             ]),
-            'ware2' => factory(WarehousesStorageCommodity::class)->create([
+            'ware2' => factory(WarehouseStorageBoxCommodity::class)->create([
                 'user_id' => 80000,
                 'commodity_id' => $arrData['commodity2'],
                 'warehouse_id' => 1,
@@ -143,43 +143,43 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
             ]),
         ];
 
-        $container1 = factory(WarehousesStorage::class)->create([
+        $container1 = factory(WarehouseStorage::class)->create([
             'commodity_id' => $arrData['commodity1']->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $storageBox1 = factory(StorageBox::class)->create([
+        $storageBox1 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container1->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $container2 = factory(WarehousesStorage::class)->create([
+        $container2 = factory(WarehouseStorage::class)->create([
             'commodity_id' => $arrData['commodity1']->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $storageBox2 = factory(StorageBox::class)->create([
+        $storageBox2 = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container2->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
         $arrWarehouseData = [
-            'ware1' => factory(WarehousesStorageCommodity::class)->create([
+            'ware1' => factory(WarehouseStorageBoxCommodity::class)->create([
                 'user_id' => $arrData['commodity1']->user_id,
                 'commodity_id' => $arrData['commodity1'],
                 'warehouse_id' => 1,
                 'container_id' => $container1->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
-                'box_id'=>$storageBox1->id,
+                'box_id' => $storageBox1->id,
             ]),
-            'ware2' => factory(WarehousesStorageCommodity::class)->create([
+            'ware2' => factory(WarehouseStorageBoxCommodity::class)->create([
                 'user_id' => $arrData['commodity2']->user_id,
                 'commodity_id' => $arrData['commodity2'],
                 'warehouse_id' => 1,
                 'container_id' => $container2->container_id,
                 'storage_area' => Warehouse::AREA_RACK,
-                'box_id'=>$storageBox2->id,
+                'box_id' => $storageBox2->id,
             ]),
         ];
 
@@ -213,7 +213,7 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
         ]);
 
         // 大宗储位表
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -221,18 +221,18 @@ class WarehouseCommoditiesControllerTest extends \Tests\TestCase
             'is_transport' => false,
         ]);
 
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
 
         // 大宗箱子物品表
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
             'box_id' => $box->id,
             'mounted_count' => 20,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
-            'source' => WarehousesStorage::SOURCE_WAREHOUSE_ENTRY,
+            'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
         ]);
 
         // 开始进行查询

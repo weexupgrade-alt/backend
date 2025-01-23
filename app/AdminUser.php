@@ -5,8 +5,9 @@ namespace App;
 use App\Interfaces\RoleUserContract;
 use App\Services\SingletonPool\PoolAdminUserOwnUsers;
 use App\Traits\AdminRoleUser;
-use Illuminate\Foundation\Auth\User as Authenticatable;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Lauthz\Facades\Enforcer;
@@ -33,6 +34,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     // 暂时保留原有鉴权方式，切换时替换对应的 trait 类及调用
     // use RoleUser;
     use AdminRoleUser;
+    use SoftDeletes;
 
     protected $fillable = [
         'username',
@@ -101,7 +103,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
 
     public function profits()
     {
-        return $this->hasMany(UserManagerProfit::class);
+        return $this->hasMany(DeprecatedUserManagerProfit::class);
     }
 
     public function getWarehouseCodeAttribute()
@@ -168,19 +170,30 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public static function ownPermissions($warehouse = null)
     {
         $permissions = [];
+        /** @var AdminUser $currentAdmin */
         $currentAdmin = Auth::guard('admin')->user();
 
-        if ($currentAdmin) {
-            $permissions = $currentAdmin->role->permissions($warehouse);
+        if ($currentAdmin) { /** @phpstan-ignore-line */
+            // 获取角色权限
+            $rolePermissions = $currentAdmin->role->rolePermissions()
+                ->where('warehouse_id', $warehouse->id)
+                ->where('ismenu', false)
+                ->pluck('permission');
+
+            // 获取管理员自定义权限
+            $adminUserPermissions = $currentAdmin->adminUserPermissions()
+                ->where('warehouse_id', $warehouse->id)
+                ->where('ismenu', false)
+                ->pluck('permission');
+
+            // 合并
+            $permissions = array_merge(
+                $rolePermissions->toArray(),
+                $adminUserPermissions->toArray()
+            );
         }
 
         return $permissions;
-    }
-
-    // 计算客户经理分成，待调整优化
-    public function getProfit($type, $start = null, $end = null)
-    {
-        return '';
     }
 
     public function messageIdentification()
@@ -188,17 +201,6 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
         return $this->id . 'admin';
     }
 
-    public function unreadMessageCount()
-    {
-        $messageServer = app('message_server')->getUnreadMessageCount($this->messageIdentification());
-        return $messageServer ? $messageServer['data'] : 0;
-    }
-
-    public function unreadMessages($limit)
-    {
-        $messageServer = app('message_server')->getUnreadMessage($this->messageIdentification(), 'main', 1, $limit);
-        return $messageServer ? $messageServer['data'] : 0;
-    }
 
     /**
      * 分配角色

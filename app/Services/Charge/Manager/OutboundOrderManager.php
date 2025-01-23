@@ -7,12 +7,15 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\RangeMatcher;
-use App\Warehouse;
 use App\Services\Charge\ChargeItem;
-use Carbon\Carbon;
+use App\Services\UserPanel\UserPanelService;
+use App\ShippingChannel;
+use App\Warehouse;
 
 class OutboundOrderManager extends ChargeManager
 {
+    public const PACKAGE_NAME_OUTBOUND_ORDER = 'outbound_order';
+
     public function __construct(OutboundOrder $shippingOrder)
     {
         $this->chargeable = $shippingOrder;
@@ -66,19 +69,62 @@ class OutboundOrderManager extends ChargeManager
         return $this->executeAtomicCharge($totalPrice, $message, $orderId, $trackingNumber, $meta, $force);
     }
 
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $length = $this->chargeable->length;
+        $width = $this->chargeable->width;
+        $height = $this->chargeable->height;
+        $weight = $this->chargeable->weight;
+        $totalVolume = OutboundOrder::getTotalVolume($this->chargeable);
+        $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
+        $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
+        $isSigcon = $this->chargeable->isSigcon();
+        $address = $this->chargeable->shipToAddress();
+        $isResicence = $address->is_residence == 1;
+        $shipToState = $address->state;
+        $shipFromState = $this->chargeable->shipFromAddress()->state;
+        $packingCharge = $this->chargeable->packing_charge;
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'shipping_channel_key' => $this->chargeable->shipping_channel_key,
+            'postal_code' => $postalCode,
+            'country_code' => $countryCode,
+            'is_sigcon' => $isSigcon,
+            'is_residence' => $isResicence,
+            'ship_to_state' => $shipToState,
+            'ship_from_state' => $shipFromState,
+            'packing_material_charge' => $packingCharge,
+            'length' => $length,
+            'width' => $width,
+            'height' => $height,
+            'weight' => $weight,
+            'total_volume' => $totalVolume,
+        ];
+        $packageTable = $service->getChargePackages(
+            self::PACKAGE_NAME_OUTBOUND_ORDER,
+            UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+
+        // 运费、偏远地址附加费及依赖运费的燃油费
+        $packageTable[] = $this->getShippingCharge();
+        $packageTable[] = $this->getRemotePrice();
+        $packageTable[] = $this->getFuelCharge();
+        $packageTable[] = $this->getServiceCharge();
+
+        return collect($packageTable)->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
     public function doChargeSuccess()
     {
-        // $service = app('user_panel');
-        // $commodities = $this->chargeable->items();
-        // foreach($commodities as $commodity) {
-        //     $service->writeProductLog(
-        //         $this->getChargeOwner(),
-        //         $this->chargeable->warehouse_id,
-        //         $commodity->id,
-        //         get_class($commodity),
-        //         "putaway"
-        //     );
-        // }
+        $this->comparePriceTables();
     }
 
     private function rawShippingCharge()
@@ -316,8 +362,11 @@ class OutboundOrderManager extends ChargeManager
              * 计算公式为：(运费+服务费+偏远地址附加费+加州地区附加费)*燃油费费率
              * 运费，服务费使用折扣后的最终金额计算
              */
+            /** @var ShippingChannel $shippingChannel */
             $shippingChannel = $this->chargeable->getShippingChannel();
-            if ($shippingChannel->isZIPTOHDLTL()) {
+
+            // 去掉渠道显性判断 ZIPTO_HD_LTL 2. 是否单独计算燃油附加费
+            if ($shippingChannel && $shippingChannel->calcFuelSurchargeSeparate()) { /** @phpstan-ignore-line */
                 // 运费
                 $shippingCharge = $this->getShippingCharge()->price() ?? 0;
                 // 纽约城区政府附加费
@@ -360,8 +409,9 @@ class OutboundOrderManager extends ChargeManager
             return null;
         }
 
+        /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->chargeable->getShippingChannel();
-        if (empty($shippingChannel)) {
+        if (empty($shippingChannel)) { /** @phpstan-ignore-line */
             throw new LogicException("住宅地址附加费：找不到物流渠道");
         }
 
@@ -370,16 +420,14 @@ class OutboundOrderManager extends ChargeManager
         /**
          * 现在所有渠道都在配置文件里面 填写的有住址地址附加费，都是0，
          * 如果后续其他渠道也需要收住宅地址附加费，需要在配置文件里面改写，并且删除下面的判断
+         * @wangdeer 如果某个渠道支持住宅地址附加费，需要在对应的渠道类重写 getResidentialExtraPrice 方法进行支持
          */
-        if (
-            !$shippingChannel->isUPS() &&
-            !$shippingChannel->isFEDEX() &&
-            !$shippingChannel->isFEDEXLARGE() &&
-            !$shippingChannel->isUPSCAD()
-        ) {
-            throw new LogicException("住宅地址附加费：不是UPS或者Fedex");
-        }
-
+        // 去掉渠道显性判断 FedEx_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_2_DAY_AIR 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_CAD_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_GRD 2. 是否收住宅地址附加费
+        // 去掉渠道显性判断 UPS_Mail_Innovations_Return 2. 是否收住宅地址附加费
         $charge = $shippingChannel->getResidentialExtraPrice();
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_RESIDENCE'), $charge);

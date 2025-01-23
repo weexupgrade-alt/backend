@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 
 class AccountController extends Controller
 {

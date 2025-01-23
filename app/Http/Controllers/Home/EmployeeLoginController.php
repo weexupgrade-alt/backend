@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Home;
 
 use App\Exceptions\LogicException;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\UserEmployee;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class EmployeeLoginController extends Controller
 {

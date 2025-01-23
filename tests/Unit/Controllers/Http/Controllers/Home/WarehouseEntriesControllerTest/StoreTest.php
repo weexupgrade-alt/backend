@@ -3,20 +3,10 @@
 namespace Http\Controllers\Home\WarehouseEntriesControllerTest;
 
 use App\Commodity;
+use App\InboundOrder;
 use App\User;
-use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Http\UploadedFile;
-use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\FromCollection;
-use Maatwebsite\Excel\Concerns\WithMultipleSheets;
-use Maatwebsite\Excel\Concerns\WithTitle;
-use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
@@ -185,7 +175,7 @@ class StoreTest extends TestCase
 //        ]);
 //        $response->assertOk();
 //        // 拿取订单出来看下
-//        $entry = WarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+//        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
 //        // 断言一下数量
 //        $this->assertEquals(10, $entry->item_count);
 //    }
@@ -242,7 +232,7 @@ class StoreTest extends TestCase
         $response = $this->signIn($user)->post($url, $request);
         $response->assertOk();
         // 看下头程单 item_count 数量是否正确
-        $entry = WarehouseEntry::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
         $this->assertEquals(5, $entry->item_count);
 
         // 好，创建没问题， item_count 成功写入，那么试一下修改，修改头程单的时候，item_count 是否会自动更新

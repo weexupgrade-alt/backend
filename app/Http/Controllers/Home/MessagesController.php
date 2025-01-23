@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Message;
 use Illuminate\Http\Request;
 use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\Auth;
 
 class MessagesController extends BaseController
 {
@@ -22,14 +24,16 @@ class MessagesController extends BaseController
             $ids = explode(',', $ids);
         }
 
-        \DB::transaction(function () use ($ids) {
-            foreach ($ids as $id) {
-                $this->read($id);
-            }
-        });
+        Message::query()
+            ->where('recipient_id', Auth::user()->id)
+            ->whereIn('id', $ids)
+            ->get()
+            ->each(function ($message) {
+                $message->status = Message::STATUS_READ;
+                $message->save();
+            });
 
-        $response = app('message_server')->getUnreadMessageCount($this->currentUserIdentification());
-        $unreadMessageCount = $response ? $response['data'] : 0;
+        $unreadMessageCount = Message::query()->where('recipient_id', Auth::user()->id)->count();
 
         return $this->response([
             'unreadMessageCount' => $unreadMessageCount,

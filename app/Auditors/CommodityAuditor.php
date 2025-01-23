@@ -26,7 +26,7 @@ class CommodityAuditor extends Auditor implements AuditDriver
     public function audit(Auditable $model): Audit
     {
         // 获取模型的变更数据
-        /** @var \App\Commodity|\App\BulkCommodity $model */
+        /** @var \App\Commodity $model */
         $oldData = $model->getOriginal();
         $newData = $model->getAttributes();
 
@@ -55,7 +55,6 @@ class CommodityAuditor extends Auditor implements AuditDriver
             $user = $this->resolveUser();
             $changeDetails = array_merge($changeDetails, [
                 'commodity_id'  => $model->id,
-                'data_type'     => 'commodity',
                 'user_id'       => $user ? $user->getAuthIdentifier() : null,
                 'user_type'     => $user ? $user->getMorphClass() : null,
                 'url'           => $this->resolveUrl(),

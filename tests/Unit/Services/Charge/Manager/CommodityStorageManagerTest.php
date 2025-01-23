@@ -4,14 +4,13 @@ namespace Tests\Unit\Services\Charge\Manager;
 
 use App\Commodity;
 use App\Helper;
-use Mockery;
-use App\User;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Services\Charge\Manager\CommodityStorageManager;
-use App\Services\Charge\Schedule\ScheduleCommodityStorage;
-use App\WarehousesStorageCommodity;
+use App\User;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class CommodityStorageManagerTest extends FeatureTestCase
 {
@@ -32,7 +31,7 @@ class CommodityStorageManagerTest extends FeatureTestCase
             'getStorageCharge',
             'extraCharge',
         ];
-        $commodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $commodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $storageCommodity = Mockery::mock(Commodity::class)->makePartial();
         $storageCommodity->user_id = 80000;
         $commodity->commodity = $storageCommodity;
@@ -61,7 +60,7 @@ class CommodityStorageManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionInTwelveHours()
     {
-        $commodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $commodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $commodity->last_executed_at = Carbon::now();
         $manager = new CommodityStorageManager($commodity);
         $this->expectExceptionMessage('last_paid_at was executed in 12 hours.');
@@ -73,7 +72,7 @@ class CommodityStorageManagerTest extends FeatureTestCase
      */
     public function testGetStorageChargeExceptionInAlreadyReleased()
     {
-        $commodity = Mockery::mock(WarehousesStorageCommodity::class)->makePartial();
+        $commodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
         $commodity->released_at = Carbon::now();
         $manager = new CommodityStorageManager($commodity);
         $this->expectExceptionMessage('released_at commodity storage found.');

@@ -2,12 +2,14 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class SmsCode extends Model
 {
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'mobile_country_code',

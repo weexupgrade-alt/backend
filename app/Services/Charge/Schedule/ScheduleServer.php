@@ -2,13 +2,11 @@
 
 namespace App\Services\Charge\Schedule;
 
+use App\ChargeSchedules;
 use App\Exceptions\ChargeSchedules\ScheduleExistsException;
 use App\Exceptions\ChargeSchedules\ScheduleNotExistsException;
 use App\Helper;
-use App\ChargeSchedules;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Manager\CommodityStorageManager;
-use App\WarehousesStorageCommodity;
 use Carbon\Carbon;
 
 abstract class ScheduleServer

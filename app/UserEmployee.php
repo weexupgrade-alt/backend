@@ -3,8 +3,9 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
-use App\Traits\RoleUser;
 use App\Traits\HasSnowflakePrimary;
+use App\Traits\RoleUser;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
@@ -16,6 +17,7 @@ class UserEmployee extends AuthenticatableUser implements
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use RoleUser;
+    use SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -109,6 +111,7 @@ class UserEmployee extends AuthenticatableUser implements
             'home.ram.logout',
             'home.ram.me',
             'home.ram.refresh',
+            'home.save.system.notification.record',
         ];
 
         $res = [];

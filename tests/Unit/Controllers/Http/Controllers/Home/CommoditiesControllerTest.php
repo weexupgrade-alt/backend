@@ -4,26 +4,10 @@ namespace Http\Controllers\Home;
 
 use App\Commodity;
 use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\TestCase;
-use Tests\Traits\SignIn;
+use Tests\Unit\UnitTestCase;
 
-class CommoditiesControllerTest extends TestCase
+class CommoditiesControllerTest extends UnitTestCase
 {
-    use DatabaseTransactions;
-    use SignIn;
-
-    public function setUp(): void
-    {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
-        });
-    }
-
     /**
      * @test
      * @group zpc-0604
@@ -83,5 +67,23 @@ class CommoditiesControllerTest extends TestCase
             ]));
         $content = json_decode($response->content(), true);
         $this->assertEquals(3, $content['data']['total']);
+    }
+
+    public function testWidthErrorCommoditiesStore()
+    {
+        $user = User::query()->find(80000);
+        $params = [
+            "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
+            'declareEnglishName' => $this->faker->realText(20),
+            'declareChineseName' => $this->faker->realText(20),
+            'declareValue' => $this->faker->numerify('##'),
+            'weight' => 9999999.99,
+            'length' => $this->faker->numberBetween(1, 100),
+            'height' => $this->faker->numberBetween(1, 1000),
+            'width' => $this->faker->numberBetween(1, 1000),
+            'category_id' => $this->faker->numberBetween(1, 100),
+        ];
+        $response = $this->signIn($user)->postJson("home/commodities", $params);
+        $response->assertStatus(400)->assertJson(['message' => '重量 必须在 0 到 999999.99 之间']);
     }
 }

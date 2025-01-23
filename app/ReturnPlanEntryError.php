@@ -9,10 +9,9 @@ use App\Exceptions\UserStatementException;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Charge\Manager\ReturnPlanEntryErrorManager;
-use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
+use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use App\Traits\HasSnowflakePrimary;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -65,16 +64,85 @@ class ReturnPlanEntryError extends Model implements Auditable
             AppModel::filterDate(),
         ];
     }
-    protected $appends = ['currency'];
+    protected $appends = [
+        'currency',
+        'actions',
+    ];
 
-    public function getCurrencyAttribute()
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->user_id . '-' . $this->id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
+    public function getActionsAttribute()
+    {
+        // discard 弃置
+        // change-barcode 换标
+        // take-photo 拍照
+
+        // claim 认领上架
+        // change-barcode 换标上架
+        // upload-photo 拍照上传
+        // discard 弃置
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = [];
+        if ($this->state == static::STATE_WAITING_FOR_BARCODE_CHANGE) {
+            $actions = array_merge($actions, ['change-barcode']);
+        }
+
+        if ($this->state != static::STATE_DISCARDED && $this->state != static::STATE_WAITING_FOR_BARCODE_CHANGE) {
+            $actions = array_merge($actions, ['discard']);
+        }
+
+        if ($this->state == static::STATE_WAITING_FOR_TAKE_PHOTO) {
+            $actions = array_merge($actions, ['upload-photo']);
+        }
+
+        if ($this->claim_state == static::CLAIM_STATE_NEW_CLAIM) {
+            $actions = array_merge($actions, ['claim']);
+        }
+
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = [];
+
+        if (
+            in_array($this->state, [
+                static::STATE_WAITING_FOR_PROCESS,
+                static::STATE_WAITING_FOR_TAKE_PHOTO,
+                static::STATE_PHOTO_TAKEN,
+                static::STATE_WAITING_FOR_BARCODE_CHANGE,
+            ])
+        ) {
+            $actions = array_merge($actions, ['discard', 'change-barcode','take-photo']);
+        }
+        return $actions;
+    }
+
+    public function getWarehouseIdAttribute()
     {
         // 如果头程存在
         $entry = $this->entry;
         if (isset($entry)) {
             // 通过头程仓库获取币种参数
-            $warehouseId = $entry->warehouse_id;
-            return Warehouse::getCurrencyForWarehouseId($warehouseId);
+            return $entry->warehouse_id;
         }
         $entryBox = $this->entryBox;
         if (isset($entryBox)) {
@@ -82,11 +150,14 @@ class ReturnPlanEntryError extends Model implements Auditable
             $entry = $entryBox->entry;
             if (isset($entry)) {
                 // 通过头程仓库获取币种参数
-                $warehouseId = $entry->warehouse_id;
-                return Warehouse::getCurrencyForWarehouseId($warehouseId);
+                return $entry->warehouse_id;
             }
         }
         throw new LogicException('未查找到关联头程');
+    }
+    public function getCurrencyAttribute()
+    {
+        return Warehouse::getCurrencyForWarehouseId($this->warehouse_id);
     }
 
     public function scopeWaitingForProcess($query)
@@ -125,7 +196,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function storageBox()
     {
         return $this->belongsTo(
-            StorageBox::class,
+            WarehouseStorageBox::class,
             'tracking',
             'tracking_no'
         )->withTrashed();
@@ -229,7 +300,7 @@ class ReturnPlanEntryError extends Model implements Auditable
     public function doCharge($type, $term = null, $hasBill = false)
     {
         $chargeManager = $this->getChargeManager();
-        $chargeManager->setMeta(['warehouse_id' => 0]);
+        $chargeManager->setMeta(['warehouse_id' => $this->warehouse_id]);
         $chargeManager->setChargeType($type);
         $chargeManager->doCharge($term, $hasBill);
     }
@@ -249,8 +320,13 @@ class ReturnPlanEntryError extends Model implements Auditable
         return null;
     }
 
+    /**
+     * @return bool
+     * @deprecated
+     */
     public function hasImages()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryError::hasImages');
         return !is_null($this->images);
     }
 
@@ -287,7 +363,7 @@ class ReturnPlanEntryError extends Model implements Auditable
             // 开始进行换标的时候，查看要换标的产品是否正在处于合并当中
 //            if ($model->state == ReturnPlanEntryError::STATE_WAITING_FOR_BARCODE_CHANGE) {
                 // 拿到对应换标的产品ID
-//                $bulkCommodity = BulkCommodity::query()->where('barCode', $model->new_barcode)->first();
+//                $bulkCommodity = Commodity::query()->where('barCode', $model->new_barcode)->first();
 //                CommodityMergeBuCreatedObserver::isCommodityExits($bulkCommodity->id);
 //            }
             // 在状态变动之后注册一个事件来进行一些相对于的控制

@@ -2,16 +2,10 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\Commodity;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
-use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\InboundOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
 /**
@@ -35,8 +29,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testSearch()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create();
-        $warehouseEntry->state = WarehouseEntry::STATE_ON_SHELVES;
+        $warehouseEntry = factory(InboundOrder::class)->create();
+        $warehouseEntry->state = InboundOrder::STATE_ON_SHELVES;
         $warehouseEntry->save();
         $bodyList = array(
             0 =>
@@ -60,7 +54,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testPrint()
     {
-        $entry = factory(WarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $bodyList = array(
             0 =>
                 array(
@@ -81,7 +75,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     public function testPrintWithErrorId()
     {
         $response = $this->adminSignIn()->json('GET', 'admin/warehouse-entries/' . $this->faker->numberBetween(1, 9999999) . '/print');
-        $response->assertStatus(404);
+        $response->assertStatus(403);
     }
 
     /**
@@ -89,8 +83,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testChangeState()
     {
-        $entry = factory(WarehouseEntry::class)->create();
-        $entry->state = WarehouseEntry::STATE_CONFIRMED;
+        $entry = factory(InboundOrder::class)->create();
+        $entry->state = InboundOrder::STATE_CONFIRMED;
         $entry->save();
         $bodyList = array(
             0 =>
@@ -245,7 +239,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testShow()
     {
-        $entry = factory(WarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $bodyList = array(
             0 =>
                 array(),
@@ -266,7 +260,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testDestroy()
     {
-        $entry = factory(WarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $bodyList = array(
             0 =>
                 array(),

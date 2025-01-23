@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Commodity;
 use App\CommodityWarehouse;
+use App\Helper;
 use App\User;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorageBoxCommodity;
 use Auth;
 
 class CommoditiesController extends ApiController
@@ -166,8 +167,14 @@ class CommoditiesController extends ApiController
     }
 
 
+    /**
+     * @param $commodityWarehouses
+     * @return array
+     * @deprecated 未发现有调用此方法的地方
+     */
     public function getTotalCount($commodityWarehouses)
     {
+        Helper::deprecatedLog('api_v1_commodity_getTotalCount');
         $result = [];
         if ($commodityWarehouses->count() == 0) {
             return $result;
@@ -180,7 +187,7 @@ class CommoditiesController extends ApiController
             return [$item->commodity_id . "_" . $item->warehouse_id => $item->sorting_count];
         });
 
-        $storage_batch = WarehousesStorageCommodity::whereIn('commodity_id', $commodity_ids)
+        $storage_batch = WarehouseStorageBoxCommodity::whereIn('commodity_id', $commodity_ids)
             ->where('mounted_count', '>', 0)
             ->get();
 

@@ -2,24 +2,26 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
-use OwenIt\Auditing\Auditable as AuditableTrait;
-use App\Traits\StateMachine;
-use App\Traits\HasSnowflakePrimary;
-use Carbon\Carbon;
-use App\User;
 use App\AdminUser;
-use App\Incrementer;
 use App\Exceptions\LogicException;
-use Illuminate\Support\Facades\Redis;
+use App\Incrementer;
 use App\Services\Charge\Manager\TruckServiceManager;
+use App\Traits\HasSnowflakePrimary;
+use App\Traits\StateMachine;
+use App\User;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Redis;
+use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class TruckQueryOrder extends Model implements Auditable
 {
     use AuditableTrait;
     use StateMachine;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     public const STATE_DRAFT = 'draft';
     public const STATE_QUERING = 'quering';

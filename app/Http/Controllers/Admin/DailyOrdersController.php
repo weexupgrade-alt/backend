@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Helper;
+use App\Commodity;
 use App\Http\Requests\Admin\DailyOrdersController\IndexRequest;
 use App\OutboundOrder;
-use App\StateMachineLog;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
-use Illuminate\Http\Request;
-use App\Commodity;
-use DB;
 
 class DailyOrdersController extends BaseController
 {
@@ -18,16 +15,19 @@ class DailyOrdersController extends BaseController
 
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
+        $warehousesStorageBoxCommoditiesTable = (new WarehouseStorageBoxCommodity())->getTable();
+
         $ordersQuery = OutboundOrder::query()
             ->with([
-                'items.commodity' => function ($q) use ($warehouseId) {
+                'items.commodity' => function ($q) use ($warehouseId, $warehousesStorageBoxCommoditiesTable) {
                     $q->select(
-                        'v2_warehouses_storage_box_commodities.container_id as container_id',
-                        'v2_warehouses_storage_box_commodities.count as count',
-                        'unique_commodities.*',
-                    )->leftJoin('v2_warehouses_storage_box_commodities', function ($join) use ($warehouseId) {
-                        $join->on('v2_warehouses_storage_box_commodities.commodity_id', '=', 'unique_commodities.id')
-                            ->where('v2_warehouses_storage_box_commodities.warehouse_id', $warehouseId);
+                        "{$warehousesStorageBoxCommoditiesTable}.container_id as container_id",
+                        "{$warehousesStorageBoxCommoditiesTable}.count as count",
+                        'commodities.*',
+                    )->leftJoin("{$warehousesStorageBoxCommoditiesTable}", function ($join) use ($warehouseId, $warehousesStorageBoxCommoditiesTable) {
+                        $join->on("{$warehousesStorageBoxCommoditiesTable}.commodity_id", '=', 'commodities.id')
+                            ->where("{$warehousesStorageBoxCommoditiesTable}.warehouse_id", $warehouseId)
+                            ->whereNull("{$warehousesStorageBoxCommoditiesTable}.deleted_at");
                     });
                 }
             ])

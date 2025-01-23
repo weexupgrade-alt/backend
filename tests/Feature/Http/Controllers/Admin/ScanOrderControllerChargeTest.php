@@ -7,13 +7,12 @@ use App\InventoryLog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
-use App\StorageHistory;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Testing\Assert;
@@ -72,7 +71,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
                 'height' => '20',
                 'length' => '30',
             ]);
-            factory(WarehouseCommoditiesArea::class)->create([
+            $this->commodityWarehouseCreateOrUpdate([
                 'commodity_id' => $commodity->id,
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
@@ -100,23 +99,23 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $order->save();
 
         if ($mountedCount > 0) {
-            $container = factory(WarehousesStorage::class)->create([
+            $container = factory(WarehouseStorage::class)->create([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $warehouseId,
                 'storage_area' => Warehouse::AREA_RACK,
                 'type' => null,
             ]);
             // 构建箱子数据
-            $box = factory(StorageBox::class)->create([
+            $box = factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container->id,
             ]);
-            factory(StorageHistory::class)->create([
+            factory(WarehouseStorageHistory::class)->create([
                 'user_id' => $userId,
-                'type' => WarehousesStorage::TYPE_BOX,
+                'type' => WarehouseStorage::TYPE_BOX,
                 'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
                 'container_id' => $container->id,
             ]);
-            $batch = factory(WarehousesStorageCommodity::class)->create([
+            $batch = factory(WarehouseStorageBoxCommodity::class)->create([
                 'count' => 1,
                 'container_id' => $container->container_id,
                 'commodity_id' => $commodityId,
@@ -175,7 +174,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $response->assertStatus(200);
 
         //验证库存是否正常扣减-1
-        $newMountedCount = WarehousesStorageCommodity::where(['commodity_id' => $commodityId])->sum('mounted_count');
+        $newMountedCount = WarehouseStorageBoxCommodity::where(['commodity_id' => $commodityId])->sum('mounted_count');
         $mountedCount -= $deduce;
         Assert::assertEquals($newMountedCount, $mountedCount);
 
@@ -188,14 +187,14 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         Assert::assertEquals($mountedCount, $log[0]["total_quantity"]);
 
         //验证还是有占用到储位
-        $containers = WarehousesStorage::where([
+        $containers = WarehouseStorage::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $this->warehouseId
         ])->whereNotNull('container_id')->get();
         Assert::assertEquals($containers->count(), 1);
 
         // 查看下储位箱子释放情况
-        $container = WarehousesStorage::query()
+        $container = WarehouseStorage::query()
             ->where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $this->warehouseId
@@ -213,7 +212,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $deduce = 9;
         list(, $order) = $this->factoryCharge($deduce, 0, $commodityId);
         // 查看下储位箱子释放情况
-        $container = WarehousesStorage::query()
+        $container = WarehouseStorage::query()
             ->where([
                 'commodity_id' => $commodityId,
                 'warehouse_id' => $this->warehouseId
@@ -228,7 +227,7 @@ class ScanOrderControllerChargeTest extends FeatureTestCase
         $response->assertStatus(200);
 
         //验证储位是否有释放
-        $containerCount = WarehousesStorage::where([
+        $containerCount = WarehouseStorage::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $this->warehouseId
         ])->whereNull('container_id')->count();

@@ -3,7 +3,6 @@
 namespace Http\Controllers\Bulk\OutboundOrdersControllerTest;
 
 use App\BackendTask;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\User;
@@ -157,13 +156,14 @@ class BatchStoreTest extends TestCase
     }
 
     /**
-     * 测试三方 面单平台自提上传几种错误情况
+     * 测试三方 面单平台自提上传
      * @test
      * @group test-bulk-outbound-order-batch-storage-customer-label-fail1
      * @group test-bulk-outbound-order-batch-storage
      * @group task-import
+     * @group v2excel
      */
-    public function testCustomerLabelFail1()
+    public function testCustomerLabel1()
     {
         $user = User::query()->find(80000);
         $filePath = storage_path($this->fileName);
@@ -189,8 +189,11 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals('Line: 2 仓库代码不能为空, 请检查后重新上传', $content['message']);
+        $response->assertStatus(200);
+        //查询backend_task表，看是否有数据
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 再换一种情况
         $this->createSpeciallyExcel(
@@ -212,8 +215,11 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals('Line: 2 代码为「TT1」的仓库不存在, 请检查后重新上传', $content['message']);
+        $response->assertStatus(200);
+        //查询backend_task表，看是否有数据
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 再换一种情况
         $this->createSpeciallyExcel(
@@ -236,11 +242,14 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals('Line: 2 条码为「1」的产品不存在, 请检查后重新上传', $content['message']);
+        $response->assertStatus(200);
+        //查询backend_task表，看是否有数据
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 再换一种情况
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
             'state' => 'disabled',
         ]);
@@ -264,11 +273,14 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals("Line: 2 条码为「{$commodity1->barCode}」的产品已禁用, 请检查后重新上传", $content['message']);
+        $response->assertStatus(200);
+        //查询backend_task表，看是否有数据
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 再换一种情况
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
         $this->createSpeciallyExcel(
@@ -291,8 +303,11 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals("Line: 2 条码为「{$commodity1->barCode}」的数量无效, 请检查后重新上传", $content['message']);
+        $response->assertStatus(200);
+        //查询backend_task表，看是否有数据
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 在换一种情况
         $this->createSpeciallyExcel(
@@ -316,7 +331,8 @@ class BatchStoreTest extends TestCase
         ]);
         $content = json_decode($response->content(), true);
         $response->assertStatus(422);
-        $this->assertEquals('Line: 2 行之前并未创建订单, 请检查后重新上传', $content['message']);
+        //当前可执行的标的数目为0。   意思就是上传文件中没有数据
+        $this->assertEquals('当前可执行的标的数目为0。', $content['message']);
     }
 
     /**
@@ -325,19 +341,20 @@ class BatchStoreTest extends TestCase
      * @group test-bulk-outbound-order-batch-storage-customer-label-ok
      * @group test-bulk-outbound-order-batch-storage
      * @group task-import
+     * @group v2excel
      */
     public function testCustomerLabel()
     {
         // 创建商品数据
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'barCode' => 'test1',
             'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'barCode' => 'test2',
             'user_id' => 80000,
         ]);
-        $commodity3 = factory(BulkCommodity::class)->create([
+        $commodity3 = factory(Commodity::class)->create([
             'barCode' => 'test3',
             'user_id' => 80000,
         ]);
@@ -389,8 +406,11 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals('Line: 4 条码为「test1」的产品重复上传, 请检查后重新上传', $content['message']);
+        $response->assertStatus(200);
+        $this->assertEquals($content['message'], "操作成功");
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 创建专用xlsx文件
         $this->createSpeciallyExcel(
@@ -480,19 +500,20 @@ class BatchStoreTest extends TestCase
      * @group test-bulk-outbound-order-batch-storage-bill-to-third-ok
      * @group test-bulk-outbound-order-batch-storage
      * @group task-import
+     * @group v2excel
      */
     public function testBillToThird()
     {
         // 创建商品数据
-        $commodity1 = factory(BulkCommodity::class)->create([
+        $commodity1 = factory(Commodity::class)->create([
             'barCode' => 'test1',
             'user_id' => 80000,
         ]);
-        $commodity2 = factory(BulkCommodity::class)->create([
+        $commodity2 = factory(Commodity::class)->create([
             'barCode' => 'test2',
             'user_id' => 80000,
         ]);
-        $commodity3 = factory(BulkCommodity::class)->create([
+        $commodity3 = factory(Commodity::class)->create([
             'barCode' => 'test3',
             'user_id' => 80000,
         ]);
@@ -565,8 +586,11 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals('Line: 2 行之前并未创建订单, 请检查后重新上传', $content['message']);
+        $response->assertStatus(200);
+        $this->assertEquals('操作成功', $content['message']);
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 创建一个表格
         $this->createSpeciallyExcel(
@@ -651,8 +675,11 @@ class BatchStoreTest extends TestCase
             'file' => new UploadedFile($filePath, $this->fileName),
         ]);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(422);
-        $this->assertEquals('Line: 4 条码为「test1」的产品重复上传, 请检查后重新上传', $content['message']);
+        $response->assertStatus(200);
+        $this->assertEquals('操作成功', $content['message']);
+        $res = BackendTask::query()->where(['id' => $content['data']['id']])->exists();
+        $this->assertTrue($res);
+        BackendTask::query()->where(['id' => $content['data']['id']])->delete();
 
         // 创建专用xlsx文件
         $excelData = [

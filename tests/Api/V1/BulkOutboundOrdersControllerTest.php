@@ -2,21 +2,21 @@
 
 namespace Tests\Api\V1;
 
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
-use App\OrderAddress;
-use App\OutboundOrder;
-use App\User;
-use App\BulkCommodity;
 use App\BulkOutboundOrder;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
-use App\BulkOutboundOrderDeliveryItem;
-use Illuminate\Foundation\Testing\WithFaker;
+use App\Commodity;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
 use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use App\OrderAddress;
+use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
 
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -77,7 +77,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
     public function testCreateOutboundOrdersMergeSkuItems()
     {
         Queue::fake();
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id
         ]);
         $response = $this->withHeaders([
@@ -109,7 +109,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         );
         $response->assertStatus(200);
         // 合并后只创建一个 BulkOutboundOrderDeliveryItem
-        $query = BulkOutboundOrderDeliveryItem::query()->where('commodity_id', $commodity->id);
+        $query = OutboundOrderDeliveryItem::query()->where('commodity_id', $commodity->id);
         $this->assertEquals(1, $query->count());
         // 合并 items 中的 count 数量
         $this->assertEquals(2, $query->first()->count);
@@ -133,7 +133,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function testStoreWithMaterial()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id
         ]);
         $data = [
@@ -171,7 +171,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             "api/v1/bulk-outbound-orders",
             $data
         )->assertStatus(200);
-        $box = BulkOutboundOrderDeliveryBox::latest('id')->first();
+        $box = OutboundOrderDeliveryBox::latest('id')->first();
         $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
@@ -235,29 +235,29 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class,
+            'orderable_type' => OutboundOrderDelivery::class,
         ]);
         return $order;
     }

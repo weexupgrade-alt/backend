@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Observers;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\UniqueCommodity;
 use Tests\Unit\UnitTestCase;
@@ -25,7 +24,7 @@ class CommodityUpdatedTest extends UnitTestCase
             'weight' => 1,
             'unique_commodity_id' => $unique->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
             'weight' => 3,
             'unique_commodity_id' => $unique->id,

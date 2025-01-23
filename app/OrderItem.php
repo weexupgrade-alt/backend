@@ -2,22 +2,20 @@
 
 namespace App;
 
-use App\Models\WarehousesStorageCommoditiesBacklog;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\Inventory\StockTakeManager\StockTakeManager;
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property string $lock_status
- * @property \App\Commodity|\App\BulkCommodity $commodity
+ * @property \App\Commodity $commodity
  */
 class OrderItem extends CommonOrderItem implements Auditable
 {
     use HasSnowflakePrimary;
-
+    use SoftDeletes;
     use \OwenIt\Auditing\Auditable;
 
     /**
@@ -40,10 +38,20 @@ class OrderItem extends CommonOrderItem implements Auditable
         'stocktake',
     ];
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->orderable?->orderId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function getStocktakeAttribute()
     {
-        return WarehouseEntriesStocktake::query()
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER)
+        return InboundOrderStocktake::query()
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER)
             ->where('source_id', $this->id)
             ->first();
     }
@@ -56,8 +64,8 @@ class OrderItem extends CommonOrderItem implements Auditable
     // 关联清点表
     public function stockTake()
     {
-        return $this->hasOne(WarehouseEntriesStocktake::class, 'source_id', 'id')
-            ->where('source', WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER);
+        return $this->hasOne(InboundOrderStocktake::class, 'source_id', 'id')
+            ->where('source', InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER);
     }
 
     /**

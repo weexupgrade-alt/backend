@@ -2,13 +2,12 @@
 
 namespace Tests\Http\Controllers\Api\V1;
 
-use App\BulkCommodity;
 use App\Commodity;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -33,7 +32,7 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
      */
     public function testIndex()
     {
-        $commodity = factory(BulkCommodity::class)->create(['user_id' => 80000]);
+        $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
         ])->json('GET', 'api/v1/bulk-commodities', [
@@ -64,17 +63,17 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
     public function testStockInfoSuccess()
     {
         $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
         ]);
-        $storageBox = factory(StorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'user_id' => $commodity->user_id,
             'warehouse_id' => $container->warehouse_id,
             'commodity_id' => $commodity->id,
@@ -116,17 +115,17 @@ class BulkCommoditiesControllerTest extends FeatureTestCase
     public function testStockInfoListSuccess()
     {
         $commodity = factory(Commodity::class)->create(['user_id' => 80000]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
         ]);
-        $storageBox = factory(StorageBox::class)->create([
+        $storageBox = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'user_id' => $commodity->user_id,
             'warehouse_id' => $container->warehouse_id,
             'commodity_id' => $commodity->id,

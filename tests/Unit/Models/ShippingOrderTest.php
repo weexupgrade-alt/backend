@@ -2,13 +2,12 @@
 
 namespace Tests\Unit\Helpers;
 
-use Tests\TestCase;
-use App\ShippingOrder;
-use App\ReturnOrder;
 use App\Commodity;
-use App\Exceptions\LogicException;
 use App\OrderItem;
+use App\ReturnOrder;
+use App\ShippingOrder;
 use stdClass;
+use Tests\TestCase;
 
 /**
  *

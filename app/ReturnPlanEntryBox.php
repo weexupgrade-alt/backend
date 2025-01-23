@@ -5,21 +5,23 @@ namespace App;
 use App\Services\Charge\Manager\ReturnPlanEntryBoxManager;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
+use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use DB;
-use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property ReturnPlanEntry $entry
  */
-class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
+class ReturnPlanEntryBox extends InboundOrderBox implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
     use HasPriceTable;
     use HasSnowflakePrimary;
     use CurrencyStorage;
+    use SoftDeletes;
 
     private $chargeManager = null;
     public $unExistsBarcodes = [];
@@ -76,13 +78,23 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->entry?->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public function getUserIdAttribute()
     {
         return $this->entry->user_id;
     }
     public function container()
     {
-        return $this->belongsTo(WarehousesStorage::class, 'container_id');
+        return $this->belongsTo(WarehouseStorage::class, 'container_id');
     }
 
     public function items()
@@ -103,10 +115,14 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         return $this->belongsTo(ReturnPlanEntry::class, 'entry_id');
     }
 
+    /**
+     * @deprecated
+     */
     public function storageTrackings()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryBox::storageTrackings');
         return $this->hasMany(
-            StorageBox::class,
+            WarehouseStorageBox::class,
             'tracking_no',
             'trackingNumber'
         );
@@ -131,13 +147,22 @@ class ReturnPlanEntryBox extends WarehouseEntryBox implements Auditable
         );
     }
 
+    /**
+     * @return bool
+     * @deprecated
+     */
     public function canCheck()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryBox::canCheck');
         return $this->state == static::STATE_WAIT;
     }
 
+    /**
+     * @deprecated
+     */
     public function isCheckRepair()
     {
+        \App\Helper::deprecatedLog('ReturnPlanEntryBox::isCheckRepair');
         return $this->entry && $this->entry->is_check_repair;
     }
 

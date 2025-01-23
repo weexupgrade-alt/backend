@@ -215,7 +215,6 @@ class OrderJobResulstTest extends RobotTestCase
                 'ToteId' => $orderJob->label_sn,
                 'JobRobot' => $orderJob->robot->robot_sn,
                 'JobMethod' => $orderJob->job_method,
-                'RequestId' => null,
                 'JobTasks' => [
                     'OrderJobResultTask' => []
                 ]
@@ -262,6 +261,21 @@ class OrderJobResulstTest extends RobotTestCase
             $result = $response->getContent();
             $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
 
+            // 模拟重复 pick
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
             $orderJob->refresh();
 
             foreach ($orderJob->tasks as $task) {
@@ -269,7 +283,7 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
                 $this->assertEquals(RobotOrderJobTask::STATE_PROCESSING, $task->state);
-                $this->assertEquals(1, $task->picks()->count());
+                $this->assertEquals($task->task_qty, $task->exec_qty);
             }
             $this->assertEquals('拣选', $orderJob->last_callback_event);
         }
@@ -590,19 +604,19 @@ class OrderJobResulstTest extends RobotTestCase
                 $this->assertNotEquals(null, $task->exec_user);
                 $this->assertNotEquals(null, $task->exec_date);
                 $this->assertNotEquals(null, $task->exec_robot);
-                $this->assertEquals(RobotOrderJobTask::STATE_PROCESSING, $task->state);
+                $this->assertEquals(RobotOrderJobTask::STATE_SORTED, $task->state);
                 $this->assertEquals(2, $task->picks()->count());
-                $this->assertEquals(OutboundOrder::STATE_SORTING, $task->orderable->state);
+                $this->assertEquals(OutboundOrder::STATE_SORTED, $task->orderable->state);
             }
 
-            $this->assertEquals(RobotOrderJob::STATE_PROCESSING, $orderJob->state);
+            $this->assertEquals(RobotOrderJob::STATE_SORTED, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
 
         // 批次下的拣货作业是否全部完成
         $batchOutboundOrder->refresh();
-        $this->assertEquals(false, $batchOutboundOrder->robot_completed);
+        $this->assertEquals(true, $batchOutboundOrder->robot_completed);
     }
 
     /**
@@ -1281,5 +1295,163 @@ class OrderJobResulstTest extends RobotTestCase
             $result = $response->getContent();
             $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
         }
+    }
+
+    /**
+     * orderJobResult MULT PICKCOMPLETE - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testMultPickCompleteSuccess()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        /** @var RobotOrderJob $orderJob */
+        foreach ($batchOutboundOrder->robotOrderJobs as $key => $orderJob) {
+            $data = [
+                'EventType' => 'PICK',
+                'EventInfo' => '',
+                'JobId' => $orderJob->id,
+                'JobStatus' => 'COMPLETED',
+                'JobDate' => \now()->format('Y-m-d\TH:i:s'),
+                'JobStation' => 'LOCUS',
+                'ToteId' => $orderJob->label_sn,
+                'JobRobot' => $orderJob->robot->robot_sn,
+                'JobMethod' => $orderJob->job_method,
+                'JobTasks' => [
+                    'OrderJobResultTask' => []
+                ]
+            ];
+
+            $orderJobResultTasks = [];
+            $orderJobResultTotefullTasks = [];
+            foreach ($orderJob->tasks as $key => $orderJobTask) {
+                $orderJobResultTaskData = [
+                    'JobTaskId' => $orderJobTask->id,
+                    'OrderId' => $orderJobTask->order_sn,
+                    'OrderLineId' => $orderJobTask->order_line_id,
+                    'OrderTaskId' => $orderJobTask->order_task_id,
+                    'CustOwner' => $orderJobTask->cust_owner,
+                    'SiteId' => $orderJobTask->site_id,
+                    'TaskStatus' => 'COMPLETED',
+                    'TaskType' => $orderJobTask->task_type,
+                    'TaskLocation' => $orderJobTask->task_location,
+                    'TaskQty' => $orderJobTask->task_qty,
+                    'ExecQty' => $orderJobTask->task_qty,
+                    'ExecUser' => 'LOCUS',
+                    'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
+                    'ExecRobot' => $orderJob->robot->robot_sn,
+                    'ItemNo' => $orderJobTask->item_no,
+                    'ExceptionCode' => '',
+                    'ExceptionReason' => '',
+                ];
+
+                if ($key % 2 == 0) {
+                    // 标记 totefull 的任务
+                    $orderJobResultTotefullTasks[] = $orderJobResultTaskData;
+                    $orderJobResultTaskData['ExceptionCode'] = 'TOTEFULL';
+                    $orderJobResultTaskData['ExecQty'] = 0;
+                }
+
+                $orderJobResultTasks[] = $orderJobResultTaskData;
+            }
+            $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
+            // 模拟一部分标准类型的作业
+            if (0 == $key % 3) {
+                $orderJob->single_unit = false;
+                $orderJob->job_method = RobotOrderJob::JOB_METHOD_STANDARD;
+                $orderJob->save();
+            };
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+
+            // pick 回调
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            // totefull 的 task 重新 pick 回调
+            $totefullData = $data;
+            $totefullData['JobTasks']['OrderJobResultTask'] = $orderJobResultTotefullTasks;
+            $totefullXmlData = ArrayToXml::convert($totefullData, 'OrderJobResult');
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $totefullXmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            // 先执行 totefull 重新 pick 以后对应的 pickComplete 回调
+            $totefullData['EventType'] = 'PICKCOMPLETE';
+            $totefullXmlData = ArrayToXml::convert($totefullData, 'OrderJobResult');
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $totefullXmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            // 再执行第一次 pick 对应的 pickComplete 回调
+            $data['EventType'] = 'PICKCOMPLETE';
+            $xmlData = ArrayToXml::convert($data, 'OrderJobResult');
+            $response = $this->call(
+                'POST',
+                route('api.robot.orderJobResult'),
+                [],
+                [],
+                [],
+                $this->setHeaders(),
+                $xmlData
+            );
+
+            $response->assertStatus(200);
+            $result = $response->getContent();
+            $this->assertXmlStringEqualsXmlString($result, ArrayToXml::convert(['message' => 'Success'], 'OrderJobResult'));
+
+            $orderJob->refresh();
+
+            foreach ($orderJob->tasks as $task) {
+                $this->assertNotEquals(null, $task->exec_user);
+                $this->assertNotEquals(null, $task->exec_date);
+                $this->assertNotEquals(null, $task->exec_robot);
+                $this->assertEquals(RobotOrderJobTask::STATE_SORTED, $task->state);
+                $this->assertEquals($task->task_qty, $task->exec_qty);
+                $this->assertEquals(OutboundOrder::STATE_SORTED, $task->orderable->state);
+            }
+
+            $this->assertEquals(RobotOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals('拣选完成', $orderJob->last_callback_event);
+            $this->assertEquals(\false, $orderJob->bin->occupied);
+        }
+
+        // 批次下的拣货作业是否全部完成
+        $batchOutboundOrder->refresh();
+        $this->assertEquals(true, $batchOutboundOrder->robot_completed);
     }
 }

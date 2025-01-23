@@ -2,13 +2,13 @@
 
 namespace App\Console\Commands\Sys\Check;
 
-use App\BulkOutboundOrderDeliveryBox;
 use App\Commodity;
 use App\Helper;
+use App\InboundOrderBox;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Notify\Feishu;
-use App\WarehouseEntryBox;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -194,8 +194,8 @@ class CheckWeightSizeNegative extends Command
             $outboundOrderTable = (new OutboundOrder())->getTable();
             $commodityTable = (new Commodity())->getTable();
             $packingMaterialTable = (new PackingMaterial())->getTable();
-            $warehouseEntryBoxTable = (new WarehouseEntryBox())->getTable();
-            $bulkOutboundOrderDeliveryBoxesTable = (new BulkOutboundOrderDeliveryBox())->getTable();
+            $warehouseEntryBoxTable = (new InboundOrderBox())->getTable();
+            $bulkOutboundOrderDeliveryBoxesTable = (new OutboundOrderDeliveryBox())->getTable();
             $this->tabels = [
                 self::TABLE_OUTBOUND_ORDERS_NAME => $outboundOrderTable,
                 self::TABLE_COMMODITIES_NAME => $commodityTable,

@@ -3,12 +3,11 @@
 namespace App\Services\Charge\Manager\WarehouseEntry\Official;
 
 use App\Helper;
+use App\InboundOrder;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\UserPanel\UserPanelService;
-use App\MessageHelper;
 use App\Warehouse;
-use App\WarehouseEntry;
 
 class UnloadingFullManager extends ChargeManager
 {
@@ -16,25 +15,28 @@ class UnloadingFullManager extends ChargeManager
     protected $containerStandard = null;
     protected $chargeClass = null;
 
-    public function __construct(WarehouseEntry $entry)
+    public const PACKAGE_NAME_OFFICIAL_FULL = 'official_full';
+    public const PACKAGE_NAME_OFFICIAL_PARTLY = 'official_partly';
+
+    public function __construct(InboundOrder $entry)
     {
         $this->chargesMap = [
             static::getChargeName('CHARGE_NAME_UNLOADING') => [
                 '20GP' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 200.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 400,
                 ], $entry->currency),
                 '40GP' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 350.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 600,
                 ], $entry->currency),
                 '40HQ' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 420.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 650,
                 ], $entry->currency),
                 '45HQ' => Helper::getCurrencyData([
-                    Warehouse::CURRENCY_USD => 550.00,
-                    Warehouse::CURRENCY_CAD => 0,
+                    Warehouse::CURRENCY_USD => 0,
+                    Warehouse::CURRENCY_CAD => 700,
                 ], $entry->currency),
             ],
             static::getChargeName('CHARGE_NAME_LIVE_UNLOADING') => [
@@ -99,6 +101,15 @@ class UnloadingFullManager extends ChargeManager
         $this->chargeClass = UserPanelService::TYPE_COMMON_COMMODITY;
     }
 
+    public function getPackageNameMap($model)
+    {
+        $map = [
+            UnloadingFullManager::class => static::PACKAGE_NAME_OFFICIAL_FULL,
+            UnloadingPartlyManager::class => static::PACKAGE_NAME_OFFICIAL_PARTLY,
+        ];
+        return $map[$model];
+    }
+
     public function chargeItemsAtOnce()
     {
         return collect([
@@ -109,6 +120,49 @@ class UnloadingFullManager extends ChargeManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $arrivedTruckCount = 0;
+        // 查看散卡头程是否有卡板数量, 如果有卡板数量且第一次上架，那么加币收取 5c 一托，美元不收取费用
+        // 现在只有在卡车类型下 才填写的有卡板数量，所以这里加上卡车类型的限制
+        if ($this instanceof UnloadingPartlyManager && $this->chargeable->is_truck == true && $this->chargeable->state != InboundOrder::STATE_ON_SHELVES) {
+            $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
+            if ($arrivedTruckCount > 0) {
+                // 如果收取了这个费用， 记录下具体的箱数，以及订单id
+                Helper::writeLog('warehouse-entry-charge', json_encode([
+                    'type' => 'unloading-charge',
+                    'order_id' => $this->chargeable->id,
+                    'arrivedTruckCount' => $arrivedTruckCount,
+                ]));
+            }
+        }
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'container_standard' => $this->containerStandard ?? "",
+            'arrived_truck_count' => $arrivedTruckCount,
+            'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
+            'boxes_count' => $this->chargeable->boxes()->count(),
+            'skus_count' => $this->chargeable
+                            ->items()
+                            ->select('commodity_id')
+                            ->get()
+                            ->pluck('commodity_id')
+                            ->unique()
+                            ->count()
+        ];
+        return $service->getChargePackages(
+            $this->getPackageNameMap(get_class($this)),
+            UserPanelService::PACKAGE_TYPE_INBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
     }
 
     public function executeChargeAtOnce($force = false)
@@ -123,17 +177,7 @@ class UnloadingFullManager extends ChargeManager
 
     public function doChargeSuccess()
     {
-        // $service = app('user_panel');
-        // $commodities = $this->chargeable->items();
-        // foreach($commodities as $commodity) {
-        //     $service->writeProductLog(
-        //         $this->getChargeOwner(),
-        //         $this->chargeable->warehouse_id,
-        //         $commodity->id,
-        //         get_class($commodity),
-        //         "putaway"
-        //     );
-        // }
+        $this->comparePriceTables();
     }
 
     public function getChargeDiscountWithName($chargeName, $operator = '*')
@@ -142,6 +186,7 @@ class UnloadingFullManager extends ChargeManager
         $discount = floatval($service->getOneDiscount(
             $this->chargeable->user_id,
             $this->chargeable->warehouse_id,
+            UserPanelService::getDiscountTypeMap($this->chargeable),
             $chargeName,
             $this->chargeClass,
             UserPanelService::MODE_DEFAULT
@@ -170,9 +215,11 @@ class UnloadingFullManager extends ChargeManager
 
         $name = static::getChargeName('CHARGE_NAME_LIVE_UNLOADING');
         $charges = $this->chargesMap[$name];
-        $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING, '+');
 
-        return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
+        return new ChargeItem($name, $charges[$this->containerStandard]);
+        // 无折扣 https://github.com/zipto/backend-app/issues/3206#issuecomment-2463684493
+        // $discount = $this->getChargeDiscountWithName(UserPanelService::NAME_LIVE_UNLOADING, '+');
+        // return new ChargeItem($name, $charges[$this->containerStandard], ['discount' => $discount]);
     }
 
 

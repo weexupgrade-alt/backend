@@ -3,14 +3,18 @@
 namespace App\Services\Charge\Manager\BulkWarehouseEntry\ThirdParty;
 
 use App\Helper;
+use App\InboundOrder;
 use App\Services\Charge\ChargeItem;
-use App\BulkWarehouseEntry;
 use App\Warehouse;
 
+/**
+ * @deprecated
+ */
 class UnloadingPartlyManager extends UnloadingFullManager
 {
-    public function __construct(BulkWarehouseEntry $bulkEntry)
+    public function __construct(InboundOrder $bulkEntry)
     {
+        \App\Helper::deprecatedLog('BulkWarehouseEntry.ThirdParty.UnloadingPartlyManager');
         parent::__construct($bulkEntry);
         $this->chargeable = $bulkEntry;
         $this->containerStandard = $bulkEntry->container_standard;
@@ -44,7 +48,7 @@ class UnloadingPartlyManager extends UnloadingFullManager
         $arrivedTruckCount = 0;
 
         // 第一次上架才收取
-        if ($this->chargeable->is_truck == true && $this->chargeable->state != BulkWarehouseEntry::STATE_ON_SHELVES) {
+        if ($this->chargeable->is_truck == true && $this->chargeable->state != InboundOrder::STATE_ON_SHELVES) {
             $arrivedTruckCount = !empty($this->chargeable->arrived_truck_count) ? intval($this->chargeable->arrived_truck_count) : 0;
         }
         $charge = $perBoxCharge * $arrivedTruckCount;

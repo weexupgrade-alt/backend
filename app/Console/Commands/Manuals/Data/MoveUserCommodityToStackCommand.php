@@ -3,18 +3,17 @@
 namespace App\Console\Commands\Manuals\Data;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OutboundOrder;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class MoveUserCommodityToStackCommand extends Command
 {
@@ -77,14 +76,14 @@ class MoveUserCommodityToStackCommand extends Command
 
         \DB::transaction(function () use ($commodities, $warehouseId, $toStackContainerId, $fromStackContainerId) {
             foreach ($commodities as $commodity) {
-                $containers = WarehousesStorage::where([
+                $containers = WarehouseStorage::where([
                     'warehouse_id' => $warehouseId,
                 ])->where('commodity_id', $commodity->id)
                     ->get();
                 foreach ($containers as $container) {
                     Helper::writeLog('move-user-commodity-to-stack', "开始转移流通区储位：{$container->container_id}，当前储位为商品为: {$container->commodity_id} 库存为：{$container->getTotalMountedCountAttribute()}");
                     // 1.选择一个储位：
-                    $targetContainer = WarehousesStorage::query()->where([
+                    $targetContainer = WarehouseStorage::query()->where([
                         'storage_area' => Warehouse::AREA_STACK,
                         'warehouse_id' => $container->warehouse_id,
                     ])->whereNull('commodity_id')
@@ -129,7 +128,7 @@ class MoveUserCommodityToStackCommand extends Command
                         $transferLog->save();
 
                         // 更新下架方案表
-                        $backlogs = WarehousesStorageCommoditiesBacklog::where('batch_id', $batch->id)->get();
+                        $backlogs = WarehouseStorageCommodityBacklog::where('batch_id', $batch->id)->get();
                         foreach ($backlogs as $backlog) {
                             Helper::writeLog('move-user-commodity-to-stack', "准备更新下架方案，把储位id更新为：{$targetContainer->id}");
                             $backlog->warehouses_storages_id = $targetContainer->id;
@@ -147,7 +146,7 @@ class MoveUserCommodityToStackCommand extends Command
                 }
 
                 // 最后发货区域改密集区
-                $area = WarehouseCommoditiesArea::where([
+                $area = CommodityWarehouse::where([
                     'commodity_id' => $commodity->id,
                     'warehouse_id' => $warehouseId,
                 ])->first();

@@ -2,23 +2,19 @@
 
 namespace App\Services\Inventory\StockTakeManager;
 
-use App\Helper;
-use App\AdminUser;
-use App\BulkCommodity;
-use App\BulkWarehouseEntry;
-use Carbon\Carbon;
 use App\Commodity;
-use App\WarehouseEntry;
-use App\Models\RobotTote;
-use App\WarehousesStorage;
-use App\Models\RobotToteBin;
-use App\Models\RobotPutawayJob;
 use App\Exceptions\LogicException;
+use App\Helper;
+use App\InboundOrder;
+use App\InboundOrderStocktakeItem;
+use App\Models\RobotPutawayJob;
 use App\Models\RobotPutawayJobTask;
+use App\Models\RobotTote;
+use App\Models\RobotToteBin;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
+use App\WarehouseStorage;
+use Carbon\Carbon;
 
 class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehouseEntriesNonTransportStockTakeManager
 {
@@ -49,8 +45,8 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
             }
             $shelveManager = new ShelvesManager('bulk_commodity', $item['id'], $entry->warehouse_id, $entry->total_items_count, ShelvesManager::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT, $entry->id);
             // ShelvesManager中会检查商品是否存在
-            /** @var BulkCommodity $commodity */
-            $commodity = BulkCommodity::find($item['id']);
+            /** @var Commodity $commodity */
+            $commodity = Commodity::find($item['id']);
             $allWarehouseStorages = $shelveManager->getAvailableWarehouseStorage();
             // 检查储位是否可用
             if (!$allWarehouseStorages || $allWarehouseStorages->sum('can_count') < 1) {
@@ -88,7 +84,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
         }
         Helper::writeLog('robot_putaway_job', 'stocktake shelvesData:' . json_encode($shelvesData));
         // 检查储位是否被占用
-        WarehousesStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
+        WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id);
     }
     /**
      * 后续明细保存数据
@@ -118,7 +114,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
             // 检查料箱格是否已被占用、不同商品占用同一个料箱时，此处会报错
             $bin = RobotToteBin::occupy($item['bin_id']);
             // 创建清点
-            $stocktakeItem = new WarehouseEntriesStocktakeItem();
+            $stocktakeItem = new InboundOrderStocktakeItem();
             $stocktakeItem->stocktake_id = $this->stockTake->id;
             $stocktakeItem->commodity_id = $item['id'];
             $stocktakeItem->warehouse_id = $entry->warehouse_id;
@@ -184,7 +180,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
                     'inner_license_plate' => '',
                     'orderable_id' => $entry->id,
                     'order_sn' => $entry->entryId,
-                    'orderable_type' => WarehouseEntry::class,
+                    'orderable_type' => InboundOrder::class,
                     'cust_owner' => 'ZIPTO',
                     'site_id' => '',
                     'task_qty' => $canCount,
@@ -206,7 +202,7 @@ class RobotBulkWarehouseEntriesNonTransportStockTakeManager extends BulkWarehous
         $storageManager->exclusiveBatchStorageLock(
             StorageManager::SOURCE_TYPE_ROBOT_PUTAWAY,
             $entry->id,
-            BulkWarehouseEntry::class,
+            InboundOrder::class,
             $this->adminUser->id,
             $entry->warehouse_id,
             array_values($holdStorages)

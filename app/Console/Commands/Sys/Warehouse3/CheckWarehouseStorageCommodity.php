@@ -3,14 +3,12 @@
 namespace App\Console\Commands\Sys\Warehouse3;
 
 use App\Helper;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use OSS\Model\Tag;
 
 class CheckWarehouseStorageCommodity extends Command
 {
@@ -46,22 +44,23 @@ class CheckWarehouseStorageCommodity extends Command
         //根据配置切换到主从DB，读自动到从库，写自动到主库
         Helper::switchReadDatabase(true);
 
-        $data = WarehousesStorage::query()
-            ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+        $warehousesStorageTable = (new WarehouseStorage())->getTable();
+        $warehousesStorageBoxCommoditiesTable = (new WarehouseStorageBoxCommodity())->getTable();
+        $data = WarehouseStorage::query()
             ->selectRaw(
-                'distinct v2_warehouses_storages.commodity_id,v2_warehouses_storages.container_id,v2_warehouses_storages.warehouse_id,v2_warehouses_storages.storage_area'
+                "distinct {$warehousesStorageTable}.commodity_id,{$warehousesStorageTable}.container_id,{$warehousesStorageTable}.warehouse_id,{$warehousesStorageTable}.storage_area"
             )
-            ->leftJoin("v2_warehouses_storage_box_commodities as c", function ($join) {
-                $join->on(DB::raw('CAST(v2_warehouses_storages.container_id AS BIGINT)'), '=', 'c.container_id')
-                    ->on("v2_warehouses_storages.storage_area", '=', 'c.storage_area')
-                    ->on("v2_warehouses_storages.warehouse_id", '=', 'c.warehouse_id')
+            ->leftJoin("{$warehousesStorageBoxCommoditiesTable} as c", function ($join) use ($warehousesStorageTable) {
+                $join->on(DB::raw("CAST({$warehousesStorageTable}.container_id AS BIGINT)"), '=', 'c.container_id')
+                    ->on("{$warehousesStorageTable}.storage_area", '=', 'c.storage_area')
+                    ->on("{$warehousesStorageTable}.warehouse_id", '=', 'c.warehouse_id')
                     ->whereNull("c.released_at")
                     ->whereNull("c.deleted_at")
                     ->where("c.mounted_count", '>', 0);
-            })->whereNotNull("v2_warehouses_storages.commodity_id")
-            ->whereNull("v2_warehouses_storages.release_at")
-            ->whereRaw('v2_warehouses_storages.is_transport = false') // 需要排除掉 转运储位
-            ->whereRaw(" v2_warehouses_storages.commodity_id <> c.commodity_id")
+            })->whereNotNull("{$warehousesStorageTable}.commodity_id")
+            ->whereNull("{$warehousesStorageTable}.release_at")
+            ->whereRaw("{$warehousesStorageTable}.is_transport = false") // 需要排除掉 转运储位
+            ->whereRaw(" {$warehousesStorageTable}.commodity_id <> c.commodity_id")
             ->get();
         $message = '脚本未检测到储位和批次商品数据不一致（正常）' . PHP_EOL;
         $isCommodityError = false;
@@ -70,8 +69,7 @@ class CheckWarehouseStorageCommodity extends Command
             $isCommodityError = true;
             $num = 1;
             foreach ($data as $val) {
-                $checkCommodity = WarehousesStorageCommodity::query()
-                    ->withoutGlobalScope(DataTypeScope::class) // 这样不管是大宗还是小包储位，都可以查到
+                $checkCommodity = WarehouseStorageBoxCommodity::query()
                     ->select('commodity_id')
                     ->where("container_id", $val->container_id)
                     ->where("warehouse_id", $val->warehouse_id)

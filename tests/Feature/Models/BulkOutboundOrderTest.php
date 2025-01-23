@@ -2,26 +2,22 @@
 
 namespace Tests\Feature\Models;
 
-use App\BackendTask;
-use App\BatchOutboundOrder;
-use App\BulkCommodity;
-use App\BulkCommodityWarehouse;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\InventoryLog;
-use App\Jobs\BackendTaskProcessJob;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryItem;
+use App\OutboundOrderPickingBatch;
 use App\PackingMaterial;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -52,7 +48,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testSubBoxes()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'weight' => $this->faker->numberBetween(1, 100),
             'length' => $this->faker->numberBetween(1, 100),
             'width' => $this->faker->numberBetween(1, 100),
@@ -65,7 +61,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id
         ]);
 
@@ -86,7 +82,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         ]);
 
         // 初始化订单商品
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -95,7 +91,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $order->subBoxes();
 
         // 分箱之后的 box 的 weight字段，应当等于商品的 weight + 包材的 weight
-        $box = BulkOutboundOrderDeliveryBox::latest()->first();
+        $box = OutboundOrderDeliveryBox::latest()->first();
         if ($box->packing_material_id) {
             $this->assertEquals($commodity->weight + $packageWeight, $box->getAttributes()['weight']);
         } else {
@@ -124,10 +120,10 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testBulkOutboundOrderDeleteAndCancelRobotOrderJob()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
-        $batchOutboundOrder = factory(BatchOutboundOrder::class)->create();
+        $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
         $bulkOutbound = factory(BulkOutboundOrder::class)->create([
             'user_id' => $bulkCommodity->user_id,
             'shipping_channel_key' => 'ZIPTO_EXP',
@@ -155,7 +151,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
      */
     public function testDeduceInventorySuccess()
     {
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
 
@@ -168,30 +164,30 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
 
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $bulkOrder->id
         ]);
 
-        factory(BulkOutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => 'http://www.baidu.com'
         ]);
 
-        $deliveryItem = factory(BulkOutboundOrderDeliveryItem::class)->create([
+        $deliveryItem = factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulk->id,
             'count' => 2,
         ]);
 
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $bulk->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -199,9 +195,9 @@ class BulkOutboundOrderTest extends FeatureTestCase
             'maxcount' => 1000,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -230,7 +226,7 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(98, $bulkCommodityWarehouse->refresh()->total_mounted_count);
 
         // 断言出库日志
-        $log = BulkWarehouseInventoryLog::query()
+        $log = WarehouseInventoryLog::query()
             ->where('commodity_id', $bulk->id)
             ->where('change_method', InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER)
             ->latest()
@@ -240,6 +236,5 @@ class BulkOutboundOrderTest extends FeatureTestCase
         $this->assertEquals(100, $log->before_quantity);
         $this->assertEquals(98, $log->after_quantity);
         $this->assertEquals($bulk->user_id, $log->user_id);
-
     }
 }

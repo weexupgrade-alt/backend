@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Manuals\Import;
 
-use Illuminate\Console\Command;
 use App\Helper;
 use App\OutboundOrder;
 use App\WeightConverter;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 use Storage;
 
 /**
@@ -65,16 +65,20 @@ class ImportOSMOrder extends Command
                     ->first();
                 if ($order) {
                     if ($row[0] !== $row[1]) {
+                        // 去掉渠道显性判断 ZIPTO_PS 1. 渠道名称转换，暂时无法去掉
                         if ($order->shipping_channel_key == 'ZIPTO_PS') {
                             $order->shipping_channel_key = 'ZIPTO_LTWT';
                         } elseif (
+                            // 去掉渠道显性判断 ZIPTO_LTWT 2. 渠道名称转换，暂时无法去掉
                             $order->shipping_channel_key == 'ZIPTO_LTWT'
                         ) {
                             $order->shipping_channel_key = 'ZIPTO_PS';
                         } elseif (
+                            // 去掉渠道显性判断 ZIPTO_EXP_PLUS 2. 渠道名称转换，暂时无法去掉
                             $order->shipping_channel_key == 'ZIPTO_EXP_PLUS'
                         ) {
                             $order->shipping_channel_key = 'ZIPTO_EXP';
+                        // 去掉渠道显性判断 ZIPTO_EXP 3. 渠道名称转换，暂时无法去掉
                         } elseif ($order->shipping_channel_key == 'ZIPTO_EXP') {
                             $order->shipping_channel_key = 'ZIPTO_EXP_PLUS';
                         }

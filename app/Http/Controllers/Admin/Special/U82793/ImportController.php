@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin\Special\U82793;
 
 use App\Helper;
+use App\Http\Controllers\Admin\BaseController;
 use App\Services\Notify\Feishu;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Admin\BaseController;
 
+/**
+ * @deprecated
+ */
 class ImportController extends BaseController
 {
     public const USER_ID = 82793;
@@ -114,7 +117,7 @@ class ImportController extends BaseController
         $notfound = false;
 
         foreach ($boxes as $box) {
-            $count = \App\BulkCommodity::where("SKU", $box["sku"])->count();
+            $count = \App\Commodity::where("SKU", $box["sku"])->count();
             if ($count != 1) {
                 Helper::writeLog("import-" . static::USER_ID . "-from-csv", $box["sku"] . " 不存在的SKU，跳过创建...");
                 $errors[] = [
@@ -190,7 +193,7 @@ class ImportController extends BaseController
     {
         $notfound = false;
         foreach ($boxes as $key => $box) {
-            $commodity = \App\BulkCommodity::query()
+            $commodity = \App\Commodity::query()
                 ->withoutDisabled()
                 ->where("SKU", $box["sku"])
                 ->where("user_id", static::USER_ID)
@@ -216,8 +219,15 @@ class ImportController extends BaseController
         return [$notfound, $boxes, $errors];
     }
 
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Throwable
+     * @outdated
+     */
     public function importBulkWarehouseEntries(Request $request)
     {
+        Helper::deprecatedLog('importBulkWarehouseEntries');
         set_time_limit(0);
         \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkWarehouseEntries started...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
@@ -238,7 +248,7 @@ class ImportController extends BaseController
                 $tracking = $entry["tracking"];
                 $boxes = $entry["boxes"];
 
-                $entryBefore = \App\BulkWarehouseEntry::where("trackingNumber", $tracking)->first();
+                $entryBefore = \App\InboundOrder::where("trackingNumber", $tracking)->first();
 
                 if ($entryBefore) {
                     Helper::writeLog("import-" . static::USER_ID . "-from-csv", $entryBefore->entryId . " / " . $tracking . " 已存在，跳过创建...");
@@ -251,7 +261,7 @@ class ImportController extends BaseController
                 }
 
                 \DB::transaction(function () use ($tracking, $boxes) {
-                    $warehouseEntry = new \App\BulkWarehouseEntry([
+                    $warehouseEntry = new \App\InboundOrder([
                         "user_id" => static::USER_ID,
                         "warehouse_id" => static::WAREHOUSE_ID,
                         "is_transport" => static::IS_TRANSPORT,
@@ -262,14 +272,14 @@ class ImportController extends BaseController
                     $warehouseEntry->save();
 
                     foreach ($boxes as $index => $box) {
-                        $entryBox = new \App\BulkWarehouseEntryBox(["boxId" => $index + 1]);
+                        $entryBox = new \App\InboundOrderBox(["boxId" => $index + 1]);
                         $entryBox->entry_id = $warehouseEntry->id;
                         $entryBox->save();
 
-                        $commodity = \App\BulkCommodity::where("user_id", static::USER_ID)
+                        $commodity = \App\Commodity::where("user_id", static::USER_ID)
                             ->where("SKU", $box["sku"])
                             ->first();
-                        $boxItem = new \App\BulkWarehouseEntryBoxItem([
+                        $boxItem = new \App\InboundOrderBoxItem([
                             "commodity_id" => $commodity->id,
                             "count" => $box["qty"]
                         ]);
@@ -309,6 +319,7 @@ class ImportController extends BaseController
      */
     public function importBulkOutboundOrders(Request $request)
     {
+        Helper::deprecatedLog('importBulkOutboundOrders');
         set_time_limit(0);
         \App\Services\Notify\Feishu::sendNotifyText("import-" . static::USER_ID . "-from-csv importBulkOutboundOrders started...", Feishu::LEVEL_INFO, [
             Feishu::TAG_BULK_OUTBOUND_ORDER,
@@ -337,7 +348,7 @@ class ImportController extends BaseController
                     $tracking = $order["tracking"];
                     $loadno = $order["load_no"];
 
-                    $deliveryBox = \App\BulkOutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
+                    $deliveryBox = \App\OutboundOrderDeliveryBox::where("tracking_no", $tracking)->first();
                     if ($deliveryBox) {
                         Helper::writeLog("import-" . static::USER_ID . "-from-csv", $tracking . " 已存在，跳过创建...");
                         return;
@@ -355,7 +366,7 @@ class ImportController extends BaseController
                     $order->state = static::ORDER_STATE;
                     $order->save();
 
-                    $delivery = new \App\BulkOutboundOrderDelivery([
+                    $delivery = new \App\OutboundOrderDelivery([
                         "sub_box_type" => false,
                         "shipping_channel_key" => static::SHIPPING_CHANNEL_KEY,
                         "warehouse_code" => static::WAREHOUSE_CODE,
@@ -369,20 +380,20 @@ class ImportController extends BaseController
                     $delivery->shipTo()->save($deliveryAddress);
 
                     foreach ($boxes as $box) {
-                        $newBox = new \App\BulkOutboundOrderDeliveryBox();
+                        $newBox = new \App\OutboundOrderDeliveryBox();
                         $newBox->type = "box";
                         $newBox->tracking_no = $tracking;
                         $newBox->label_image_url = static::DEFAULT_LABEL_URL;
                         $delivery->boxes()->save($newBox);
 
-                        $deliveryItem = new \App\BulkOutboundOrderDeliveryItem([
+                        $deliveryItem = new \App\OutboundOrderDeliveryItem([
                             "commodity_id" => $box["commodity_id"],
                             "count" => $box["qty"],
                         ]);
                         /** @psalm-suppress InvalidArgument */
                         $delivery->items()->save($deliveryItem);
 
-                        $boxItem = new \App\BulkOutboundOrderDeliveryBoxItem();
+                        $boxItem = new \App\OutboundOrderDeliveryBoxItem();
                         $boxItem->commodity_id = $box["commodity_id"];
                         $boxItem->count = $box["qty"];
                         /** @psalm-suppress InvalidArgument */

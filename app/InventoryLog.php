@@ -2,9 +2,12 @@
 
 namespace App;
 
+use App\Jobs\Temu\WarehouseInventoryChangePush;
+use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
-use App\Services\DataType\Observers\CreateDataTypeObserver;
+use App\Services\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * @property string $change_method
@@ -12,6 +15,7 @@ use App\Traits\HasSnowflakePrimary;
 class InventoryLog extends AppModel
 {
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     // 小包头程上架
     public const CHANGE_METHOD_WARE_HOUSE_ENTRY = 'warehouse-entry';
@@ -47,10 +51,12 @@ class InventoryLog extends AppModel
     //异常货物认领
     public const CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED = 'error-commodity-matched';
 
-    public const CHANGE_METHOD_AUTO_TRANSFER = 'auto-transfer';
     //零星上架
     public const CHANGE_METHOD_SCATTERED_PUT_AWAY = 'scattered-put-away';
     public const CHANGE_METHOD_INVENTORY_CHECK = 'inventory-check';
+
+    //清空用户所有产品库存
+    public const CHANGE_EMPTY_COMMODITY_STORAGE = 'empty-commodity-storage';
 
     public const AREA_STACK = 'stack';
     public const AREA_RACK = 'rack';
@@ -120,19 +126,6 @@ class InventoryLog extends AppModel
         return $query->whereRaw(sprintf("\"change_method\"||'' in ('%s')", implode("','", $this->hideAutoOperationChangeMethod)));
     }
 
-    public function humanWarehouseArea()
-    {
-        switch ($this->storage_area) {
-            case static::AREA_RACK:
-                return '流通区';
-            case static::AREA_STACK:
-                return '密集区';
-            case static::AREA_BULK:
-                return '大宗货物';
-        }
-        return '-';
-    }
-
     public function humanChangeMethod()
     {
         switch ($this->change_method) {
@@ -189,8 +182,13 @@ class InventoryLog extends AppModel
     {
         parent::boot();
         static::addGlobalScope(new \App\Scopes\DataAccessScope());
-        self::observe(CreateDataTypeObserver::class);
         self::observe(UserDisableObserver::class);
+        self::created(function ($model) {
+            if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {
+                // 分发库存变动队列
+                WarehouseInventoryChangePush::dispatch($model)->onQueue('temu:warehouse-inventory-change');
+            }
+        });
     }
 
     public function warehouse()

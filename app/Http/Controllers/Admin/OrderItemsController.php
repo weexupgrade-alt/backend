@@ -11,13 +11,12 @@ use App\Http\Requests\Admin\OrderItem\ShowRequest;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\StorageManager\StorageManager;
-use App\Services\Sales\AliExpressService;
 use App\Warehouse;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -113,35 +112,10 @@ class OrderItemsController extends Controller
             // 普通退件订单进行重复无效的扣费，ali退件订单进行真实扣费
             if ($item->orderable_type == ReturnOrder::class) {
                 $chargeType = ChargeManager::CHARGE_TERM_MUTIPLE;
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
-                    $chargeType = '';
-                    $order->savePriceTable();
-                }
 
                 $chargeManager = $order->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
                 $chargeManager->doCharge($chargeType);
-
-                // ali订单上架回调通知
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
-                    $info  = $order->extend_info;
-                    $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
-                    if ($asnNo) {
-                        $aliService = new AliExpressService();
-
-                        $params = [
-                            'storeCode'  => 'WMWHSE15',
-                            'locationID' => 'IL1',
-                            'asnlist'    => [
-                                [
-                                    'asnNo' => $asnNo,
-                                ],
-                            ],
-                        ];
-
-                        $aliService->orderSuccessCallback($params);
-                    }
-                }
             }
 
             if ($order->allMounted()) {
@@ -194,7 +168,7 @@ class OrderItemsController extends Controller
             );
 
             // 大宗小包合并tag，在这里创建批次记录
-            $storageBatch = new WarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $order->user_id;
             $storageBatch->warehouse_id = $order->warehouse_id;
             $storageBatch->source = InventoryLog::CHANGE_METHOD_RETURN_ORDER;
@@ -204,7 +178,7 @@ class OrderItemsController extends Controller
 
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
+                WarehouseStorage::tryHoldJudge($shelvesData, $order->warehouse_id);
                 $mountCount = 0; // 上架数量
                 foreach ($shelvesData as $shelves) {
                     $count = $shelves['count'];
@@ -263,27 +237,6 @@ class OrderItemsController extends Controller
                 $chargeManager = $order->getChargeManager();
                 $chargeManager->setMeta(['warehouse_id' => $order->warehouse_id]);
                 $chargeManager->doCharge($chargeType);
-
-                // ali订单上架回调通知
-                if ($order->source == ReturnOrder::SOURCE_ALI) {
-                    $info  = $order->extend_info;
-                    $asnNo = isset($info['order']['asnNo']) ? $info['order']['asnNo'] : '';
-                    if ($asnNo) {
-                        $aliService = new AliExpressService();
-
-                        $params = [
-                            'storeCode'  => 'WMWHSE15',
-                            'locationID' => 'IL1',
-                            'asnlist'    => [
-                                [
-                                    'asnNo' => $asnNo,
-                                ],
-                            ],
-                        ];
-
-                        $aliService->orderSuccessCallback($params);
-                    }
-                }
             }
 
             if ($order->allMounted()) {

@@ -4,10 +4,10 @@ namespace App\Services;
 
 use App\Helper;
 use App\Warehouse;
-use DOMDocument;
-use GuzzleHttp\Client;
 use DiDom\Document;
+use DOMDocument;
 use Exception;
+use GuzzleHttp\Client;
 
 class ExchangeRate
 {
@@ -55,16 +55,19 @@ class ExchangeRate
     public static function getChinaBankRate($currency)
     {
         try {
-            $currencyName = Warehouse::getCurrencyName()[$currency];
+            \App\Helper::writeLog('payment', 'getChinaBankRate，currency ' . $currency . ', start ');
+
             $client = new Client();
-            $response = $client->post('https://srh.bankofchina.com/search/whpj/search_cn.jsp', ['form_params' => [
+            $response = $client->post('https://srh.bankofchina.com/search/whpj/search_en.jsp', ['form_params' => [
                 'erectDate' => '',
                 'nothing' => '',
-                'pjname' => $currencyName
+                'pjname' => $currency
             ]]);
 
             $body = (string) $response->getBody();
+            // 英文版的报错信息也是中文
             if (str_contains($body, "搜索出错")) {
+                \App\Helper::writeLog('payment', 'getChinaBankRate，currency ' . $currency . ', error');
                 return null;
             }
 
@@ -76,11 +79,14 @@ class ExchangeRate
                 ->item(3)
                 ->nodeValue;
             $rate = trim($rate);
+            \App\Helper::writeLog('payment', 'getChinaBankRate，currency ' . $currency . ', rate ：' . $rate);
         } catch (Exception $exception) {
+            \App\Helper::writeLog('payment', 'getChinaBankRate，currency ' . $currency . ', exception：' . $exception->getMessage());
             return null;
         }
 
         if (!is_numeric($rate)) {
+            \App\Helper::writeLog('payment', 'getChinaBankRate，currency ' . $currency . ', error，not number ：' . $rate);
             return null;
         }
 

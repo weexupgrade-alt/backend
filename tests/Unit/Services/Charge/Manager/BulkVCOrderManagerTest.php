@@ -2,13 +2,12 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
+use App\BulkOutboundOrder;
+use App\OutboundOrderDelivery;
+use App\Services\Charge\Manager\BulkVCOrderManager;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
-use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\Helper;
 use Tests\FeatureTestCase;
-use App\Services\Charge\Manager\BulkVCOrderManager;
 
 class BulkVCOrderManagerTest extends FeatureTestCase
 {
@@ -53,7 +52,7 @@ class BulkVCOrderManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
+            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
             $manager = Mockery::mock(BulkVCOrderManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $order->deliveries = collect(array_fill(0, $item['deliveries_count'], $delivery));

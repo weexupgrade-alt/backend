@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands\Manuals\Caches;
 
-use App\BatchOutboundOrder;
 use App\Helper;
+use App\OutboundOrderPickingBatch;
 use Illuminate\Console\Command;
 
 class RefreshBatchOrderCaches extends Command
@@ -49,7 +49,7 @@ class RefreshBatchOrderCaches extends Command
             throw new \Exception('limit number is too big.');
         }
 
-        $c = BatchOutboundOrder::query()
+        $c = OutboundOrderPickingBatch::query()
             ->select('id')
             ->offset($offset)
             ->limit($limit)

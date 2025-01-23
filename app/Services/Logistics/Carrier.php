@@ -2,13 +2,12 @@
 
 namespace App\Services\Logistics;
 
-use App\ShippingOrderInterface;
-use GuzzleHttp\Client;
-use Psr\Http\Message\ResponseInterface;
 use App\Exceptions\LogicException;
 use App\Helper;
-use DB;
+use App\ShippingOrderInterface;
+use GuzzleHttp\Client;
 use Log;
+use Psr\Http\Message\ResponseInterface;
 
 abstract class Carrier
 {
@@ -167,11 +166,6 @@ abstract class Carrier
         return $this->order->getShippingChannel()->isInternationalChannel();
     }
 
-    protected function isDomesticShipping()
-    {
-        return !$this->isInternationalShipping();
-    }
-
     protected function getMeta()
     {
         return [
@@ -211,10 +205,6 @@ abstract class Carrier
 
     protected function getPackageDescription()
     {
-        if ($this->order->getOrderType() == \App\DirectOrder::class) {
-            return 'gift';
-        }
-
         return $this->order->shipItems()->map(function ($item) {
             return $item->commodity->SKU;
         })->implode(',');

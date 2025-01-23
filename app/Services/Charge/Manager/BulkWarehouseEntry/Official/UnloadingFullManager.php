@@ -2,14 +2,18 @@
 
 namespace App\Services\Charge\Manager\BulkWarehouseEntry\Official;
 
-use App\BulkWarehouseEntry;
-use App\Services\UserPanel\UserPanelService;
+use App\InboundOrder;
 use App\Services\Charge\Manager\WarehouseEntry\Official\UnloadingFullManager as WarehouseUnloadingFullManager;
+use App\Services\UserPanel\UserPanelService;
 
+/**
+ * @deprecated
+ */
 class UnloadingFullManager extends WarehouseUnloadingFullManager
 {
-    public function __construct(BulkWarehouseEntry $bulkEntry)
+    public function __construct(InboundOrder $bulkEntry)
     {
+        \App\Helper::deprecatedLog('BulkWarehouseEntry.Official.UnloadingFullManager');
         parent::__construct($bulkEntry);
         $this->chargeable = $bulkEntry;
         $this->containerStandard = $bulkEntry->container_standard;

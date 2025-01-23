@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Home;
 
-use App\AccountChargeOrder;
+use App\ChargeOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Payment\JoinPayUniService;
@@ -55,7 +55,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
         );
         $response->assertStatus(302);
-        $checkCount = AccountChargeOrder::query()->where(['payment' => 'paypay', 'pay_state' => 'unpaid'])->count();
+        $checkCount = ChargeOrder::query()->where(['payment' => 'paypay', 'pay_state' => 'unpaid'])->count();
         $this->assertEquals($checkCount, 1);
     }
 
@@ -73,7 +73,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             $response->assertStatus(400);
         } else {
             $response->assertStatus(200);
-            $checkCount = AccountChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
+            $checkCount = ChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
             $this->assertEquals($checkCount, 1);
         }
     }
@@ -91,7 +91,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             ['amount' => 4201.15, 'payment' => 'joinpay-union', 'currency' => Warehouse::CURRENCY_USD, 'bank' => 'BOC_NET_B2C']
         );
         $response->assertStatus(200);
-        $checkCount = AccountChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
+        $checkCount = ChargeOrder::query()->where(['payment' => 'joinpay', 'pay_state' => 'unpaid'])->count();
         $this->assertFileExists($storage_path);
         $log = file_get_contents($storage_path);
         $this->assertStringContainsString("80000|4201.15|USD", $log);
@@ -115,7 +115,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             ['amount' => 100, 'payment' => 'paypal', 'currency' => Warehouse::CURRENCY_USD]
         );
         $response->assertStatus(302);
-        $accountChargeOrder = AccountChargeOrder::query()->where([
+        $accountChargeOrder = ChargeOrder::query()->where([
             'payment' => 'paypay',
             'pay_state' => 'unpaid',
             'user_id' => $this->user->id,
@@ -162,7 +162,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         ]));
         \Mockery::close();
         $response->assertStatus(302);
-        $accountChargeOrder = AccountChargeOrder::query()->where([
+        $accountChargeOrder = ChargeOrder::query()->where([
             'payment' => 'paypay',
             'pay_state' => 'paid',
             'charge_order_id' => $accountChargeOrder->charge_order_id,
@@ -209,7 +209,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             file_put_contents($storage_path, "");
 
             $response->assertStatus(200);
-            $accountChargeOrder = AccountChargeOrder::query()->where([
+            $accountChargeOrder = ChargeOrder::query()->where([
                 'payment' => 'joinpay',
                 'pay_state' => 'unpaid',
                 'user_id' => $this->user->id,
@@ -264,7 +264,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             \Mockery::close();
             $response->assertStatus(200);
             $response->assertSeeText('success');
-            $accountChargeOrder = AccountChargeOrder::query()->where([
+            $accountChargeOrder = ChargeOrder::query()->where([
                 'payment' => 'joinpay',
                 'pay_state' => 'paid',
                 'user_id' => $this->user->id,
@@ -311,7 +311,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
             ['amount' => 100, 'payment' => 'joinpay-union', 'currency' => Warehouse::CURRENCY_USD, 'bank' => 'BOC_NET_B2C']
         );
         $response->assertStatus(200);
-        $accountChargeOrder = AccountChargeOrder::query()->where([
+        $accountChargeOrder = ChargeOrder::query()->where([
             'payment' => 'joinpay',
             'pay_state' => 'unpaid',
             'user_id' => $this->user->id,
@@ -360,7 +360,7 @@ class OnlineChargeControllerTest extends FeatureTestCase
         \Mockery::close();
         $response->assertStatus(200);
         $response->assertSeeText('success');
-        $accountChargeOrder = AccountChargeOrder::query()->where([
+        $accountChargeOrder = ChargeOrder::query()->where([
             'payment' => 'joinpay',
             'pay_state' => 'paid',
             'user_id' => $this->user->id,

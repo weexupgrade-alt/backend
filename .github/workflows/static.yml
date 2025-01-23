@@ -2,12 +2,14 @@ name: Static analysis
 
 on:
   push:
-    branches: [ "master","develop" ]
+    branches: [ "master", "develop", "master**", "develop**" ]
   pull_request:
     branches:
       - "develop"
       - "master"
       - "subject/**"
+      - "develop**" # 匹配 develop 开头的分支
+      - "master**" # 匹配 master 开头的分支
 
 env:
   php-version: '8.0'
@@ -18,7 +20,7 @@ concurrency:
 
 jobs:
   codesniffer:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - name: Install PHP_CodeSniffer
@@ -46,7 +48,7 @@ jobs:
           done
 
   psalm:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
@@ -80,7 +82,7 @@ jobs:
 
   phpstan:
     name: PHPStan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4

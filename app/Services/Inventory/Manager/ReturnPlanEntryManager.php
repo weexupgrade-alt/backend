@@ -2,19 +2,13 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
-use App\BulkWarehouseBox;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\InventoryLog;
-use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 
 class ReturnPlanEntryManager extends InventoryManager
 {
@@ -36,7 +30,7 @@ class ReturnPlanEntryManager extends InventoryManager
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->inventoryChangeCount,
-            WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY,
+            WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY,
             $this->getMeta(),
             null,
             $sourceId,
@@ -55,16 +49,16 @@ class ReturnPlanEntryManager extends InventoryManager
     {
         // 修改清点单状态，
         $stockTakeId = $this->externalData['stocktake_id'];
-        /** @var WarehouseEntriesStocktake|null $stockTake */
-        $stockTake = WarehouseEntriesStocktake::query()->find($stockTakeId);
+        /** @var InboundOrderStocktake|null $stockTake */
+        $stockTake = InboundOrderStocktake::query()->find($stockTakeId);
         if ($stockTake == null) {
             throw new LogicException('没有查找到对应清点单');
         }
         // 如果是转运 这里应该分开来处理, 转运不需要清点详情
         // 修改清点单详情的商品上架数量
         $stockTakeItemId = $this->externalData['stocktake_item_id'];
-        /** @var WarehouseEntriesStocktakeItem|null  $stockTakeItem */
-        $stockTakeItem = WarehouseEntriesStocktakeItem::query()->find($stockTakeItemId);
+        /** @var InboundOrderStocktakeItem|null  $stockTakeItem */
+        $stockTakeItem = InboundOrderStocktakeItem::query()->find($stockTakeItemId);
         if (empty($stockTakeItem)) {
             throw new LogicException('清点详情不存在');
         }

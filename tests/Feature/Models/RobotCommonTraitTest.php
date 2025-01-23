@@ -2,13 +2,12 @@
 
 namespace Tests\Feature\Models;
 
-use App\BulkCommodity;
 use App\Commodity;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Http\Controllers\Traits\RobotCommonTrait;
 use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class RobotCommonTraitTest extends FeatureTestCase
 {
@@ -96,7 +95,7 @@ class RobotCommonTraitTest extends FeatureTestCase
     {
         $barcode = 'X1010';
         $this->expectExceptionMessage("商品条码{$barcode}已经被占用");
-        BulkCommodity::create([
+        Commodity::create([
             'SKU' => $this->faker->numberBetween(500000, 50000000),
             'barCode' => $barcode,
             'declareEnglishName' => $this->faker->name(),
@@ -130,7 +129,7 @@ class RobotCommonTraitTest extends FeatureTestCase
     public function testBulkCommodityUpdateFail()
     {
         $barcode = 'P99999';
-        $bulkCommodity = factory(BulkCommodity::class)->create();
+        $bulkCommodity = factory(Commodity::class)->create();
         $this->expectExceptionMessage("商品条码{$barcode}已经被占用");
         $bulkCommodity->barCode = $barcode;
         $bulkCommodity->save();

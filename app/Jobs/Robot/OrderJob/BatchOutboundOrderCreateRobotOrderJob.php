@@ -2,8 +2,8 @@
 
 namespace App\Jobs\Robot\OrderJob;
 
-use App\BatchOutboundOrder;
 use App\Helper;
+use App\OutboundOrderPickingBatch;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -42,8 +42,8 @@ class BatchOutboundOrderCreateRobotOrderJob implements ShouldQueue
     public function handle()
     {
         try {
-            /** @var BatchOutboundOrder $batchOutboundOrder */
-            $batchOutboundOrder = BatchOutboundOrder::query()
+            /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+            $batchOutboundOrder = OutboundOrderPickingBatch::query()
                 ->where('id', $this->recipients['batch_outbound_order_id'])
                 ->firstOrFail();
 

@@ -7,7 +7,7 @@ use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -26,10 +26,6 @@ class InventoryLogsController extends BaseController
 
         $startDate = null;
         $endDate = null;
-
-        //$oldModel = new OldWarehouseInventoryLog();
-        // 新表旧表对齐字段
-        //$fields = Schema::getColumnListing($oldModel->getTable());
 
         $logsQuery = WarehouseInventoryLog::query()
             ->whereIn('event', [
@@ -54,8 +50,17 @@ class InventoryLogsController extends BaseController
                             ->orWhereIn('SKU', $multiSkuOrBarCode);
                     } else {
                         $multiSkuOrBarCode = array_pop($multiSkuOrBarCode);
-                        $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
+                        $findCommodityQuery = Commodity::query()->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
                             ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
+                        $findCommodityCount = $findCommodityQuery->count();
+                        //如果查询数量小于100，则使用in查询，否则like查询。解决子查询时查询不会命中索引问题
+                        if ($findCommodityCount < 100) {
+                            $findCommodityIds = $findCommodityQuery->select("id")->pluck("id");
+                            $query->whereIn('id', $findCommodityIds);
+                        } else {
+                            $query->where('barCode', 'like', '%' . $multiSkuOrBarCode . '%')
+                                ->orWhere('SKU', 'like', '%' . $multiSkuOrBarCode . '%');
+                        }
                     }
                 });
             });
@@ -68,6 +73,9 @@ class InventoryLogsController extends BaseController
             } else {
                 if (($newChangeMethod = InventoryLog::getCombineAfterChangeMethod($changeMethod)) && !empty($newChangeMethod)) {
                     $logsQuery->whereIn('change_method', $newChangeMethod);
+                } elseif (in_array($changeMethod, [WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD, WarehouseInventoryLog::SCATTERED_PUT_AWAY_SUB])) {
+                    $logsQuery->where('change_method', InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY)
+                        ->where($changeMethod == WarehouseInventoryLog::SCATTERED_PUT_AWAY_ADD ? 'add_quantity' : 'deduce_quantity', '>', 0);
                 } else {
                     $logsQuery->where('change_method', $changeMethod);
                 }
@@ -78,7 +86,7 @@ class InventoryLogsController extends BaseController
             // 储位编号转为储位id
             //$logsQuery->where('container_id', $containerId);
             $logsQuery->whereIn('container_id', function ($query) use ($warehouseId, $containerId) {
-                return $query->from((new WarehousesStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
+                return $query->from((new WarehouseStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
                     ->where(function ($query) use ($containerId) {
                         $query->where('container_id', $containerId)->orWhere('letter_container_id', $containerId);
                     });
@@ -110,7 +118,7 @@ class InventoryLogsController extends BaseController
         });
 
         // 批量查询储位
-        $containers = WarehousesStorage::query()
+        $containers = WarehouseStorage::query()
             ->whereIn('id', $containerIds)
             ->get();
 

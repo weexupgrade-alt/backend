@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Commodity;
-use App\Models\WarehouseBindChannel;
-use App\Warehouse;
-use Auth;
 use App\Exceptions\LogicException;
+use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 use App\User;
+use App\Warehouse;
+use Auth;
 use Illuminate\Http\Request;
 
 class ShippingChannelsController extends ApiController
@@ -42,7 +42,7 @@ class ShippingChannelsController extends ApiController
             });
 
         // 拿取仓库绑定渠道
-        $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+        $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         // 在这里筛选仓库绑定渠道
         foreach ($channels as $k => $channel) {
             $channelKey = $channel->toArray()['key'];
@@ -122,13 +122,15 @@ class ShippingChannelsController extends ApiController
         )->filter(function (ShippingChannel $channel) {
             return $channel->getAttribute('disabled') != 'true';
         })->filter(function (ShippingChannel $channel) {
-            return $channel->getAttribute('key') !== 'PAC_SS';
+            /** @var ShippingChannel $channel */
+            // 去掉渠道显性判断 PAC_SS 8. 是否用户自定义渠道 否
+            return !$channel->isUserDefined();
         });
 
         // 根据当前仓库拿取对应仓库绑定的渠道
         $channelKeys = [];
         if ($warehouseId) {
-            $channelKeys = WarehouseBindChannel::getWarehouseBindChannelList($warehouseId);
+            $channelKeys = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
         }
 
         foreach ($channels as $key => $channel) {
@@ -248,6 +250,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public $width;
     public $height;
     public $length;
+    public $actual_weight;
     /**
      * @var
      */
@@ -263,6 +266,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
      */
     private $state;
     public $user_id;
+    public $total_volume;
 
     public function __construct($weight, $width, $height, $length, $postalCode, $countryCode, $state, $channel)
     {
@@ -272,6 +276,7 @@ class EmptyOrderAdapter implements ShippingOrderInterface
         $this->length = $length;
         $this->postalCode = $postalCode;
         $this->channel = $channel;
+        $this->total_volume = $height * $width * $length;
 
         $this->state = $state;
         $this->countryCode = $countryCode;
@@ -350,6 +355,36 @@ class EmptyOrderAdapter implements ShippingOrderInterface
     public function isSigcon()
     {
         return false;
+    }
+
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
+    }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
     }
 }
 // @codingStandardsIgnoreEnd

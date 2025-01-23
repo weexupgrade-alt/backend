@@ -2,19 +2,16 @@
 
 namespace Tests\Unit\Services\Inventory\Manger;
 
-use App\BulkCommodity;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
+use App\Commodity;
 use App\InventoryLog;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Services\Inventory\BulkWarehouseManager;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\PutawayWarehouseStorageBatch;
 use App\Services\Inventory\WarehouseManager;
 use App\User;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
@@ -43,17 +40,17 @@ class BulkWarehouseManagerTest extends FeatureTestCase
 
     public function testPutAway()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
 
-        $storageBatch = new BulkWarehousesPutStorageBatch();
+        $storageBatch = new PutawayWarehouseStorageBatch();
         $storageBatch->user_id = $this->user->id;
         $storageBatch->warehouse_id = $container->warehouse_id;
         $storageBatch->source = InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY;
@@ -88,19 +85,19 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
         $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
         $orderId = $snowflake->id();
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 1000,
         ]);
-        $batch = factory(BulkStorageBoxItem::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $commodity->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -117,9 +114,9 @@ class BulkWarehouseManagerTest extends FeatureTestCase
         $container->save();
         $commodity->addWarehouseMountedCount(100, 1);
         // 构造 下架方案
-        WarehousesStorageCommoditiesBacklog::create([
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+        WarehouseStorageCommodityBacklog::create([
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
             'source_id' => $orderId,
             'container_id' => $container->container_id,
             'commodity_id' => $commodity->id,
@@ -139,7 +136,7 @@ class BulkWarehouseManagerTest extends FeatureTestCase
             1,
             InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,
             $orderId,
-            WarehousesStorageCommoditiesBacklog::SOURCE_BULK_COMMODITY_DISCARD,
+            WarehouseStorageCommodityBacklog::SOURCE_BULK_COMMODITY_DISCARD,
         );
 
         // 应当更新了 total_mounted_count;

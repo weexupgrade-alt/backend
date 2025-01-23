@@ -3,25 +3,26 @@
 namespace App;
 
 use App\Exceptions\LogicException;
-use App\Models\OrderLogistics;
-use Illuminate\Support\Facades\Log;
-use App\Traits\HasPriceTable;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\Services\Charge\IChargeable;
+use App\Exceptions\UserStatementException;
+use App\Models\OutboundOrderLogistics;
 use App\Services\Charge\Manager\ChargeManager;
 use App\Services\Inventory\AssignWarehouse;
-use App\Services\Lock\SimpleRoughLock;
 use App\Services\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
+use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use App\Traits\ImagesToPdf;
 use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
+use App\PackingMaterial;
+use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use App\Exceptions\UserStatementException;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * Class ShippingOrder
@@ -32,7 +33,15 @@ use App\Exceptions\UserStatementException;
  * @property      string|null $charged_error
  * @property      string|null $charged_failed_at
  * @property      \Illuminate\Support\Carbon|null $deleted_at
+ * @property      string $package_type
+ * @property      string $shipping_channel_key
+ * @property boolean $is_transport
+ * @property User $user
+ * @property mixed $actual_weight
+ * @method array chargeItems()
  * @package App
+ * @property Collection|null $deliveries
+ * @property Collection|null $boxes
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
@@ -72,7 +81,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public const CACHE_FIELD_TRACKINGS = 'cached_trackings';
     public const CACHE_FIELD_COMMODITIES = 'cached_commodities';
 
-    public const TYPE_DIRECT_ORDER = 'direct_order';
     public const TYPE_RETURN_ORDER = 'return_order';
 
     public const PACKAGE_TYPE_CUSTOM = 'custom'; //添加包材（仓库自选）
@@ -146,7 +154,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         'remark',
         'shop_name',
         'scan_order_at',
-        'sku_info',
         'is_package',
         'is_imported',
         'erp_order_id',
@@ -367,13 +374,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return [
             static::STATE_DRAFT,
             static::STATE_WAITING_FOR_SORT,
-            static::STATE_SORTING,
         ];
     }
 
     public static function adminCanDeleteStates()
     {
         $r = static::canDeleteStates();
+        $r[] = static::STATE_SORTING;
         $r[] = static::STATE_SORTED;
         return $r;
     }
@@ -392,6 +399,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public static function adminCanNotDeleteStates()
     {
         return [
+            static::STATE_UNCHARGED,
             static::STATE_FINISHED,
         ];
     }
@@ -463,8 +471,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return in_array($this->state, [
             static::STATE_DRAFT,
             static::STATE_CONFIRMING,
+            static::STATE_ACCOUNTING_INVENTORY,
+            static::STATE_WAITING_FOR_SORT,
+            static::STATE_SORTING,
             static::STATE_SORTED,
             static::STATE_UNCHARGED,
+            static::STATE_CHARGING,
             static::STATE_FINISHED,
             BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
             BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
@@ -481,17 +493,28 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function canExportSubox()
     {
-        if ($this->isSmallOrder()){
-            return false;
+        if ($this->isSmallOrder()) {
+            //小包
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_CONFIRMING,
+                    static::STATE_ACCOUNTING_INVENTORY,
+                    static::STATE_CHARGING
+                ]
+            );
+        } else {
+            //大宗
+            return !in_array(
+                $this->state,
+                [
+                    static::STATE_DRAFT,
+                    static::STATE_WAITING_FOR_SUB_BOX,
+                    static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                ]
+            );
         }
-        return !in_array(
-            $this->state,
-            [
-                static::STATE_DRAFT,
-                static::STATE_WAITING_FOR_SUB_BOX,
-                static::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            ]
-        );
     }
 
     // 可打印拣货单
@@ -508,8 +531,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         );
     }
 
+    /**
+     * @return bool
+     * @deprecated 未查到有调用
+     */
     public function canCacheShippingCharge()
     {
+        \App\Helper::deprecatedLog('ShippingOrder::canCacheShippingCharge');
         return in_array(
             $this->state,
             [
@@ -571,6 +599,21 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             [
                 static::TYPE_CUSTOMER_LABEL,
                 static::TYPE_BILL_TO_THIRD,
+            ]
+        );
+    }
+
+    public function canDuplicate()
+    {
+        if ($this->order_type == static::TYPE_TRANSFER && $this->is_transport) {
+            return false;
+        }
+        return in_array(
+            $this->order_type,
+            [
+                static::TYPE_OUTBOUND_ORDER,
+                static::TYPE_BILL_TO_THIRD,
+                static::TYPE_TRANSFER
             ]
         );
     }
@@ -682,8 +725,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }
     }
 
+    /**
+     * @param $air
+     * @deprecated 未查到有调用
+     */
     public static function humanStateAir($air)
     {
+        \App\Helper::deprecatedLog('ShippingOrder::humanStateAir');
         switch ($air) {
             case static::STATE_SORTED:
                 return trans('outbound-orders.sorted');
@@ -763,9 +811,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             return $this->state;
         }
 
-        if ($this->isUserConfirmedState()) {
-            $showState = 'confirmed';
-        }
 
         if ($this->isShowUserState()) {
             $showState = $this->state;
@@ -799,9 +844,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function logistics()
     {
-        $this->morphMany(OrderLogistics::class, 'order');
+        $this->morphMany(OutboundOrderLogistics::class, 'order');
     }
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphOne
+     */
     public function shipTo()
     {
         return $this->morphOne(OrderAddress::class, 'orderable');
@@ -842,7 +890,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         // 扣费中状态
         $this->runEvent('run_charge');
         // 分发到待扣费队列
-        Jobs\ChargeJob::dispatch($this)->onQueue('charge');
+        Jobs\ChargeJob::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('charge');
     }
 
     // IChargeable implements
@@ -862,11 +910,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $this->save();
     }
 
-    public function deduceMessage()
-    {
-        return '出库订单' . $this->orderId . '扣费';
-    }
-
     public function getServiceChargeRateAttribute()
     {
         return $this->getServiceChargeRate();
@@ -882,6 +925,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_SHIPPING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_BY_VENDOR,
@@ -894,6 +938,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_HANDLE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
@@ -906,6 +951,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         return $this->user->getDiscount(
             $this->getWarehouseId(),
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_PACKING,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT,
@@ -953,17 +999,25 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isUserDefinedChannelOrder()
     {
-        return $this->shipping_channel_key == 'PAC_SS';
+        // 去掉渠道显性判断 PAC_SS 3. 是否用户自定义渠道
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel && $shippingChannel->isUserDefined(); /** @phpstan-ignore-line */
     }
 
-    public function isUPSGrdChannelOrder()
-    {
-        return $this->shipping_channel_key == 'UPS_GRD';
-    }
+    // 弃用
+    // public function isUPSGrdChannelOrder()
+    // {
+    //     return $this->shipping_channel_key == 'UPS_GRD';
+    // }
 
     public function canEditOrderManually()
     {
-        return $this->shipping_channel_key == 'PAC_SS' || $this->shipping_channel_key == 'ZIPTO_HD_LTL';
+        // 去掉渠道显性判断 PAC_SS 4. 是否可以手动修改订单
+        // 去掉渠道显性判断 ZIPTO_HD_LTL 3. 是否可以手动修改订单
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+        return $shippingChannel && $shippingChannel->canEditOrderManually(); /** @phpstan-ignore-line */
     }
 
     public function getPricesTableAttribute()
@@ -1002,8 +1056,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function isBillThirdParty()
     {
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->getShippingChannel();
+        // 去掉渠道显性判断 UPS_GRD 6. 是否为 api 设置 bill thrid party 信息 是
         // FBA或Other 且订单来自2号或3号仓库
-        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $this->isUPSGrdChannelOrder()) {
+        if (($this->order_type == static::TYPE_OUTBOUND_ORDER) && in_array($this->warehouse_id, [2, 3]) && $shippingChannel->isSetBillThirdPartyInApi()) {
             return true;
         }
 
@@ -1101,13 +1158,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }, 0);
     }
 
-    public function totalCommoditiesCount()
-    {
-        return $this->items->reduce(function ($carry, $item) {
-            return $item->count + $carry;
-        }, 0);
-    }
-
     /**
      * @param $items Collection
      * @return float
@@ -1121,6 +1171,27 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             $weight = $item->commodity ? $item->commodity->weight : 0;
             return ($weight * $item->count) + $carry;
         }, 0);
+    }
+
+    /**
+     * @param $items Collection
+     * @param $packageType string
+     * @param $warehouse App\Warehouse
+     * @return float
+     */
+    public static function itemsSumWeightWithPackage($items, $packageType, $warehouse)
+    {
+        $itemsWeight = static::itemsSumWeight($items);
+        $packingMaterialsConfig = config('packing_materials');
+        $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
+        if ($packingMaterialBarcode) {
+            $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
+                return PackingMaterial::all(); // 从数据库中获取所有包材
+            });
+            $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
+            $itemsWeight += $packingMaterial ? floatval($packingMaterial->weight) : 0;
+        }
+        return $itemsWeight;
     }
 
 
@@ -1255,9 +1326,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      *
      * @param integer|float $volWeightParameter
      * @return float
+     * @deprecated 未查到有调用
      */
     public function getVolumeWeight($volWeightParameter)
     {
+        \App\Helper::deprecatedLog('ShippingOrder::getVolumeWeight');
         $volume = $this->calcVolume(); // 体积 立方厘米
         // 处以体积参数后 单位为kg 转换为g
         return round($volume / $volWeightParameter, 2) * 1000;
@@ -1309,16 +1382,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         $this->save();
     }
 
-    public function updateShippingCharge($totalCharge)
-    {
-        if (is_null($totalCharge)) {
-            return;
-        }
-
-        $this->shipping_charge = $totalCharge;
-        $this->save();
-    }
-
     /**
      * fetch order's label image and tracking number
      * from logistics provider api
@@ -1363,17 +1426,22 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             if ($this->isUserDefinedChannelOrder()) {
                 return $originUrl;
             }
-
+            // 这里会加一个裁剪参数 https://cdn-assets.iannil.net/label-of-images/2023/11/label-image-of-1071-R825282311060017?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800
+            // 但是前端是直接展示的 不知道这部分代码还有没有用
             return $originUrl . '?' . $this->labelCropParams();
         } else {
             return null;
         }
     }
 
-
-    public function setLabelImageUrlAttribute($value)
+    /**
+     * @desc 保存 label_image_url 时，将 oss 路径转换为相对路径
+     * @param $value
+     * @return void
+     */
+    public function setLabelImageUrlAttribute($value): void
     {
-        $this->attributes['label_image_url'] = str_replace(config('filesystems.disks.oss.domains'), '', $value);
+        $this->attributes['label_image_url'] = Helper::ossPath($value);
     }
 
     public function getRawLabelImageUrlAttribute()
@@ -1506,14 +1574,26 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     abstract protected function getBackendTaskMark();
 
+    /**
+     * @return bool
+     * @throws LogicException
+     * @deprecated 未查到有调用
+     */
     public function isSetZoneTable()
     {
+        \App\Helper::deprecatedLog('ShippingOrder::isSetZoneTable');
         $channel = $this->getShippingChannel();
         return $channel->isSetZoneTable();
     }
 
+    /**
+     * @return bool
+     * @throws LogicException
+     * @deprecated 未查到有调用
+     */
     public function isSetPriceTable()
     {
+        \App\Helper::deprecatedLog('ShippingOrder::isSetPriceTable');
         $channel = $this->getShippingChannel();
         return $channel->isSetPriceTable();
     }
@@ -1539,6 +1619,36 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         return [$this->ref_no,];
     }
 
+    public function getWeight()
+    {
+        return $this->weight;
+    }
+
+    public function getLength()
+    {
+        return $this->length;
+    }
+
+    public function getWidth()
+    {
+        return $this->width;
+    }
+
+    public function getHeight()
+    {
+        return $this->height;
+    }
+
+    public function getActualWeight()
+    {
+        return $this->actual_weight;
+    }
+
+    public function totalVolume()
+    {
+        return $this->total_volume;
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -1553,12 +1663,14 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     {
         if ($orderType == self::TYPE_OUTBOUND_ORDER) {
             return OutboundOrder::class;
-        } elseif (in_array($orderType, [
+        } elseif (
+            in_array($orderType, [
             self::TYPE_CUSTOMER_LABEL,
             self::TYPE_BILL_TO_THIRD,
             self::TYPE_VC,
             self::TYPE_TRANSFER,
-        ])) {
+            ])
+        ) {
             return BulkOutboundOrder::class;
         } else {
             throw new LogicException('Invalid order type');
@@ -1614,5 +1726,4 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         }
         return $ret;
     }
-
 }

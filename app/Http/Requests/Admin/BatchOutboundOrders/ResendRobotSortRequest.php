@@ -2,11 +2,11 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BatchOutboundOrder;
 use App\BulkOutboundOrder;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
 use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
 use App\Rules\ArrayOrEmpty;
 
 class ResendRobotSortRequest extends Request
@@ -30,7 +30,7 @@ class ResendRobotSortRequest extends Request
                 'bail',
                 function ($attribute, $value, $fail) {
                     if (
-                        !$batchOutboundOrder = BatchOutboundOrder::query()
+                        !$batchOutboundOrder = OutboundOrderPickingBatch::query()
                             ->where('id', $value)
                             ->whereIn('batchable_type', [OutboundOrder::class,BulkOutboundOrder::class])
                             ->first()
@@ -38,11 +38,11 @@ class ResendRobotSortRequest extends Request
                         return $fail($this->attributes()[$attribute] . '不存在');
                     }
 
-                    if (BatchOutboundOrder::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
+                    if (OutboundOrderPickingBatch::SORT_WITH_ROBOT != $batchOutboundOrder->sort_with) {
                         return $fail($this->attributes()[$attribute] . '不是「机器人拣货」不支持重新推送');
                     }
 
-                    if (BatchOutboundOrder::STATE_SORTING != $batchOutboundOrder->state) {
+                    if (OutboundOrderPickingBatch::STATE_SORTING != $batchOutboundOrder->state) {
                         return $fail($this->attributes()[$attribute] . '不是「分拣中状态」不支持重新推送');
                     }
                     $this->offsetSet('batchOutboundOrder', $batchOutboundOrder);
@@ -56,7 +56,7 @@ class ResendRobotSortRequest extends Request
                     $robotOrderJobs = RobotOrderJob::query()->whereIn('id', $value)->orderBy('id')->get();
                     // 不指定则重新推送所有处理中作业
                     if (0 == $robotOrderJobs->count()) {
-                        /** @var BatchOutboundOrder $batchOutboundOrder */
+                        /** @var OutboundOrderPickingBatch $batchOutboundOrder */
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
                         if ($batchOutboundOrder) { /** @phpstan-ignore-line */
                             $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
@@ -79,6 +79,6 @@ class ResendRobotSortRequest extends Request
 
     public function attributes(): array
     {
-        return BatchOutboundOrder::$validationAttributes;
+        return OutboundOrderPickingBatch::$validationAttributes;
     }
 }

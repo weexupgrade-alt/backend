@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Jobs\Temu;
+
+use App\BulkOutboundOrder;
+use App\Exceptions\LogicException;
+use App\Jobs\Temu\Http\TemuHttp;
+use App\Jobs\Temu\Log\LogService;
+use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Services\Notify\TemuNotify;
+use App\Services\Temu\Tools\TemuTools;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+
+class BulkOrderCancelStatus implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+    use TemuHttp;
+    use LogService;
+
+
+    private BulkOutboundOrder $bulkOutboundOrder;       // 大宗出库单
+    private string $fromState;                          // 转换前的状态
+    private string $toState;                            // 转换到的状态
+
+
+    /*
+    10 => '接单成功',
+    20 => '组波成功',
+    30 => '拣货完成',
+    40 => '打包完成',
+    50 => '发货完成',
+    55 => '订单取消接单成功（异步）',
+    60 => '订单取消成功',
+    70 => '订单取消失败',
+    99 => '订单异常（带原因）'
+    */
+
+
+
+    /**
+     * 大宗出库单状态信息推送
+     * @param BulkOutboundOrder $outboundOrder
+     * @param string $fromState
+     * @param string $toState
+     * @return void
+     * 4.4 合作仓订单状态变更接口
+     * bg.certified.warehouse.order.status.change
+     */
+    public function __construct(BulkOutboundOrder $outboundOrder, string $fromState, string $toState)
+    {
+        $this->bulkOutboundOrder = $outboundOrder;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
+    }
+
+    /**
+     * Execute the job.
+     *
+     * @return void
+     * @throws LogicException
+     */
+    public function handle(): void
+    {
+        $temuBulkOrderList = TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $this->bulkOutboundOrder->id)->first();
+        $errorMessage = TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK;
+
+        $businessData = [
+            'batchOrderNo' => $temuBulkOrderList->batch_order_no,
+            'cwProviderCode' => config('temu.cw_provider_code'),
+            'cwProviderName' => config('temu.cw_provider_name'),
+            'orderSnList' => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
+            'orderStatus' => 99,
+            'statusChangeTs' => time(),
+            'failCode' => '',
+            'failReason' => $errorMessage
+        ];
+
+        $pushType = 'bulk.outbound.order.rollback.status.change.push';
+        // 飞书推送警告
+        TemuNotify::temuConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('带面单: ' . TemuQueryBulkBatchOrderList::DELETE_REASON_SYSTEM_ROLLBACK), $pushType);
+
+        // 删除出库单逻辑层
+        $temuBulkOrderList->delete_reason = $errorMessage;
+        $temuBulkOrderList->save();
+        /** @var TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder */
+        $temuQueryBulkBatchOrder = $temuBulkOrderList->bulkBatchOrder;
+        $temuQueryBulkBatchOrder->runEvent('cancel');
+
+        $uri = config('temu.common_uri.order-status-change');
+        $request = TemuTools::addRequestCommonParams($businessData, $uri);
+
+        $this->sendRequest($request, [
+            'user_id' => $this->bulkOutboundOrder->user_id,
+            'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
+            'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
+            'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
+            'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,
+            'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
+            'fromState' => $this->fromState,
+            'toState' => $this->toState,
+        ], $pushType);              // 特殊标记
+    }
+}

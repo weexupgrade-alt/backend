@@ -9,21 +9,22 @@ use App\Helper;
 use App\Http\Requests\Admin\ReturnOrdersController\IndexRequest;
 use App\Http\Requests\Admin\ReturnOrdersController\PutAwayRequest;
 use App\Http\Requests\Admin\ReturnOrdersController\ShowRequest;
+use App\InboundOrderStocktake;
 use App\InventoryLog;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\ReturnOrderExcelWriter;
-use App\Services\ExcelWriter\ReturnOrderWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\WarehouseEntriesStocktake;
-use App\WarehousesStorage;
-use Exception;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Http\Request;
+use App\Warehouse;
+use App\WarehouseStorage;
 use Carbon\Carbon;
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 
 class ReturnOrdersController extends BaseController
@@ -110,7 +111,7 @@ class ReturnOrdersController extends BaseController
                         ->whereNull('deleted_at')
                         ->whereHas('items', function ($query) {
                             $query->whereHas('stockTake', function ($query2) {
-                                $query2->whereIn('status', WarehouseEntriesStocktake::getStockingStatus());
+                                $query2->whereIn('status', InboundOrderStocktake::getStockingStatus());
                             });
                         });
                     break;
@@ -154,11 +155,14 @@ class ReturnOrdersController extends BaseController
                 $orders_query->where('created_at', '<', now())
                     ->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
-            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')
-                ->get(), ReturnOrderExcelWriter::$name))->toDataArray();
-            //创建任务
             /** @var AdminUser $user */
             $user = Auth::guard('admin')->user();
+            /** @var Warehouse $warehouse */
+            $warehouse = Warehouse::query()->find($warehouseId);
+            $data['exportName'] = ReturnOrderExcelWriter::getExcelName($queryUserId ?: $user->id, $warehouse->code);
+            $data['list'] = (new ReturnOrderWriter($orders_query->with('warehouse')
+                ->get(), $data['exportName']))->toDataArray();
+            //创建任务
             try {
                 $makeData = ReturnOrderExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -181,7 +185,7 @@ class ReturnOrdersController extends BaseController
                     ->redisLPush(ReturnOrderExcelWriter::TYPE, $data);
                 return $this->response([
                     'res' => $res,
-                    'taskName' => ReturnOrderExcelWriter::$name,
+                    'taskName' => $data['exportName'],
                     'id' => $makeData->getModelId()]);
             } catch (LogicException | Exception $e) {
                 $message = $e->getMessage();
@@ -206,10 +210,11 @@ class ReturnOrdersController extends BaseController
     }
 
     /**
-     * @description 暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
+     * @deprecated  暂时废弃，从小包储位3.0 开始都没有启用，后续启用根据当时情况在做修改
      */
     public function claim(Request $request)
     {
+        Helper::deprecatedLog('return_orders_claim');
         Validator::make(
             $request->all(),
             StorageManager::validateShelvesArray(),
@@ -243,7 +248,7 @@ class ReturnOrdersController extends BaseController
         ) {
             try {
                 // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+                WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
                 // 储位排他锁
                 $storageManager->exclusiveBatchStorageLock(
                     StorageManager::SOURCE_TYPE_RETURN_PLAN,
@@ -311,5 +316,15 @@ class ReturnOrdersController extends BaseController
         });
 
         return $this->response($res);
+    }
+
+    public function destroy($id)
+    {
+        $order = ReturnOrder::find($id);
+        if ($order) {
+            $order->delete();
+        }
+
+        return $this->response();
     }
 }

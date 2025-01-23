@@ -21,11 +21,14 @@ class SaveDiscountsTransferRequest extends FormRequest
             ],
             'name' => [
                 'string',
-//                Rule::in(UserPanelService::getUserPanelNameList()),
             ],
             'product_type' => [
                 'string',
                 Rule::in(UserPanelService::getUserPanelProductTypeList()),
+            ],
+            'discount_type' => [
+                'string',
+                Rule::in(UserPanelService::getUserPanelDiscountTypeList()),
             ],
             'warehouse_id' => [
                 'numeric',

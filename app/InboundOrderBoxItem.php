@@ -1,0 +1,152 @@
+<?php
+
+namespace App;
+
+use App\Exceptions\LogicException;
+use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
+use App\Services\SingletonPool\PoolIsFirstEntry;
+use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
+use OwenIt\Auditing\Contracts\Auditable;
+
+/**
+ * @property Commodity $commodity
+ * @property int $commodity_id
+ * @property InboundOrderBox $box
+ * @property InboundOrder $entry
+ */
+class InboundOrderBoxItem extends Model implements Auditable
+{
+    use HasSnowflakePrimary;
+    use \OwenIt\Auditing\Auditable;
+    use SoftDeletes;
+
+    protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
+    protected $appends = [];
+
+    //protected $table = 'v2_warehouse_entry_box_items';
+
+    public static function boot()
+    {
+        parent::boot();
+        // 进行创建时，查看准备创建的业务内是否存在准备合并的产品
+        self::observe(CommodityMergeBuCreatedObserver::class);
+    }
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // ASN编码, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->entry?->entryId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class)->withTrashed();
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasOneThrough
+     */
+    public function entry()
+    {
+        return $this->hasOneThrough(InboundOrder::class, InboundOrderBox::class, 'id', 'id', 'box_id', 'entry_id')->withTrashed();
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo
+     */
+    public function box()
+    {
+        return $this->belongsTo(InboundOrderBox::class, 'box_id');
+    }
+
+    public function getBarCodeAttribute()
+    {
+        return $this->commodity ? $this->commodity->barCode : '';
+    }
+
+    public function getDeclareEnglishNameAttribute()
+    {
+        return $this->commodity ? $this->commodity->declareEnglishName : '';
+    }
+
+    public function getDeclareChineseNameAttribute()
+    {
+        return $this->commodity ? $this->commodity->declareChineseName : '';
+    }
+
+    public function getDeclareValueAttribute()
+    {
+        return $this->commodity ? $this->commodity->declareValue : '';
+    }
+
+    public function getWeightAttribute()
+    {
+        return $this->commodity ? $this->commodity->weight : '';
+    }
+
+    public function getSKUAttribute()
+    {
+        return $this->commodity ? $this->commodity->SKU : '';
+    }
+
+    public function getIsInOrderAttribute()
+    {
+        return !!$this->box->order_id;
+    }
+
+    public function getIsFirstEntryAttribute()
+    {
+        return $this->commodity->isFirstEntry($this->entry->warehouse_id);
+    }
+
+    /**
+     * 若是超大头程有上千个箱子，但实际对应产品不多，通过单例池来提升性能
+     * 这里通过产品 id 和仓库 id 设置对应的缓存，避免多次重复查询
+     */
+    public function getSingletonIsFirstEntry()
+    {
+        $sPool = PoolIsFirstEntry::i();
+        $id = $this->commodity->id . $this->entry->warehouse_id;
+        if (!$sPool->exists($id)) {
+            $sPool->set($id, $this->isFirstEntry);
+        }
+        return $sPool->get($id);
+    }
+
+    public function mounted()
+    {
+        return $this->mounted_count > 0;
+    }
+
+    public function check($count, $unqualifiedCount = null)
+    {
+        if ($unqualifiedCount) {
+            $this->unqualified_count += $unqualifiedCount;
+        }
+
+        $this->mounted_count += $count;
+        $this->real_count += $count;
+
+        if ($this->real_count > $this->count) {
+            // throw new LogicException("实到数" . $this->real_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
+        }
+        // 非转运头程，因为不是按照箱子来清点的，会把实到数累加到某一个 box_itm 上，所以非转运头程无需校验
+        if ($this->entry->is_transport && $this->mounted_count > $this->count) {
+            throw new LogicException("实到数" . $this->mounted_count . "在此次上架后将超过计划上架数" . $this->count . ", 上架失败...");
+        }
+
+        //记录上架时间
+        $this->put_on_at = Carbon::now();
+        $this->save();
+
+        $this->box->check();
+    }
+}

@@ -2,15 +2,11 @@
 
 namespace App\Services\Logistics;
 
-use App\Exceptions\LogicException;
-use App\Incrementer;
-use App\OutboundOrder;
-use App\ShippingOrder;
-use App\WeightConverter;
-use App\Helper;
-use App\ShippingChannel;
-use Cache;
 use App\DimensionWithUnit;
+use App\Exceptions\LogicException;
+use App\OutboundOrder;
+use App\ShippingChannel;
+use App\WeightConverter;
 
 /**
  * @property OutboundOrder $order
@@ -34,13 +30,16 @@ class Osm extends LogisticsService
 
         // 根据 https://github.com/zipto/vendor-service-api/issues/33 此issues 进行改到， OSM渠道 mailClass 都选择1
         $mailClass = 1;
-//        if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP_PLUS_SP', 'ZIPTO_PS'])) {
-//            $mailClass = 1;
-//        } else {
-//            $mailClass = 2;
-//        }
+        // 去掉渠道显性判断 ZIPTO_PS 5. 已废弃
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 7. 已废弃
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS_SP 1. 已废弃
+        //        if (in_array($this->order->shipping_channel_key, ['ZIPTO_EXP_PLUS', 'ZIPTO_EXP_PLUS_SP', 'ZIPTO_PS'])) {
+        //            $mailClass = 1;
+        //        } else {
+        //            $mailClass = 2;
+        //        }
 
-        return [
+        $meta =  [
             'default' => [
                 "mid" => $account['mid'],
                 "OSMDestination" => $account['osmdestination'],
@@ -58,6 +57,26 @@ class Osm extends LogisticsService
             'shipTo' => [],
             'package' => $this->getReferences(),
         ];
+
+        // 部分产品发osm渠道需要合规 https://github.com/zipto/backend-app/issues/3453
+        // 去掉渠道显性判断 ZIPTO_EXP 9. 是否需要合规 是
+        // 去掉渠道显性判断 ZIPTO_EXP_PLUS 8. 是否需要合规 是
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->order->getShippingChannel();
+        if ($shippingChannel && $shippingChannel->needCompliance()) { /** @phpstan-ignore-line */
+            $hazardous = 0;
+            $this->order->items()->each(function ($item) use (&$hazardous) {
+                if ($item->commodity->category_id == 19) {
+                    $hazardous = 1;
+                    return false;
+                }
+            });
+            if ($hazardous) {
+                $meta['default']['hazardous'] = $hazardous;
+                $meta['default']['hazardousExtraServiceCode'] = 816;
+            }
+        }
+        return $meta;
     }
 
     protected function getPackageWeightUnits()

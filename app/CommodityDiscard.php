@@ -2,18 +2,14 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\SoftDeletes;
-use OwenIt\Auditing\Contracts\Auditable;
-use App\CommodityDiscardRecord;
-use Illuminate\Support\Facades\DB;
-use App\Commodity;
 use App\Exceptions\LogicException;
-use App\MessageHelper;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Services\Inventory\WarehouseManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Traits\HasSnowflakePrimary;
-use App\Warehouse;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int $id
@@ -61,7 +57,60 @@ class CommodityDiscard extends AppModel implements Auditable
         ];
     }
 
-    protected $appends = ['show_state'];
+    protected $appends = [
+        'show_state',
+        'actions',
+    ];
+
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->user_id . '-' . $this->id,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
+    public function getActionsAttribute()
+    {
+        // edit 修改
+        // confirm 确认订单
+        // delete 作废
+        // finish 完成弃置
+
+        if (starts_with(\Route::currentRouteName(), 'admin')) {
+            return $this->getAdminActions();
+        } else {
+            return $this->getUserActions();
+        }
+    }
+
+    public function getAdminActions()
+    {
+        $actions = [];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['delete']);
+        }
+
+        if ($this->state == static::STATE_CONFIRM) {
+            $actions = array_merge($actions, ['finish','delete']);
+        }
+        return $actions;
+    }
+
+    public function getUserActions()
+    {
+        $actions = [];
+
+        if ($this->state == static::STATE_DRAFT) {
+            $actions = array_merge($actions, ['edit','confirm', 'delete']);
+        }
+
+        return $actions;
+    }
+
 
     public function finish($adminUserId)
     {
@@ -113,7 +162,7 @@ class CommodityDiscard extends AppModel implements Auditable
                     $this->count,
                     InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,
                     $this->id,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD,
+                    WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
                     "弃置订单：{$this->id}",
                     ["discard_id" => $this->id]
                 );
@@ -161,10 +210,10 @@ class CommodityDiscard extends AppModel implements Auditable
      */
     public function backlogs()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'source_id', 'id')
-            ->where('source', WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD)
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'source_id', 'id')
+            ->where('source', WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD)
             ->whereColumn('commodity_id', 'commodity_id')
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
 
     /**
@@ -187,12 +236,12 @@ class CommodityDiscard extends AppModel implements Auditable
             $lock = Commodity::banByConcurrency($this->commodity_id, $this->warehouse_id, 'commodity-discard-confirm');
 
             // 生成下架方案，
-            WarehousesStorageCommoditiesBacklog::generate(
+            WarehouseStorageCommodityBacklog::generate(
                 $this->commodity_id,
                 $this->warehouse_id,
                 $this->count,
                 $this->id,
-                WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD
+                WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD
             );
             Commodity::releaseLock($lock, $this->commodity_id, 'commodity-discard-confirm');
         });
@@ -212,14 +261,20 @@ class CommodityDiscard extends AppModel implements Auditable
 
             // 存在下架方案则删除下架方案
             if ($this->backlogs->count() > 0) {
-                WarehousesStorageCommoditiesBacklog::cancelByCondition([
+                WarehouseStorageCommodityBacklog::cancelByCondition([
                     'commodity_id' => $this->commodity->id,
                     'warehouse_id' => $this->warehouse_id,
                     'source_id' => $this->id,
-                    'source' => WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD
+                    'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD
                 ]);
             }
             $this->delete();
         });
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+        static::addGlobalScope(new \App\Scopes\DataAccessScope());
     }
 }

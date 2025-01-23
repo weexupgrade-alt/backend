@@ -2,41 +2,29 @@
 
 namespace Tests\Commands\Manuals\Check;
 
-use App\BulkCommodity;
-use App\BulkCommodityDiscard;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryItem;
-use App\BulkStorageBox;
-use App\BulkStorageBoxItem;
-use App\BulkWarehouseBox;
-use App\BulkWarehouseEntry;
-use App\BulkWarehouseEntryBox;
-use App\BulkWarehouseEntryBoxItem;
-use App\BulkWarehouseInventoryLog;
-use App\BulkWarehouseStorage;
 use App\Commodity;
+use App\CommodityDiscard;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
 use App\InventoryLog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryItem;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntriesStocktakeItem;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
-use App\WarehouseEntryBoxItem;
 use App\WarehouseInventoryLog;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\App;
 use Tests\FeatureTestCase;
 
 class InventoryCheck3Test extends FeatureTestCase
@@ -44,7 +32,7 @@ class InventoryCheck3Test extends FeatureTestCase
     use DatabaseTransactions;
 
     private Commodity $commodity;
-    private BulkCommodity $bulkCommodity;
+    private Commodity $bulkCommodity;
 
     public function setUp(): void
     {
@@ -70,16 +58,16 @@ class InventoryCheck3Test extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
         // 设置当前的库存，不为 3
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'storage_area' => Warehouse::AREA_RACK,
             'warehouse_id' => 1,
             'maxcount' => 10000,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 300,
             'mounted_count' => 300,
             'user_id' => $this->user->id,
@@ -91,7 +79,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'box_id' => $box->id,
         ]);
 
-        $bulk = factory(BulkCommodity::class)->create([
+        $bulk = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $containerData = [
@@ -102,11 +90,11 @@ class InventoryCheck3Test extends FeatureTestCase
         ];
 
         //构建多个空储位，并初始化数据
-        $containers = factory(BulkWarehouseStorage::class, 50)->create($containerData);
+        $containers = factory(WarehouseStorage::class, 50)->create($containerData);
         $this->mockMessageServer();
-        $container = factory(BulkWarehouseStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'warehouse_id' => 1,
-            'type' => BulkWarehouseStorage::TYPE_BOX,
+            'type' => WarehouseStorage::TYPE_BOX,
             'user_id' => $this->user->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $bulk->id,
@@ -114,9 +102,9 @@ class InventoryCheck3Test extends FeatureTestCase
             'maxcount' => 1000,
         ]);
 
-        $item = factory(BulkStorageBoxItem::class)->create([
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
             'commodity_id' => $bulk->id,
-            'box_id' => factory(BulkStorageBox::class)->create([
+            'box_id' => factory(WarehouseStorageBox::class)->create([
                 'container_id' => $container,
             ]),
             'mounted_count' => 100,
@@ -146,7 +134,7 @@ class InventoryCheck3Test extends FeatureTestCase
 //    public function testBulkAndCommodityChange()
 //    {
 //        $requestId = str_random(10);
-//        $logCorrect1 = factory(BulkWarehouseInventoryLog::class)->create([
+//        $logCorrect1 = factory(WarehouseInventoryLog::class)->create([
 //            'add_quantity' => 1,
 //            'deduce_quantity' => 0,
 //            'change_method' => InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,
@@ -207,7 +195,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'count' => 1,
             'box_id' => $box->id
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'entry_id' => $returnPlanEntry->id,
@@ -229,7 +217,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'count' => 2,
             'box_id' => $box->id
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'entry_id' => $returnPlanEntry->id,
@@ -250,14 +238,14 @@ class InventoryCheck3Test extends FeatureTestCase
             'warehouse_id' => 1,
             'user_id' => 80000,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $orders->first()->id
             ])
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 1,
             'order_id' => $orders->first()->id,
@@ -268,14 +256,14 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => "出库单单号：" . $orders->first()->orderId,
         ]);
 
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'count' => 1,
-            'delivery_id' => factory(BulkOutboundOrderDelivery::class)->create([
+            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
                 'order_id' => $orders->last()->id
             ])
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 2,
             'order_id' => $orders->last()->id,
@@ -291,17 +279,17 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testBulkEntry()
     {
-        $entries = factory(BulkWarehouseEntry::class, 2)->create([
-            'state' => BulkWarehouseEntry::STATE_ON_SHELVES,
+        $entries = factory(InboundOrder::class, 2)->create([
+            'state' => InboundOrder::STATE_ON_SHELVES,
         ]);
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'mounted_count' => 1,
-            'box_id' => factory(BulkWarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->first()->id
             ])
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 1,
             'deduce_quantity' => 0,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
@@ -310,14 +298,14 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => "头程号：" . $entries->first()->entryId,
         ]);
 
-        factory(BulkWarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'mounted_count' => 1,
-            'box_id' => factory(BulkWarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 2,
             'deduce_quantity' => 0,
             'change_method' => InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,
@@ -331,13 +319,13 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testDiscard()
     {
-        $discards = factory(BulkCommodityDiscard::class, 2)->create([
+        $discards = factory(CommodityDiscard::class, 2)->create([
             'commodity_id' => $this->bulkCommodity->id,
             'user_id' => 80000,
             'warehouse_id' => 1,
             'count' => 1
         ]);
-        $logCorrect = factory(BulkWarehouseInventoryLog::class)->create([
+        $logCorrect = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 1,
             'meta' => ['discard_id' => $discards->first()->id],
@@ -345,7 +333,7 @@ class InventoryCheck3Test extends FeatureTestCase
             'commodity_id' => $this->bulkCommodity->id,
             'warehouse_id' => 1,
         ]);
-        $logError = factory(BulkWarehouseInventoryLog::class)->create([
+        $logError = factory(WarehouseInventoryLog::class)->create([
             'add_quantity' => 0,
             'deduce_quantity' => 2,
             'meta' => ['discard_id' => $discards->last()->id],
@@ -445,14 +433,14 @@ class InventoryCheck3Test extends FeatureTestCase
 
     public function testWarehouseEntryLog()
     {
-        $entries = factory(WarehouseEntry::class, 2)->create([
-            'state' => WarehouseEntry::STATE_ON_SHELVES,
+        $entries = factory(InboundOrder::class, 2)->create([
+            'state' => InboundOrder::STATE_ON_SHELVES,
             'warehouse_id' => 1,
         ]);
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->commodity->id,
             'real_count' => 1,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->first()->id
             ])
         ]);
@@ -465,10 +453,10 @@ class InventoryCheck3Test extends FeatureTestCase
             'remark' => $entries->first()->entryId,
         ]);
 
-        factory(WarehouseEntryBoxItem::class)->create([
+        factory(InboundOrderBoxItem::class)->create([
             'commodity_id' => $this->commodity->id,
             'count' => 1,
-            'box_id' => factory(WarehouseEntryBox::class)->create([
+            'box_id' => factory(InboundOrderBox::class)->create([
                 'entry_id' => $entries->last()->id
             ])
         ]);

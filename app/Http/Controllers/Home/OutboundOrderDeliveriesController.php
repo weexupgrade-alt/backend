@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -14,14 +15,19 @@ class OutboundOrderDeliveriesController extends BaseController
 {
     protected function resourceQuery()
     {
-        return BulkOutboundOrderDelivery::query()->whereHas('order', function ($query) {
-            $query->where('user_id', \Auth::user()->id);
-        });
+        return OutboundOrderDelivery::query()
+            ->whereHas('order', function ($query) {
+                $query->where('user_id', \Auth::user()->id);
+            });
     }
 
-    protected function findResource($id): BulkOutboundOrderDelivery
+    protected function findResource($id): OutboundOrderDelivery
     {
-        return $this->resourceQuery()->find($id);
+        $delivery = $this->resourceQuery()->find($id);
+        if (!$delivery) {
+            throw new LogicException('找不到对应的出库订单,请检查订单是否已作废');
+        }
+        return $delivery;
     }
 
     public function edit($id)
@@ -65,11 +71,11 @@ class OutboundOrderDeliveriesController extends BaseController
             // 根据Tracking索引找到对应箱子
             $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
-            $boxes = BulkOutboundOrderDeliveryBox::where('bulk_outbound_order_delivery_boxes.tracking_no', $tracking)
-                ->leftjoin('bulk_outbound_order_deliveries', 'bulk_outbound_order_delivery_boxes.delivery_id', '=', 'bulk_outbound_order_deliveries.id')
-                ->leftjoin('bulk_outbound_orders', 'bulk_outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
+            $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking)
+                ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
+                ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
                 ->where('bulk_outbound_orders.state', 'finished')
-                ->select("bulk_outbound_order_delivery_boxes.*")
+                ->select("outbound_order_delivery_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
@@ -98,6 +104,9 @@ class OutboundOrderDeliveriesController extends BaseController
     public function addressSave(Request $request, $id)
     {
         $delivery = $this->findResource($id);
+        if (!$delivery->order->canChangeAddress()) {
+            return $this->response([], '当前订单已获取Label,不能修改地址', 422);
+        }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 
         if ($delivery->shipTo) {

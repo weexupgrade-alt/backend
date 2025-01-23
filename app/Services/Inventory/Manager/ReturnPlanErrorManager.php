@@ -2,19 +2,10 @@
 
 namespace App\Services\Inventory\Manager;
 
-use App\BulkCommodity;
-use App\BulkWarehouseBox;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\Commodity;
-use App\InventoryLog;
-use App\ModelLog;
-use App\ReturnPlanEntryBox;
-use App\Services\Inventory\BulkWarehouseManager;
-use App\Services\Inventory\Logger\BulkWarehousePutAwayLogBuilder;
 use App\Services\Inventory\WarehouseManager;
 use App\Warehouse;
-use Carbon\Carbon;
+use App\WarehouseStorage;
 
 class ReturnPlanErrorManager extends InventoryManager
 {
@@ -36,7 +27,7 @@ class ReturnPlanErrorManager extends InventoryManager
             $this->inventoryable->id,
             $this->externalData['warehouse_id'],
             $this->externalData['count'],
-            BulkWarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR,
+            WarehouseStorage::CHANGE_METHOD_RETURN_PLAN_ERROR,
             $this->getMeta(),
             null,
             $sourceId,

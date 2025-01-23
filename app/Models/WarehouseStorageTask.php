@@ -2,9 +2,6 @@
 
 namespace App\Models;
 
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
-use App\BulkWarehouseStorage;
 use App\Commodity;
 use App\CommodityPlan;
 use App\Exceptions\LogicException;
@@ -15,13 +12,10 @@ use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\InventoryLog;
 use App\MessageHelper;
 use App\OutboundOrder;
-use App\RecommendWarehouseStorage;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\Services\CommodityMerge\BaseData;
 use App\Services\CommodityMerge\MergeCommodity;
 use App\Services\CommodityMerge\Observers\CommodityMergeBuCreatedObserver;
-use App\Services\DataType\Scopes\DataTypeScope;
-use App\Services\Inventory\BulkWarehouseManager;
 use App\Services\Inventory\StorageManager\ShelvesManager;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Services\Inventory\WarehouseManager;
@@ -30,9 +24,11 @@ use App\Services\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use App\Warehouse;
-use App\WarehousesStorage;
+use App\WarehouseStocktakeRecommendStorageLog;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -48,13 +44,12 @@ class WarehouseStorageTask extends Model implements Auditable
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
     use StateMachine;
+    use SoftDeletes;
 
     protected $guarded = [];
 
     public const STATUS_DRAFT = 'draft'; //小转大，默认先不生成下架方案，所以置为草稿，由管理员点击后生成方案
     public const STATUS_STARTING = 'starting';
-
-    public const STATUS_STARTING_SECOND_STAGE = 'starting_second_stage';
 
     public const STATUS_FINISHED = 'finished';
     public const STATUS_CANCELED = 'canceled';
@@ -95,7 +90,8 @@ class WarehouseStorageTask extends Model implements Auditable
         'order_area', // 带出商品的发货区域,有些场景下需要
         'area_must_rack', //发货区域是否必须改为流通区
         'area_can_stack', //发货区域能否改为密集区
-        'can_cancel' // 是否能取消
+        'can_cancel', // 是否能取消
+        'actions',
     ];
 
     /**
@@ -147,7 +143,6 @@ class WarehouseStorageTask extends Model implements Auditable
         return [
             static::STATUS_DRAFT,
             static::STATUS_STARTING,
-            static::STATUS_STARTING_SECOND_STAGE, // 小转大、大转小 第二阶段
             static::STATUS_PICKING,  // 机器人补货一阶段，密集区拿货
             static::STATUS_STOCKING, // 机器人补货二阶段，清点
             static::STATUS_ON_SHELF, // 机器人补货三阶段，上架
@@ -204,29 +199,10 @@ class WarehouseStorageTask extends Model implements Auditable
                 },
                 'after' => function () {
                 },
-            ], [
-                'name' => 'start_second_stage',
-                'from' => [
-                    static::STATUS_STARTING
-                ],
-                'to' => static::STATUS_STARTING_SECOND_STAGE,
-                'before' => function () {
-                    if (
-                        !in_array($this->source_type, [
-                            self::SOURCE_COMMODITIES_CHANGE_TYPE,
-                            self::SOURCE_BULK_COMMODITY_CHANGE_TYPE,
-                            self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE,
-                        ])
-                    ) {
-                        throw new LogicException('只有小转大、大转小才能执行第二阶段');
-                    };
-                },
-                'after' => function () {
-                },
             ],
             [
                 'name' => 'finish',
-                'from' => [static::STATUS_DRAFT, static::STATUS_STARTING, static::STATUS_STARTING_SECOND_STAGE],
+                'from' => [static::STATUS_DRAFT, static::STATUS_STARTING],
                 'to' => static::STATUS_FINISHED,
                 'before' => function () {
                     SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
@@ -263,29 +239,57 @@ class WarehouseStorageTask extends Model implements Auditable
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function getActionsAttribute()
+    {
+        // cancel 取消
+        // transfer-same-area 同区转移
+        // transfer-cross-area 跨区转移
+        // scattered-put-away 零星下架
+        // manual-restock 手动补货
+        // outbound-restock 出库补货
+
+         return $this->getAdminActions();
+    }
+
+    public function getAdminActions()
+    {
+
+        $actions = [];
+
+        if ($this->can_cancel) {
+            $actions = array_merge($actions, ['cancel']);
+        }
+
+        if ($this->status == static::STATUS_DRAFT || $this->status == static::STATUS_STARTING) {
+            switch ($this->source_type) {
+                case static::SOURCE_COMMODITY_TRANSFER:
+                    $actions = array_merge($actions, ['transfer-same-area']);
+                    break;
+                case static::SOURCE_COMMODITY_CROSS_AREA_TRANSFER:
+                    $actions = array_merge($actions, ['transfer-cross-area']);
+                    break;
+                case static::SOURCE_SCATTERED_PUT_AWAY:
+                    $actions = array_merge($actions, ['scattered-put-away']);
+                    break;
+                case static::SOURCE_RACK_COMMODITIES_TRANSFER:
+                    $actions = array_merge($actions, ['manual-restock']);
+                    break;
+                case static::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER:
+                    $actions = array_merge($actions, ['outbound-restock']);
+                    break;
+                default:
+                    break;
+            }
+        }
+        return $actions;
+    }
+
     /**
      * 获取大转小转移方案
      */
     public function getShelvesData()
     {
         return $this->shelvesData;
-    }
-
-    /**
-     * 判断来源是大宗还是小包
-     */
-    public function isBulkSource()
-    {
-        $bulkSource = [
-            static::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER,
-            static::SOURCE_BULK_COMMODITY_TRANSFER,
-            static::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
-            static::SOURCE_BULK_SCATTERED_PUT_AWAY
-        ];
-        return in_array($this->source_type, $bulkSource);
     }
 
     /**
@@ -331,7 +335,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function backLogs()
     {
-        return WarehousesStorageCommoditiesBacklog::where('source_id', $this->id)->with(['container'])->get();
+        return WarehouseStorageCommodityBacklog::where('source_id', $this->id)->with(['container'])->get();
     }
 
     /**
@@ -431,15 +435,25 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($targetContainer->commodity_id != null && $targetContainer->commodity_id != $this->commodity_id) {
             throw new LogicException("目标储位 {$targetContainer->container_id} 已经被占用");
         }
-        $storageClass = WarehousesStorage::class;
+        $storageClass = WarehouseStorage::class;
         $commodityClass = Commodity::class;
-        /** @var WarehousesStorage $fromContainer */
+        /** @var WarehouseStorage $fromContainer */
         $fromContainer = $storageClass::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->find($this->log->meta['from_container_id']);
+        if ($fromContainer->storage_area == Warehouse::AREA_STACK && $targetContainer->storage_area == Warehouse::AREA_RACK) {
+            //从密集区到流通区跨区转移时。要限制下如果部份库存转入的流通区和原流通区储位不一致就不能转移
+            $commodityRack = WarehouseStorage::query()->where([
+                'commodity_id' => $this->commodity_id,
+                'storage_area' => Warehouse::AREA_RACK,
+                'warehouse_id' => $this->warehouse_id,
+            ])->first();
+            //且目标储位和原来的流通区储位不是同一个流通区储位
+            if ($commodityRack && $commodityRack->id != $targetContainer->id) {
+                throw new LogicException("此商品已经有流通区储位 {$commodityRack->container_id} 不能部分库存再转入到新流通区储位 {$targetContainer->container_id}");
+            }
+        }
         \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
             // 先切换数据类型
-            $targetContainer->data_type = 'commodity';
             $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
             if ($targetContainer->maxcount == 0) {
@@ -490,16 +504,16 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
             } else {
                 // 跨区域转移，先找到下架方案
-                $backLogs = WarehousesStorageCommoditiesBacklog::where([
+                $backLogs = WarehouseStorageCommodityBacklog::where([
                     'commodity_id' => $this->commodity_id,
                     'warehouse_id' => $this->warehouse_id,
                     'source_id' => $this->id,
                     'source' => $this->source_type,
-                    'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
+                    'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
                 ])->get();
                 foreach ($backLogs as $backLog) {
                     // 修改下架方案状态
-                    $backLog->status = WarehousesStorageCommoditiesBacklog::STATUS_CONFIRM;
+                    $backLog->status = WarehouseStorageCommodityBacklog::STATUS_CONFIRM;
                     $backLog->save();
                     // 批次扣减库存，及释放储位，同时创建一个在目标储位的新批次
                     $batch = $backLog->batch;
@@ -583,9 +597,10 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     private function getBulkFromNewBarcode($SKU, $userId)
     {
+        Helper::deprecatedLog('WarehouseStorageTask::getBulkFromNewBarcode');
         $bulkCommodity = null;
         $mountedCount = 0;
-        BulkCommodity::where('SKU', $SKU)
+        Commodity::where('SKU', $SKU)
             ->where('user_id', $userId)
             ->get()
             ->each(function ($item) use (&$bulkCommodity, &$mountedCount) {
@@ -612,6 +627,7 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     private function finishCommodityChangeType()
     {
+        Helper::deprecatedLog('WarehouseStorageTask::finishCommodityChangeType');
         $request = $this->commodityShelvesRequest;
         if (empty($request)) {
             throw new LogicException('没有正确传递上架参数');
@@ -649,7 +665,7 @@ class WarehouseStorageTask extends Model implements Auditable
             }
 
             // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+            WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
             // 储位排他锁
             $storageManager->exclusiveBatchStorageLock(
                 StorageManager::SOURCE_TYPE_TO_BULK_COMMODITY,
@@ -678,7 +694,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'sku' => $commodity->SKU,
                 'barCode' => $commodity->barCode,
                 'count' => $this->count,
-            ]);
+            ], 'user');
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_BULK_COMMODITY);
@@ -700,6 +716,7 @@ class WarehouseStorageTask extends Model implements Auditable
      */
     public function finishBulkCommodityChangeType()
     {
+        Helper::deprecatedLog('WarehouseStorageTask::finishBulkCommodityChangeType');
         $request = $this->bulkCommodityShelvesRequest;
         if (empty($request)) {
             throw new LogicException('没有正确传递上架参数');
@@ -723,7 +740,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
         try {
             // 整理数据
-            $bulkCommodity = BulkCommodity::query()->where('id', $bulkCommodityId)->first();
+            $bulkCommodity = Commodity::query()->where('id', $bulkCommodityId)->first();
 
             $commonCommodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)
                 ->where('user_id', $bulkCommodity->user_id)
@@ -753,7 +770,7 @@ class WarehouseStorageTask extends Model implements Auditable
             }
 
             // 进行尝试占用的判断，查看这批上架是否符合规范
-            WarehousesStorage::tryHoldJudge($shelvesData, $warehouseId);
+            WarehouseStorage::tryHoldJudge($shelvesData, $warehouseId);
             // 储位排他锁
             $storageManager->exclusiveBatchStorageLock(
                 StorageManager::SOURCE_TYPE_TO_COMMODITY,
@@ -780,7 +797,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'sku' => $bulkCommodity->SKU,
                 'barCode' => $bulkCommodity->barCode,
                 'count' => $count,
-            ]);
+            ], 'user');
         } catch (\Throwable $e) {
             // 解除储位锁定
             $storageManager->batchStorageDeleteLock($storageNumberList, $warehouseId, StorageManager::SOURCE_TYPE_TO_COMMODITY);
@@ -795,10 +812,10 @@ class WarehouseStorageTask extends Model implements Auditable
     public function updateRecommendContainer($containers)
     {
         \DB::transaction(function () use ($containers) {
-            RecommendWarehouseStorage::where('source_id', $this->id)->delete();
+            WarehouseStocktakeRecommendStorageLog::where('source_id', $this->id)->delete();
             foreach ($containers as $container) {
-                $recommend = new RecommendWarehouseStorage([
-                    'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,
+                $recommend = new WarehouseStocktakeRecommendStorageLog([
+                    'source_type' => WarehouseStocktakeRecommendStorageLog::SOURCE_TYPE_TRANSFER,
                     'source_id' => $this->id,
                     'warehouse_id' => $this->warehouse_id,
                     'commodity_id' => $this->commodity_id,
@@ -844,7 +861,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 $sourceType == self::SOURCE_COMMODITY_CROSS_AREA_TRANSFER ||
                 $sourceType == self::SOURCE_BULK_COMMODITY_CROSS_AREA_TRANSFER
             ) {
-                WarehousesStorageCommoditiesBacklog::generate(
+                WarehouseStorageCommodityBacklog::generate(
                     $commodityId,
                     $warehouseId,
                     $transferCount,
@@ -854,8 +871,8 @@ class WarehouseStorageTask extends Model implements Auditable
                 );
             }
             foreach ($recommendContainers as $container) {
-                $recommend = new RecommendWarehouseStorage([
-                    'source_type' => RecommendWarehouseStorage::SOURCE_TYPE_TRANSFER,
+                $recommend = new WarehouseStocktakeRecommendStorageLog([
+                    'source_type' => WarehouseStocktakeRecommendStorageLog::SOURCE_TYPE_TRANSFER,
                     'source_id' => $task->id,
                     'warehouse_id' => $warehouseId,
                     'commodity_id' => $commodityId,
@@ -945,7 +962,7 @@ class WarehouseStorageTask extends Model implements Auditable
         // 如果是取消大转小，小转大，发送一个站内信
         // 大转小
         if (in_array($this->source_type, [self::SOURCE_BULK_COMMODITY_CHANGE_TYPE, self::SOURCE_COMMODITIES_CHANGE_TYPE, self::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE])) {
-            $commodity = $this->source_type == self::SOURCE_BULK_COMMODITY_CHANGE_TYPE ? BulkCommodity::find($this->commodity_id) : Commodity::find($this->commodity_id);
+            $commodity = Commodity::find($this->commodity_id);
             // 站内信
             MessageHelper::sendMessage('client_commodity_change_type', $commodity->user_id, [
                 'type' => self::getChangeTypeName($this->source_type),
@@ -954,7 +971,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'sku' => $commodity->SKU,
                 'barCode' => $commodity->barCode,
                 'count' => $this->count,
-            ]);
+            ], 'user');
         }
     }
 
@@ -980,7 +997,7 @@ class WarehouseStorageTask extends Model implements Auditable
             });
 
             if (!in_array($this->source_type, $putAwayCommoditySource)) {
-                WarehousesStorageCommoditiesBacklog::generate(
+                WarehouseStorageCommodityBacklog::generate(
                     $this->commodity_id,
                     $this->warehouse_id,
                     $this->count,
@@ -1002,8 +1019,8 @@ class WarehouseStorageTask extends Model implements Auditable
         }
         if (in_array($this->source_type, $putAwayCommoditySource)) {
             //大转小 大宗下架：大宗下架方案,小包上架：小包储位推荐
-            /** @var BulkCommodity $bulkCommodity */
-            $bulkCommodity = BulkCommodity::query()->where('id', $this->commodity_id)->first();
+            /** @var Commodity $bulkCommodity */
+            $bulkCommodity = Commodity::query()->where('id', $this->commodity_id)->first();
             $commodity = Commodity::query()->where('SKU', $bulkCommodity->SKU)->first();
             if ($commodity == null) {
                 throw new LogicException("大转小对应的产品信息查找不到，不能继续操作");
@@ -1017,7 +1034,7 @@ class WarehouseStorageTask extends Model implements Auditable
         } elseif (in_array($this->source_type, $putAwayBulkCommoditySource)) {
             //小转大，小包下架：小包下架方案，大宗上架：大宗储位推荐
             $commodity = Commodity::query()->where('id', $this->commodity_id)->first();
-            $bulkCommodity = BulkCommodity::query()->where('SKU', $commodity->SKU)->first();
+            $bulkCommodity = Commodity::query()->where('SKU', $commodity->SKU)->first();
             //由于现在是申请时就创建好转换产品，所以对应产品肯定是存在的
             if ($commodity == null || $bulkCommodity == null) {
                 throw new LogicException("小转大对应的产品信息查找不到，不能继续操作");
@@ -1039,7 +1056,7 @@ class WarehouseStorageTask extends Model implements Auditable
 
     public function bulkCommodity()
     {
-        return $this->belongsTo(BulkCommodity::class, 'commodity_id')->withTrashed();
+        return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
     }
 
     public static function getChangeTypeName($type)
@@ -1077,11 +1094,11 @@ class WarehouseStorageTask extends Model implements Auditable
             'warehouse_id' => $warehouseId,
             'status' => [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT],
         ])->whereNotIn('source_type', $sourceType)->get();
-        $existBackLog = WarehousesStorageCommoditiesBacklog::where([
+        $existBackLog = WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
-            'status' => WarehousesStorageCommoditiesBacklog::STATUS_DRAFT,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER
         ])->get();
         $messageArr = [];
         if ($existTask->isNotEmpty()) {
@@ -1140,7 +1157,7 @@ class WarehouseStorageTask extends Model implements Auditable
         if (!in_array($this->source_type, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER])) {
             return null;
         }
-        return WarehousesStorage::find($this->log->meta['from_container_id']);
+        return WarehouseStorage::find($this->log->meta['from_container_id']);
     }
 
     public function getAreaMustRackAttribute()
@@ -1148,7 +1165,7 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
             return false;
         }
-        $from = WarehousesStorage::find($this->log->meta['from_container_id']);
+        $from = WarehouseStorage::find($this->log->meta['from_container_id']);
         //密集区往流通区转，发货区域必须改为流通区
         if ($from->storage_area == Warehouse::AREA_STACK) {
             return true;
@@ -1161,7 +1178,7 @@ class WarehouseStorageTask extends Model implements Auditable
         if ($this->source_type !== WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER) {
             return false;
         }
-        $from = WarehousesStorage::find($this->log->meta['from_container_id']);
+        $from = WarehouseStorage::find($this->log->meta['from_container_id']);
         // 流通区往密集区转，在全部转移的情况下，可以修改发货区域为密集区
         if ($from->storage_area == Warehouse::AREA_RACK || $from->getTotalMountedCountAttribute() == $this->count) {
             return true;
@@ -1241,6 +1258,7 @@ class WarehouseStorageTask extends Model implements Auditable
     public static function boot()
     {
         parent::boot();
+        static::addGlobalScope(new \App\Scopes\DataAccessScope());
 
         // 进行创建和删除时，查看准备创建的业务内是否存在准备合并的产品
         self::observe(CommodityMergeBuCreatedObserver::class);

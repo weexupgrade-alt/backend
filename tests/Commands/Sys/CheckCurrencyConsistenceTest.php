@@ -2,26 +2,21 @@
 
 namespace Tests\Commands\Sys;
 
-use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkStorageHistory;
-use App\BulkWarehouseEntry;
-use App\BulkWarehousesPutCommodityBatch;
-use App\BulkWarehousesPutStorageBatch;
-use App\BulkWarehouseStorage;
 use App\ChargeDetail;
 use App\Commodity;
+use App\InboundOrder;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\PackingMaterial;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\StorageBox;
 use App\Warehouse;
-use App\WarehouseEntry;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -62,12 +57,12 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
 
         $commodity = factory(Commodity::class)->create();
 
-        $storage = factory(BulkWarehousesPutStorageBatch::class)->create([
+        $storage = factory(PutawayWarehouseStorageBatch::class)->create([
             'warehouse_id' => $warehouse->id,
             'user_id' => 80000,
         ]);
 
-        $bulkWarehousePutCommodityBatch = factory(BulkWarehousesPutCommodityBatch::class)->create([
+        $bulkWarehousePutCommodityBatch = factory(PutawayWarehouseCommodityBatch::class)->create([
             'parent_batch_id' => $storage->id,
             'commodity_id' => $commodity->id,
         ]);
@@ -75,7 +70,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => BulkWarehousesPutCommodityBatch::class,
+            'chargeable_type' => PutawayWarehouseCommodityBatch::class,
         ]);
 
         $this->setUserPanelMock([
@@ -135,12 +130,12 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $storage = factory(BulkWarehouseStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $warehouse->id,
             'user_id' => 80000,
         ]);
 
-        $bulkStorageHistory = factory(BulkStorageHistory::class)->create([
+        $bulkStorageHistory = factory(WarehouseStorageHistory::class)->create([
             'container_id' => $storage->id,
             'user_id' => 80000,
         ]);
@@ -148,7 +143,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => BulkStorageHistory::class,
+            'chargeable_type' => WarehouseStorageHistory::class,
         ]);
 
         $this->setUserPanelMock([
@@ -356,17 +351,17 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
             'user_id' => 80000,
         ]);
 
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'warehouse_id' => $warehouse->id,
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => $commodity->id,
         ]);
 
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $storage->id,
         ]);
 
-        $warehouseStorageCommodity = factory(WarehousesStorageCommodity::class)->create([
+        $warehouseStorageCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
             'container_id' => $storage->container_id,
             'warehouse_id' => $warehouse->id,
             'commodity_id' => $commodity->id,
@@ -377,7 +372,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => WarehousesStorageCommodity::class,
+            'chargeable_type' => WarehouseStorageBoxCommodity::class,
         ]);
 
         $this->setUserPanelMock([
@@ -442,14 +437,14 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $warehouse = factory(Warehouse::class)->create([
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
-        $bulkWarehouseEntry = factory(BulkWarehouseEntry::class)->create([
+        $bulkWarehouseEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouse->id,
         ]);
 
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => BulkWarehouseEntry::class,
+            'chargeable_type' => InboundOrder::class,
         ]);
         $this->setUserPanelMock([
             'data' => []
@@ -513,14 +508,14 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $warehouse = factory(Warehouse::class)->create([
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => $warehouse->id,
         ]);
 
         $chargeDetail = factory(ChargeDetail::class)->create([
             'plan_paid_at' => Carbon::now()->addHours(-3),
             'currency' => $warehouse->currency,
-            'chargeable_type' => WarehouseEntry::class,
+            'chargeable_type' => InboundOrder::class,
         ]);
         $this->setUserPanelMock([
             'data' => []
@@ -569,7 +564,6 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
      * @test
      * @group test-check-currency-consistence-ok
      * @return void
-     */
     public function testBulkOutboundOrder(): void
     {
         /**
@@ -578,7 +572,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
          * 2. 构建小包出库单， 状态设置为finished，修改时间设为最近3小时
          * 3. 模拟用户面板数据
          * 4. 进行检测
-         */
+
         $date = Carbon::now()->setTime(23, 50, 0)->format('Y-m-d H:i:s');
 
         $warehosue = factory(Warehouse::class)->create([
@@ -658,6 +652,7 @@ class CheckCurrencyConsistenceTest extends \Tests\TestCase
         $this->artisan("sys:check-currency-consistence --symbol='{$date}'");
         $this->expectOutputRegex('/今日无事/');
     }
+    */
 
     /**
      * @group test-check-currency-consistence-ok

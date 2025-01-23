@@ -4,13 +4,13 @@ namespace App\Jobs\Inventory;
 
 use App\BulkOutboundOrder;
 use App\Helper;
-use App\Services\Lock\LockDefine;
 use App\LockableOrder;
+use App\Services\Lock\LockDefine;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 
 class CheckingOrderInventoryJob implements ShouldQueue
@@ -43,14 +43,18 @@ class CheckingOrderInventoryJob implements ShouldQueue
      */
     public $backoff = 90;
 
+
+    protected array|null $batchUuidAndUsers;
+
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($order)
+    public function __construct($order, array|null $batchUuidAndUsers = null)
     {
         $this->order = $order;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -63,13 +67,18 @@ class CheckingOrderInventoryJob implements ShouldQueue
 
         Helper::WriteLog('inventory', json_encode($this->order));
 
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         if (!$this->order || $this->order->state !== LockableOrder::STATE_ACCOUNTING_INVENTORY) {
             return;
         }
         Helper::WriteLog('inventory', __CLASS__ . ' Start: ' . $this->order->id);
 
         $order = $this->order;
-        if ($order->isBulkOrder()){
+        if ($order->isBulkOrder()) {
             $order = BulkOutboundOrder::findOrFail($order->id);
         }
         Cache::lock(LockDefine::invOrderChecking($this->order->id), 50)->get(function () use ($order) {

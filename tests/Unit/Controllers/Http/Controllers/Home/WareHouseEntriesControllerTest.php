@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Home;
 
+use App\InboundOrder;
 use App\User;
-use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -34,12 +34,12 @@ class WareHouseEntriesControllerTest extends TestCase
         // 在这里构造一些warehouse_entries表的数据用来测试，数据加上后使用admin来请求对应的接口加上批量查询的参数，然后断言返回的数据是否正确
         // 1. 构造数据
         $arrData = [
-            'ware1' => factory(WarehouseEntry::class)->create([
+            'ware1' => factory(InboundOrder::class)->create([
                 'user_id' => 80000,
                 'trackingNumber' => 'test_kuaidi_0001',
                 'warehouse_id' => 1,
             ]),
-            'ware2' => factory(WarehouseEntry::class)->create([
+            'ware2' => factory(InboundOrder::class)->create([
                 'user_id' => 80000,
                 'trackingNumber' => 'test_kuaidi_0002',
                 'warehouse_id' => 1,

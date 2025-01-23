@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Home;
 use App\EmailCode;
 use App\Helper;
 use App\SmsCode;
-use Illuminate\Http\Request;
 use Auth;
 use Hash;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class AccountController extends BaseController

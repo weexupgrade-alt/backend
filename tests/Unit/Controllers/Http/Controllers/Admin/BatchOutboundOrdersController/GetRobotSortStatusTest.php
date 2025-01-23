@@ -2,7 +2,7 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersController;
 
-use App\BatchOutboundOrder;
+use App\OutboundOrderPickingBatch;
 
 class GetRobotSortStatusTest extends RobotTestCase
 {
@@ -57,9 +57,9 @@ class GetRobotSortStatusTest extends RobotTestCase
      */
     public function testGetRobotSortStatusBatchOutboundOrderNotSortWithRobot()
     {
-        $batchOutboundOrder = \factory(BatchOutboundOrder::class)->create();
-        $batchOutboundOrder->state = BatchOutboundOrder::STATE_SORTING;
-        $batchOutboundOrder->sort_with = BatchOutboundOrder::SORT_WITH_MANUAL;
+        $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create();
+        $batchOutboundOrder->state = OutboundOrderPickingBatch::STATE_SORTING;
+        $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_MANUAL;
         $batchOutboundOrder->save();
         $response = $this->adminSignIn()->get(
             route('admin.batch-outbound-orders.get-robot-sort-status', [

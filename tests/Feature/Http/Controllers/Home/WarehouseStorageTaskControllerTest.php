@@ -2,7 +2,6 @@
 
 namespace Feature\Http\Controllers\Home;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\User;
@@ -33,7 +32,7 @@ class WarehouseStorageTaskControllerTest extends FeatureTestCase
 
     public function testIndexFilterSkuAndBarcode()
     {
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
         $commodity = factory(Commodity::class)->create([

@@ -3,19 +3,18 @@
 namespace Http\Controllers\Admin\OrderItemContoller;
 
 use App\Commodity;
+use App\InboundOrderStocktake;
 use App\InventoryLog;
 use App\Models\WarehouseStoragePutawayHoldLog;
 use App\OrderAddress;
 use App\OrderItem;
+use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
-use App\StorageBox;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use App\WarehouseEntriesStocktake;
 use App\WarehouseInventoryLog;
-use App\WarehousesPutStorageBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -123,7 +122,7 @@ class PutAwayShelvesTest extends TestCase
         // 走清点流程
         $requestData = [
             'source_id' => $orderItem->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -142,8 +141,8 @@ class PutAwayShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertOk();
 
-        $stockTakeId = WarehouseEntriesStocktake::query()->orderBy('id', 'desc')->first()->id;
-        factory(WarehousesStorage::class)->create([
+        $stockTakeId = InboundOrderStocktake::query()->orderBy('id', 'desc')->first()->id;
+        factory(WarehouseStorage::class)->create([
             'commodity_id' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'warehouse_id' => 1,
@@ -152,7 +151,7 @@ class PutAwayShelvesTest extends TestCase
         ]);
 
         // 查找一个密集区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_STACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -222,7 +221,7 @@ class PutAwayShelvesTest extends TestCase
         // 走清点流程
         $requestData = [
             'source_id' => $orderItem->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -261,9 +260,9 @@ class PutAwayShelvesTest extends TestCase
         $this->assertEquals(1, $extendInfo['actualHeight']);
         $this->assertEquals(10, $extendInfo['actualWeight']);
 
-        $stockTakeId = WarehouseEntriesStocktake::query()->orderBy('id', 'desc')->first()->id;
+        $stockTakeId = InboundOrderStocktake::query()->orderBy('id', 'desc')->first()->id;
         // 查找一个流通区储位
-        $storage = WarehousesStorage::query()
+        $storage = WarehouseStorage::query()
             ->where('storage_area', Warehouse::AREA_RACK)
             ->whereNull('commodity_id')
             ->where('warehouse_id', 1)
@@ -273,7 +272,7 @@ class PutAwayShelvesTest extends TestCase
             'id' => $orderItem->id,
         ]);
         // 记录退件上架前的库存数量
-        $beforeMountedCount = WarehousesStorageCommodity::query()
+        $beforeMountedCount = WarehouseStorageBoxCommodity::query()
             ->where('commodity_id', $commodity1->id)
             ->sum('mounted_count');
 
@@ -293,36 +292,35 @@ class PutAwayShelvesTest extends TestCase
         $response = $this->adminSignIn()->patch($url, $requestData);
         $response->assertOk();
         // 记录上架后库存数量
-        $afterMountedCount = WarehousesStorageCommodity::query()
+        $afterMountedCount = WarehouseStorageBoxCommodity::query()
             ->where('commodity_id', $commodity1->id)
             ->sum('mounted_count');
         $this->assertEquals($afterMountedCount, $beforeMountedCount + 10);
 
         // 验证是否占用到储位了，
-        $storage = WarehousesStorage::query()->where('id', $storage->id)->first();
+        $storage = WarehouseStorage::query()->where('id', $storage->id)->first();
         $this->assertEquals($commodity1->id, $storage->commodity_id);
 
         // 验证记录了上架时间
         $this->assertNotNull($returnOrder->refresh()->put_on_at);
 
-        $warehouseStorageCommodity = WarehousesStorageCommodity::query()
+        $warehouseStorageCommodity = WarehouseStorageBoxCommodity::query()
             ->where('container_id', $storage->container_id)
             ->where('commodity_id', $storage->commodity_id)
             ->first();
 
         // 查看箱子数据是否正常写入
         $storage->refresh();
-        $box = StorageBox::query()->where('container_id', $storage->id)->first();
+        $box = WarehouseStorageBox::query()->where('container_id', $storage->id)->first();
         if (empty($box)) {
             throw new \Exception('创建箱子失败');
         }
         $this->assertEquals($box->tracking_no, 'commodity-' . $storage->commodity_id);
         $this->assertEquals($box->tracking_no, 'commodity-' . $warehouseStorageCommodity->commodity_id);
         $this->assertEquals($box->id, $warehouseStorageCommodity->box_id);
-        $this->assertEquals('commodity', $box->data_type);
 
         // 查看批次数据是否写入
-        $batch = WarehousesPutStorageBatch::query()->where([
+        $batch = PutawayWarehouseStorageBatch::query()->where([
             'source' => InventoryLog::CHANGE_METHOD_RETURN_ORDER,
             'source_id' => $returnOrder->id,
         ])->first();
@@ -341,7 +339,7 @@ class PutAwayShelvesTest extends TestCase
         // 查看下储位历史是否正常创建
         $history = $storage->currentHistory();
         $this->assertNotNull($history);
-        $this->assertEquals(WarehousesStorage::TYPE_BOX, $history->type);
+        $this->assertEquals(WarehouseStorage::TYPE_BOX, $history->type);
         $this->assertEquals($commodity1->user_id, $history->user_id);
         $this->assertEquals(InventoryLog::CHANGE_METHOD_RETURN_ORDER, $history->source);
         $this->assertEquals('USD', $history->currency);
@@ -385,9 +383,9 @@ class PutAwayShelvesTest extends TestCase
             'commodity_id' => $commodity1->id,
             'count' => 10,
         ]);
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create();
+        $stockTake = factory(InboundOrderStocktake::class)->create();
         // 已被占用的储位
-        $storage = factory(WarehousesStorage::class)->create([
+        $storage = factory(WarehouseStorage::class)->create([
             'storage_area' => Warehouse::AREA_RACK,
             'commodity_id' => 123,
         ]);
@@ -452,7 +450,7 @@ class PutAwayShelvesTest extends TestCase
         // 填写正常的长宽高属性
         $requestData1 = [
             'source_id' => $orderItem->id,
-            'source_type' => WarehouseEntriesStocktake::SOURCE_TYPE_RETURN_ORDER,
+            'source_type' => InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER,
             'container_standard' => '规格数据',
             'has_live_unloading_charge' => false,
             'commodities' => [
@@ -470,9 +468,9 @@ class PutAwayShelvesTest extends TestCase
         // 调用清点接口
         $url = route('admin.warehouse-storage.stock-take');
         $this->adminSignIn()->post($url, $requestData1);
-        $stockTakeId = WarehouseEntriesStocktake::query()->orderBy('id', 'desc')->first()->id;
+        $stockTakeId = InboundOrderStocktake::query()->orderBy('id', 'desc')->first()->id;
 
-        $storage = factory(WarehousesStorage::class)->createMany([[
+        $storage = factory(WarehouseStorage::class)->createMany([[
             'storage_area' => Warehouse::AREA_STACK,
             'commodity_id' => $commodity1->id,
             'warehouse_id' => 1,
@@ -484,20 +482,18 @@ class PutAwayShelvesTest extends TestCase
             'container_id' => 70,
         ]]);
         // 需要创建历史商品区域
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'warehouse_id' => 1,
             'commodity_id' => $commodity1->id,
             'storage_area' => Warehouse::AREA_STACK
         ]);
 
         // box的container_id是storage的id
-        factory(StorageBox::class)->createMany([[
+        factory(WarehouseStorageBox::class)->createMany([[
             'container_id' => $storage->first()->id,
-            'data_type' => 'commodity',
             'storage_area' => Warehouse::AREA_STACK,
         ],[
             'container_id' => $storage->last()->id,
-            'data_type' => 'commodity',
             'storage_area' => Warehouse::AREA_STACK,
         ]]);
 

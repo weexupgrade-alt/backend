@@ -26,9 +26,11 @@ class InventoryCheck2 extends Command
     private function getQueryByType($commodityId, $warehouseId, $oldTable = false)
     {
         if ($oldTable) {
-            $model = DB::table('v2_warehouse_inventory_log_histories');
+            //warehouse_inventory_log_history_2023 每2年分一次历史表，按年份来命名
+            //下次分表warehouse_inventory_log_history_2025，包含：2023/2024年历史数据
+            $model = DB::table('warehouse_inventory_log_history_2023');
         } else {
-            $model = DB::table('v2_warehouse_inventory_logs');
+            $model = DB::table('warehouse_inventory_logs');
         }
         return $model->where([
             'commodity_id' => $commodityId,
@@ -74,9 +76,9 @@ class InventoryCheck2 extends Command
         if (!$beforeLog) {
             return 0;
         }
-        if ($beforeLog && $beforeLog->total_quantity) {
+        if ($beforeLog->total_quantity) {
             return $beforeLog->total_quantity;
-        } elseif ($beforeLog && $beforeLog->after_quantity) {
+        } elseif ($beforeLog->after_quantity) {
             return $beforeLog->after_quantity;
         } else {
             return 0;
@@ -128,7 +130,7 @@ class InventoryCheck2 extends Command
 
             // 今天之前的库存
             $beforeCount = $this->getLatestBeforeToday($item);
-            if ($beforeCount == 0){ // 兼容大宗小包合并记录
+            if ($beforeCount == 0) { // 兼容大宗小包合并记录
                 return ;
             }
 

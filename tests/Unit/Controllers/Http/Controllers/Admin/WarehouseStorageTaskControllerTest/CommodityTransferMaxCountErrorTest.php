@@ -4,10 +4,10 @@ namespace Http\Controllers\Admin\WarehouseStorageTaskControllerTest;
 
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
 use App\Warehouse;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -64,17 +64,17 @@ class CommodityTransferMaxCountErrorTest extends TestCase
             'user_id' => 80000,
         ]);
         // 来源储位
-        $formStorage = factory(WarehousesStorage::class)->create([
+        $formStorage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 10,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $formStorage->id,
         ]);
         // 目标储位已有10个库存了
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'container_id' => $formStorage->container_id,
             'count' => 10,
             'mounted_count' => 10,
@@ -86,17 +86,17 @@ class CommodityTransferMaxCountErrorTest extends TestCase
         ]);
 
         // 目标储位
-        $targetStorage = factory(WarehousesStorage::class)->create([
+        $targetStorage = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 10,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $targetStorage->id,
         ]);
         // 目标储位已有5个库存了
-        factory(WarehousesStorageCommodity::class)->create([
+        factory(WarehouseStorageBoxCommodity::class)->create([
             'container_id' => $targetStorage->container_id,
             'count' => 5,
             'mounted_count' => 5,
@@ -117,7 +117,7 @@ class CommodityTransferMaxCountErrorTest extends TestCase
             'warehouse_id' => 1,
         ]);
 
-        $recommendContainers = WarehousesStorage::getCommodityTransferContainer($commodity->id, 1, Warehouse::AREA_RACK, $formStorage, 'commodity_transfer');
+        $recommendContainers = WarehouseStorage::getCommodityTransferContainer($commodity->id, 1, Warehouse::AREA_RACK, $formStorage, 'commodity_transfer');
         $task = WarehouseStorageTask::commodityTransferGenerate($commodity->id, 1, $recommendContainers, $formStorage, 'commodity_transfer', 6);
         $task['exist'] = false;
 

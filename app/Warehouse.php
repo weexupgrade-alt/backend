@@ -4,8 +4,9 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\SingletonPool\PoolWarehouse;
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -56,6 +57,7 @@ class Warehouse extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     public const DISABLE_WAREHOUSE_KEY = 'disabled_warehouses';
 
@@ -100,28 +102,6 @@ class Warehouse extends Model implements Auditable
         'currency',
     ];
 
-    /**
-     * 返回区域列表，多用于参数验证
-     */
-    public static function getAreaList()
-    {
-        return [
-            Warehouse::AREA_RACK,
-            Warehouse::AREA_STACK,
-        ];
-    }
-
-    /**
-     * 获取区域名称
-     * @return string[]
-     */
-    public static function getAreaName()
-    {
-        return [
-            Warehouse::AREA_RACK => '流通区',
-            Warehouse::AREA_STACK => '密集区',
-        ];
-    }
 
     /**
      *  返回多币种列表，多用于参数验证
@@ -201,30 +181,6 @@ class Warehouse extends Model implements Auditable
         return self::all()
             ->pluck($column)
             ->toArray();
-    }
-
-    /**
-     * 此函数弃用，后续删除
-     */
-    public function getUTCOffset($date)
-    {
-        // 夏令时UTC的日期范围
-        $dateUTC = \Carbon\Carbon::parse($date)->setTimezone('UTC');
-        $daylight = config('daylight_dates.' . $dateUTC->format('Y'));
-
-        if (!$daylight) {
-            return null;
-        }
-
-        // 冬令时的偏移量
-        $offset = explode('-', $this->gmt_offset);
-        $offset = -$offset[1];
-
-        if ($dateUTC->between($daylight['from'], $daylight['to'])) {
-            $offset = $offset + 1;
-        }
-
-        return $offset;
     }
 
     public function getAddress()

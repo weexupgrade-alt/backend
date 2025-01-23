@@ -2,7 +2,6 @@
 
 namespace Http\Controllers\Home\ReturnPlanEntriesControllerTest;
 
-use App\OutboundOrder;
 use App\ReturnOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;

@@ -2,14 +2,14 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use Mockery;
-use App\User;
 use App\Helper;
 use App\OrderAddress;
 use App\OutboundOrder;
-use Tests\FeatureTestCase;
-use Database\Seeders\TestingSeeder;
 use App\Services\Charge\Manager\OutboundOrderManager;
+use App\User;
+use Database\Seeders\TestingSeeder;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class OutboundOrderManagerTest extends FeatureTestCase
 {
@@ -25,7 +25,8 @@ class OutboundOrderManagerTest extends FeatureTestCase
      */
     public function getChargeTestData($name)
     {
-        $filePath = 'tests/files/ChargeManager/OutboundOrder.csv';
+        // $filePath = 'tests/files/ChargeManager/OutboundOrder.csv'; // 旺季时用这个
+        $filePath = 'tests/files/ChargeManager/OutboundOrderNotBusy.csv'; // 非旺季用这个
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
@@ -184,6 +185,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $address->postal_code = $item['postal_code'];
             $order->user = $this->user;
             $order->shipTo = $address;
+            $order->order_type = OutboundOrder::TYPE_OUTBOUND_ORDER;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->warehouse_id = $item['warehouse_id'];
@@ -267,7 +269,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
         $order->shipping_channel_key = 'DHL_EC_EXP';
         $manager->shouldReceive('isResidentialExtraTime')->andReturn(true);
         $manager->chargeable = $order;
-        $this->expectExceptionMessage('住宅地址附加费：不是UPS或者Fedex');
+        $this->expectExceptionMessage('住宅地址附加费：该渠道不支持 - DHL_EC_EXP');
         $manager->getResidentialExtraPrice();
     }
     /**
@@ -468,32 +470,34 @@ class OutboundOrderManagerTest extends FeatureTestCase
         // 换一个渠道来测试下 燃油附加费，看下正常的公式是否正确
         // -----------------------------------------------
 
-        $address = Mockery::mock(OrderAddress::class)->makePartial();
-        $order = Mockery::mock(OutboundOrder::class)->makePartial();
-        $order->shouldReceive('getShippingChargeDiscount')->andReturn(0.5);
-
-        $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
-        $order->shipping_channel_key = 'USPS_PM';
-        $address->shouldReceive('getMutatedAttributes')->andReturn([]);
-        $address->postal_code = '10001';
-        $order->user = $this->user;
-        $order->shipTo = $address;
-        $order->actual_weight = 1360;
-        $order->warehouse_id = 1;
-        $order->currency = 'USD';
-
-        $manager->chargeable = $order;
-        // 获取燃油附加费
-        $fuleCharge = $manager->getFuelCharge();
-        // 运费
-        $shippingCharge = $manager->getShippingCharge()->price() ?? 0;
-        // 获取燃油附加费 费率
-        $fuleRate = $order->getFuleRate();
-
-        // 手动计算
-        $money = $shippingCharge * $fuleRate;
-        $money = round($money, 2);
-        // 比对金额
-        $this->assertEquals($fuleCharge->price(), $money);
+        // @deprecated USPS_PM 渠道已经禁用，其api 走 kcl_usps ，最终会走到 Kaicangle\ZiptoUSPS::class 类，已废弃。
+        // 可查看：config/shipping/api.php 历史记录
+//        $address = Mockery::mock(OrderAddress::class)->makePartial();
+//        $order = Mockery::mock(OutboundOrder::class)->makePartial();
+//        $order->shouldReceive('getShippingChargeDiscount')->andReturn(0.5);
+//
+//        $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
+//        $order->shipping_channel_key = 'USPS_PM';
+//        $address->shouldReceive('getMutatedAttributes')->andReturn([]);
+//        $address->postal_code = '10001';
+//        $order->user = $this->user;
+//        $order->shipTo = $address;
+//        $order->actual_weight = 1360;
+//        $order->warehouse_id = 1;
+//        $order->currency = 'USD';
+//
+//        $manager->chargeable = $order;
+//        // 获取燃油附加费
+//        $fuleCharge = $manager->getFuelCharge();
+//        // 运费
+//        $shippingCharge = $manager->getShippingCharge()->price() ?? 0;
+//        // 获取燃油附加费 费率
+//        $fuleRate = $order->getFuleRate();
+//
+//        // 手动计算
+//        $money = $shippingCharge * $fuleRate;
+//        $money = round($money, 2);
+//        // 比对金额
+//        $this->assertEquals($fuleCharge->price(), $money);
     }
 }

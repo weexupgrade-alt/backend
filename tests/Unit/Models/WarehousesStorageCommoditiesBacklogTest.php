@@ -3,19 +3,17 @@
 namespace Tests\Unit\Models;
 
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
-use App\StorageBox;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
-use Tests\FeatureTestCase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
 {
@@ -37,16 +35,16 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -60,18 +58,18 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         $container->take_batch_id = $batch->id;
         $container->take_batch_time = $batch->put_on_at;
         $container->save();
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
         ]);
         // 应当能拿到前面构造的储位
-        $result = WarehousesStorageCommoditiesBacklog::getContainers($commodity->id, 1, WarehousesStorageCommoditiesBacklog::SOURCE_ORDER);
+        $result = WarehouseStorageCommodityBacklog::getContainers($commodity->id, 1, WarehouseStorageCommodityBacklog::SOURCE_ORDER);
         $this->assertEquals($container->id, $result->first()->id);
 
         // 对于补货，因为没有密集区储位，应当会抛出异常
         $this->expectException(\Exception::class);
-        WarehousesStorageCommoditiesBacklog::getContainers($commodity->id, 1, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
+        WarehouseStorageCommodityBacklog::getContainers($commodity->id, 1, WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER);
     }
 
     public function testBacklogCancel()
@@ -79,17 +77,17 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -102,9 +100,9 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'box_id' => $box->id,
         ]);
 
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -117,7 +115,7 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         ]);
         $backlog->runEvent('cancel');
         $backlog->refresh();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
         // 最早上架批次，应当从 null 置为 batch1
         $this->assertEquals($container->refresh()->take_batch_id, $batch1->id);
     }
@@ -127,17 +125,17 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        $container = factory(WarehousesStorage::class)->create([
+        $container = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'maxcount' => 500,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $container->id,
         ]);
-        $batch1 = factory(WarehousesStorageCommodity::class)->create([
+        $batch1 = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -150,9 +148,9 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'box_id' => $box->id,
         ]);
 
-        $backlog = factory(WarehousesStorageCommoditiesBacklog::class)->create([
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 1,
-            'source' => WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'count' => 50,
@@ -164,11 +162,11 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
             'serial_number' => 1,
         ]);
 
-        WarehousesStorageCommoditiesBacklog::cancelByCondition([
+        WarehouseStorageCommodityBacklog::cancelByCondition([
             'commodity_id' => $commodity->id,
         ]);
         $backlog->refresh();
-        $this->assertEquals($backlog->status, WarehousesStorageCommoditiesBacklog::STATUS_CANCEL);
+        $this->assertEquals($backlog->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
         // 最早上架批次，应当从 null 置为 batch1
         $this->assertEquals($container->refresh()->take_batch_id, $batch1->id);
     }
@@ -176,43 +174,43 @@ class WarehousesStorageCommoditiesBacklogTest extends FeatureTestCase
     public function testSourceToName()
     {
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_BULK_COMMODITY_CHANGE_TYPE),
             '大转小'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITIES_CHANGE_TYPE),
             '小转大'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER),
             '跨区域转移'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER),
             '同区域转移'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER),
             '订单补货'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER),
             '流通区补货'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_RETURN_PLAN_COMMODITY_CHANGE_TYPE),
             '退仓转小包'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY),
             '零星下架'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehousesStorageCommoditiesBacklog::SOURCE_ORDER),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageCommodityBacklog::SOURCE_ORDER),
             '订单出库'
         );
         $this->assertEquals(
-            WarehousesStorageCommoditiesBacklog::sourceToName(WarehousesStorageCommoditiesBacklog::SOURCE_COMMODITY_DISCARD),
+            WarehouseStorageCommodityBacklog::sourceToName(WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD),
             '小包弃置'
         );
     }

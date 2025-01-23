@@ -2,7 +2,6 @@
 
 namespace App;
 
-use App\Services\DataType\Scopes\DataTypeScope;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\App;
 
@@ -19,7 +18,10 @@ use Illuminate\Support\Facades\App;
  */
 class WarehouseInventoryLog extends InventoryLog
 {
-    protected $table = 'v2_warehouse_inventory_logs';
+    // 定义零星上架 + 和 零星上架- 字典
+    public const SCATTERED_PUT_AWAY_ADD = 'scattered-put-away-add';
+    public const SCATTERED_PUT_AWAY_SUB = 'scattered-put-away-sub';
+    //protected $table = 'v2_warehouse_inventory_logs';
 
     protected $fillable = [
         'storage_area',
@@ -36,7 +38,6 @@ class WarehouseInventoryLog extends InventoryLog
         'warehouse_id',
         'user_id',
         'request_id',
-        'data_type',
         'container_type',
         'event',
     ];
@@ -110,7 +111,6 @@ class WarehouseInventoryLog extends InventoryLog
     public function getCommodityNameAttribute()
     {
         return $this->commodity ? $this->commodity->getDeclareNameAttribute() : null;
-        /** @phpstan-ignore-line */
     }
 
     /**
@@ -120,7 +120,6 @@ class WarehouseInventoryLog extends InventoryLog
     public function getCommodityBarcodeAttribute()
     {
         return $this->commodity ? $this->commodity->barCode : null;
-        /** @phpstan-ignore-line */
     }
 
 
@@ -158,7 +157,7 @@ class WarehouseInventoryLog extends InventoryLog
         switch ($this->change_method) {
             //原小包
             case static::CHANGE_METHOD_SCATTERED_PUT_AWAY:
-                $changeMethod = '零星上下架';
+                $changeMethod = $this->add_quantity > 0 ? '零星上架' : '零星下架';
                 break;
             case static::CHANGE_METHOD_WARE_HOUSE_ENTRY:
                 $changeMethod = '入库单入库';
@@ -219,6 +218,9 @@ class WarehouseInventoryLog extends InventoryLog
             case InventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED:
                 $changeMethod = $isChinese ? '异常货物认领' : 'ERROR COMMODITY MATCHED';
                 break;
+            case InventoryLog::CHANGE_EMPTY_COMMODITY_STORAGE:
+                $changeMethod = $isChinese ? '手动清库存' : 'Manual inventory clearance';
+                break;
             default:
                 $changeMethod = $this->change_method;
         }
@@ -233,7 +235,7 @@ class WarehouseInventoryLog extends InventoryLog
 
     /**
      * 找到该商品的上一条出入库记录
-     * @return WarehouseInventoryLog|BulkWarehouseInventoryLog|null
+     * @return WarehouseInventoryLog|null
      */
     public function getPreviousRecord()
     {
@@ -250,10 +252,6 @@ class WarehouseInventoryLog extends InventoryLog
             ->latest('id')->first();
     }
 
-    protected static function booted(): void
-    {
-        //static::addGlobalScope(new DataTypeScope());
-    }
 
     /**
      * 通过 container_id 关联查询对应的 join_container_id 储位编号
@@ -272,7 +270,7 @@ class WarehouseInventoryLog extends InventoryLog
 
             // 过滤后个数大于 0 时进行替换
             if (count($containerIdArray) > 0) {
-                $containerIds = WarehousesStorage::query()
+                $containerIds = WarehouseStorage::query()
                     ->whereIn('id', $containerIdArray)
                     ->orderBy('created_at')
                     ->get()

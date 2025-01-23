@@ -2,10 +2,9 @@
 
 namespace Tests\Unit\Controllers\Http\Controllers\Admin\WarehouseEntriesControllerTests;
 
-use App\BulkWarehouseEntry;
+use App\InboundOrder;
+use App\InboundOrderStocktake;
 use App\User;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -45,7 +44,7 @@ class EntryStockTakeAndPutAwayTest extends FeatureTestCase
      */
     public function testCanChangeTransportBeforeStockTake()
     {
-        $warehouseEntry = factory(WarehouseEntry::class)->create([
+        $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'entryId' => $this->faker->word(),
@@ -64,10 +63,10 @@ class EntryStockTakeAndPutAwayTest extends FeatureTestCase
         $this->assertEquals($warehouseEntry->refresh()->is_transport, true);
 
         // 如果已有清点，则不能修改
-        $stockTake = factory(WarehouseEntriesStocktake::class)->create([
-            'source' => WarehouseEntriesStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
             'source_id' => $warehouseEntry->id,
-            'status' => WarehouseEntriesStocktake::STATUS_PRINTED,
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
         ]);
         $response = $this->adminSignIn()->patch(route('admin.warehouse-entries.update', [
             'warehouse_entry' => $warehouseEntry->id,

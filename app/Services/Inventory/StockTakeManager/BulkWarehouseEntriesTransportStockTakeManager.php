@@ -4,17 +4,17 @@ namespace App\Services\Inventory\StockTakeManager;
 
 use App\AdminUser;
 use App\Exceptions\LogicException;
-use App\Models\WarehouseEntriesStockTakeBox;
-use App\WarehouseEntriesStocktake;
-use App\WarehouseEntry;
-use App\WarehouseEntryBox;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderStocktake;
+use App\Models\InboundOrderStocktakeBox;
 
 /**
  * 大宗转运头程的清点逻辑
  */
 class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
 {
-    /** @var WarehouseEntry $entry  */
+    /** @var InboundOrder $entry  */
     public $entry = null;
 
     /** 是否卡车属性 */
@@ -28,24 +28,24 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
 
         // 只有第一次可以修改 是否卡车属性
         $this->isTruck = request('is_truck', null);
-        $existStockTake = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->exists();
+        $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
             throw new LogicException('只有第一次清点，才能修改卡车属性');
         }
 
         $this->arrivedTruckCount = request('arrivedTruckCount', null);
 
-        if (!$this->containerStandard && $this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+        if (!$this->containerStandard && $this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
             throw new LogicException('货柜规格必填');
         }
 
-        if ($this->getEntry()->state == WarehouseEntry::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
+        if ($this->getEntry()->state == InboundOrder::STATE_ON_SHELVES && $this->getEntry()->container_standard != $this->containerStandard) {
             throw new LogicException('该入库单已上架且设置货柜规格为' . $this->getEntry()->container_standard . '，不可修改为' . $this->containerStandard);
         }
         // 确保箱子不能重复清点
         $boxIds = array_column($this->boxes, 'id');
-        $entryBoxes = WarehouseEntryBox::query()->whereIn('id', $boxIds)
-            ->where('state', '!=', WarehouseEntryBox::STATE_WAIT)
+        $entryBoxes = InboundOrderBox::query()->whereIn('id', $boxIds)
+            ->where('state', '!=', InboundOrderBox::STATE_WAIT)
             ->get();
         if ($entryBoxes->isNotEmpty()) {
             throw new LogicException("箱子{$entryBoxes->pluck("boxId")->implode(",")} 已经被清点过了，不能重复清点");
@@ -55,7 +55,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
     public function getEntry()
     {
         if ($this->entry == null) {
-            $this->entry = WarehouseEntry::query()->find($this->sourceId);
+            $this->entry = InboundOrder::query()->find($this->sourceId);
             if ($this->entry == null) {
                 throw new LogicException('根据来源id未查找到对应订单');
             }
@@ -75,7 +75,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
             $isSave = true;
         }
         // 如果第一次清点，且是卡车属性，那么需要存储实到卡板数
-        $count = WarehouseEntriesStockTake::query()->where('source_id', $this->sourceId)->count();
+        $count = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->count();
         if ($entry->is_truck && $count === 1 && $this->arrivedTruckCount !== null) {
             $entry->arrived_truck_count = $this->arrivedTruckCount;
             $isSave = true;
@@ -87,7 +87,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
             $isSave = true;
         }
 
-        if ($this->getEntry()->entry_type == WarehouseEntry::TYPE_FULL) {
+        if ($this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
             $entry->has_live_unloading_charge = $this->hasLiveUnloadingCharge;
             $isSave = true;
         }
@@ -107,9 +107,9 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
         /** @var AdminUser $user */
         $user = auth('admin')->user();
 
-        // 对于大宗转运的清点，需要记录到 WarehouseEntriesStockTakeBox 中
+        // 对于大宗转运的清点，需要记录到 InboundOrderStocktakeBox 中
         foreach ($this->boxes as $box) {
-            $takeBox = new WarehouseEntriesStockTakeBox();
+            $takeBox = new InboundOrderStocktakeBox();
             $takeBox->box_id = $box['id'];
             $takeBox->stocktake_id = $this->stockTake->id;
             $takeBox->user_id = $user->id;
@@ -120,7 +120,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
             $takeBox->box->width = $box['width'];
             $takeBox->box->height = $box['height'];
             $takeBox->box->weight = $box['weight'];
-            $takeBox->box->state = WarehouseEntryBox::STATE_STOCKTAKE;
+            $takeBox->box->state = InboundOrderBox::STATE_STOCKTAKE;
             $takeBox->box->save();
         }
 

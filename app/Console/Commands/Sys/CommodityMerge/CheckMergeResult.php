@@ -4,7 +4,6 @@ namespace App\Console\Commands\Sys\CommodityMerge;
 
 use App\Commodity;
 use App\CommodityPlan;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Notify\Feishu;
 use App\UniqueCommodity;
 use Illuminate\Console\Command;
@@ -44,7 +43,6 @@ class CheckMergeResult extends Command
         // 首先给所有需要验证的数据拿出来
         // 产品表
         $commodity = Commodity::query()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->withTrashed()
             ->setEagerLoads([]) // 什么都不加载，节约性能
             ->get();

@@ -2,12 +2,7 @@
 
 namespace App;
 
-use App\Exceptions\LogicException;
-use App\Jobs\Inventory\CheckingOrderInventoryJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\Services\BusinessEvents\BusinessEventsInventory;
-use App\Services\Lock\SimpleRoughLock;
-use Illuminate\Database\Eloquent\Collection;
+use App\Models\WarehouseStorageCommodityBacklog;
 
 /**
  * 储位类
@@ -65,7 +60,7 @@ class Storage extends AppModel
 
     public function storageCommodity()
     {
-        return $this->hasMany($this->isBulk() ? BulkStorageBoxItem::class : WarehousesStorageCommodity::class, 'container_id', 'container_id')
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'container_id', 'container_id')
             ->where('warehouse_id', $this->warehouse_id)
             ->where('storage_area', $this->storage_area)
             ->orderBy("put_on_at", "asc");
@@ -73,14 +68,8 @@ class Storage extends AppModel
 
     public function backlogs()
     {
-        return $this->hasMany(WarehousesStorageCommoditiesBacklog::class, 'warehouses_storages_id')
+        return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'warehouses_storages_id')
             ->where('commodity_id', $this->commodity_id)
-            ->where('status', WarehousesStorageCommoditiesBacklog::STATUS_DRAFT);
-    }
-
-
-    public function isBulk()
-    {
-        return $this instanceof BulkWarehouseStorage;
+            ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT);
     }
 }

@@ -2,17 +2,17 @@
 
 namespace Tests\Unit\Services\Charge\Manager;
 
-use Illuminate\Foundation\Testing\WithFaker;
-use Mockery;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
 use App\Helper;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
-use Tests\FeatureTestCase;
 use App\Services\Charge\Manager\BulkOrderBillToThirdManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Mockery;
+use Tests\FeatureTestCase;
 
 class BulkOrderBillToThirdManagerTest extends FeatureTestCase
 {
@@ -81,8 +81,8 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
-            $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
+            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderBillToThirdManager::class)->makePartial();
             $box->shouldReceive('calculateBoxTotalWeight')->andReturn($item['box_weight']);
@@ -119,8 +119,8 @@ class BulkOrderBillToThirdManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
-            $delivery = Mockery::mock(BulkOutboundOrderDelivery::class)->makePartial();
-            $box = Mockery::mock(BulkOutboundOrderDeliveryBox::class)->makePartial();
+            $delivery = Mockery::mock(OutboundOrderDelivery::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
             $material = Mockery::mock(PackingMaterial::class)->makePartial();
             $manager = Mockery::mock(BulkOrderBillToThirdManager::class)->makePartial();
             $order->shouldReceive('getPackageChargeDiscount')->andReturn($item['discount']); // 获取折扣

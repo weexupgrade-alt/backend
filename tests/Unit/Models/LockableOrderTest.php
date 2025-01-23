@@ -2,37 +2,19 @@
 
 namespace Tests\Unit\Models;
 
-use App\BatchOutboundOrder;
 use App\Commodity;
-use App\CommodityWarehouse;
-use App\Exceptions\LogicException;
-use App\InventoryLog;
-use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
-use App\Models\WarehousesStorageCommoditiesBacklog;
-use App\OrderAddress;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\StorageBox;
-use App\StorageHistory;
 use App\User;
 use App\Warehouse;
-use App\WarehouseCommoditiesArea;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
-use Mockery;
-use Tests\FeatureTestCase;
-use Tests\TestCase;
-use Mockery\MockInterface;
-use Illuminate\Foundation\Testing\WithFaker;
-use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
-use App\Jobs\Kafka\OutboundOrderLabelWatermark;
-use App\Models\RobotOrderJob;
-use App\Models\RobotOrderJobTask;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use SebastianBergmann\RecursionContext\InvalidArgumentException;
-use PHPUnit\Framework\ExpectationFailedException;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
 
 /**
  * LockableOrder 的测试用例
@@ -64,17 +46,17 @@ class LockableOrderTest extends FeatureTestCase
         ]);
 
         // 构造1个流通区储位，但是已经没有库存
-        $containerRack = factory(WarehousesStorage::class)->create([
+        $containerRack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_RACK,
             'type' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerRack->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 0,
             'user_id' => $this->user->id,
@@ -90,17 +72,17 @@ class LockableOrderTest extends FeatureTestCase
         $containerRack->save();
 
         // 构造1个流通区储位，但是已经没有库存
-        $containerStack = factory(WarehousesStorage::class)->create([
+        $containerStack = factory(WarehouseStorage::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'release_at' => null,
             'storage_area' => Warehouse::AREA_STACK,
             'type' => null,
         ]);
-        $box = factory(StorageBox::class)->create([
+        $box = factory(WarehouseStorageBox::class)->create([
             'container_id' => $containerStack->id,
         ]);
-        $batch = factory(WarehousesStorageCommodity::class)->create([
+        $batch = factory(WarehouseStorageBoxCommodity::class)->create([
             'count' => 100,
             'mounted_count' => 100,
             'user_id' => $this->user->id,
@@ -116,7 +98,7 @@ class LockableOrderTest extends FeatureTestCase
         $containerStack->save();
 
         // 发货区域为流通区
-        factory(WarehouseCommoditiesArea::class)->create([
+        $this->commodityWarehouseCreateOrUpdate([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'storage_area' => Warehouse::AREA_RACK,
@@ -142,7 +124,7 @@ class LockableOrderTest extends FeatureTestCase
         $order->tryLockItems();
         $this->assertEquals(OrderItem::SKU_SUFFINCIENCY, $item->refresh()->lock_status);
         $this->assertEquals(Warehouse::AREA_STACK, $order->refresh()->sort_area);
-        $this->assertTrue(WarehousesStorageCommoditiesBacklog::where([
+        $this->assertTrue(WarehouseStorageCommodityBacklog::where([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
             'source_id' => $order->id,

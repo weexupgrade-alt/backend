@@ -3,31 +3,30 @@
 namespace App\Http\Controllers\Admin;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
+use App\DeprecatedUserStatement;
+use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
 use App\Helper;
 use App\Http\Requests\Admin\UserStatementsController\BillRequest;
 use App\Http\Requests\Admin\UserStatementsController\EditBillRequest;
 use App\Http\Requests\Admin\UserStatementsController\GetUserIdFromOrderIdRequest;
 use App\Http\Requests\Admin\UserStatementsController\IndexRequest;
+use App\InboundOrder;
+use App\OutboundOrder;
+use App\ReturnOrder;
+use App\ReturnPlanEntry;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
+use App\Services\AsyncTask\ExcelWriter\Service\User\UserStatementWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
+use App\Services\UserPanel\UserPanelService;
+use App\User;
 use App\UserBill;
 use App\Warehouse;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
-use App\UserStatement;
-use App\OutboundOrder;
-use App\Exceptions\LogicException;
-use App\Services\ExcelWriter\UserStatementWriter;
-use App\User;
-use App\ReturnOrder;
-use App\ReturnPlanEntry;
-use App\Services\UserPanel\UserPanelService;
-use App\WarehouseEntry;
 use Illuminate\Support\Facades\Auth;
 
 class UserStatementsController extends BaseController
@@ -36,7 +35,7 @@ class UserStatementsController extends BaseController
     {
         $order = null;
         if (substr($id, 0, 2) == 'BA') {
-            $order = BulkWarehouseEntry::where('entryId', $id)->first();
+            $order = InboundOrder::where('entryId', $id)->first();
         }
         if (!$order && substr($id, 0, 2) == 'RP') {
             $order = ReturnPlanEntry::where('entryId', $id)->first();
@@ -51,7 +50,7 @@ class UserStatementsController extends BaseController
             $order = ReturnOrder::where('orderId', $id)->first();
         }
         if (!$order && substr($id, 0, 1) == 'A') {
-            $order = WarehouseEntry::where('entryId', $id)->first();
+            $order = InboundOrder::where('entryId', $id)->first();
         }
         return $order;
     }
@@ -66,7 +65,7 @@ class UserStatementsController extends BaseController
 
         $exportExcel = $request->input('exportExcel', false);
 
-        $statementsQuery = UserStatement::orderBy('id', 'desc');
+        $statementsQuery = DeprecatedUserStatement::orderBy('id', 'desc');
 
         if ($queryOrderId) {
             $statementsQuery->where('order_id', $queryOrderId);
@@ -111,10 +110,11 @@ class UserStatementsController extends BaseController
             $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $user = Auth::guard('admin')->user();
+            $fileName = HostUserStatementsExcelWriter::getExcelName($queryUserId ?: $user->id);
             try {
                 $dataRedis['list'] = (new UserStatementWriter(
                     $statementsQuery->get(),
-                    HostUserStatementsExcelWriter::$name
+                    $fileName
                 ))->toDataArray();
                 $makeData = HostUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
@@ -133,7 +133,7 @@ class UserStatementsController extends BaseController
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = HostUserStatementsExcelWriter::$name;
+                $dataRedis['exportName'] = $fileName;
                 $res = (new AsyncTaskService())
                     ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
                 return $this->response([

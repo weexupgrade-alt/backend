@@ -16,8 +16,8 @@ use AlibabaCloud\SDK\Dysmsapi\V20180501\Dysmsapi;
 use AlibabaCloud\SDK\Dysmsapi\V20180501\Models\SendMessageToGlobeRequest;
 use AlibabaCloud\Tea\Utils\Utils\RuntimeOptions;
 use App\Exceptions\LogicException;
-use App\Http\Controllers\Traits\ResponseJSON;
 use App\Helper;
+use App\Http\Controllers\Traits\ResponseJSON;
 use App\SmsCode;
 use Darabonba\OpenApi\Models\Config;
 use Exception;
@@ -185,14 +185,4 @@ class SmsController
 
         return $result;
     }
-
-    /*public function checkCode($mobileCountryCode, $phone, $code)
-    {
-        //验证码短信验证码
-        $checkResult = SmsCode::checkCode($mobileCountryCode, $phone, $code);
-        if (true === $checkResult) {
-            return $this->response(['status' => 1]);
-        }
-        return $this->response(['status' => 0], $checkResult['errMsg']);
-    }*/
 }

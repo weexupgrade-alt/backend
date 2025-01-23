@@ -2,27 +2,26 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\BulkCommodity;
 use App\Commodity;
 use App\CommodityChangeLog;
-use App\CommodityPlan;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Traits\AdminCommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\AdminCommoditiesController\ShowRequest;
+use App\Jobs\Temu\SkuInfoChangePush;
+use App\Models\TemuSkuMap;
 use App\Services\AsyncTask\AsyncTaskService;
-use App\Services\AsyncTask\ExcelWriter\AdminCommoditiesExcelWriter;
-use App\Services\DataType\Scopes\DataTypeScope;
+use App\Services\AsyncTask\ExcelWriter\Manager\Host\Commodity\CommoditiesHostExcelWriter;
 use App\Services\Notify\Feishu;
 use App\Services\SnowflakeService;
-use App\Traits\RoleUser;
-use Exception;
-use Illuminate\Http\Request;
 use App\Warehouse;
 use Auth;
 use DB;
+use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -52,17 +51,19 @@ trait AdminCommoditiesController
         $name = $request->input('name');
         $q = $request->input('q');
         $isEnabled = $request->input('isEnabled');
-        $warehouseId = $request->inputValueEmptyDefault('warehouseId', BulkCommodity::currentWarehouse());
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
+        $commodityWarehouseTable = (new CommodityWarehouse())->getTable();
+        $commodityTable = (new Commodity())->getTable();
         $commoditiesQuery = Commodity::query()
             ->orderBy('created_at')
             ->orderBy('id');
 
         $commoditiesQuery = $commoditiesQuery->select(DB::raw("*,
-        (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-        where v2_commodity_warehouses.commodity_id = unique_commodities.id
-        and v2_commodity_warehouses.deleted_at IS NULL
-        and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"));
+        (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+        where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id
+        and {$commodityWarehouseTable}.deleted_at IS NULL
+        and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"));
 
         // https://github.com/zipto/backend-app/issues/2758
         $specialWarehouse = Warehouse::byCode('ON1');
@@ -83,7 +84,7 @@ trait AdminCommoditiesController
                 ->distinct()
                 ->union($bulkOutboundUserIds);
 
-            $bulkWarehouseUserIds = \App\BulkWarehouseEntry::select('user_id')
+            $bulkWarehouseUserIds = \App\InboundOrder::select('user_id')
                 ->where('warehouse_id', $warehouseId)
                 ->distinct()
                 ->union($returnPlanUserIds)
@@ -135,10 +136,10 @@ trait AdminCommoditiesController
                 if (!empty($commodityIds)) {
                     $commodities = Commodity::query()
                         ->select(DB::raw("*,
-                            (select COALESCE(SUM(total_mounted_count), 0) from v2_commodity_warehouses
-                            where v2_commodity_warehouses.commodity_id = v2_commodities.id
-                            and v2_commodity_warehouses.deleted_at IS NULL
-                            and v2_commodity_warehouses.warehouse_id = {$warehouseId}) as total_mounted_count"))
+                            (select COALESCE(SUM(total_mounted_count), 0) from {$commodityWarehouseTable}
+                            where {$commodityWarehouseTable}.commodity_id = {$commodityTable}.id
+                            and {$commodityWarehouseTable}.deleted_at IS NULL
+                            and {$commodityWarehouseTable}.warehouse_id = {$warehouseId}) as total_mounted_count"))
                         ->whereIn('id', $commodityIds)
                         ->paginate(request('perPage', 50));
 
@@ -205,7 +206,7 @@ trait AdminCommoditiesController
                     $v->category = $v->category_name;
                 }
                 $dataRedis['list'] = $list;
-                $makeData = AdminCommoditiesExcelWriter::makeNew(
+                $makeData = CommoditiesHostExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
@@ -221,18 +222,17 @@ trait AdminCommoditiesController
                             'queryTrackingStatus' => $request->input('queryTrackingStatus', null),
                             'SKU'                 => $request->input('SKU'),
                         ],
-                        'concurrency' => AdminCommoditiesExcelWriter::$concurrency,
+                        'concurrency' => CommoditiesHostExcelWriter::$concurrency,
                     ],
                     $startTime
                 );
                 $dataRedis['id'] = $makeData->getModelId();
                 $dataRedis['warehouseId'] = $warehouseId;
                 $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] =
-                    $warehouse->code . '-' . auth()->id() . '-' . AdminCommoditiesExcelWriter::$name;
+                $dataRedis['exportName'] = CommoditiesHostExcelWriter::getExcelName($user->id, $warehouse->code);
                 // 抛入异步服务处理excel导出
                 $res = (new AsyncTaskService())
-                    ->redisLPush(AdminCommoditiesExcelWriter::TYPE, $dataRedis);
+                    ->redisLPush(CommoditiesHostExcelWriter::TYPE, $dataRedis);
                 return $this->response([
                     'res' => $res,
                     'taskName' => $dataRedis['exportName'],
@@ -241,7 +241,7 @@ trait AdminCommoditiesController
                 $message = $e->getMessage();
                 $traceText = $e->getTraceAsString();
                 Feishu::sendNotifyText(
-                    AdminCommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
                     Feishu::LEVEL_WARN
                 );
                 Helper::writeLog('async_excel_writer_log', $message);
@@ -259,7 +259,7 @@ trait AdminCommoditiesController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $commodity = Commodity::query()->find($id);
-//        if ($this->getResourceModelName() == BulkCommodity::class) {
+//        if ($this->getResourceModelName() == Commodity::class) {
         $commodity->total_mounted_count = $commodity->warehouseMountedCountRealTime($warehouseId);
 //        }
 
@@ -280,13 +280,14 @@ trait AdminCommoditiesController
 //        }
 
         // 添加唯一性校验(不包括自己，不包括 unique_commodity_id 相同的情况)
-        $rules['SKU'][] = Rule::unique('unique_commodities')
+        $commodityTable = (new Commodity())->getTable();
+        $rules['SKU'][] = Rule::unique($commodityTable)
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
             ->whereNull('deleted_at');
 
-        $rules['barCode'][] = Rule::unique('unique_commodities')
+        $rules['barCode'][] = Rule::unique($commodityTable)
             ->where(function (QueryBuilder $query) use ($ignoreIds) {
                 return $query->whereNotIn('id', $ignoreIds);
             })
@@ -319,6 +320,10 @@ trait AdminCommoditiesController
 
         try {
             $commodity->update($data);
+            // temu商品信息变更推送-管理端
+            if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+                SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('temu:sku-info-change');
+            }
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();
         }

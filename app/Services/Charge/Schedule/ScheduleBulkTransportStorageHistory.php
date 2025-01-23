@@ -2,11 +2,9 @@
 
 namespace App\Services\Charge\Schedule;
 
-use App\BulkStorageHistory;
 use App\Services\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\StorageHistory;
+use App\WarehouseStorageHistory;
 
 class ScheduleBulkTransportStorageHistory extends ScheduleServer
 {
@@ -17,7 +15,7 @@ class ScheduleBulkTransportStorageHistory extends ScheduleServer
 
     public static $chargeMangerTerm = ChargeManager::CHARGE_TERM_PERIODICALLY;
 
-    public static $chargeableClass = StorageHistory::class;
+    public static $chargeableClass = WarehouseStorageHistory::class;
 
     /**
      * @param $scheduleSymbol

@@ -3,10 +3,7 @@
 namespace Http\Controllers\Traits;
 
 use App\BackendTask;
-use App\BulkCommodity;
 use App\Commodity;
-use App\UniqueCommodity;
-use App\User;
 use Tests\Unit\UnitTestCase;
 
 class AdminCommoditiesControllerTest extends UnitTestCase
@@ -128,12 +125,12 @@ class AdminCommoditiesControllerTest extends UnitTestCase
 //    public function testUpdateBulkCommoditySuccess()
 //    {
 //        // 更新提示长度需大于5
-//        $bulkCommodity = factory(BulkCommodity::class)->create();
+//        $bulkCommodity = factory(Commodity::class)->create();
 //        $this->adminSignIn()->patchJson(route('admin.bulk-commodities.update', ['bulk_commodity' => $bulkCommodity->id]), ['barCode' => '123'])
 //            ->assertStatus(400)
 //            ->assertSee('\u6761\u7801 \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26'); //条码 的最小长度为 5 字符
 //        // 历史数据barCode长度小于5的，仍然可以更新
-//        $commodityShortBarCode = factory(BulkCommodity::class)->create([
+//        $commodityShortBarCode = factory(Commodity::class)->create([
 //                'barCode' => 'BAR',
 //        ]);
 //        $declareValue = $this->faker->randomNumber(2);

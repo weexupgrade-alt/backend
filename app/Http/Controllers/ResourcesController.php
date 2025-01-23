@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use App\Helper;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated 该文件未发现有引用到
+ * 在几个函数中记录了调用日志，届时根据日志确认进行删除
+ */
 abstract class ResourcesController
 {
     protected $resourceModelName;
@@ -122,6 +126,7 @@ abstract class ResourcesController
 
     public function index()
     {
+        Helper::deprecatedLog('ResourcesController@index');
         $resources = $this->getIndexResources();
 
         $headerView = $this->getIndexHeader();
@@ -142,6 +147,7 @@ abstract class ResourcesController
 
     public function create()
     {
+        Helper::deprecatedLog('ResourcesController@create');
         return view($this->getViewOfAction('create'), [
             'model' => $this->getResourceModel(),
             'form_path' => $this->getFormPath(),
@@ -150,6 +156,7 @@ abstract class ResourcesController
 
     public function edit($id)
     {
+        Helper::deprecatedLog('ResourcesController@edit');
         if ($this->getResourceId()) {
             $id = $this->getResourceId();
         }
@@ -165,6 +172,7 @@ abstract class ResourcesController
 
     public function show($id)
     {
+        Helper::deprecatedLog('ResourcesController@show');
         if ($this->getResourceId()) {
             $id = $this->getResourceId();
         }
@@ -179,6 +187,7 @@ abstract class ResourcesController
 
     public function store(Request $request)
     {
+        Helper::deprecatedLog('ResourcesController@store');
         $data = $this->data($request->all());
 
         // validation
@@ -195,6 +204,7 @@ abstract class ResourcesController
 
     public function update($id, Request $request)
     {
+        Helper::deprecatedLog('ResourcesController@update');
         if ($this->getResourceId()) {
             $id = $this->getResourceId();
         }
@@ -217,6 +227,7 @@ abstract class ResourcesController
 
     public function destroy($id)
     {
+        Helper::deprecatedLog('ResourcesController@destroy');
         if ($this->getResourceId()) {
             $id = $this->getResourceId();
         }

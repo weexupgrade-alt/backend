@@ -3,13 +3,13 @@
 namespace App\Services\Charge\Manager\WarehouseEntry\ThirdParty;
 
 use App\Helper;
+use App\InboundOrder;
 use App\Services\Charge\ChargeItem;
 use App\Warehouse;
-use App\WarehouseEntry;
 
 class UnloadingExpressManager extends UnloadingFullManager
 {
-    public function __construct(WarehouseEntry $entry)
+    public function __construct(InboundOrder $entry)
     {
         parent::__construct($entry);
         $this->chargeable = $entry;

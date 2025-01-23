@@ -2,21 +2,19 @@
 
 namespace Tests\Api\V2;
 
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
-use App\BulkOutboundOrderDeliveryBoxItem;
+use App\BulkOutboundOrder;
+use App\Commodity;
+use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OrderAddress;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\User;
-use App\BulkCommodity;
-use App\BulkOutboundOrder;
-use Tests\FeatureTestCase;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Support\Facades\Queue;
-use App\BulkOutboundOrderDeliveryItem;
 use Illuminate\Foundation\Testing\WithFaker;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodes;
-use App\Jobs\Kafka\AdminBulkOutboundOrderMarkBarcodesTimeout;
+use Tests\FeatureTestCase;
 
 class BulkOutboundOrdersControllerTest extends FeatureTestCase
 {
@@ -37,7 +35,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function testStoreWithMaterial()
     {
-        $commodity = factory(BulkCommodity::class)->create([
+        $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id
         ]);
         $data = [
@@ -75,7 +73,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             "api/v2/bulk-outbound-orders",
             $data
         )->assertStatus(200);
-        $box = BulkOutboundOrderDeliveryBox::latest('id')->first();
+        $box = OutboundOrderDeliveryBox::latest('id')->first();
         $this->assertEquals($box->package_type, OutboundOrder::PACKAGE_TYPE_BUBBLE);
     }
 
@@ -140,30 +138,49 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'erp_name' => User::ERP_MABANG,
             'order_type' => BulkOutboundOrder::TYPE_TRANSFER
         ]);
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
         ]);
-        $bulkCommodity = factory(BulkCommodity::class)->create([
+        $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(BulkOutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(BulkOutboundOrderDeliveryItem::class)->create([
+        factory(OutboundOrderDeliveryItem::class)->create([
             'delivery_id' => $delivery->id,
             'commodity_id' => $bulkCommodity->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $delivery->id,
-            'orderable_type' => BulkOutboundOrderDelivery::class,
+            'orderable_type' => OutboundOrderDelivery::class,
         ]);
         return $order;
+    }
+    /**
+     * 测试作废TEMU订单失败
+     * @group Temu
+     */
+    public function testDeleteTemuOrderBlocked()
+    {
+        $outboundOrder = factory(BulkOutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => 'FedEx_GRD'
+        ]);
+        $batchOrderList = factory(TemuQueryBulkBatchOrderList::class)->create(['user_id' => $outboundOrder->user_id]);
+        $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $this->user->api_token
+        ])->delete(route('api.v2.bulk-outboundOrders.destroy', ['orderId' => $outboundOrder->orderId]))
+            ->assertStatus(422) // 该订单目前状态已无法删除，请联系至美通。
+            ->assertSee('\u8be5\u8ba2\u5355\u76ee\u524d\u72b6\u6001\u5df2\u65e0\u6cd5\u5220\u9664\uff0c\u8bf7\u8054\u7cfb\u81f3\u7f8e\u901a\u3002');
     }
 }

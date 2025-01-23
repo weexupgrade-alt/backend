@@ -4,13 +4,13 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Services\Notify\Feishu;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Routing\Route;
-use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Zipto\AliyunLogSdk\Client;
+use OSS\Credentials\StaticCredentialsProvider;
+use OSS\OssClient;
 
 class Helper
 {
@@ -22,32 +22,6 @@ class Helper
     public static function isStaging()
     {
         return env('FRONTEND_URL') == 'https://staging.zipto.cn';
-    }
-
-    public static function isAliUser($userId)
-    {
-        $aliUser = ['82528'];
-
-        if (Helper::isStaging()) {
-            $aliUser = ['81115'];
-        }
-
-        return in_array($userId, $aliUser);
-    }
-
-    // 指定客户不验证出库订单参数，跳过tracking_no和label校验
-    public static function isAPIV2PassValidateTrackingAndLabelUser()
-    {
-        $userId = 0;
-        if (!app()->runningInConsole()) {
-            $userId = \Auth::user()->id;
-        }
-
-        $shouldUserIds = [82837];
-        if (Helper::isStaging()) {
-            $shouldUserIds = [81149, 81121];
-        }
-        return in_array($userId, $shouldUserIds);
     }
 
     // 指定ERP上传图片转PDF
@@ -76,18 +50,60 @@ class Helper
         return '(' . $pathl[0] . '-' . $pathl[1];
     }
 
-    public static function ossUrl($originUrl)
+    /**
+     * @desc 转换相对路径为oss路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossUrl(?string $originUrl): ?string
     {
         if (empty($originUrl)) {
-            return '';
+            return $originUrl;
         }
-        $originUrl = config('filesystems.disks.oss.domains') . '/' . ltrim($originUrl, '/');
-        if (!starts_with($originUrl, 'https://')) {
+
+        $configDomains = config('filesystems.disks.oss.domains');
+        $domain = parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST);
+        $originUrl = $domain . '/' . ltrim($originUrl, '/');
+
+        if (!str_starts_with($originUrl, 'https://')) {
             $originUrl = str_replace("http", "https", $originUrl);
         }
 
         return $originUrl;
     }
+
+    /**
+     * @desc 转换oss路径为相对路径
+     * @param string|null $originUrl
+     * @return string|null
+     */
+    public static function ossPath(?string $originUrl): ?string
+    {
+        // 兼容处理null值以及空值
+        if (empty($originUrl)) {
+            return $originUrl;
+        }
+        // 定义当前环境允许的oss域名 标准化处理配置文件中的oss域名
+        $configDomains = config('filesystems.disks.oss.domains');
+        $acceptDomains = [parse_url($configDomains, PHP_URL_SCHEME) . '://' . parse_url($configDomains, PHP_URL_HOST)];
+        // 判断是否为http开头
+        if (starts_with($originUrl, 'http')) {
+            $domain = parse_url($originUrl, PHP_URL_SCHEME) . '://' . parse_url($originUrl, PHP_URL_HOST);
+            if (in_array($domain, $acceptDomains)) {
+                // 解析url，去除域名部分
+                $originUrl = ltrim(str_replace($domain, '', $originUrl), '/');
+            } else {
+                Feishu::sendNotifyText('非法的oss域名: ' . $originUrl . ' /n ' . json_encode(debug_backtrace()), Feishu::LEVEL_WARN, [Feishu::TAG_OSS_PATH]);
+                return $originUrl;
+            }
+        } else {
+            // 去掉前面的/
+            $originUrl = ltrim($originUrl, '/');
+        }
+
+        return $originUrl;
+    }
+
 
     /**
      * oss图片水印处理
@@ -167,6 +183,7 @@ class Helper
         $accessKeyId = config('filesystems.disks.oss.access_key');
         $accessKeySecret = config('filesystems.disks.oss.secret_key');
         $endpoint = config('filesystems.disks.oss.endpoint');
+        $region = config('filesystems.disks.oss.region');
         $bucket = config('filesystems.disks.oss.bucket');
 
         if (!$isBase64) {
@@ -186,7 +203,12 @@ class Helper
         }
 
         try {
-            $ossClient = new \OSS\OssClient($accessKeyId, $accessKeySecret, $endpoint);
+            $ossClient = new \OSS\OssClient([
+                "provider" => new StaticCredentialsProvider($accessKeyId, $accessKeySecret),
+                "endpoint" => $endpoint,
+                "signatureVersion" => OssClient::OSS_SIGNATURE_VERSION_V4,
+                "region" => $region
+            ]);
             $options = array(
                 \OSS\OssClient::OSS_HEADERS => array(
                     'Cache-Control' => 'no-cache',
@@ -219,56 +241,18 @@ class Helper
         }
     }
 
-    public static function randFloat($min = 0, $max = 1)
-    {
-        return $min + mt_rand() / mt_getrandmax() * ($max - $min);
-    }
-
     public static function isIntNum($x)
     {
         return (is_numeric($x) ? intval($x) == $x : false);
     }
 
-    public static function divideMonths($start, $end)
+    public static function showMessage($template, $content, $limit = -1)
     {
-        $startMonth = Carbon::parse($start);
-        $endMonth = Carbon::parse($end);
-
-        $monthLen = $endMonth->diffInMonths($startMonth->copy());
-        $divides = [];
-        for ($i = 0; $i <= $monthLen; $i++) {
-            if ($i != 0) {
-                $currentMonth = $startMonth->copy()->addMonths($i);
-            } else {
-                $currentMonth = $startMonth->copy();
-            }
-            $divides[] = [$currentMonth->copy()->startOfMonth(), $currentMonth->copy()->endOfMonth()];
-            if ($currentMonth->endOfMonth() == $endMonth->endOfMonth()) {
-                break;
-            }
-        }
-
-        return $divides;
-    }
-
-    public static function showMessage($content, $limit = -1)
-    {
-        if (is_string($content)) {
-            $content = json_decode($content, true);
-        }
-
-        if (is_object($content)) {
-            $content = json_decode(json_encode($content), true);
-        }
-
-        $messageTemplateName = $content['template'];
-        $messageParams = $content['params'] ?? [];
-
         $local = \App::getLocale();
-        $messageContent = config('message_template.' . $messageTemplateName . '.' . $local);
+        $messageContent = config('message_template.' . $template . '.' . $local);
 
-        foreach ($messageParams as $key => $value) {
-            if (in_array($value)) {
+        foreach ($content as $key => $value) {
+            if (is_array($value)) {
                 continue;
             }
             $messageContent = str_replace(':' . $key, $value, $messageContent);
@@ -311,13 +295,6 @@ class Helper
             app('AliLog')->sendOnce($fileName, $message, $level);
         } elseif ($async === 1) { // 异步推送
             app('AliLog')->appendLog($fileName, $message, $level);
-        }
-    }
-
-    public static function logTest($msg, array $context = [])
-    {
-        if (App::environment('local', 'develop')) {
-            info($msg, $context);
         }
     }
 
@@ -474,46 +451,6 @@ class Helper
         }
         return preg_replace('/\s+/', '', $str);
     }
-
-    /*
-     * 校验tracking格式是否正确
-     * 参考这里： https://github.com/zipto/frontend-app/blob/master/FORMAT.md#%E6%89%AB%E6%8F%8F%E5%87%BA%E5%BA%93
-     * @param str $tracking
-     * @return bool
-     */
-    public static function checkTrackingFormat($string)
-    {
-        // 如果有空格，一定是错误的
-        if (strpos($string, ' ') !== false) {
-            return false;
-        }
-
-        // DHL: PAGM开头
-        if (preg_match('/^PAGM/', strtoupper($string))) {
-            return true;
-        }
-        // UPS: 1Z开头，18位
-        if (preg_match('/^1Z/', strtoupper($string)) && strlen($string) != 18) {
-            return false;
-        }
-        // USPS/类USPS: 420开头，30位
-        if (preg_match('/^420/', $string) && strlen($string) != 30) {
-            return false;
-        }
-
-        //纯数字的情况，只能是 10位以下，或者 12、15、22、34位
-        if (preg_match('/^\d{1,34}$/', $string)) {
-            if (strlen($string) <= 10 || strlen($string) == 12 || strlen($string) == 15 || strlen($string) == 22 || strlen($string) == 34) {
-                return true;
-            } else {
-                return false;
-            }
-        }
-
-        // 不满足以上情况，视为正确
-        return true;
-    }
-
 
     /* @param $str
      * @return bool
@@ -736,5 +673,151 @@ class Helper
             ]);
         }
         return $return;
+    }
+
+    /**
+     * @desc   将数组的key转换为下划线命名
+     * @param array $preData
+     * @return array
+     */
+    public static function arrayKeyToSnake(array $preData): array
+    {
+        $data = [];
+        foreach ($preData as $key => $value) {
+            $data[snake_case($key)] = $value;
+        }
+        return $data;
+    }
+
+    /**
+     * @desc   判断是否为系统生成的参考号2
+     * @param string $referenceString
+     * @param int $userId
+     * @param string $orderType
+     * @return bool
+     */
+    public static function isGeneratedReference2($referenceString, $userId, $orderType)
+    {
+        $pattern = "/[0-9]{8}_" . $userId . "_" . strtoupper($orderType) . "_[0-9]{1,5}/";
+        if (preg_match($pattern, $referenceString, $matches)) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+
+    public static function deprecatedLog($location)
+    {
+        // try catch 以防日志有任何错误，不影响业务
+        try {
+            // 获取调用栈信息
+            $trace = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT, 5);
+            $caller = $trace[1];
+            $logData = [
+                'location' => $location, // 废弃的位置
+                'timestamp' => now(),
+                'url' => request()->fullUrl(),
+                'method' => request()->method(),
+                'is_console' => app()->runningInConsole(), // 是否在命令行、job 中运行
+            ];// 调用方信息
+            $logData['caller'] = [
+                'file' => $caller['file'] ?? '',
+                'line' => $caller['line'] ?? '',
+                'class' => $caller['class'] ?? '',
+                'function' => $caller['function'] ?? '',
+                'type' => $caller['type'] ?? '',
+                'args' => array_map(function ($arg) {
+                    if (is_object($arg)) {
+                        return get_class($arg);
+                    }
+                    if (is_array($arg)) {
+                        return json_encode($arg);
+                    }
+                    return $arg;
+                }, $caller['args'] ?? []),
+            ];// 调用链路(最多记录3层)
+            $logData['trace'] = array_map(function ($t) {
+                return [
+                    'file' => $t['file'] ?? '',
+                    'line' => $t['line'] ?? '',
+                    'class' => $t['class'] ?? '',
+                    'function' => $t['function'] ?? ''
+                ];
+            }, array_slice($trace, 1, 3));// 写入日志文件
+            Helper::writeLog('deprecated', $logData);
+        } catch (Exception $e) {
+            Helper::writeLog('deprecated', "deprecatedLog error: " . $e->getMessage() . " | " . $e->getTraceAsString());
+            Feishu::sendNotifyText("deprecatedLog error: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * 记录当前请求的批次uuid和登录用户和角色到tags里，方便关联分析串联审计日志
+     * @return array
+     */
+    public static function getCurrentRequestUUidAndUserAndRoleName(): array
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        if (!$tagsRequests) {
+            config([$uuidRequestUuidKey => [
+                'uuid' => \Illuminate\Support\Str::uuid(),
+            ]]);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        // 判断是否是命令行、job中运行
+        if (app()->runningInConsole()) {
+            $userName = $tagsRequests['user_name'] ?? '';
+            $roleName = $tagsRequests['role_name'] ?? '';
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+            $roleName = Auth::user()?->role?->name;
+        }
+        $tagsRequests['user_name'] = $userName;
+        $tagsRequests['role_name'] = $roleName;
+        return $tagsRequests;
+    }
+
+    /**
+     * 结合 getCurrentRequestUUidAndUserAndRoleName 方法配合使用。此方法为重新设置当前请求的批次uuid和登录用户和角色到tags里
+     * @param array $data
+     * @param $isForce
+     * @return array
+     */
+    public static function setCurrentRequestUUidAndUserAndRoleName(array $data, bool $isForce = false): array|null
+    {
+        $uuidRequestUuidKey = 'app.audit_tags_requests';
+        if (app()->runningInConsole()) {
+            //终端时key值加上pid来区分，防止混乱
+            $uuidRequestUuidKey = $uuidRequestUuidKey . (function_exists('posix_getpid') ? posix_getpid() : getmypid());
+        }
+        $tagsRequests = config($uuidRequestUuidKey);
+        $userName = '';
+        if (isset($data['user_name'])) {
+            $userName = $data['user_name'];
+        } else {
+            $userName = Auth::user() ? (Auth::user()->username ?? Auth::user()->name) : '';
+        }
+        $roleName = '';
+        if (isset($data['role_name'])) {
+            $roleName = $data['role_name'];
+        } else {
+            $roleName = Auth::user()?->role?->name ?? '';
+        }
+        if ((!$tagsRequests || $isForce) && isset($data['uuid'])) {
+            $setVals = [$uuidRequestUuidKey => [
+                'uuid' => $data['uuid'],
+                'user_name' => $userName,
+                'role_name' => $roleName,
+            ]];
+            config($setVals);
+            $tagsRequests = config($uuidRequestUuidKey);
+        }
+        return $tagsRequests;
     }
 }

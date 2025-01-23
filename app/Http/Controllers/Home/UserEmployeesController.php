@@ -69,7 +69,13 @@ class UserEmployeesController extends BaseController
         $model = new UserEmployee();
         $rules = $this->getValidateRulesOnStore($model->getValidateRules());
         $model->validate($data, $rules);
-        $data = \array_filter($data);
+        $data = array_filter($data, function ($value, $key) {
+            if ('status' == $key) {
+                return true;
+            } else {
+                return empty($value) ? false : true;
+            }
+        }, ARRAY_FILTER_USE_BOTH);
         $model->create($data);
 
         return $this->response();
@@ -89,7 +95,13 @@ class UserEmployeesController extends BaseController
         $model = new UserEmployee();
         $rules = $this->getValidateRulesOnUpdate([], $id);
         $model->validate($data, $rules);
-        $data = \array_filter($data);
+        $data = array_filter($data, function ($value, $key) {
+            if ('status' == $key) {
+                return true;
+            } else {
+                return empty($value) ? false : true;
+            }
+        }, ARRAY_FILTER_USE_BOTH);
         $employee->update($data);
         return $this->response();
     }
@@ -100,6 +112,12 @@ class UserEmployeesController extends BaseController
         $name       = $request->input('name');
         $id         = $request->input('id');
         $status     = $request->input('status');
+
+        if ('true' == $status) {
+            $status = true;
+        } elseif ('false' == $status) {
+            $status = false;
+        }
 
         $employeesQuery = $this->baseQuery
         ->orderBy('id', 'desc');

@@ -6,11 +6,10 @@ use App\Auditors\CommodityAuditor;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Interfaces\PrintAble;
-use App\Models\WarehousesStorageCommoditiesBacklog;
+use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Services\Charge\Manager\ChargeManager;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\CurrentWarehouse;
 use App\Services\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Inventory\WarehouseManager;
@@ -23,6 +22,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -42,7 +42,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property mixed $user_id
  * @property mixed $platformBarCodes
  * @property mixed $platformSKUs
+ * @property User $user
  * @package App
+ * @property int|null $unique_commodity_id
  */
 class Commodity extends AppModel implements PrintAble, Auditable
 {
@@ -52,7 +54,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
     use HasSnowflakePrimary;
 
 //    protected $table = 'v2_commodities';
-    protected $table = 'unique_commodities';
+//    protected $table = 'unique_commodities';
+    protected $table = 'commodities';
 
     protected $chargeManager = null;
     protected $inventoryManager = null;
@@ -85,7 +88,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'user_id',
         'lower_than',
         'warehouse_id',
-        'need_measure',
+        'need_measure' // https://github.com/zipto/backend-app/issues/3271#issuecomment-2472785133
     ];
 
     // 自定义审计器
@@ -94,10 +97,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public static $rules = [
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
-         * app/Services/ExcelReader/BulkCommodityReader.php
          * 中对 barCode 的校验添加了唯一性检查
          */
-        //'barCode' => ['required','letters','min:5','max:35'], // 涉及唯一性检查，修改时需要注意
+        'barCode' => ['nullable', 'letters', 'min:5', 'max:35'], // 涉及唯一性检查，修改时需要注意
         /**
          * app/Http/Controllers/Traits/CommoditiesController.php
          * app/Services/ExcelReader/CommodityReader.php
@@ -107,7 +109,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         'declareEnglishName' => 'required',
         'declareChineseName' => 'required',
         'declareValue' => 'required|numeric',
-        'weight' => 'required|numeric|gt:0',
+        'weight' => 'required|numeric|gt:0|between:0,999999.99',
         'length' => 'required|numeric|gt:0',
         'height' => 'required|numeric|gt:0',
         'width' => 'required|numeric|gt:0',
@@ -155,11 +157,20 @@ class Commodity extends AppModel implements PrintAble, Auditable
         ];
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 商品SKU, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->SKU,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     //项目中有一些地方需要批量根据商品id获取商品的SKU等，所以用这个提高批量读取效率。
     public static function miniSingleton($id)
     {
         if (!array_key_exists($id, static::$miniPool)) {
-            //Helper::logTest('LOAD COM', [$id, static::class, json_encode(static::$miniPool)]);
             $instance = static::withTrashed()
                 ->withoutGlobalScope(\App\Scopes\DataAccessScope::class)
                 ->setEagerLoads([])
@@ -241,23 +252,23 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function storageItems()
     {
-        return $this->hasMany(WarehousesStorageCommodity::class, 'commodity_id');
+        return $this->hasMany(WarehouseStorageBoxCommodity::class, 'commodity_id');
     }
 
 
     public function handleItems()
     {
-        return $this->morphMany(WarehouseHandleItem::class, 'handleable');
+        return $this->morphMany(DataScopePermission::class, 'handleable');
     }
 
     public function entryBoxItems()
     {
-        return $this->hasMany(WarehouseEntryBoxItem::class);
+        return $this->hasMany(InboundOrderBoxItem::class);
     }
 
     public function warehouseStorage()
     {
-        return $this->hasMany(WarehousesStorage::class, 'commodity_id', 'id');
+        return $this->hasMany(WarehouseStorage::class, 'commodity_id', 'id');
     }
 
     public function getBarCodeAttribute()
@@ -293,6 +304,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
         }
 
         return $originUrl;
+    }
+
+    /**
+     * 保存image字段时，转换为oss相对路径
+     * @param $image
+     * @return void
+     * @deprecated
+     */
+    public function setImageAttribute($image): void
+    {
+        $this->attributes['image'] = Helper::ossPath($image);
     }
 
     public function getCategoryNameAttribute()
@@ -335,7 +357,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function warehouseMountedCountRealTimeByType($warehouseId, $isTransport = false, $area = null)
     {
 
-        return WarehousesStorageCommodity::query()
+        return WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -364,7 +386,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     // 占用的储位ID
     public function warehouseStorageId($warehouseId)
     {
-        $item = WarehousesStorageCommodity::query()
+        $item = WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })
@@ -375,7 +397,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             ->where('mounted_count', '>', 0)
             ->first();
 
-        $box = StorageBox::find($item->box_id);
+        $box = WarehouseStorageBox::find($item->box_id);
         return $box->container_id;
     }
 
@@ -387,7 +409,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 ->whereNull('new_barcode')
                 ->get();
 
-            if (!$entryErrors) {
+            if ($entryErrors->isEmpty()) {
                 return;
             }
 
@@ -537,6 +559,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function deduceCount($count, $changeMethod, $warehouseId, $remark = null)
     {
+        Helper::deprecatedLog('Commodity.deduceCount');
         if ($count > $this->totalCountByWarehouse($warehouseId)) {
             throw new InventoryException('库存不足');
         }
@@ -601,7 +624,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function shippingCount($warehouseId = null)
     {
         $count = 0;
-        $items = WarehouseEntryBoxItem::where('commodity_id', $this->id)->get();
+        $items = InboundOrderBoxItem::where('commodity_id', $this->id)->get();
         foreach ($items as $item) {
             $entry = $item->box->entry;
             if ($entry && $entry->state == 'shipping') {
@@ -763,10 +786,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
         ) {
             $this->transferCount = $changeCount;
 
-            $storageBatch = new BulkWarehousesPutStorageBatch();
+            $storageBatch = new PutawayWarehouseStorageBatch();
             $storageBatch->user_id = $commonBulkCommodity->user_id;
             $storageBatch->warehouse_id = $warehouseId;
-            $storageBatch->source = BulkWarehouseStorage::SOURCE_FROM_COMMODITY;
+            $storageBatch->source = WarehouseStorage::SOURCE_FROM_COMMODITY;
             $storageBatch->source_id = $commonBulkCommodity->id;
             $storageBatch->put_at = $now;
             $storageBatch->save();
@@ -880,7 +903,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 //                        'id',
 //                        'SKU',
 //                        'barCode',
-//                        'data_type',
 //                        'created_at',
 //                        'updated_at',
 //                        'deleted_at',
@@ -929,8 +951,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
 //                            }
 //
 //                            // 查看能否找到对应大宗产品
-//                            /** @var BulkCommodity|null $bulkCommodity */
-//                            $bulkCommodity = BulkCommodity::query()
+//                            /** @var Commodity|null $bulkCommodity */
+//                            $bulkCommodity = Commodity::query()
 //                                ->where([
 //                                    'unique_commodity_id' => $model->unique_commodity_id,
 //                                    'user_id' => $model->user_id,
@@ -960,11 +982,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
 //        self::observe(CreateDataTypeObserver::class);
         Commodity::observe(UserDisableObserver::class);
     }
-
-//    protected static function booted()
-//    {
-//        static::addGlobalScope(new DataTypeScope());
-//    }
 
     /**
      * 通过长宽高重量来获取当前货物类型
@@ -1010,7 +1027,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public static function getOutboundAreaStatic($commodityId, $warehouseId)
     {
-        $area = WarehouseCommoditiesArea::where([
+        $area = CommodityWarehouse::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();
@@ -1022,7 +1039,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         if (!in_array($newValue, [Warehouse::AREA_RACK, Warehouse::AREA_STACK])) {
             return;
         }
-        $area = WarehouseCommoditiesArea::where([
+        $area = CommodityWarehouse::where([
             'commodity_id' => $commodityId,
             'warehouse_id' => $warehouseId,
         ])->first();
@@ -1121,13 +1138,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
                     WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_ORDER,
+                    WarehouseStorageCommodityBacklog::SOURCE_ORDER,
                     //大宗source平移过来
                     WarehouseStorageTask::SOURCE_BULK_OUTBOUND_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                    WarehousesStorageCommoditiesBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
+                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
                 ])
                 ->sum('count');
         }
@@ -1164,6 +1181,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         return $this->user->getDiscount(
             $warehouseId,
+            UserPanelService::getDiscountTypeMap($this),
             UserPanelService::NAME_CHANGE_BARCODE,
             UserPanelService::TYPE_COMMON_COMMODITY,
             UserPanelService::MODE_DEFAULT
@@ -1175,30 +1193,37 @@ class Commodity extends AppModel implements PrintAble, Auditable
      */
     public function isFirstEntry($warehouseId)
     {
-        if (WarehouseEntryBoxItem::where('commodity_id', $this->id)->count() < 1) {
+        // need_measure 为 true 的商品为全仓库首次上架
+        if ($this->need_measure) {
             return true;
         }
-        $itemTableName = (new WarehouseEntryBoxItem())->getTable();
-        $boxTableName = (new WarehouseEntryBox())->getTable();
-        $entryTableName = (new WarehouseEntry())->getTable();
+        // 优先查询是否有清点数据，有表示已有上架
+        $stockTakeCount = InboundOrderStocktakeItem::query()->where([
+            'commodity_id' => $this->id,
+            'warehouse_id' => $warehouseId,
+        ])->count();
+        if ($stockTakeCount > 0) {
+            return false;
+        }
+        // 如果没有清点数据（储位2.0，3.0前的历史数据），查询是否有头程箱，且头程是否已经上架
+        $itemTableName = (new InboundOrderBoxItem())->getTable();
+        $boxTableName = (new InboundOrderBox())->getTable();
+        $entryTableName = (new InboundOrder())->getTable();
         $entryBoxItemCount = DB::table($itemTableName)
             ->join($boxTableName, $itemTableName . '.box_id', '=', $boxTableName . '.id')
             ->join($entryTableName, $boxTableName . '.entry_id', '=', $entryTableName . '.id')
             ->where($itemTableName . '.commodity_id', $this->id)
             ->where($entryTableName . '.warehouse_id', $warehouseId)
-            ->where($entryTableName . '.state', WarehouseEntry::STATE_ON_SHELVES)
+            ->where($entryTableName . '.state', InboundOrder::STATE_ON_SHELVES)
             ->where($entryTableName . '.is_transport', false)
+            ->whereNull($itemTableName . '.deleted_at')
+            ->where(function ($query) use ($itemTableName) {
+                // 头程箱子清点数量是否等于上架数量
+                $query->orWhereRaw("{$itemTableName}.count = {$itemTableName}.mounted_count")
+                    ->orWhereRaw("{$itemTableName}.count = {$itemTableName}.real_count");
+            })
             ->count();
         if ($entryBoxItemCount > 0) {
-            return false;
-        }
-        // 如果储位里面没有此商品，那么去查清点表里面是否有
-        // 去查询清点详情表是否有关于此商品的数据，
-        $stockTakeCount = WarehouseEntriesStocktakeItem::query()->where([
-            'commodity_id' => $this->id,
-            'warehouse_id' => $warehouseId,
-        ])->count();
-        if ($stockTakeCount > 0) {
             return false;
         }
         return true;
@@ -1211,10 +1236,17 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
-        $updateLength = max($this->length, $lengthArr[0]);
-        $updateWidth = max($this->width, $lengthArr[1]);
-        $updateHeight = max($this->height, $lengthArr[2]);
-        $updateWeight = max($this->weight, $weight);
+        if ($this->need_measure) {
+            // 全仓库首次上架，以传入的值为准  https://github.com/zipto/backend-app/issues/3271
+            list($updateLength, $updateWidth, $updateHeight) = $lengthArr;
+            $updateWeight = $weight;
+        } else {
+            // 非全仓库首次上架，其他仓库已测量过，以最大值为准
+            $updateLength = max($this->length, $lengthArr[0]);
+            $updateWidth = max($this->width, $lengthArr[1]);
+            $updateHeight = max($this->height, $lengthArr[2]);
+            $updateWeight = max($this->weight, $weight);
+        }
         $this->length = $updateLength;
         $this->width = $updateWidth;
         $this->height = $updateHeight;
@@ -1223,7 +1255,9 @@ class Commodity extends AppModel implements PrintAble, Auditable
             // 数据变更，记录日志
             Helper::writeLog(
                 'update_size_and_weight',
-                `商品ID:{$this->id},BarCode:{$this->barCode},原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
+                `商品ID:{$this->id},BarCode:{$this->barCode},` . $this->need_measure ? '全仓库' : '非全仓库' . '首次上架;' . PHP_EOL .
+                    `原尺寸:{$this->length}x{$this->width}x{$this->height},重量:{$this->weight};` . PHP_EOL .
+                    `新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`
             );
             // 尺寸重量修正以后，将是否需要测量设置为 false
             $this->need_measure = false;
@@ -1274,7 +1308,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function commodityWarehouse($warehouseId, $lockForUpdate = false)
     {
         $query = $this->warehouses()
-            ->withoutGlobalScope(DataTypeScope::class)
             ->where('warehouse_id', $warehouseId);
         if ($lockForUpdate) {
             $query->lockForUpdate();
@@ -1300,20 +1333,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
         return $warehouse->total_mounted_count ?? 0;
     }
 
-    /**
-     * commodityPlan
-     * @return HasOne
-     */
-//    public function commodityPlan()
-//    {
-//        return  $this->hasOne(CommodityPlan::class, 'from_commodity_id', 'id');
-//    }
+
     /**
      * 从占据储位的storageCommodity实时累加出来的库存总数
      */
     public function warehouseMountedCountRealTime($warehouseId)
     {
-        return WarehousesStorageCommodity::query()
+        return WarehouseStorageBoxCommodity::query()
             ->whereHas('box', function ($query) {
                 return $query->whereNotNull('container_id');
             })

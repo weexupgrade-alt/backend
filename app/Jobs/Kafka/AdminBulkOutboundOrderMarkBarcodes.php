@@ -7,12 +7,12 @@ use App\Exceptions\LogicException;
 use App\Services\BackendTask\BackendTaskService;
 use App\Services\Notify\Feishu;
 use Illuminate\Bus\Queueable;
-use Illuminate\Queue\SerializesModels;
-use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Support\Facades\Redis;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Redis;
 
 /**
  * Kafka异步任务-大宗出库批量打水印
@@ -101,8 +101,8 @@ class AdminBulkOutboundOrderMarkBarcodes extends KafkaJob implements ShouldQueue
                 $watermarkedCount = Redis::get('bulk_outbound_order_watermark_counter_' . $orderId);
                 $boxId = $this->data->ids;
 
-                /** @var \App\BulkOutboundOrderDeliveryBox $box  */
-                $box = \App\BulkOutboundOrderDeliveryBox::find($boxId);
+                /** @var \App\OutboundOrderDeliveryBox $box  */
+                $box = \App\OutboundOrderDeliveryBox::find($boxId);
 
                 if ($box == null) {
                     $log .= 'box not found , box id  ' . $boxId;

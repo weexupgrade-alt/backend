@@ -2,19 +2,19 @@
 
 namespace Tests\Commands\Sys\Charge;
 
-use App\OutboundOrder;
-use App\OrderAddress;
 use App\BulkOutboundOrder;
-use App\BulkOutboundOrderDelivery;
-use App\BulkOutboundOrderDeliveryBox;
 use App\Console\Commands\Sys\Charge\UnpaidOrderSchedules;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\TestCase;
-use Illuminate\Support\Facades\Queue;
+use App\OrderAddress;
+use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
 use App\Services\Notify\Feishu;
-use Illuminate\Console\Scheduling\Schedule;
+use Database\Seeders\TestingSeeder;
 use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
+use Tests\TestCase;
 
 class UnpaidOrderSchedulesTest extends TestCase
 {
@@ -189,12 +189,12 @@ class UnpaidOrderSchedulesTest extends TestCase
         ]);
         $order->state = BulkOutboundOrder::STATE_UNCHARGED;
         $order->save();
-        $delivery = factory(BulkOutboundOrderDelivery::class)->create([
+        $delivery = factory(OutboundOrderDelivery::class)->create([
             'order_id' => $order->id,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(BulkOutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
             'delivery_id' => $delivery->id,
             'label_image_url' => 'http://baidu.com'
         ]);

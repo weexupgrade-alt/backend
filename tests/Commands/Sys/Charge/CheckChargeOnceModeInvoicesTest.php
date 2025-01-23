@@ -3,15 +3,14 @@
 namespace Tests\Commands\Sys\Charge;
 
 use App\BulkOutboundOrder;
-use App\BulkWarehouseEntry;
 use App\ChargeDetail;
+use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
 use App\Services\Notify\Feishu;
 use App\User;
-use App\WarehouseEntry;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -104,18 +103,18 @@ class CheckChargeOnceModeInvoicesTest extends FeatureTestCase
      */
     public function testWarehouseEntry()
     {
-        $entry = factory(WarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $detail = factory(ChargeDetail::class)->create([
-            'chargeable_type' => WarehouseEntry::class,
+            'chargeable_type' => InboundOrder::class,
             'chargeable_id' => $entry->id
         ]);
         $detail->paid_at = '2024-07-02 01:00:00';
         $detail->save();
         $this->checkTestInvoices($entry);
 
-        $entry = factory(BulkWarehouseEntry::class)->create();
+        $entry = factory(InboundOrder::class)->create();
         $detail = factory(ChargeDetail::class)->create([
-            'chargeable_type' => BulkWarehouseEntry::class,
+            'chargeable_type' => InboundOrder::class,
             'chargeable_id' => $entry->id
         ]);
         $detail->paid_at = '2024-07-02 01:00:00';

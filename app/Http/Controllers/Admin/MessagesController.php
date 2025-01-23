@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\MessageHelper;
-use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 
 class MessagesController extends BaseController
 {
@@ -16,7 +14,7 @@ class MessagesController extends BaseController
             return MessageHelper::getProdAdminIdentification();
         }
 
-        return $this->currentUser()->messageIdentification();
+        return $this->currentUser()->id;
     }
 
     protected function currentUser()

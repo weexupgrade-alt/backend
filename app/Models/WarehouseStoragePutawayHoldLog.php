@@ -3,19 +3,20 @@
 namespace App\Models;
 
 use App\Exceptions\LogicException;
-use App\Services\DataType\Scopes\DataTypeScope;
 use App\Services\Inventory\StorageManager\StorageManager;
 use App\Traits\HasSnowflakePrimary;
-use App\WarehousesStorage;
+use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use OwenIt\Auditing\Contracts\Auditable;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Auditable as AuditableTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 class WarehouseStoragePutawayHoldLog extends Model implements Auditable
 {
     use AuditableTrait;
     use HasSnowflakePrimary;
+    use SoftDeletes;
 
     protected $fillable = [
         'source_type',
@@ -75,8 +76,7 @@ class WarehouseStoragePutawayHoldLog extends Model implements Auditable
                 throw new LogicException('已有其他操作正在进行上架，请稍后再试');
             }
             // 检查储位剩余空间是否足够
-            $storage = WarehousesStorage::query()
-                ->withoutGlobalScope(DataTypeScope::class)
+            $storage = WarehouseStorage::query()
                 ->where('warehouse_id', $data['warehouse_id'])
                 ->where('container_id', $data['container_id'])
                 ->where('storage_area', $data['storage_area'])

@@ -2,8 +2,8 @@
 
 namespace App;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\HasSnowflakePrimary;
+use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 
 class ChargeSchedules extends Model implements Auditable
@@ -26,14 +26,6 @@ class ChargeSchedules extends Model implements Auditable
         return static::query()->where('type', $type)
             ->where('schedule_symbol', $symbol)
             ->sum('plan_price_sum');
-    }
-
-    public static function allChargedPriceTotal($type, $symbol)
-    {
-        return static::query()->where('type', $type)
-            ->where('schedule_symbol', $symbol)
-            ->leftJoin('charge_details', 'charge_details.charge_schedules_id', '=', 'charge_schedules.id')
-            ->sum('charge_details.amount');
     }
 
     public static function countPlanPriceSum($inputPriceTable)

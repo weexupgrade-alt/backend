@@ -2,9 +2,7 @@
 
 namespace App\Http\Middleware;
 
-use Closure;
 use App\Helper;
-use Illuminate\Http\Response;
 use RuntimeException;
 
 class ThrottleMiddleware extends \Illuminate\Routing\Middleware\ThrottleRequests

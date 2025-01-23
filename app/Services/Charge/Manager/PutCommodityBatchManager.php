@@ -5,14 +5,14 @@ namespace App\Services\Charge\Manager;
 use App\Commodity;
 use App\Exceptions\ChargeException;
 use App\Helper;
+use App\PutawayWarehouseCommodityBatch;
 use App\Services\Charge\ChargeItem;
 use App\Services\Charge\Schedule\ScheduleDealer;
 use App\Services\Notify\Feishu;
 use App\Services\Notify\NotifyServer;
 use App\Warehouse;
-use App\WarehousesPutCommodityBatch;
-use App\WarehousesStorage;
-use App\WarehousesStorageCommodity;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -20,9 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 class PutCommodityBatchManager extends ChargeManager
 {
-    // TODO 2023-11-29 延期旺季附加费时间 2024-12-30
     // ReturnBulkStorageHistoryManager 中会继承 busyTime(旺季附加费时间) 和 today 属性
-    protected $busyTime = ['2024-12-30 00:00:00', '2025-03-31 23:59:59'];
     protected $today;
 
     // 执行扣费的周期(天)
@@ -35,7 +33,7 @@ class PutCommodityBatchManager extends ChargeManager
 
     public static function getAllChargeables()
     {
-        $query = WarehousesStorageCommodity::chargeableItemsQuery();
+        $query = WarehouseStorageBoxCommodity::chargeableItemsQuery();
         self::getMountedCountRealAllChargeablesCountCache();
 
         $commodityBatchMap = [];
@@ -44,7 +42,7 @@ class PutCommodityBatchManager extends ChargeManager
             $v->setAppends([]);
             if (!$v->storage_batch_id) {
                 try {
-                    //NotifyServer::sendError('该BulkStorageBoxItem找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
+                    //NotifyServer::sendError('该WarehouseStorageBoxCommodity找不到所属 storage_batch 记录, 无法扣费：id='.$v->id);
                     ScheduleDealer::setNeedForCheckId(ScheduleDealer::STORAGEBOXITEMNOBATCH, $v->id);
                 } catch (\Exception $e) {
                 }
@@ -54,7 +52,7 @@ class PutCommodityBatchManager extends ChargeManager
                 $commodityBatchMap[$v->storage_batch_id] = [];
             }
             if (!isset($commodityBatchMap[$v->storage_batch_id][$v->commodity_id])) {
-                $commodityBatch = WarehousesPutCommodityBatch::query()
+                $commodityBatch = PutawayWarehouseCommodityBatch::query()
                     ->where('parent_batch_id', $v->storage_batch_id)
                     ->where('commodity_id', $v->commodity_id)
                     ->first();
@@ -98,9 +96,9 @@ class PutCommodityBatchManager extends ChargeManager
      */
     public static function getMountedCountRealAllChargeablesCount()
     {
-        $storageTable = (new WarehousesStorage())->getTable();
-        $boxItemTable = (new WarehousesStorageCommodity())->getTable();
-        $boxItemQuery = WarehousesStorageCommodity::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
+        $storageTable = (new WarehouseStorage())->getTable();
+        $boxItemTable = (new WarehouseStorageBoxCommodity())->getTable();
+        $boxItemQuery = WarehouseStorageBoxCommodity::query()->select(["{$boxItemTable}.storage_batch_id", "{$boxItemTable}.commodity_id"])
             ->leftJoin($storageTable . ' as s', function ($join) use ($boxItemTable) {
                 $join->on($boxItemTable . '.warehouse_id', '=', 's.warehouse_id')
                     ->on($boxItemTable . '.commodity_id', '=', 's.commodity_id')
@@ -109,13 +107,13 @@ class PutCommodityBatchManager extends ChargeManager
                     ->whereNull('s.release_at');
             })->where('mounted_count', '>', 0)
             ->where('s.is_transport', '=', false)
-            ->where($boxItemTable . '.source', '!=', WarehousesStorage::SOURCE_RETURN_PLAN_ENTRY)
+            ->where($boxItemTable . '.source', '!=', WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY)
             ->whereNull('released_at');
-        $query = WarehousesPutCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
+        $query = PutawayWarehouseCommodityBatch::query()->whereRaw("(parent_batch_id,commodity_id) in (" . $boxItemQuery->toSql() . ')', $boxItemQuery->getBindings());
         return $query->count();
     }
 
-    public function __construct(WarehousesPutCommodityBatch $putCommodityBatch)
+    public function __construct(PutawayWarehouseCommodityBatch $putCommodityBatch)
     {
         // 小包非转运， 按货型及库龄收费
         $this->chargeable = $putCommodityBatch;
@@ -125,10 +123,6 @@ class PutCommodityBatchManager extends ChargeManager
             return;
         }
 
-        $this->busyTime = [
-            Carbon::parse($this->busyTime[0]),
-            Carbon::parse($this->busyTime[1]),
-        ];
         $this->commodity = $this->chargeable->commodity;
     }
 
@@ -184,10 +178,6 @@ class PutCommodityBatchManager extends ChargeManager
 
     public function chargeItemsPeriodically()
     {
-        if (Helper::isAliUser($this->commodity->user_id)) {
-            return [];
-        }
-
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),
@@ -248,8 +238,8 @@ class PutCommodityBatchManager extends ChargeManager
         }
         $totalCommodityCount = 0;
         $batchStartPaidAt = null;
-        $priceTable = WarehousesStorageCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
-        $discount = $this->commodity->user->getStorageDiscount($this->meta['warehouse_id']);
+        $priceTable = WarehouseStorageBoxCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
+        $discount = $this->chargeable->getRawStorageChargeDiscount();
 
         foreach ($boxItems as $_boxItem) {
             $totalCommodityCount += $_boxItem->mounted_count;
@@ -280,14 +270,14 @@ class PutCommodityBatchManager extends ChargeManager
     }
 
     /**
-     * @param WarehousesStorageCommodity $boxItem
+     * @param WarehouseStorageBoxCommodity $boxItem
      * @param Commodity $commodity
      * @return array
      * @throws ChargeException
      * @throws \App\Exceptions\InventoryException
      * @throws \App\Exceptions\LogicException
      */
-    protected function getBoxItemCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity, array $priceTable, $discount)
+    protected function getBoxItemCharge(WarehouseStorageBoxCommodity $boxItem, Commodity $commodity, array $priceTable, $discount)
     {
         $currentStorageHistory = $boxItem->container->currentHistory();
         $releasedAt = $currentStorageHistory->released_at;
@@ -360,16 +350,21 @@ class PutCommodityBatchManager extends ChargeManager
 
     /**
      * 旺季附加费
+     * @todo 2024-11-30 旺季仓储费的计费逻辑这部分可能有问题 需要再确认
      */
     public function extraCharge()
     {
+        $busyTime = $this->getChargeManagerBusyTimeConfig();
+        if (count($busyTime) != 2) {
+            return null;
+        }
         //处于非旺季区间内，无旺季附加费
-        if (!$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+        if (!$this->today->isBetween($busyTime[0], $busyTime[1])) {
             return null;
         }
 
         $boxItems = $this->getChargeableBoxItems();
-        $priceTable = WarehousesStorageCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
+        $priceTable = WarehouseStorageBoxCommodity::getPriceTable($this->commodity->user_id, $this->meta['warehouse_id']);
 
         $totalChargeMoney = 0;
         $totalCommodityCount = 0;
@@ -389,19 +384,23 @@ class PutCommodityBatchManager extends ChargeManager
     }
 
     /**
-     * @param WarehousesStorageCommodity $boxItem
+     * @param WarehouseStorageBoxCommodity $boxItem
      * @param Commodity $commodity
      * @param $priceTable
      * @return array|null
      * @throws \Exception
      * 旺季附加费
      */
-    protected function boxItemExtraCharge(WarehousesStorageCommodity $boxItem, Commodity $commodity, $priceTable)
+    protected function boxItemExtraCharge(WarehouseStorageBoxCommodity $boxItem, Commodity $commodity, $priceTable)
     {
+        $busyTime = $this->getChargeManagerBusyTimeConfig();
+        if (count($busyTime) != 2) {
+            return null;
+        }
         $originPrice = $boxItem->getCurrentPrice($priceTable);
 
         //处于免租期或非旺季区间内，无旺季附加费
-        if ($originPrice <= 0 || !$this->today->isBetween($this->busyTime[0], $this->busyTime[1])) {
+        if ($originPrice <= 0 || !$this->today->isBetween($busyTime[0], $busyTime[1])) {
             return null;
         }
 

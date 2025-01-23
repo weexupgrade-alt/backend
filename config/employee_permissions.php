@@ -44,16 +44,6 @@ return [
                 ],
             ],
             [
-                'name' => '马帮授权',
-                'values' => [
-                    'home.mabang.mabang-account',
-                    'home.mabang.mabang-authorize',
-                    'home.mabang.get-product-info',
-                    'home.mabang.send-hwc-product',
-                    'home.mabang.translation-order-info',
-                ],
-            ],
-            [
                 'name' => '参数设置',
                 'values' => [
                     'home.settings.index',
@@ -563,7 +553,8 @@ return [
             [
                 'name' => 'Tracking上传箱唛',
                 'values' => [
-                    'home.outbound-order-deliveries.update-slip'
+                    'home.outbound-order-deliveries.update-slip',
+                    'home.delivery-item-new-barcodes.update-pdf'
                 ],
             ],
             [
