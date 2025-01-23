@@ -22,7 +22,7 @@ class AddDeliveryFieldsToOutboundOrdersAndOrderItems extends Migration
             $table->string('bill_of_landing')->nullable()->comment('提货单');
             $table->tinyInteger('sub_box_type')->nullable()->comment('分箱类型');
             $table->json('ship_from')->nullable()->comment('三方直连的发货人信息');
-            $table->tinyInteger('custom_channel')->nullable()->comment('是否自提 0=不是  1=是');
+            $table->tinyInteger('custom_channel')->default(0)->comment('是否自提 0=不是  1=是');
         });
 
         Schema::table('order_items', function (Blueprint $table) {

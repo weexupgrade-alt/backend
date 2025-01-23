@@ -234,7 +234,7 @@ class OutboundOrdersController extends BaseController
             if ($commodities->isNotEmpty()) {
                 $idIn = array_merge(OutboundOrder::withTrashed()->whereIn('user_id', $commodities->pluck('user_id'))
                     ->where('warehouse_id', $warehouseId)
-                    ->whereHas('items', function ($query) use ($commodities) {
+                    ->whereHas('hasManyItems', function ($query) use ($commodities) {
                         $query->whereIn('commodity_id', $commodities->pluck('id'));
                     })->pluck('id')->toArray(), $idIn);
             }
@@ -420,6 +420,8 @@ class OutboundOrdersController extends BaseController
                 throw new \App\Exceptions\LogicException($e->getMessage());
             }
         }
+
+//        dd($ordersQuery->toSql(), $ordersQuery->getBindings());
 
         $pagination = $this->paginate(
             $ordersQuery,
