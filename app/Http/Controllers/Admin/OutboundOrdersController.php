@@ -1167,8 +1167,14 @@ class OutboundOrdersController extends BaseController
         return $order;
     }
 
+
+    /**
+     * @deprecated
+     * 批量打印大宗订单label；合并多个PDF为一个PDF
+     */
     private function printLabelsByKafka(Request $request)
     {
+        helper::deprecatedLog(__METHOD__);
 
         $ids = $request->input('ids');
 
@@ -1275,10 +1281,12 @@ class OutboundOrdersController extends BaseController
     }
 
     /**
+     * @deprecated
      * 批量打印大宗订单label；合并多个PDF为一个PDF
      */
     public function printLabels(Request $request)
     {
+        Helper::deprecatedLog(__METHOD__);
         return $this->printLabelsByKafka($request);
     }
 

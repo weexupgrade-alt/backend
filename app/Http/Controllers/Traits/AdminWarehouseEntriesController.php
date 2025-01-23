@@ -426,8 +426,12 @@ trait AdminWarehouseEntriesController
         }
     }
 
+    /**
+     * @deprecated
+     */
     public function print($id, PrintRequest $request)
     {
+        Helper::deprecatedLog(__METHOD__);
         $warehouseEntry = $this->getResourceQuery()
             ->with([
                 'boxes' => function ($q) {
