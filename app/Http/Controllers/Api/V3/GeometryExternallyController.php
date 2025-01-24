@@ -81,22 +81,11 @@ class GeometryExternallyController extends ApiController
     {
         $params = request()->all();
         $request->validate([
-            'weight' => 'required|numeric',
-            'length' => 'required|numeric',
-            'width'  => 'required|numeric',
-            'height' => 'required|numeric',
+            'weight' => 'required|numeric|gt:0',
+            'length' => 'required|numeric|gt:0',
+            'width'  => 'required|numeric|gt:0',
+            'height' => 'required|numeric|gt:0',
             'type'   => 'required|string',
-        ], [
-            'weight.required' => 'weight is required',
-            'weight.numeric'  => 'weight must be a number',
-            'length.required' => 'length is required',
-            'length.numeric'  => 'length must be an numeric',
-            'width.required'  => 'width is required',
-            'width.numeric'   => 'width must be an numeric',
-            'height.required' => 'height is required',
-            'height.numeric'  => 'height must be an numeric',
-            'type.required'   => 'type is required',
-            'type.string'     => 'type must be a string',
         ]);
         try {
             if (!in_array($params['type'], config('services.geometry.api_for_type'))) {

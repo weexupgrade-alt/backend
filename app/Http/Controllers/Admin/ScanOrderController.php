@@ -112,6 +112,9 @@ class ScanOrderController extends BaseController
         // 不分类型查询出库单
         $order = $this->getOneOrder($id);
 
+        // 几何扫描出库标识
+        $isGeometryScan = $request->input('is_geometry_scan', false);
+
         // 大宗出库单
         if (BulkOutboundOrder::class == get_class($order)) {
             if (!in_array($order->order_type, BulkOutboundOrder::typesForScan())) {
@@ -135,79 +138,99 @@ class ScanOrderController extends BaseController
                 $box->save();
             }
 
-            \DB::transaction(function () use (&$order) {
+            \DB::transaction(function () use (&$order, $isGeometryScan) {
                 $order->scan_order_at  = \Carbon\Carbon::now();
                 $order->save();
-                // 标记对应机器人作业已出库
-                RobotOrderJobTask::orderOutbound($order->id, BulkOutboundOrder::class);
 
-                if ($order->canRunEvent('check_finish')) {
-                    $order->runEvent('check_finish');
+                if (!$isGeometryScan) {
+                    // 标记对应机器人作业已出库
+                    RobotOrderJobTask::orderOutbound($order->id, BulkOutboundOrder::class);
+                    if ($order->canRunEvent('check_finish')) {
+                        $order->runEvent('check_finish');
+                    }
+                } else {// 几何扫码出库
+                    if ($order->canRunEvent('scan_finish')) {
+                        $order->runEvent('scan_finish');
+                    }
                 }
             });
         } else {
             /** @var OutboundOrder $order */
             $order = $order;
-            // 小包出库单
-            $request->validate([
-                'actual_weight' => 'required|numeric|gt:0', //必填
-                'actual_length' => 'nullable|numeric|gt:0', //选填
-                'actual_width' => 'nullable|numeric|gt:0', //选填
-                'actual_height' => 'nullable|numeric|gt:0', //选填
-            ], [], [
-                'actual_weight' => '出库重量',
-                'actual_length' => '出库长度',
-                'actual_width' => '出库宽度',
-                'actual_height' => '出库高度'
-            ]);
-
-            //检查商品重量是否匹配渠道要求
-            $actualWeight = $request->json('actual_weight');
-
-            // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
-            // 因为出口易以客户传的重量扣费
-            // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
-            /** @var ShippingChannel $shippingChannel */
-            $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel) { /** @phpstan-ignore-line */
-                $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
-            }
-
-            $actualLength = $request->json('actual_length');
-            $actualWidth  = $request->json('actual_width');
-            $actualHeight = $request->json('actual_height');
+            if (!$isGeometryScan) { // 传统扫码出库需要验证实重
+                // 小包出库单
+                $request->validate([
+                    'actual_weight' => 'required|numeric|gt:0', //必填
+                    'actual_length' => 'nullable|numeric|gt:0', //选填
+                    'actual_width'  => 'nullable|numeric|gt:0', //选填
+                    'actual_height' => 'nullable|numeric|gt:0', //选填
+                ], [], [
+                    'actual_weight' => '出库重量',
+                    'actual_length' => '出库长度',
+                    'actual_width' => '出库宽度',
+                    'actual_height' => '出库高度'
+                ]);
 
 
-            if (!$actualLength || !$actualWidth || !$actualHeight) {
-                //如果实际长宽高未填写，且渠道要求必填，抛出异常
-                // if($order->has_volume_weight){
-                // throw new LogicException('实际长宽高必须填写');
-                // }
-                //渠道无要求，且长宽高未填全，全部设置为null
-                $actualLength = $actualWidth = $actualHeight = null;
-            } else {
-                if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
-                    throw new LogicException('实际长宽高必须都为数字，请检查输入');
+                //检查商品重量是否匹配渠道要求
+                $actualWeight = $request->json('actual_weight');
+
+                // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
+                // 因为出口易以客户传的重量扣费
+                // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
+                /** @var ShippingChannel $shippingChannel */
+                $shippingChannel = $order->getShippingChannel();
+                if ($shippingChannel) {
+                    /** @phpstan-ignore-line */
+                    $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
                 }
 
-                [$actualLength, $actualWidth, $actualHeight] = Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
-                //实际长宽高都填写的情况下进行校正
-                if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
-                    [$actualLength, $actualWidth, $actualHeight] = \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
+                $actualLength = $request->json('actual_length');
+                $actualWidth = $request->json('actual_width');
+                $actualHeight = $request->json('actual_height');
+
+
+                if (!$actualLength || !$actualWidth || !$actualHeight) {
+                    //如果实际长宽高未填写，且渠道要求必填，抛出异常
+                    // if($order->has_volume_weight){
+                    // throw new LogicException('实际长宽高必须填写');
+                    // }
+                    //渠道无要求，且长宽高未填全，全部设置为null
+                    $actualLength = $actualWidth = $actualHeight = null;
+                } else {
+                    if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
+                        throw new LogicException('实际长宽高必须都为数字，请检查输入');
+                    }
+
+                    [$actualLength, $actualWidth, $actualHeight] =
+                        Helper::fixAllDimensions((float)$actualLength, (float)$actualWidth, (float)$actualHeight, 'scan-order', $order);
+                    //实际长宽高都填写的情况下进行校正
+                    if (!\App\Helper::isDimensionsCorrect($actualLength, $actualWidth, $actualHeight)) {
+                        [$actualLength, $actualWidth, $actualHeight] =
+                            \App\Helper::dimensionsCorrect($actualLength, $actualWidth, $actualHeight);
+                    }
                 }
-            }
 
-            if ($actualWeight > pow(10, 8) || $actualHeight > pow(10, 8) || $actualWidth > pow(10, 8) || $actualLength > pow(10, 8)) {
-                throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
-            }
+                if (
+                    $actualWeight > pow(10, 8)
+                    ||
+                    $actualHeight > pow(10, 8)
+                    ||
+                    $actualWidth > pow(10, 8)
+                    ||
+                    $actualLength > pow(10, 8)
+                ) {
+                    throw new LogicException('长宽高、重量的最大值为100,000,000. 请检查是否超出最大值.');
+                }
 
+                $order->validateShippingChannel(true, [
+                    'width' => $actualWidth,
+                    'length' => $actualLength,
+                    'height' => $actualHeight,
+                    'weight' => $actualWeight,
+                ]);
+            }
             $order->validateOrderItems();
-            $order->validateShippingChannel(true, [
-                'width' => $actualWidth,
-                'length' => $actualLength,
-                'height' => $actualHeight,
-                'weight' => $actualWeight,
-            ]);
 
             $material = null;
             $materialId = $request->json('material_id', "");
@@ -217,11 +240,26 @@ class ScanOrderController extends BaseController
             } elseif ($materialId) {
                 $material = PackingMaterial::find($materialId);
                 if (!$order->isCorrectPackage($material)) {
-                    return $this->response([], "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)", 422);
+                    return $this->response(
+                        [],
+                        "包材不匹配，客户要求：{$order->getPackageTypeName()} ，但选择了：{$material->name}($material->barcode)",
+                        422
+                    );
                 }
             }
-
-            \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
+            $actualWeight = $actualWeight ?? 0;
+            $actualLength = $actualLength ?? 0;
+            $actualWidth = $actualWidth ?? 0;
+            $actualHeight = $actualHeight ?? 0;
+            \DB::transaction(function () use (
+                &$order,
+                $material,
+                $actualWeight,
+                $actualLength,
+                $actualWidth,
+                $actualHeight,
+                $isGeometryScan
+            ) {
                 if ($material) {
                     $order->packing_charge = $material->charge;
                     $order->actual_height = $material->height;
@@ -234,10 +272,12 @@ class ScanOrderController extends BaseController
                     $order->package_id = 0;
                 }
 
-                $order->actual_weight = $actualWeight;
-                $order->actual_length = $actualLength;
-                $order->actual_width = $actualWidth;
-                $order->actual_height = $actualHeight;
+                if (!$isGeometryScan) {//传统需要记录实际长宽高
+                    $order->actual_weight = $actualWeight;
+                    $order->actual_length = $actualLength;
+                    $order->actual_width = $actualWidth;
+                    $order->actual_height = $actualHeight;
+                }
 
                 // 扫描出库，无法计算运费运费的订单，抛出提示信息
                 if (!isset($order->priceTable['sum'])) {
@@ -249,16 +289,21 @@ class ScanOrderController extends BaseController
                 $order->dimension_unit = 'cm';
                 $order->save();
 
-                // 标记对应机器人作业已出库
-                RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
-
                 // 恢复已删除的订单
                 if (!is_null($order->deleted_at)) {
                     $order->restore();
                 }
 
-                if ($order->canRunEvent('check_finish')) {
-                    $order->runEvent('check_finish');
+                if (!$isGeometryScan) {
+                    // 标记对应机器人作业已出库
+                    RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+                    if ($order->canRunEvent('check_finish')) {
+                        $order->runEvent('check_finish');
+                    }
+                } else {// 几何扫码出库->待测量
+                    if ($order->canRunEvent('scan_finish')) {
+                        $order->runEvent('scan_finish');
+                    }
                 }
             });
         }

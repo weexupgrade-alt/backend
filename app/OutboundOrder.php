@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Http\Controllers\Admin\ScanOrderController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -88,6 +89,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             static::STATE_WAITING_FOR_PACKING_SLIP,
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
+            static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
             static::STATE_UNCHARGED, //未扣费
             static::STATE_CHARGING, // 扣费中
             static::STATE_FINISHED, //订单完成
@@ -194,6 +196,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 },
             ],
             [
+                // 几何设备扫码出库 扫描完成进入 带测量阶段
+                'name' => 'scan_finish',
+                'from' => static::STATE_SORTED,
+                'to' => static::STATE_WAITING_FOR_MEASUREMENT,
+            ],
+            [
                 //检查完成 进入到未扣费状态
                 'name' => 'check_finish',
                 'from' => static::STATE_SORTED,
@@ -209,7 +217,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ],
             [
                 'name' => 'deduce_failed',
-                'from' => static::STATE_SORTED,
+                'from' => [static::STATE_SORTED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_UNCHARGED,
             ],
             [
@@ -233,7 +241,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ],
             [
                 'name' => 'run_charge',
-                'from' => [static::STATE_SORTED, static::STATE_UNCHARGED],
+                'from' => [static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_CHARGING,
             ],
             [
@@ -3378,8 +3386,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // ZIPTO_USPS渠道 客户传的重量与实际重量 取大的重量为扫描重量
         // 因为出口易以客户传的重量扣费
-        if ($order->shipping_channel_key == "ZIPTO_USPS" && $order->weight) {
-            $actualWeight = max($actualWeight, $order->weight);
+        // 去掉渠道显性判断 ZIPTO_USPS 1. 是否取最大重量为扫描重量
+        /** @var OutboundOrder $order */
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $order->getShippingChannel();
+        if ($shippingChannel) {
+            /** @phpstan-ignore-line */
+            $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
         }
 
         $actualLength =  $params['length'];
@@ -3415,21 +3428,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $order->actual_width = $actualWidth;
             $order->actual_height = $actualHeight;
 
-            // 保存扫码出库完成时间
-            $order->scan_order_at  = \Carbon\Carbon::now();
             $order->dimension_unit = 'cm';
+            // 保存测量完成时间
             if ($order->state_table) {
                 $order->state_table = array_merge($order->state_table, [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()]);
             } else {
                 $order->state_table = [ShippingOrder::SCAN_MEASUREMENT_AT => Carbon::now()->toDateTimeString()];
             }
             $order->save();
+
+            if ($order->state == OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {// 待测量状态才需要变换状态
+                // 标记对应机器人作业已出库
+                RobotOrderJobTask::orderOutbound($order->id, OutboundOrder::class);
+
+                // 状态从 待测量 -> 未扣费 且 抛入扣费队列
+                (new ScanOrderController())->charge($order->id);
+            }
         });
 
         return [
             'data' => $order
         ];
     }
-
 }
-
