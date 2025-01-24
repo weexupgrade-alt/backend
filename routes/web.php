@@ -430,4 +430,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 产品合并预处理
     Route::get('commodity-plans', 'CommodityMergePreprocessController@commodityPlans')->name('admin.commodities-merge-preprocess.commodity-plans');
+
+    //数据罗盘用户操作记录接口
+    Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
 });

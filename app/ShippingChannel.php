@@ -1599,11 +1599,11 @@ class ShippingChannel
     /**
      * 验证第三方账号
      * 默认通过，子类可根据具体渠道需求重写
-     * @return bool
+     * @return true|null
      */
-    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool|null
     {
-        return true;
+        return null;
     }
 
     /**

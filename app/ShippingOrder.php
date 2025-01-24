@@ -888,7 +888,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         // 扣费中状态
         $this->runEvent('run_charge');
         // 分发到待扣费队列
-        Jobs\ChargeJob::dispatch($this)->onQueue('charge');
+        Jobs\ChargeJob::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('charge');
     }
 
     // IChargeable implements

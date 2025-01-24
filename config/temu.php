@@ -15,7 +15,7 @@ return [
         'target_client_id' => 'b6817d656d6cd7777cacc44fa4990625',                           // 对应 temu 的 app_key
         'app_secret' => 'e3548ba6ed9b6a37848cf1c1975e21add85aa924',                         // 加签密钥
         'cache_expire' => 600,                                                              // 缓存时间(针对于商品信息)
-        'environment_value_enum' => ['local', 'develop']
+        'environment_value_enum' => ['local', 'develop', 'grey']
     ],
     'prod' => [
         'us' => [

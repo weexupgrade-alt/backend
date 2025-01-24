@@ -224,18 +224,11 @@ class MessageControllerTest extends UnitTestCase
         $this->assertCount(0, $content['data']['data']);
 
         $response = $this->adminSignIn()->get(route($url, [
-            'namespace' => 'return_plan'
+            'namespace' => 'inbound'
         ]));
         $response->assertOk();
         $content = $response->json();
-        $this->assertCount(1, $content['data']['data']);
-
-        $response = $this->adminSignIn()->get(route($url, [
-            'namespace' => 'create_entry'
-        ]));
-        $response->assertOk();
-        $content = $response->json();
-        $this->assertCount(1, $content['data']['data']);
+        $this->assertCount(2, $content['data']['data']);
     }
 
     // 筛选一下 内容中的用户id
@@ -319,6 +312,9 @@ class MessageControllerTest extends UnitTestCase
                 'position' => $storage->container_id,
                 'source_position' => $sourceStorage->container_id,
             ];
+            $message->SKU = $bulkCommodity->SKU;
+            $message->original_barcode = $bulkCommodity->barCode;
+            $message->barcode = $commodity->barCode;
             $message->recipient_id = 1;
             $message->recipient_type = 'admin';
             $message->warehouse_id = 1;

@@ -2,14 +2,18 @@
 
 namespace App\Services\Charge\Manager;
 
+use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Charge\ChargeItem;
 use App\Services\Notify\Feishu;
+use App\Services\UserPanel\UserPanelService;
 use App\Warehouse;
 
 class BulkOrderTransferManager extends BulkOutboundOrderManager
 {
+    public const PACKAGE_NAME_TRANSFER = 'transfer';
+
     public function validate()
     {
         $shippingCharge = $this->getShippingCharge();
@@ -41,6 +45,93 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             $this->getOverLargePrice(),
             $this->getBusySeasonCharge()
         ])->filter(function ($item, $key) {
+            return $item && $item->base() > 0;
+        })->toArray();
+    }
+
+    public function chargeItemsAtOnceUserPanel()
+    {
+        $service = app('user_panel');
+
+        $shippingChannelKey = '';
+        $isCustomChannel = false;
+        $isTruckChannel = false;
+        $postalCode =  '';
+        $countryCode =  '';
+        $isTransport = $this->chargeable->canTransport();
+        $trayCount = $this->getTrayCount();
+        $boxes = [];
+        $changesCount = 0;
+        $packingMaterialCharge = 0;
+
+        foreach ($this->chargeable->deliveries as $del) { // 批量转运只有一个 delivery
+            $shippingChannelKey = $del->shipping_channel_key;
+            $isCustomChannel = $del->custom_channel == 1;
+            $isTruckChannel = $del->isTruckChannel();
+            $postalCode = $del->shipTo()->postal_code ?? '';
+            $countryCode = $del->shipTo()->country ?? '';
+
+            $channel = $del->getShippingChannel();
+            if (!$channel) {
+                continue;
+            }
+
+            foreach ($del->boxes as $box) {
+                if ($box->packingMaterial) {
+                    $packingMaterialCharge += $box->packingMaterial->charge;
+                }
+
+                $itemsCount = 0;
+                foreach ($box->items as $item) {
+                    if ($item->newBarcodes) {
+                        foreach ($item->newBarcodes as $newBarcode) {
+                            $changesCount += $newBarcode->count;
+                        }
+                    }
+                    $itemsCount++;
+                }
+                // 参照 app/Services/Charge/Manager/BulkOutboundOrderManager.php#L152
+                $adapter = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                $boxes[] = [
+                    'length' => $adapter->length,
+                    'width' => $adapter->width,
+                    'height' => $adapter->height,
+                    'weight' => $adapter->weight,
+                    'total_volume' => $adapter->total_volume,
+                    'items_count' => $itemsCount
+                ];
+            }
+        }
+
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'shipping_channel_key' => $shippingChannelKey,
+            'postal_code' => $postalCode,
+            'country_code' => $countryCode,
+            'is_custom_channel' => $isCustomChannel,
+            'is_truck_channel' => $isTruckChannel,
+            'is_transport' => $isTransport,
+            'tray_count' => $trayCount,
+            'boxes_count' => count($boxes),
+            'changes_count' => $changesCount,
+            'packing_material_charge' => $packingMaterialCharge,
+            'boxes' => $boxes,
+        ];
+        $packageTable = $service->getChargePackages(
+            self::PACKAGE_NAME_TRANSFER,
+            UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->warehouse_id,
+            $extraParam
+        );
+
+        // 运费、偏远地址附加费
+        $packageTable[] = $this->getShippingCharge();
+        $packageTable[] = $this->getRemotePrice();
+
+        return collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
     }

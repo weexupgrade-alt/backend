@@ -243,6 +243,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->createMachine($states, $defaultState, $events);
     }
 
+    public function generateTags(): array
+    {
+        //记录当前请求的批次uuid到tags里，方便关联分析串联审计日志
+        // 订单号, 请求批次uuid,操作人名称，操作人角色名
+        return [
+            $this->orderId,
+            implode(',', Helper::getCurrentRequestUUidAndUserAndRoleName()),
+        ];
+    }
+
     public static function supportOrderTypes()
     {
         return [
@@ -740,7 +750,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $shippingChannel = $delivery->getShippingChannel();
 
                 // 验证第三方账号
-                if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
+                if ($shippingChannel && true === $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
                     return true;
                 }
             }
@@ -1399,12 +1409,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->shipToAddress()->postal_code;
     }
 
-    /**
-     * @deprecated
-     */
     public function getCustomCountryCode()
     {
-        \App\Helper::deprecatedLog('OutboundOrder::getCustomCountryCode');
         return $this->shipToAddress()->country;
     }
 

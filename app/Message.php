@@ -16,6 +16,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $read_at
  * @property string $namespace
  * @property string $status
+ * @property string $order_no
+ * @property string $tracking_no
+ * @property string $SKU
+ * @property string $barcode
+ * @property string $original_barcode
  */
 class Message extends AppModel implements Auditable
 {
@@ -23,8 +28,8 @@ class Message extends AppModel implements Auditable
     use SoftDeletes;
     use HasSnowflakePrimary;
 
-    const STATUS_UNREAD = 'unread';
-    const STATUS_READ = 'read';
+    public const STATUS_UNREAD = 'unread';
+    public const STATUS_READ = 'read';
 
     protected $casts = [
         'content' => 'array',
