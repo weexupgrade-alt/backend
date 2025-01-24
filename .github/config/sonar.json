@@ -10,5 +10,9 @@
     "nn6v6nn/backend-app": {
         "project_key": "nn6v6nn_backend-app_AYcwpGjoudrKFlv02RuD",
         "sonar_token": "sqp_72104e4da2c23329647404563b40985968da6915"
+    },
+    "wangdeer/backend-app": {
+        "project_key": "wangdeer_backend-app",
+        "sonar_token": "sqp_d4885860045271b4da129704d59952f7d1f1ae9c"
     }
 }

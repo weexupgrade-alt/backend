@@ -339,24 +339,26 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->getShippingChannel();
         // 去掉渠道显性判断 UPS_GRD 4. 是否为 api 设置 bill thrid party 信息 是
-        if ($shippingChannel && $shippingChannel->isSetBillThirdPartyInApi()) { /** @phpstan-ignore-line */
-            if ($this->order->order_type == BulkOutboundOrder::TYPE_VC) {
-                return true;
-            }
+        // 批量中转类型的出库单获取Label不传三方账号，没有billToThird相关属性 #3699
+        // 「VC 同批量中转」
+        // if ($shippingChannel && $shippingChannel->isSetBillThirdPartyInApi()) {
+        //     if ($this->order->order_type == BulkOutboundOrder::TYPE_VC) {
+        //         return true;
+        //     }
 
-            // FBA或Other 且订单来自AccountID支持的仓库
-            $supportWarehouses = Ups::supportThirdPartyWarehouses();
-            if (($this->order->order_type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
-                return true;
-            }
-        }
+        //     // FBA或Other 且订单来自AccountID支持的仓库
+        //     $supportWarehouses = Ups::supportThirdPartyWarehouses();
+        //     if (($this->order->order_type == BulkOutboundOrder::TYPE_TRANSFER) && in_array($this->order->warehouse_id, $supportWarehouses)) {
+        //         return true;
+        //     }
+        // }
 
         // 去掉渠道显性判断 UPS_GRD 5. 平台自提（直连）三方账号是否必填
         // 去掉渠道显性判断 FedEx_GRD 5. 平台自提（直连）三方账号是否必填
         // 去掉渠道显性判断 FedEx_GRD_LARGE 4. 平台自提（直连）三方账号是否必填
 
         // 验证第三方账号
-        if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this->order)) { /** @phpstan-ignore-line */
+        if ($shippingChannel && true === $shippingChannel->validateThirdPartyAccount($this->order)) { /** @phpstan-ignore-line */
             return true;
         }
 
