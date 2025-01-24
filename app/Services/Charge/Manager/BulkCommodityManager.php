@@ -67,8 +67,9 @@ class BulkCommodityManager extends ChargeManager
     public function getDiscardCharge()
     {
         $size = $this->chargeable->height + $this->chargeable->length + $this->chargeable->width;
+        $volume = $this->chargeable->height * $this->chargeable->length * $this->chargeable->width;
         $weight = $this->chargeable->weight;
-        $chargeWeight = max($size / 6, $weight);
+        $chargeWeight = max($volume / 6, $weight);
         $hasBattery = $this->chargeable->hasBattery;
 
         // 1. 去掉尺寸计费
