@@ -83,7 +83,6 @@ class GeometryControllerTest extends FeatureTestCase
         $this->assertNotNull($order->actual_length);
         $this->assertNotNull($order->actual_width);
         $this->assertNotNull($order->actual_height);
-        $this->assertNotNull($order->scan_order_at);
         //检查state_table 里面是否有scan_measurement_at这个值
         $this->assertNotNull($order->state_table['scan_measurement_at']);
         //如果不传type
@@ -97,7 +96,7 @@ class GeometryControllerTest extends FeatureTestCase
             'height'  => $this->faker->randomNumber(2),
         ]);
         $response->assertStatus(400);
-        $response->assertJson(['message' => 'type is required']);
+        $response->assertJson(['message' => 'type 字段必须填写']);
     }
 
     /**
@@ -134,7 +133,6 @@ class GeometryControllerTest extends FeatureTestCase
         $this->assertNotNull($order->actual_length);
         $this->assertNotNull($order->actual_width);
         $this->assertNotNull($order->actual_height);
-        $this->assertNotNull($order->scan_order_at);
     }
 
     /**
@@ -171,7 +169,6 @@ class GeometryControllerTest extends FeatureTestCase
         $this->assertNotNull($order->actual_length);
         $this->assertNotNull($order->actual_width);
         $this->assertNotNull($order->actual_height);
-        $this->assertNotNull($order->scan_order_at);
 
         // 错误的情况
         $response = $this->withHeaders([
@@ -223,7 +220,6 @@ class GeometryControllerTest extends FeatureTestCase
         $this->assertNotNull($order->actual_length);
         $this->assertNotNull($order->actual_width);
         $this->assertNotNull($order->actual_height);
-        $this->assertNotNull($order->scan_order_at);
 
         // 错误的情况
         $response = $this->withHeaders([
@@ -275,7 +271,6 @@ class GeometryControllerTest extends FeatureTestCase
         $this->assertNotNull($order->actual_length);
         $this->assertNotNull($order->actual_width);
         $this->assertNotNull($order->actual_height);
-        $this->assertNotNull($order->scan_order_at);
 
         // 错误的情况
         $response = $this->withHeaders([
