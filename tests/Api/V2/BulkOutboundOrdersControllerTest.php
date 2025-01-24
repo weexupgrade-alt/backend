@@ -88,6 +88,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json('0');
         // 断言有关联
+        $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('deliveries', $data);
         $this->assertArrayHasKey('items', $data['deliveries'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
@@ -111,6 +112,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(200);
         $data = $response->json();
+        $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('deliveries', $data);
         $this->assertArrayHasKey('items', $data['deliveries'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);

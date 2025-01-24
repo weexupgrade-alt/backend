@@ -163,6 +163,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('meta', $data);
+        $this->assertArrayHasKey('prices_table', $data);
     }
 
     public function testShow()
@@ -179,6 +181,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('commodity', $data['items'][0]);
         $this->assertArrayHasKey('ship_to', $data);
+        $this->assertArrayHasKey('meta', $data);
+        $this->assertArrayHasKey('prices_table', $data);
     }
 
     public function prepareData(): mixed
