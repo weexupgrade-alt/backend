@@ -51,10 +51,10 @@ class CommonOrderItem extends Model
             $sku = $commodity->SKU;
             $barcode = $commodity->barCode;
             if (strlen($sku) < 5) {
-                throw new LogicException('产品SKU：' . $sku . '，字符数量少于5位，请联系管理人员修改');
+//                throw new LogicException('产品SKU：' . $sku . '，字符数量少于5位，请联系管理人员修改');
             }
             if (strlen($barcode) < 5) {
-                throw new LogicException('产品条码：' . $barcode . '，字符数量少于5位，请联系管理人员修改');
+//                throw new LogicException('产品条码：' . $barcode . '，字符数量少于5位，请联系管理人员修改');
             }
         });
     }
