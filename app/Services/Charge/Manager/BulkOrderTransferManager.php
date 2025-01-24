@@ -139,7 +139,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
     public function getHandleCharge()
     {
         $chargeMoney = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 4,
+            Warehouse::CURRENCY_USD => 3,
             Warehouse::CURRENCY_CAD => 6,
         ], $this->chargeable->currency);
 

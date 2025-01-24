@@ -11,7 +11,7 @@ $factory->define(OutboundOrder::class, function (Faker $faker) {
     return [
         'orderId' => $faker->word(),
         'tracking_no' => $faker->word(),
-        'shipping_channel_key' => 'FedEx_GRD',
+        'shipping_channel_key' => 'FedEx_GRD_LARGE',
         'package_type' => null,
         'is_package' => false,
         'state' => $faker->randomElement(['draft','waiting_for_sort','sorting','sorted','uncharged','charging', 'finished']),

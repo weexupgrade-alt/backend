@@ -64,9 +64,9 @@ class BulkTransportStorageHistoryManagerTest extends FeatureTestCase
             ['day' => 1, 'charge_base' => 0, 'currency' => 'CAD'],
             ['day' => 30, 'charge_base' => 0, 'currency' => 'USD'],
             ['day' => 30, 'charge_base' => 0, 'currency' => 'CAD'],
-            ['day' => 40, 'charge_base' => 0.1, 'currency' => 'USD'],      // 判断 30 < at <= 60 这里拿入库40天时间来判断
+            ['day' => 40, 'charge_base' => 0.06, 'currency' => 'USD'],      // 判断 30 < at <= 60 这里拿入库40天时间来判断
             ['day' => 40, 'charge_base' => 0.15, 'currency' => 'CAD'],
-            ['day' => 60, 'charge_base' => 0.1, 'currency' => 'USD'],
+            ['day' => 60, 'charge_base' => 0.06, 'currency' => 'USD'],
             ['day' => 60, 'charge_base' => 0.15, 'currency' => 'CAD'],
             ['day' => 70, 'charge_base' => 0.1, 'currency' => 'USD'],      // 判断 60 < at <= 90 这里拿 入库70天时间来判断
             ['day' => 70, 'charge_base' => 0.15, 'currency' => 'CAD'],
