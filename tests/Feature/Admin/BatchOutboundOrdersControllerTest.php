@@ -6,11 +6,18 @@ use App\BackendTask;
 use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
+use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDelivery;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderDeliveryItem;
 use App\OutboundOrderPickingBatch;
 use APp\Services\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
+use App\Services\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -86,6 +93,203 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             route("admin.batch-outbound-orders.print-labels", ['ids' => [$batchOutboundOrder->id]])
         )->assertStatus(422)->assertSeeText('no image urls found');
     }
+
+    public function testBulkPrintLabelsFail()
+    {
+        $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'batchable_type'   => BulkOutboundOrder::class,
+            'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINTING,
+        ]);
+
+        $order = factory(BulkOutboundOrder::class)->create([
+            'batch_id'     => $BulkBatchOutboundOrder->id,
+            'user_id'      => 80000,
+            'warehouse_id' => 1
+        ]);
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id'             => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id'       => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count'        => 1,
+        ]);
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id'  => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id'   => $delivery->id,
+            'orderable_type' => OutboundOrderDelivery::class,
+        ]);
+        $response = $this->adminSignIn()->get(
+            route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
+        );
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => $BulkBatchOutboundOrder->id . '大宗label未合成，不能打印标签，状态为：' . $BulkBatchOutboundOrder->bulk_print_state,
+        ]);
+    }
+
+    public function testBulkPrintLabels()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'batchable_type'   => BulkOutboundOrder::class,
+            'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINT_SUCCESS,
+        ]);
+
+        $order = factory(BulkOutboundOrder::class)->create([
+            'batch_id'     => $BulkBatchOutboundOrder->id,
+            'user_id'      => 80000,
+            'warehouse_id' => 1
+        ]);
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id'             => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id'       => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count'        => 1,
+        ]);
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id'  => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id'   => $delivery->id,
+            'orderable_type' => OutboundOrderDelivery::class,
+        ]);
+        $response = $this->adminSignIn()->get(
+            route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
+        );
+        $response->assertStatus(200);
+
+        Queue::assertPushedOn('file-service', AdminBulkBatchOutboundOrderPrintLabels::class);
+
+        $taskHash = hash('sha256', BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE . join('|', [$BulkBatchOutboundOrder->id]));
+        //检查是否存在同批次的后台任务
+        $backendTaskQuery = BackendTask::query();
+        $backendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+
+        $taskCount = $backendTaskQuery->count();
+        $task = $backendTaskQuery->first();
+
+        $this->assertEquals(1, $taskCount);
+        $this->assertNotNull($task->started_at);
+
+        //测试强制重试
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+
+        $this->adminSignIn()->get(
+            route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id], 'retry' => $task->id])
+        )->assertStatus(200);
+
+        $backendTaskQuery = BackendTask::query();
+        $oldTask = $backendTaskQuery->find($task->id);
+
+        $this->assertNull($oldTask);
+    }
+
+    public function testBulkPrintLabelsExists()
+    {
+        Queue::fake();
+        putenv("KAFKA_ENABLE=true");
+
+        $this->mockUserPanel([]);
+
+        $BulkBatchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create([
+            'batchable_type'   => BulkOutboundOrder::class,
+            'bulk_print_state' => OutboundOrderPickingBatch::BULK_PRINT_SUCCESS,
+        ]);
+
+        $order = factory(BulkOutboundOrder::class)->create([
+            'batch_id'     => $BulkBatchOutboundOrder->id,
+            'user_id'      => 80000,
+            'warehouse_id' => 1
+        ]);
+        $delivery = factory(OutboundOrderDelivery::class)->create([
+            'order_id'             => $order->id,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'delivery_id' => $delivery->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id'       => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count'        => 1,
+        ]);
+        factory(OutboundOrderDeliveryItem::class)->create([
+            'delivery_id'  => $delivery->id,
+            'commodity_id' => $bulkCommodity->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id'   => $delivery->id,
+            'orderable_type' => OutboundOrderDelivery::class,
+        ]);
+        $response = $this->adminSignIn()->get(
+            route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
+        );
+        $response->assertStatus(200);
+
+        Queue::assertPushedOn('file-service', AdminBulkBatchOutboundOrderPrintLabels::class);
+
+        $taskHash = hash('sha256', BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE . join('|', [$BulkBatchOutboundOrder->id]));
+        //检查是否存在同批次的后台任务
+        $backendTaskQuery = BackendTask::query();
+        $backendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
+        $taskCount = $backendTaskQuery->count();
+        $task = $backendTaskQuery->first();
+
+        $this->assertEquals(1, $taskCount);
+        $this->assertNotNull($task->started_at);
+        $task->status = BackendTask::STATUS_ENDED;
+        $task->save();
+        $response = $this->adminSignIn()->get(
+            route("admin.batch-outbound-orders.print-labels", ['ids' => [$BulkBatchOutboundOrder->id]])
+        );
+        $response->assertStatus(200);
+
+        $oldTask = $backendTaskQuery->find($backendTaskQuery->first()->id);
+        $this->assertEquals(1, $backendTaskQuery->count());
+        $this->assertNotNull($oldTask);
+        $response->assertJson([
+            'data' => [
+                'task' => [
+                    'params' => [
+                        'taskHash' => $taskHash,
+                    ],
+                ],
+            ],
+        ]);
+    }
+
 
     /**
      * @test
