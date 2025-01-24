@@ -221,6 +221,7 @@ class FedexLargeTest extends FeatureTestCase
             $this->assertEquals(true, $extraPrice['over_long']);
             $this->assertEquals($price, $extraPrice['extra_price']);
             $this->assertEquals(18450, $extraPrice['meta']['calc_weight']);
+            $this->assertEquals(18450, $extraPrice['over_long_weight']);
             $this->assertEquals($commodity['length'], $extraPrice['meta']['length']);
             $this->assertEquals($commodity['height'], $extraPrice['meta']['height']);
             $this->assertEquals($commodity['width'], $extraPrice['meta']['width']);

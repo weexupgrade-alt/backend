@@ -162,7 +162,11 @@ class FedExGrdLargeChannel extends ShippingChannel
                 }
             }
             // 触发超长附加费的包裹，计费重不足18450G,按照18450G计算
-            $calcWeight < 18450 && $calcWeight = 18450;
+            $minimumWeight = 18450;
+            if ( $calcWeight < $minimumWeight) {
+                $calcWeight         = $minimumWeight;
+                $overlengthWeight   = $minimumWeight;
+            }
         }
 
         // 超重附加费
