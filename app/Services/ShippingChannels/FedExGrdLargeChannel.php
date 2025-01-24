@@ -142,7 +142,7 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         $calcLength = $length + ($width + $height) * 2;
 
-        $overlength = $calcLength > 330 && $calcLength < 419;
+        $overlength = $calcLength > 330 && $calcLength <= 407;
         $overlength2 = $calcLength >= 266 && $calcLength <= 330;
         // 90lb = 40500g
         // 加收超大件附加费的包裹，计费重不足 40500G，按照 40500G 计算
