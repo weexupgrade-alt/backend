@@ -192,7 +192,7 @@ class OutboundOrderWriter extends DefaultWriter
     {
         $res = [];
 
-        $this->data->load(['items.commodity','shipTo']);
+        $this->data->load(['items.commodity','shipTo', 'boxes']);
 
         foreach ($this->data as $item) {
             if ($item->deleted_at && !$this->hasDeleted) {
@@ -210,12 +210,12 @@ class OutboundOrderWriter extends DefaultWriter
             $shipping_channel_key = $item->shipping_channel_key;
             $commodityProps = $this->getCommodityProps($item);
             if ($item->isBulkOrder()) {
-                $weight = $item->pluck('boxes')->flatten()->sum('weight');
+                $weight = $item->boxes ? $item->boxes->flatten()->sum('weight') : 0;
                 $tracking = $item->trackings(true, 2);
-                $commodityProps['SKUs'] = $item->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                $commodityProps['SKUs'] = $item->hasManyItems->reduce(function ($carry, $item) {
                     return $carry . $item->commodity->SKU . "*" . $item->count . "; ";
                 }, '');
-                $commodityProps['barCodes'] = $item->pluck('items')->flatten()->reduce(function ($carry, $item) {
+                $commodityProps['barCodes'] = $item->hasManyItems->reduce(function ($carry, $item) {
                     return $carry . $item->commodity->barCode . "*" . $item->count . "; ";
                 }, '');
             }
@@ -229,13 +229,13 @@ class OutboundOrderWriter extends DefaultWriter
                 $shipping_channel_key,
                 $tracking . "\t",
                 $item->humanState(),
-                $item->shipTo ? $item->shipTo->country : "",
-                $item->shipTo ? $item->shipTo->state : "",
-                $item->shipTo ? $item->shipTo->city : "",
-                $item->shipTo ? ($item->shipTo->street1 . " " . $item->shipTo->street2) : "",
-                $item->shipTo ? $item->shipTo->postal_code : "",
-                $item->shipTo ? $item->shipTo->contact_name : "",
-                $item->shipTo ? $this->hardcodeToStr($item->shipTo->phone) : "",
+                $item->shipToAddress() ? $item->shipToAddress()->country : "",
+                $item->shipToAddress() ? $item->shipToAddress()->state : "",
+                $item->shipToAddress() ? $item->shipToAddress()->city : "",
+                $item->shipToAddress() ? ($item->shipToAddress()->street1 . " " . $item->shipToAddress()->street2) : "",
+                $item->shipToAddress() ? $item->shipToAddress()->postal_code : "",
+                $item->shipToAddress() ? $item->shipToAddress()->contact_name : "",
+                $item->shipToAddress() ? $this->hardcodeToStr($item->shipToAddress()->phone) : "",
                 $this->hardcodeToStr($item->created_at),
                 $this->hardcodeToStr($item->scan_order_at),
                 //                $this->hardcodeToStr($this->getArrivedShippingTime($item)),//msg：gzy:查记录 几年前使用该字段 现废弃
