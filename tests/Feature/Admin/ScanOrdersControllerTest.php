@@ -77,6 +77,33 @@ class ScanOrdersControllerTest extends FeatureTestCase
             ]
         )->assertStatus(200);
     }
+
+    /**
+     * @return void
+     * 测试几何扫描出库 小包成功
+     * @group OutboundOrdersGeometry
+     */
+    public function testScanOrdersIsUpdateSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        // 发货地址
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $this->adminSignIn()->patchJson(
+            route('admin.scan-order.update', ['id' => $order->id]),
+            [
+                'is_geometry_scan' => true,
+            ]
+        )->assertStatus(200);
+        // 需要验证一下出库单状态
+        $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_MEASUREMENT, $order->state);
+    }
     /**
      * 小包出库更新 - 成功且更新机器人作业
      * @group OutboundOrders
