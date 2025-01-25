@@ -95,10 +95,7 @@ class ScanOrdersControllerTest extends FeatureTestCase
         ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
         $this->adminSignIn()->patchJson(
-            route('admin.scan-order.update', ['id' => $order->id]),
-            [
-                'is_geometry_scan' => true,
-            ]
+            route('admin.scan-order.updateGeometryScan', ['id' => $order->id]),
         )->assertStatus(200);
         // 需要验证一下出库单状态
         $order->refresh();

@@ -102,13 +102,11 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('scan-order/uncharged', 'ScanOrderController@unchargedOrders')->name('admin.scan-order.uncharged');
     Route::patch('scan-order/batch-charge', 'ScanOrderController@batchCharge')->name('admin.scan-order.batch-charge');
     Route::patch('scan-order/{id}', 'ScanOrderController@update')->name('admin.scan-order.update');
+    Route::patch('scan-order-geometry/{id}', 'ScanOrderController@updateGeometryScan')->name('admin.scan-order.updateGeometryScan');
     Route::patch('scan-order/{id}/charge', 'ScanOrderController@charge')->name('admin.scan-order.charge');
     Route::patch('scan-order/{id}/revert', 'ScanOrderController@revert')->name('admin.scan-order.revert');
     Route::patch('scan-order/{id}/apply-packing-material', 'ScanOrderController@applyPackingMaterial')->name('admin.scan-order.apply-packing-material');
     Route::get('scan-order', 'ScanOrderController@index')->name('admin.scan-order.index');
-
-    // 扫码出库-几何设备相关接口
-    Route::patch('geometry-scan-order/{id}', 'GeometryScanOrderController@update')->name('admin.geometry.scan-order.update');
 
     // 大宗订单 扫描出库
     // 和小包的 search 合并
@@ -142,5 +140,4 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::resource('delivery-boxes', 'OutboundOrderDeliveryBoxesController', ['as' => 'admin']);
     Route::delete('delivery-boxes/{id}/delete-all', 'OutboundOrderDeliveryBoxesController@deleteAllBox')->name('admin.outbound-order-delivery-boxes.delete-all');
-
 });
