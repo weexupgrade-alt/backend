@@ -865,7 +865,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 'meta' => [
                     'from_container_id' => $fromContainer->id,
                     'from_storage_area' => $fromContainer->storage_area,
-                    'from_container_id' => $fromContainer->container_id,
+                    'from_container_container_id' => $fromContainer->container_id,
                 ],
             ]);
             // 如果是跨区域转移(大宗/小包)，需要生成下架方案
