@@ -103,6 +103,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             static::STATE_WAITING_FOR_PACKING_SLIP,
             static::STATE_WAITING_FOR_TRACKING,
             static::STATE_WAITING_FOR_SHIP,
+            static::STATE_WAITING_FOR_MEASUREMENT, // 待几何测量
             static::STATE_UNCHARGED,
             static::STATE_CHARGING,
             static::STATE_FINISHED
@@ -311,6 +312,16 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
                 }
             ],
             [
+                // 几何设备扫码出库 扫描完成进入 带测量阶段
+                'name' => 'scan_finish',
+                'from' => static::STATE_SORTED,
+                'to' => static::STATE_WAITING_FOR_MEASUREMENT,
+                'before' => function () {
+                },
+                'after' => function () {
+                }
+            ],
+            [
                 'name' => 'check_revert',
                 'from' => static::STATE_UNCHARGED,
                 'to' => static::STATE_SORTED,
@@ -325,7 +336,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'deduce_failed',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED],
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_UNCHARGED,
                 'after' => function () {
                 }
@@ -345,7 +356,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
             ],
             [
                 'name' => 'run_charge',
-                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED],
+                'from' => [static::STATE_WAITING_FOR_SHIP, static::STATE_SORTED, static::STATE_UNCHARGED, static::STATE_WAITING_FOR_MEASUREMENT],
                 'to' => static::STATE_CHARGING,
             ],
             [
