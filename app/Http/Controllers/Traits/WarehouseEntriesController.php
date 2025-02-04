@@ -52,7 +52,7 @@ trait WarehouseEntriesController
     }
 
     /**
-     * @desc 头程单打印 - 无backendTask
+     * @desc 客户端头程单打印 - 无backendTask
      * @param $id
      * @param  PrintRequest  $request
      * @return JsonResponse
