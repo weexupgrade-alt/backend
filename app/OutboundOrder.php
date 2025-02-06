@@ -3353,7 +3353,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function toArray()
     {
         $array = parent::toArray();
-        $array['items'] = $this->hasManyItems;
+        $array['items'] = $array['items'] ?: $this->hasManyItems;
         $array['ship_to'] = $this->shipToAddress();
         return $array;
     }

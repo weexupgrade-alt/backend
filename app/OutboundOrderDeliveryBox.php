@@ -254,7 +254,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     public function isBillThirdParty()
     {
         /** @var ShippingChannel $shippingChannel */
-        $shippingChannel = $this->getShippingChannel();
+        $shippingChannel = $this->order->getShippingChannel();
         // 去掉渠道显性判断 UPS_GRD 4. 是否为 api 设置 bill thrid party 信息 是
         // 批量中转类型的出库单获取Label不传三方账号，没有billToThird相关属性 #3699
         // 「VC 同批量中转」

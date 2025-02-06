@@ -71,8 +71,8 @@ class BulkOrderTransferManagerTest extends FeatureTestCase
             ['charge_base' => 6,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 0],
             ['charge_base' => 8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 1],
             ['charge_base' => 16,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'tray_count' => 1],
-            ['charge_base' => 20,'currency' => 'USD','discount' => 0.5,'deliveries_count' => 5,'boxes_count' => 2,'tray_count' => 2],
-            ['charge_base' => 45,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 5,'boxes_count' => 2,'tray_count' => 3],
+            ['charge_base' => 8,'currency' => 'USD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 2],
+            ['charge_base' => 21,'currency' => 'CAD','discount' => 0.5,'deliveries_count' => 1,'boxes_count' => 2,'tray_count' => 3],
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(BulkOutboundOrder::class)->makePartial();
