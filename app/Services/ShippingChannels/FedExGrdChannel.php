@@ -22,9 +22,9 @@ class FedExGrdChannel extends ShippingChannel
 
     /**
      * 验证第三方账号
-     * @return bool
+     * @return true|null
      */
-    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool|null
     {
         if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
             if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
@@ -33,7 +33,7 @@ class FedExGrdChannel extends ShippingChannel
             return true;
         }
 
-        return true;
+        return null;
     }
 
     /**

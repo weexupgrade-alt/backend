@@ -102,10 +102,12 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             'is_truck_channel' => $isTruckChannel,
             'is_transport' => $isTransport,
             'tray_count' => $trayCount,
-            'boxes_count' => count($boxes),
+            'boxes_count' => $this->chargeable->deliveryBoxes()->count(),
             'changes_count' => $changesCount,
             'packing_material_charge' => $packingMaterialCharge,
             'boxes' => $boxes,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
             self::PACKAGE_NAME_TRANSFER,
@@ -129,7 +131,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
     public function getHandleCharge()
     {
         $chargeMoney = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 4,
+            Warehouse::CURRENCY_USD => 3,
             Warehouse::CURRENCY_CAD => 6,
         ], $this->chargeable->currency);
 

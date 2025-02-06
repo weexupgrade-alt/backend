@@ -39,7 +39,7 @@ class AutoOutboundForUsers extends Command
         Helper::writeLog('auto-outbound-for-users', $message);
     }
 
-    private $userIds = [82911, 82945, 82350];
+    private $userIds = [82945, 82350];
 
     /**
      * Execute the console command.

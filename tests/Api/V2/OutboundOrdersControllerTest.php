@@ -85,14 +85,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'width' => 5,
             'height' => 1,
         ]);
-        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
         $orderData = [
             'warehouse_id' => 1,
             'erp_name' => User::ERP_SISHUN,
             'erp_order_id' => $this->faker->randomNumber(),
             'ref_no' => $this->faker->word(),
             'shop_name' => $this->faker->word(),
-            'shipping_channel_key' => 'FedEx_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'is_sigcon' => false,
             'remark' => $this->faker->sentence(),
             'is_package' => false,

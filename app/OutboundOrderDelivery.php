@@ -62,32 +62,5 @@ class OutboundOrderDelivery extends AppModel implements Auditable
         ];
     }
 
-    /**
-     * 获取拥有的发货单明细
-     * HasMany<BulkOutboundOrderDeliveryItem>
-     */
-//    public function items(): HasMany
-//    {
-//        return $this->hasMany(OutboundOrderDeliveryItem::class, 'delivery_id');
-//    }
-
-    /**
-     * @return HasMany
-     */
-//    public function boxes()
-//    {
-//        return $this->hasMany(OutboundOrderDeliveryBox::class, 'delivery_id')->orderBy('id');
-//    }
-
-    /**
-     * 获取所属的订单
-     * BelongsTo<BulkOutboundOrder>
-     */
-//    public function order(): BelongsTo
-//    {
-//        return $this->belongsTo(BulkOutboundOrder::class, 'order_id')
-//            ->withoutGlobalScope(OutboundOrderTypeScope::class);
-//    }
-
 
 }

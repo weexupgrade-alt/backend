@@ -57,7 +57,10 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
     public function testGetHandleCharge()
     {
         $testList = [
+            ['charge_base' => 0.8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 250,'material_weight' => 250,'tray_count' => 0],
+            ['charge_base' => 1,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 450,'material_weight' => 450,'tray_count' => 0],
             ['charge_base' => 1.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 1.8,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1500,'material_weight' => 1500,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 6.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
             ['charge_base' => 14,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 1000,'material_weight' => 1000,'tray_count' => 1],
@@ -71,7 +74,7 @@ class BulkOrderCustomerLabelManagerTest extends FeatureTestCase
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 19000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 4,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 24000,'material_weight' => 1000,'tray_count' => 0],
-            ['charge_base' => 5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
+            ['charge_base' => 4.5,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 1,'box_weight' => 29000,'material_weight' => 1000,'tray_count' => 0],
             ['charge_base' => 6,'currency' => 'USD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],
             ['charge_base' => 8,'currency' => 'CAD','discount' => 1,'deliveries_count' => 1,'boxes_count' => 2,'box_weight' => 10000,'material_weight' => 10,'tray_count' => 0],

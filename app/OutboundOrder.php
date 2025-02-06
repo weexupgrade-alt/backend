@@ -743,7 +743,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $shippingChannel = $this->getShippingChannel();
 
             // 验证第三方账号
-            if ($shippingChannel && $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
+            if ($shippingChannel && true === $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
                 return true;
             }
             return true;
@@ -801,7 +801,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return count($errors) > 0;
         }
     }
-
     public function shippingChannelErrorsToString($errors)
     {
         $res = '';
