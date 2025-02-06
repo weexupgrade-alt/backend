@@ -78,7 +78,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         // 查询对应商品「拣货中」、「完成拣货」的订单所需的商品数量，如果锁库数 > 所需数量，则释放重复锁定对的库存
         Helper::WriteLog($this->logFile, "判断锁库数是否大于所需数量: " . json_encode($commodityWarehouse->toArray()));
         $sufficiencyOrders = OutboundOrder::query()
-            ->with(['items'])
+            ->with(['hasManyItems'])
             ->where('stock_sufficiency', true)
             ->where('warehouse_id', $warehouseId)
             ->where('updated_at', "<=", $time)
@@ -102,7 +102,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                 ]
             )
             ->where(function ($query) use ($commodityWarehouse) {
-                $query->whereHas('items', function ($query) use ($commodityWarehouse) {
+                $query->whereHas('hasManyItems', function ($query) use ($commodityWarehouse) {
                     $query->where('commodity_id', $commodityWarehouse->commodity_id);
                 });
             })
@@ -110,7 +110,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         $needCount = 0;
         foreach ($sufficiencyOrders as $order) {
-            $orderItems = $order->items;
+            $orderItems = $order->hasManyItems;
             foreach ($orderItems as $item) {
                 if ($item->commodity_id == $commodityWarehouse->commodity_id) {
                     $needCount += $item->count;
@@ -187,7 +187,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
-            $orderItems = $order->items()->get();
+            $orderItems = $order->hasManyItems;
             $isSufficiency = true;
             foreach ($orderItems as $item) {    // 获取总数
                 /** @var OrderItem $item */
@@ -302,7 +302,7 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             if ($order->isBulkOrder()) {
                 $order = BulkOutboundOrder::find($order->id);
             }
-            foreach ($order->items as $item) {
+            foreach ($order->hasManyItems as $item) {
                 // 如果 sku 为缺货，或者未有标记锁定状态，那么是异常情况
                 if (($item->lock_status == null || $item->lock_status == OrderItem::SKU_INSUFFINCIENCY) && $this->isNeedCheck($order)) {
                     $message = "订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$item->commodity->id}, {$item->commodity->barCode}，但未生成下架方案，由脚本重试";

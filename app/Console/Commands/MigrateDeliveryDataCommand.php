@@ -167,20 +167,24 @@ class MigrateDeliveryDataCommand extends Command
                     ->first();
 
                 // 更新 orders 表
-                DB::table('outbound_orders')
-                    ->where('id', $order->id)
-                    ->update([
-                        'shipping_channel_key' => $order->shipping_channel_key ? implode(',', [$order->shipping_channel_key, $delivery->shipping_channel_key]) : $delivery->shipping_channel_key,
-                        'warehouse_code' => $order->warehouse_code ? implode(',', [$order->warehouse_code, $delivery->warehouse_code]) : $delivery->warehouse_code,
-                        'reference_1' => $order->reference_1 ? implode(',', [$order->reference_1, $delivery->reference_1]) : $delivery->reference_1,
-                        'reference_2' => $order->reference_2 ? implode(',', [$order->reference_2, $delivery->reference_2]) : $delivery->reference_2,
-                        'third_part_order_id' => $order->third_part_order_id ? implode(',', [$order->third_part_order_id, $delivery->third_part_order_id]) : $delivery->third_part_order_id,
-                        'packing_slip_url' => $order->packing_slip_url ? implode(',', [$order->packing_slip_url, $delivery->packing_slip_url]) : $delivery->packing_slip_url,
-                        'bill_of_landing' => $order->bill_of_landing ? implode(',', [$order->bill_of_landing, $delivery->bill_of_landing]) : $delivery->bill_of_landing,
-                        'sub_box_type' => $delivery->sub_box_type,
-                        'ship_from' => $delivery->ship_from,
-                        'custom_channel' => $delivery->custom_channel,
-                    ]);
+                try {
+                    DB::table('outbound_orders')
+                        ->where('id', $order->id)
+                        ->update([
+                            'shipping_channel_key' => $order->shipping_channel_key ? str_limit(implode(',', [$order->shipping_channel_key, $delivery->shipping_channel_key]), 100) : $delivery->shipping_channel_key,
+                            'warehouse_code' => $order->warehouse_code ? str_limit(implode(',', [$order->warehouse_code, $delivery->warehouse_code]), 100) : $delivery->warehouse_code,
+                            'reference_1' => $order->reference_1 ? str_limit(implode(',', [$order->reference_1, $delivery->reference_1]), 100) : $delivery->reference_1,
+                            'reference_2' => $order->reference_2 ? str_limit(implode(',', [$order->reference_2, $delivery->reference_2]), 100) : $delivery->reference_2,
+                            'third_part_order_id' => $order->third_part_order_id ? str_limit(implode(',', [$order->third_part_order_id, $delivery->third_part_order_id]), 100) : $delivery->third_part_order_id,
+                            'packing_slip_url' => $order->packing_slip_url ? str_limit(implode(',', [$order->packing_slip_url, $delivery->packing_slip_url]), 100) : $delivery->packing_slip_url,
+                            'bill_of_landing' => $order->bill_of_landing ? str_limit(implode(',', [$order->bill_of_landing, $delivery->bill_of_landing]), 100) : $delivery->bill_of_landing,
+                            'sub_box_type' => $delivery->sub_box_type,
+                            'ship_from' => $delivery->ship_from,
+                            'custom_channel' => $delivery->custom_channel,
+                        ]);
+                } catch (\Exception $e) {
+                    Helper::writeLog('migrate-delivery-data', $e->getMessage());
+                }
             }
         }
     }
@@ -252,6 +256,7 @@ class MigrateDeliveryDataCommand extends Command
 
                         // 批量获取 delivery 和 order_id 的映射关系
                         $deliveryOrderMap = DB::table('outbound_order_deliveries')
+                            ->whereNull('deleted_at')
                             ->whereIn('id', $deliveryIds)
                             ->pluck('order_id', 'id')
                             ->toArray();
