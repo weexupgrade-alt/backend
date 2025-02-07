@@ -13,7 +13,7 @@ class IndexRequest extends FormRequest
         $rules = [
             'ids' => [
                 'nullable',
-                'array',
+                'string',
             ],
             'barCode' => [
                 'nullable',

@@ -84,6 +84,6 @@ class CommoditiesControllerTest extends UnitTestCase
             'category_id' => $this->faker->numberBetween(1, 100),
         ];
         $response = $this->signIn($user)->postJson("home/commodities", $params);
-        $response->assertStatus(400)->assertJson(['message' => '重量 必须在 0.01 到 999999.99 之间']);
+        $response->assertStatus(400)->assertJson(['message' => '重量必须在 0.01 到 999999.99 之间']);
     }
 }
