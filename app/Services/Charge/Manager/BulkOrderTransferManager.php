@@ -72,6 +72,10 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
                 $packingMaterialCharge += $box->packingMaterial->charge;
             }
 
+            if (!$channel){
+                continue;
+            }
+
             $itemsCount = 0;
             foreach ($box->items as $item) {
                 if ($item->newBarcodes) {
