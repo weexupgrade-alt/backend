@@ -12,11 +12,12 @@ class UpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'id'                          => [
+            'id' => [
+                'bail',
                 'required',
                 'integer',
                 'min:1',
-                'bail',
+                new SnowflakeId('id'),
             ],
             'data'                        => ['required', 'array'],
             'data.hasCantSoldBarcodes'    => Rule::in(GeneralParameterValidationParams::$validateBoolean),
