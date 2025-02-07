@@ -25,7 +25,7 @@ class ShippingOrderControllerTest extends FeatureTestCase
 
     public function testShippingChargeCalculate()
     {
-        $channelKey = 'FedEx_GRD';
+        $channelKey = 'FedEx_GRD_LARGE';
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => $channelKey]);
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

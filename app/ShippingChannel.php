@@ -699,12 +699,14 @@ class ShippingChannel
         $mountainousTable = array_flip(array_column($zoneTable, 'mountainous'));
         $alaskaTable = array_flip(array_column($zoneTable, 'alaska'));
         $hawaiiTable = array_flip(array_column($zoneTable, 'hawaii'));
+        $defaultTable = array_flip(array_column($zoneTable, 'default'));
 
         unset($zoneATable['']);
         unset($zoneBTable['']);
         unset($mountainousTable['']);
         unset($alaskaTable['']);
         unset($hawaiiTable['']);
+        unset($defaultTable['']);
 
         array_walk($zoneATable, function (&$value) {
             $value = 'zonea';
@@ -721,8 +723,11 @@ class ShippingChannel
         array_walk($hawaiiTable, function (&$value) {
             $value = 'hawaii';
         });
+        array_walk($defaultTable, function (&$value) {
+            $value = 'default';
+        });
 
-        $zoneTable = $zoneATable + $zoneBTable + $mountainousTable + $alaskaTable + $hawaiiTable;
+        $zoneTable = $zoneATable + $zoneBTable + $mountainousTable + $alaskaTable + $hawaiiTable + $defaultTable;
 
         $zoneCodeTable = array_keys($zoneTable);
         if (($key = array_search($shortPostalCode, $zoneCodeTable)) !== false) {
@@ -1594,11 +1599,11 @@ class ShippingChannel
     /**
      * 验证第三方账号
      * 默认通过，子类可根据具体渠道需求重写
-     * @return bool
+     * @return true|null
      */
-    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool
+    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool|null
     {
-        return true;
+        return null;
     }
 
     /**
