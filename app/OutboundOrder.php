@@ -2103,7 +2103,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return true;
         }
 
-        $count = 0;
         try {
             // 去掉渠道显性判断 UPS_GRD 3. 是否自动获取 label 是
             // 去掉渠道显性判断 FedEx_GRD 4. 是否自动获取 label 是
@@ -2112,12 +2111,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $shippingChannel = $this->getShippingChannel();
             if ($shippingChannel && $shippingChannel->isAutoGetLable() && !$this->isCustomChannel()) { /** @phpstan-ignore-line */
                 $this->getLabel();
+                return true;
             } elseif ($this->isCustomChannel()) {
                 $bool = $this->boxes->every(
                     function ($value, $key) {
                         return $value->tracking_no;
                     }
                 );
+                if ($bool){
+                    return true;
+                }
             }
         } catch (LogicException $exception) {
             throw new LogicException(
@@ -2131,7 +2134,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             );
         }
 
-        return true;
+        return false;
     }
 
 
