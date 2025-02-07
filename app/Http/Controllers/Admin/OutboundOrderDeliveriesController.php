@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
@@ -75,7 +76,7 @@ class OutboundOrderDeliveriesController extends Controller
 
     public function addressSave(Request $request, $id)
     {
-        $order = OutboundOrder::find($id);
+        $order = BulkOutboundOrder::find($id);
         $address = $request->all();
         $addressData['company_name'] = $address['company_name'];
         $addressData['country'] = $address['country'];
@@ -86,8 +87,8 @@ class OutboundOrderDeliveriesController extends Controller
         $addressData['street3'] = isset($address['street3']) ? $address['street3'] : null;
         $addressData['postal_code'] = $address['postal_code'];
 
-        if ($order->shipTo) {
-            $order->shipTo->update($addressData);
+        if ($order->shipToAddress()) {
+            $order->shipToAddress()->update($addressData);
         } else {
             $deliveryAddress = new OrderAddress($addressData);
             $order->shipTo()->save($deliveryAddress);

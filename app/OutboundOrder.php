@@ -3290,7 +3290,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function checkShip()
     {
-        $ship = $this->shipTo()->first();
+        $ship = $this->shipToAddress();
 
         if (is_null($ship)) {
             throw new LogicException(__("exceptions.address-required"));
