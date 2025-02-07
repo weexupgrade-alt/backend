@@ -98,6 +98,9 @@ class OrderAddress extends Model implements Auditable
     }
 
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo
+     */
     public function order()
     {
         return $this->morphTo('orderable');

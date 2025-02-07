@@ -12,6 +12,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Commodity $commodity
  * @property mixed $total_mounted_count
  * @property mixed $storage_infos
+ * @property OutboundOrder $order
  * @deprecated
  */
 class OutboundOrderDeliveryItem extends CommonOrderItem implements Auditable

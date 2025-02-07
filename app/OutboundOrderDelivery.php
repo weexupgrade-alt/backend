@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
+ * @property mixed $order
  * @deprecated
  */
 class OutboundOrderDelivery extends AppModel implements Auditable

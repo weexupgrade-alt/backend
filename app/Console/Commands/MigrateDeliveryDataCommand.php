@@ -120,7 +120,7 @@ class MigrateDeliveryDataCommand extends Command
                             'third_part_order_id',
                             'packing_slip_url',
                             'bill_of_landing' => "'" . str_replace("'", "''", $delivery->{$field}) . "'",
-                            default => $delivery->{$field}
+                            default => $delivery->{$field} /** @phpstan-ignore-line */
                         };
 
                         if ($value === null) {
@@ -209,9 +209,9 @@ class MigrateDeliveryDataCommand extends Command
         DB::table('outbound_order_delivery_items')
             ->where('id', '<', 1000000000)
             ->chunkById(1000, function ($deliveryItems) use ($snowflake, $bar) {
+                $idMap = [];
                 try {
-                    $idMap = [];
-                    DB::transaction(function () use ($deliveryItems, $snowflake, $bar) {
+                    DB::transaction(function () use ($deliveryItems, $snowflake, $bar, $idMap) {
                         foreach ($deliveryItems as $deliveryItem) {
                             $originId = $deliveryItem->id;
                             $idMap[$originId] = $snowflake->id();
