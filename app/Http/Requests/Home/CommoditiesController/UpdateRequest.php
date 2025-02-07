@@ -30,7 +30,6 @@ class UpdateRequest extends Request
             ],
             'SKU'                => [
                 'required',
-                'string',
                 //'min:5', // todo 临时注释 等待系统中所有的 SKU 和条码都是 5 位以上 msg:gzy
                 'max:35',
                 'regex:/^[a-zA-Z\pN_-_-]+$/u',
@@ -58,7 +57,7 @@ class UpdateRequest extends Request
             'barCode.regex'  => '条码只能包含字母、数字、下划线和短横线',
 //            'barCode.min'    => '条码长度不能少于 5 个字符',
             'barCode.max'    => '条码长度不能超过 35 个字符',
-            'barCode.unique' => '条码已存在',
+            'barCode.unique' => '条码 已存在',
 
             'SKU.regex'  => 'SKU 只能包含字母、数字、下划线和短横线',
 //            'SKU.min'    => 'SKU 长度不能少于 5 个字符',

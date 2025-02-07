@@ -260,5 +260,4 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         ]));
         $response->assertJsonPath('message', 'warehouse id 的最小长度为 1 位');
     }
-
 }

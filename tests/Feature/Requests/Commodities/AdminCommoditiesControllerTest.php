@@ -127,7 +127,7 @@ class AdminCommoditiesControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->putJson(route('admin.commodities.update', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', '条码已存在');
+        $response->assertJsonPath('message', '条码 已存在');
 
         // SKU min
         $data = [

@@ -430,7 +430,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'ids' => '1,2,3',
             ]
         )->assertStatus(400)
-        ->assertSee('参数格式不正确');
+        ->assertSee('ids 必须是个数组');
     }
 
     /**

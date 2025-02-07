@@ -15,7 +15,7 @@ class BatchConfirmRequest extends FormRequest
         $rules = [
             'ids' => [
                 'nullable',
-                'string',
+                'array',
             ],
             'state' => [
                 'nullable',

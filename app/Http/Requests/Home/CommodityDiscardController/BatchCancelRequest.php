@@ -15,7 +15,7 @@ class BatchCancelRequest extends FormRequest
         $rules = [
             'ids' => [
                 'nullable',
-                'string',
+                'array',
             ],
             'state' => [
                 'nullable',

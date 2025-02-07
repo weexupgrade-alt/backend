@@ -105,7 +105,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->postJson(route('home.commodities.store', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', '条码已存在');
+        $response->assertJsonPath('message', '条码 已存在');
 
         // SKU min
         $data = [
@@ -518,7 +518,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', '条码已存在');
+        $response->assertJsonPath('message', '条码 已存在');
 
         // SKU min
         $data = [
