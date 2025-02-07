@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\WarehouseEntriesController\ChangeStateRequest;
 use App\Http\Requests\Home\WarehouseEntriesController\StoreRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\UpdateBeforeShippingRequest;
 use App\Http\Requests\Home\WarehouseEntriesController\UpdateRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
@@ -499,17 +500,9 @@ trait WarehouseEntriesController
     }
 
     // 已预约前修改
-    public function updateBeforeShipping($id, Request $request)
+    public function updateBeforeShipping(UpdateBeforeShippingRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
-        if (!$warehouseEntry) {
-            throw new LogicException('订单不存在，请核对');
-        }
-
-        // 已确认状态和在途状态可以修改
-        if ($warehouseEntry->state != InboundOrder::STATE_CONFIRMED && $warehouseEntry->state != InboundOrder::STATE_SHIPPING) {
-            throw new LogicException('订单非已确认状态和在途状态，请核对');
-        }
+        $warehouseEntry = $request->input('inboundOrder');
 
         $trackingNumber = $request->input('trackingNumber');
         $remark = $request->input('remark');
@@ -523,22 +516,6 @@ trait WarehouseEntriesController
 
         if ($boxes) {
             $data['boxes'] = $boxes;
-            $boxes = collect($boxes)->filter(function ($value, $key) {
-                if (!isset($value['items']) || count($value['items']) < 1) {
-                    return false;
-                }
-
-                $first = $value['items'][0];
-                if (!isset($first['id']) || !isset($first['count'])) {
-                    return false;
-                }
-
-                return true;
-            })->all();
-
-            if (count($boxes) < 1) {
-                throw new LogicException(__("exceptions.box-required"));
-            }
         }
 
         if ($remark) {

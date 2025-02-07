@@ -657,4 +657,74 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'code' => 400
         ]);
     }
+
+    /**
+     * @return void
+     */
+    public function testUpdateBeforeShippingRequestValidate()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+
+        $formData = [
+            'isOfficialShipper' => false,
+            'entryType' => 'express',
+            'trackingNumber' => '396444130537',
+            'commercialInvoiceUrl' => null,
+            'packingListUrl' => null,
+            'customsFileUrl' => null,
+            'remark' => null,
+            'boxes' => [
+                [
+                    'box_id' => $warehouseEntryBox->id,
+                    'items' => [
+                        [
+                            'id' => $commodity->id,
+                            'count' => 60,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id + 1 . '/update-before-shipping', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单不存在，请核对',
+            'code' => 400
+        ]);
+
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单非已确认状态和在途状态，请核对',
+            'code' => 400
+        ]);
+
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $formData['boxes'] = ['sfsd'];
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '没有设置箱子',
+            'code' => 400
+        ]);
+    }
 }
