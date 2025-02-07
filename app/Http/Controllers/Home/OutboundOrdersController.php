@@ -365,7 +365,7 @@ class OutboundOrdersController extends BaseController
             $isQueryWarehouse = true;
         }
         list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
-        $ordersQuery->with(['items.commodity', 'shipTo']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'boxes']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());

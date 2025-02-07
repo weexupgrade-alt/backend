@@ -509,7 +509,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        $ordersQuery->with(['items.commodity', 'shipTo']);
+        $ordersQuery->with(['items.commodity', 'shipTo','boxes']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
@@ -578,6 +578,7 @@ class OutboundOrdersController extends BaseController
                 throw new LogicException($e->getMessage());
             }
         }
+
 
         $pagination = $this->paginate(
             $ordersQuery,
