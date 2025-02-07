@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\WarehouseEntriesController\ChangeStateRequest;
 use App\Http\Requests\Home\WarehouseEntriesController\StoreRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\UpdateRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
@@ -345,8 +346,11 @@ trait WarehouseEntriesController
         }
     }
 
+    // 废弃
     protected function validateRequest($request)
     {
+        \App\Helper::deprecatedLog('WarehouseEntriesController::validateRequest');
+
         $isOfficial = $request->input('data.isOfficialShipper', null);
         $entryType = $request->input('data.entryType');
         $trackingNumber = Helper::removeBlank($request->input('data.trackingNumber'));
@@ -451,19 +455,11 @@ trait WarehouseEntriesController
         return $this->response();
     }
 
-    public function update($id, Request $request)
+    public function update(UpdateRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $request->input('inboundOrder');
 
-        if (!$warehouseEntry) {
-            throw new LogicException('订单不存在，请核对');
-        }
-
-        if ($warehouseEntry->state != InboundOrder::STATE_DRAFT) {
-            throw new LogicException('订单非草稿状态，请核对');
-        }
-
-        $data = $this->validateRequest($request);
+        $data = $request->validated();
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);

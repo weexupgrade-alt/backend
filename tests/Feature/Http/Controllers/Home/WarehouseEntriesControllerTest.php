@@ -594,4 +594,67 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'code' => 400
         ]);
     }
+
+    /**
+     * @return void
+     */
+    public function testUpdateRequestValidate()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+
+        $formData = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => '1ZCC78500302010099',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'remark' => '温生海运，编号A-13箱，',
+                'boxes' => [
+                    [
+                        'box_id' => $warehouseEntryBox->id,
+                        'items' => [
+                            [
+                                'id' => $commodity->id,
+                                'count' => 50,
+                            ],
+                        ],
+                    ],
+                ],
+            ]
+        ];
+
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id + 1, $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单不存在，请核对',
+            'code' => 400
+        ]);
+
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id, $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单非草稿状态，请核对',
+            'code' => 400
+        ]);
+    }
 }
