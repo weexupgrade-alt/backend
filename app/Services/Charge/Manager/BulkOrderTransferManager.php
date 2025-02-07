@@ -102,7 +102,7 @@ class BulkOrderTransferManager extends BulkOutboundOrderManager
             'is_truck_channel' => $isTruckChannel,
             'is_transport' => $isTransport,
             'tray_count' => $trayCount,
-            'boxes_count' => $this->chargeable->deliveryBoxes()->count(),
+            'boxes_count' => $this->chargeable->boxes->count(),
             'changes_count' => $changesCount,
             'packing_material_charge' => $packingMaterialCharge,
             'boxes' => $boxes,
