@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
@@ -103,7 +104,7 @@ class OutboundOrderDeliveriesController extends BaseController
 
     public function addressSave(Request $request, $id)
     {
-        $order = OutboundOrder::find($id);
+        $order = BulkOutboundOrder::find($id);
         if (!$order) {
             return $this->response([], '找不到对应的出库订单,请检查订单是否已作废', 422);
         }
@@ -112,8 +113,8 @@ class OutboundOrderDeliveriesController extends BaseController
         }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 
-        if ($order->shipTo) {
-            $order->shipTo->update($address);
+        if ($order->shipToAddress()) {
+            $order->shipToAddress()->update($address);
         } else {
             $deliveryAddress = new OrderAddress($address);
             $order->shipTo()->save($deliveryAddress);
