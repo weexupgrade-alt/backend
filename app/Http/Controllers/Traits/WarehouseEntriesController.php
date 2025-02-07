@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\WarehouseEntriesController\ChangeStateRequest;
+use App\Http\Requests\Home\WarehouseEntriesController\StoreRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
@@ -410,9 +411,9 @@ trait WarehouseEntriesController
         return $request->input('data');
     }
 
-    public function store(Request $request)
+    public function store(StoreRequest $request)
     {
-        $data = $this->validateRequest($request);
+        $data = $request->validated();
 
         DB::transaction(function () use ($data) {
             $warehouseEntryModelName = $this->getResourceModelName();

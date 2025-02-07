@@ -494,4 +494,104 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $content = json_decode($response->content(), true);
         $this->assertEquals('请先选择合适的状态。', $content['message']);
     }
+
+    /**
+     * @return void
+     */
+    public function testStoreRequestValidate()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+
+        $formData = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => '00000000',
+                'boxes' => [
+                    [
+                        'box_id' => $warehouseEntryBox->id,
+                        'items' => [
+                            [
+                                'id' => $commodity->id,
+                                'count' => 1,
+                            ],
+                        ],
+                    ],
+                ],
+            ]
+        ];
+
+        $formData1 = $formData;
+        unset($formData1['data']['isOfficialShipper']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData1);
+        $response->assertStatus(400);
+
+        $response->assertExactJson([
+            'message' => '是否至美通承运必填，请核对',
+            'code' => 400
+        ]);
+
+        $formData2 = $formData;
+        unset($formData2['data']['entryType']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData2);
+        $response->assertStatus(400);
+
+        $response->assertExactJson([
+            'message' => '发货类型必填',
+            'code' => 400
+        ]);
+
+        $formData3 = $formData;
+        unset($formData3['data']['trackingNumber']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData3);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '运单号/柜号必填，请核对',
+            'code' => 400
+        ]);
+
+        $formData4 = $formData;
+        unset($formData4['data']['boxes']);
+        $response = $this->json('POST', 'home/warehouse-entries', $formData4);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '没有设置箱子',
+            'code' => 400
+        ]);
+
+        $formData5 = $formData;
+        $formData5['data']['entryType'] = 'unknown';
+        $response = $this->json('POST', 'home/warehouse-entries', $formData5);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '不支持的发货类型，请核对',
+            'code' => 400
+        ]);
+
+        $formData6 = $formData;
+        $formData6['data']['isOfficialShipper'] = true;
+        $formData6['data']['entryType'] = 'partly';
+        $response = $this->json('POST', 'home/warehouse-entries', $formData6);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => 'Commercial Invoice/Packing List/Customs File required.',
+            'code' => 400
+        ]);
+    }
 }
