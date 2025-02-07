@@ -4,11 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
+use App\Http\Requests\Admin\WarehouseStorageTask\CancelRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateCommodityTransferRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateOutboundTransferRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateScatterdDeduceReuqest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\FinishTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\IndexRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\ShowRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\StartRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\TransferSearchRequest;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
@@ -274,14 +282,10 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 生成订单补货方案
      */
-    public function createOutboundTransfer()
+    public function createOutboundTransfer(CreateOutboundTransferRequest $request)
     {
-        $this->validate(request(), [
-            'order_id' => 'required',
-            'item_id' => 'required',
-        ]);
-        $order_id = request('order_id');
-        $item_id = request('item_id');
+        $order_id = $request->input('order_id');
+        $item_id = $request->input('item_id');
 
         /** @var WarehouseStorage $storageClass */
         $storageClass = WarehouseStorage::class;
@@ -333,12 +337,9 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 生成手动补货方案
      */
-    public function createTransfer()
+    public function createTransfer(CreateTransferRequest $request)
     {
-        $this->validate(request(), [
-            'ids' => 'required',
-        ]);
-        $ids = request('ids', '');
+        $ids = $request->input('ids', '');
 
         /** @var WarehouseStorage $storageClass */
         $storageClass = WarehouseStorage::class;
@@ -382,12 +383,9 @@ class WarehouseStorageTaskController extends BaseController
         return $this->response($tasks);
     }
 
-    public function finish()
+    public function finish(FinishRequest $request)
     {
-        $this->validate(request(), [
-            'ids' => 'required',
-        ]);
-        $ids = explode(',', request('ids', ''));
+        $ids = explode(',', $request->input('ids', ''));
         foreach ($ids as $id) {
             // 原子锁防止并发提交
             Cache::lock("task_finish" . $id, 50)->get(function () use ($id) {
@@ -436,7 +434,7 @@ class WarehouseStorageTaskController extends BaseController
      * @param $id
      * 取消一个库内任务
      */
-    public function cancel($id)
+    public function cancel($id, CancelRequest $request)
     {
         $task = WarehouseStorageTask::find($id);
         $task->runEvent('cancel');
@@ -447,7 +445,7 @@ class WarehouseStorageTaskController extends BaseController
      * @param $id
      * 开始处于 draft 状态的任务
      */
-    public function start($id)
+    public function start($id, StartRequest $request)
     {
         /** @var WarehouseStorageTask $task */
         $task = WarehouseStorageTask::query()->find($id);
@@ -461,16 +459,11 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 创建零星下架任务
      */
-    public function createScatterdDeduce()
+    public function createScatterdDeduce(CreateScatterdDeduceReuqest $request)
     {
-        $this->validate(request(), [
-            'commodity_id' => 'required',
-            'count' => 'required',
-        ]);
-
-        $commodityId = request('commodity_id');
-        $warehouseId = request('warehouse_id', Commodity::currentWarehouse());
-        $count = request('count');
+        $commodityId = $request->input('commodity_id');
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+        $count = $request->input('count');
 
         /** @var Commodity $commodity */
         $commodity = Commodity::find($commodityId);
@@ -589,24 +582,17 @@ class WarehouseStorageTaskController extends BaseController
     /**
      * 商品转移
      */
-    public function createCommodityTransfer()
+    public function createCommodityTransfer(CreateCommodityTransferRequest $request)
     {
-        $this->validate(request(), [
-            'commodity_id' => 'required',
-            'storage_area' => 'required',
-            'container_id' => 'required', // 储位号
-            'source_type' => 'required',
-        ]);
-
         /** @var Commodity $commodityClass */
         $commodityClass = Commodity::class;
 
-        $commodityId = request('commodity_id');
-        $storageArea = request('storage_area');
-        $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
-        $containerId = request('container_id'); // 储位号
-        $sourceType = request('source_type');
-        $count = request('count'); // 跨区域转移，需要数量
+        $commodityId = $request->input('commodity_id');
+        $storageArea = $request->input('storage_area');
+        $warehouseId = $request->input('warehouse_id', $commodityClass::currentWarehouse());
+        $containerId = $request->input('container_id'); // 储位号
+        $sourceType = $request->input('source_type');
+        $count = $request->input('count'); // 跨区域转移，需要数量
 
         /** @var WarehouseStorage $storageClass */
         $storageClass = WarehouseStorage::class;
@@ -690,22 +676,16 @@ class WarehouseStorageTaskController extends BaseController
         }
     }
 
-    public function finishTransfer()
+    public function finishTransfer(FinishTransferRequest $request)
     {
-        $this->validate(request(), [
-            'id' => 'required',
-            'container_id' => 'required', //转入的储位号
-            'storage_area' => 'required',
-        ]);
-
         /** @var Commodity $commodityClass */
         $commodityClass = Commodity::class;
 
-        $id = request('id');
-        $containerId = request('container_id');
-        $storageArea = request('storage_area');
-        $warehouseId = request('warehouse_id', $commodityClass::currentWarehouse());
-        $orderArea = request('order_area', null);
+        $id = $request->input('id');
+        $containerId = $request->input('container_id'); //转入的储位号
+        $storageArea = $request->input('storage_area');
+        $warehouseId = $request->input('warehouse_id', $commodityClass::currentWarehouse());
+        $orderArea = $request->input('order_area', null);
 
         $storageClass = WarehouseStorage::class;
         /** @var WarehouseStorage|null $targetContainer */

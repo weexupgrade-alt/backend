@@ -445,4 +445,92 @@ class ShelvesTest extends TestCase
         $response = $this->adminSignIn()->post($url, $requestData);
         $response->assertStatus(200);
     }
+
+    public function testValidateShelvesArray()
+    {
+        $url = route('admin.scattered-put-away.shelves');
+        $requestData = [
+            'warehouse_id' => 1,
+        ];
+        $shelvesData = '';
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400);
+        $this->assertEquals('上架数据不存在', $response->json('message'));
+
+        $shelvesData = '123';
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400);
+        $this->assertEquals('上架数据格式错误', $response->json('message'));
+
+        $shelvesData = [
+            [
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400);
+        $this->assertEquals('商品id必须传递', $response->json('message'));
+
+        $shelvesData = [
+            [
+                'commodity_id' => 1,
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400);
+        $this->assertEquals('商品数量必须填写', $response->json('message'));
+
+        $shelvesData = [
+            [
+                'commodity_id' => 1,
+                'count' => 1,
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400);
+        $this->assertEquals('区域类型必须填写', $response->json('message'));
+
+        $shelvesData = [
+            [
+                'commodity_id' => 1,
+                'count' => 1,
+                'storage_area' => Warehouse::AREA_STACK
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400);
+        $this->assertEquals('最大存放数量必须填写', $response->json('message'));
+
+        $shelvesData = [
+            [
+                'commodity_id' => 1,
+                'count' => 1,
+                'storage_area' => Warehouse::AREA_STACK,
+                'maxcount' => 1,
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(400);
+        $this->assertEquals('存放储位信息必须填写', $response->json('message'));
+
+        $commodity = factory(Commodity::class)->create();
+        $shelvesData = [
+            [
+                'commodity_id' => $commodity->id,
+                'count' => 1,
+                'storage_area' => Warehouse::AREA_STACK,
+                'maxcount' => 1,
+                'container_id' => 51,
+            ]
+        ];
+        $requestData['shelves_data'] = $shelvesData;
+        $response = $this->adminSignIn()->post($url, $requestData);
+        $response->assertStatus(200);
+    }
 }
