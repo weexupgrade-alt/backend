@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Http\Requests\Admin\ReservationController\IndexRequest;
 use App\InboundOrderReservation;
 use Illuminate\Http\Request;
 
 class ReservationController extends BaseController
 {
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $start = $request->input('start');
