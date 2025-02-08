@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Http\Requests\Admin\ReservationController\IndexRequest;
+use App\Http\Requests\Admin\ReservationController\UpdateRequest;
 use App\InboundOrderReservation;
 use Illuminate\Http\Request;
 
@@ -64,17 +65,10 @@ class ReservationController extends BaseController
         return $this->response($warehouseEntry);
     }
 
-    public function update(Request $request, $id)
+    public function update(UpdateRequest $request)
     {
-        $this->validate($request, InboundOrderReservation::$rules);
+        $reservation = $request->input('reservation');
 
-        $warehouseEntry = InboundOrderReservation::checkEntryIdValid($request->input('entryId'));
-
-        if (!$warehouseEntry) {
-            return $this->response([], "Can't found entry", 404);
-        }
-
-        $reservation = InboundOrderReservation::find($id);
         $exist = InboundOrderReservation::checkTimeRange(
             $reservation->warehouse_id,
             $request->input('location'),
