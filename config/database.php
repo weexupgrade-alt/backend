@@ -18,6 +18,8 @@ return [
     'master_slave_connection' => [
         //是否开启主从读写分离
         'enabled' => env('DB_MASTER_SLAVE_ENABLED', false),
+        //是否开启请求主从读写分离
+        'request_get_enabled' => env('DB_MASTER_SLAVE_REQUEST_GET_ENABLED', false),
         //主从读写分离使用的DB配置
         'default' => env('DB_MASTER_SLAVE_CONNECTION', 'pgsql-master-slave')
     ],
