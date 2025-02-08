@@ -65,6 +65,8 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'count' => 2,
         ]);
         $warehouseEntry->changeState(InboundOrder::STATE_SHIPPING);
+        // 开启读写分离
+        config()->set('database.master_slave_connection.request_get_enabled', true);
         $this->adminSignIn()->get(
             route('admin.warehouse-entries.search', [
                 'id' => $warehouseEntry->entryId,
