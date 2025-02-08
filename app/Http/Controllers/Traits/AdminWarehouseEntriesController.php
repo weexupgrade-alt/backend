@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
+use App\Http\Requests\Traits\AdminWarehouseEntriesController\ShowRequest;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\Rules\SnowflakeId;
@@ -260,17 +261,8 @@ trait AdminWarehouseEntriesController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    public function show($id)
+    public function show(ShowRequest $request)
     {
-        Validator::make(
-            [
-                'id' => $id
-            ],
-            [
-                'id' => 'required|integer|min:1',
-            ]
-        )->validate();
-
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
             ->with([
@@ -283,7 +275,7 @@ trait AdminWarehouseEntriesController
                     );
                 }
             ])
-            ->where(['id' => $id])
+            ->where(['id' => $request->input('id')])
             ->first();
 
 
