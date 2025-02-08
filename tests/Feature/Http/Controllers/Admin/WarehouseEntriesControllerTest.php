@@ -259,19 +259,16 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     public function testDestroy()
     {
         $entry = factory(InboundOrder::class)->create();
-        $bodyList = array(
-            0 =>
-                array(),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/warehouse-entries/481298945205735424
-             * method = DELETE
-             * body = [[]]
-             */
-            $response = $this->adminSignIn()->json('DELETE', 'admin/warehouse-entries/' . $entry->id, $body);
-            $response->assertStatus(200);
-        }
+
+        $response = $this->adminSignIn()->json('DELETE', 'admin/warehouse-entries/' . $entry->id);
+        $response->assertStatus(200);
+
+        $response = $this->adminSignIn()->json('DELETE', 'admin/warehouse-entries/' . $entry->id + 1);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '订单不存在，请核对',
+            'code' => 400,
+        ]);
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\WarehouseEntries\ChangeStateRequest;
+use App\Http\Requests\Admin\WarehouseEntries\DestoryRequest;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Admin\WarehouseEntries\UpdateRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
@@ -451,12 +452,10 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy(DestoryRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
-        if ($warehouseEntry) {
-            $warehouseEntry->delete();
-        }
+        $warehouseEntry = $request->input('inboundOrder');
+        $warehouseEntry->delete();
 
         return $this->response();
     }
