@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
 use App\InboundOrder;
-use App\InboundOrderStocktake;
 use App\Rules\SnowflakeId;
 use Illuminate\Foundation\Http\FormRequest;
 

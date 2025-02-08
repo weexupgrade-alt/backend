@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Http\Requests\Admin\ReservationController\DestoryRequest;
 use App\Http\Requests\Admin\ReservationController\IndexRequest;
 use App\Http\Requests\Admin\ReservationController\UpdateRequest;
 use App\InboundOrderReservation;
@@ -86,12 +87,11 @@ class ReservationController extends BaseController
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy(DestoryRequest $request)
     {
-        $role = InboundOrderReservation::find($id);
-        if ($role) {
-            $role->delete();
-        }
+        $reservation = $request->input('reservation');
+        $reservation->delete();
+
         return $this->response();
     }
 }

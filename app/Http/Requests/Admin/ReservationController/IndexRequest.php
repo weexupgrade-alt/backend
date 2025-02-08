@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Admin\ReservationController;
 
-use App\Rules\SnowflakeId;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -21,8 +20,7 @@ class IndexRequest extends FormRequest
             ],
             'entry_id' => [
                 'nullable',
-                'integer',
-                new SnowflakeId('id'),
+                'string',
             ],
         ];
 

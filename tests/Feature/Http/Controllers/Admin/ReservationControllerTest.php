@@ -34,7 +34,7 @@ class ReservationControllerTest extends FeatureTestCase
                     'start' => '2023-04-03 04:00:00',
                     'end' => '2023-04-10 03:59:59',
                     'warehouse_id' => '3',
-                    'entry_id' => null,
+                    'entry_id' => 'sdfds',
                 ),
         );
         foreach ($bodyList as $body) {
@@ -169,5 +169,11 @@ class ReservationControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('DELETE', 'admin/reservations/' . $reservation->id, $body);
             $response->assertStatus(200);
         }
+
+        $response = $this->adminSignIn()->json('DELETE', 'admin/reservations/' . $reservation->id + 1);
+        $response->assertStatus(400);
+        $response->assertJson([
+            'message' => '预约单不存在，请核对',
+        ]);
     }
 }

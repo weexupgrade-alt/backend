@@ -263,7 +263,7 @@ trait AdminWarehouseEntriesController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    public function show(ShowRequest $request)
+    public function show($id, ShowRequest $request)
     {
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
@@ -277,7 +277,7 @@ trait AdminWarehouseEntriesController
                     );
                 }
             ])
-            ->where(['id' => $request->input('id')])
+            ->where(['id' => $id])
             ->first();
 
 
@@ -328,7 +328,7 @@ trait AdminWarehouseEntriesController
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash' => [$id],
+                        'taskHash' => [$warehouseEntry->id],
                         'concurrency' => InboundOrderHostShowExcelWriter::$concurrency
                     ],
                     $startTime
@@ -420,7 +420,7 @@ trait AdminWarehouseEntriesController
         }
 
         if (is_null($boxId)) {
-            return $this->show($entry->id);
+            return $this->show($entry->id, new ShowRequest());
         } else {
             return $this->showOneBox($entry->id, $boxId);
         }
