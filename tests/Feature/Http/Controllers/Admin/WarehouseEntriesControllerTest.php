@@ -86,21 +86,19 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $entry = factory(InboundOrder::class)->create();
         $entry->state = InboundOrder::STATE_CONFIRMED;
         $entry->save();
-        $bodyList = array(
-            0 =>
-                array(
-                    'event' => 'approved',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/warehouse-entries/470805417593802752/change-state
-             * method = PATCH
-             * body = [{"event":"approved"}]
-             */
-            $response = $this->adminSignIn()->json('PATCH', 'admin/warehouse-entries/' . $entry->id . '/change-state', $body);
-            $response->assertStatus(200);
-        }
+        $formData = [
+            'event' => 'approved',
+        ];
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/warehouse-entries/' . $entry->id . '/change-state', $formData);
+        $response->assertStatus(200);
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/warehouse-entries/' . $entry->id + 1 . '/change-state', $formData);
+        $response->assertStatus(400);
+        $response->assertExactJson([
+            'message' => '头程单不存在或已删除，不能执行该操作',
+            'code' => 400,
+        ]);
     }
 
     /**

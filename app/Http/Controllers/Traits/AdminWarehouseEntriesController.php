@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\WarehouseEntries\ChangeStateRequest;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
@@ -473,7 +474,7 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
-    public function changeState($id, Request $request)
+    public function changeState(ChangeStateRequest $request)
     {
         $questionRemark = $request->input('questionRemark');
         $trackingNumber = $request->input('trackingNumber');
@@ -481,7 +482,7 @@ trait AdminWarehouseEntriesController
         $packingListUrl = $request->input('packingListUrl');
         $customsFileUrl = $request->input('customsFileUrl');
 
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $request->input('inboundOrder');
         $message = null;
 
         $eventName = $request->input('event');
