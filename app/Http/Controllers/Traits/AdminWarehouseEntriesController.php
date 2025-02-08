@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\WarehouseEntries\ChangeStateRequest;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
+use App\Http\Requests\Admin\WarehouseEntries\UpdateRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
@@ -441,17 +442,11 @@ trait AdminWarehouseEntriesController
         return view('admin.warehouse-entries.print', compact('warehouseEntry'));
     }
 
-    public function update($id, Request $request)
+    public function update(UpdateRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $request->input('inboundOrder');
         $data = $request->input('data');
-        // 大宗只有在清点之前，才可以修改 转运属性
-        if (isset($data['is_transport'])) {
-            $existStockTake = InboundOrderStocktake::query()->where('source_id', $id)->exists();
-            if ($existStockTake) {
-                throw new LogicException("当前头程已经开始清点，不可修改转运属性");
-            }
-        }
+
         $warehouseEntry->update($data);
         return $this->response();
     }
