@@ -275,4 +275,47 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
     }
+
+    /**
+     * @test
+     * @group admin-warehouse-entries
+     * @return void
+     */
+    public function testspreadBatchDelete(): void
+    {
+        $arrData = [
+            'ware1' => factory(InboundOrder::class)->create([
+                'user_id' => 80000,
+                'trackingNumber' => 'test_kuaidi_0001',
+                'warehouse_id' => 1,
+            ]),
+            'ware2' => factory(InboundOrder::class)->create([
+                'user_id' => 80000,
+                'trackingNumber' => 'test_kuaidi_0002',
+                'warehouse_id' => 1,
+            ])
+        ];
+
+        $requestData = [
+            'state' => InboundOrder::STATE_DRAFT,
+            'ids' => [
+                $arrData['ware1']->id,
+                $arrData['ware2']->id,
+            ],
+        ];
+
+        $response = $this->adminSignIn()->delete(route('admin.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['totalTargetNum']);
+
+        unset($requestData['state']);
+        $response = $this->adminSignIn()->delete(route('admin.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('状态字段为必填项。', $content['message']);
+
+        $requestData['state'] = InboundOrder::STATE_ON_SHELVES;
+        $response = $this->adminSignIn()->delete(route('admin.warehouse-entries.spread-batch-delete', $requestData));
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('请先选择合适的状态。', $content['message']);
+    }
 }
