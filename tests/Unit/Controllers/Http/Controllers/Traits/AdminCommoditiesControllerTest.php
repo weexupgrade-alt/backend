@@ -100,12 +100,15 @@ class AdminCommoditiesControllerTest extends UnitTestCase
     }
     /**
      * 测试更新小包商品数据
+     * @group v333
      */
     public function testUpdateCommoditySuccess()
     {
         // 更新提示长度需大于5
         $commodity = factory(Commodity::class)->create();
-        $this->adminSignIn()->patchJson(route('admin.commodities.update', ['commodity' => $commodity->id]), ['SKU' => '123'])
+        $update = $commodity->toArray();
+        $update['SKU'] = '123';
+        $this->adminSignIn()->patchJson(route('admin.commodities.update', ['commodity' => $commodity->id]), $update)
             ->assertStatus(400)
             ->assertSee('SKU \u7684\u6700\u5c0f\u957f\u5ea6\u4e3a 5 \u5b57\u7b26'); //SKU 的最小长度为 5 字符
         // 历史数据SKU长度小于5的，仍然可以更新

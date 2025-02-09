@@ -16,4 +16,12 @@ class FileImportRequest extends FormRequest
             ],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'file.required' => '上传文件为空',
+            'file.file'     => '文件必须是文件类型',
+        ];
+    }
 }
