@@ -34,6 +34,7 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\MigrateDeliveryDataCommand;
 use App\Console\Commands\Ones\Acl\AddPermissionsToAdminUserMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddPermissionsToRoleNewMoveReservationsToWarehouseEntry20241031;
 use App\Console\Commands\Ones\Acl\AddReturnOrderDestroyPermissionsToAdminRole20250112;
@@ -294,6 +295,10 @@ class Kernel extends ConsoleKernel
         HandleMessageOrderOnHistoryData::class,
         HandleMessageNamespaceHistoryData::class,
         UpdateUserCommodityBarcodeAndSku::class,
+
+
+        // 去掉 delivery 层
+         MigrateDeliveryDataCommand::class,
     ];
 
     /**

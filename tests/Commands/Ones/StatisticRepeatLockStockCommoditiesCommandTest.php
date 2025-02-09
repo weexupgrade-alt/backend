@@ -12,8 +12,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\Services\BusinessEvents\BusinessEventsInventory;
 use App\User;
 use App\Warehouse;
@@ -235,14 +233,10 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
         $bulkOrderSufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
 
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrderSufficiency->id
-        ]);
-        \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $bulkOrderSufficiency->items()->save(new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
-        ]);
+        ]));
 
         // 大宗库存确实不足的，应当不检测出来
         $bulkOrderNotSufficiency = factory(BulkOutboundOrder::class)->create([
@@ -251,14 +245,11 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'stock_sufficiency' => false,
         ]);
         $bulkOrderNotSufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOrderNotSufficiency->id
-        ]);
-        \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $bulkOrderNotSufficiency->items()->save(new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 200,
-        ]);
+        ]));
+
 
         // 第一次检测到，不处理
         $this->artisan('ones:statistic-repeat-lock-stock-commodities')->assertSuccessful();
@@ -311,14 +302,10 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'order_type' => BulkOutboundOrder::TYPE_CUSTOMER_LABEL,
         ]);
         $orderUnsuffiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $orderUnsuffiency->id
-        ]);
-        \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $orderUnsuffiency->items()->save(new OrderItem([
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
-        ]);
+        ]));
 
         $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
             'source_id' => 123,
@@ -388,15 +375,11 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
         ]);
 
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id
-        ]);
-        $item = \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 2,
             'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
-        ]);
+        ]));
 
         $command = new StatisticRepeatLockStockCommoditiesCommand();
         $command->checkOrderBackLog();
@@ -458,15 +441,14 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'stock_sufficiency' => true,
         ]);
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id
-        ]);
-        $item = \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+
+        $item = new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 2,
             'lock_status' => OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
         ]);
+        $order->items()->save($item);
+        $item->save();
 
         factory(WarehouseStorage::class)->create([
             'warehouse_id' => $order->warehouse_id,
@@ -539,15 +521,14 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'stock_sufficiency' => true,
         ]);
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id
-        ]);
-        $item = \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $item = new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 1,
             'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
         ]);
+        $order->items()->save($item);
+        $item->refresh();
+
         // 只初始化储位，但没有批次(库存)
         factory(WarehouseStorage::class)->create([
             'warehouse_id' => $order->warehouse_id,
@@ -632,15 +613,12 @@ class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
             'stock_sufficiency' => true,
         ]);
         $order->changeState(BulkOutboundOrder::STATE_SORTED);
-        $delivery = \factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id
-        ]);
-        $item = \factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+
+        $order->items()->save(new OrderItem([
             'commodity_id' => $bulk->id,
             'count' => 1,
             'lock_status' => OrderItem::SKU_SUFFINCIENCY,
-        ]);
+        ]));
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
 
         $container = factory(WarehouseStorage::class)->create([

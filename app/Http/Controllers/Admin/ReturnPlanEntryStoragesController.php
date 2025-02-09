@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
-use App\OutboundOrderDeliveryItem;
+use App\OrderItem;
 use App\Services\Inventory\Manager\BulkReturnPlanDeleteManager;
 use App\Services\Lock\SimpleRoughLock;
 use App\Warehouse;
@@ -213,8 +213,8 @@ class ReturnPlanEntryStoragesController extends BaseController
         if ($type == 'commodity') {
             $commodIds = Commodity::whereIn('SKU', $value)->orWhereIn('barCode', $value)->pluck('id')->toArray();
 
-            $total = OutboundOrderDeliveryItem::whereIn('commodity_id', $commodIds)
-                ->whereHas('delivery.order', function ($query) {
+            $total = OrderItem::whereIn('commodity_id', $commodIds)
+                ->whereHas('orderable', function ($query) {
                     return $query->where('state', 'waiting_for_ship');
                 })
                 ->sum('count');

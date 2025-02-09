@@ -106,7 +106,7 @@ class ImagesToPdfTest extends TestCase
             $order->order_type = $type;
             $order->save();
 
-            $order->createCustomerLabelOrderFromData($boxes);
+            $order->createCustomerLabelOrderFromData($boxes[0]);
 
             return ["orderId" => $order->orderId];
         } catch (\Exception $ex) {
@@ -201,7 +201,7 @@ class ImagesToPdfTest extends TestCase
         auth()->login($user);
         $this->createOrder($jsonData);
         $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
-        $this->assertTrue(!empty($order->deliveries[0]->boxes[0]->label_image_url));
+        $this->assertTrue(!empty($order->boxes[0]->label_image_url));
 
         // 在提交一个 图片类型的，查看是否能够正常转为pdf
         // https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1
@@ -228,6 +228,6 @@ class ImagesToPdfTest extends TestCase
         ];
         $content = $this->createOrder($jsonData);
         $order = BulkOutboundOrder::query()->orderBy('id', 'desc')->first();
-        $this->assertTrue(!empty($order->deliveries[0]->boxes[0]->label_image_url));
+        $this->assertTrue(!empty($order->boxes[0]->label_image_url));
     }
 }

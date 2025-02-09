@@ -3,7 +3,6 @@
 namespace Tests\Feature\Http\Controllers\Bulk;
 
 use App\BulkOutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -25,11 +24,8 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(BulkOutboundOrder::class)->create([
             'user_id' => 80000,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bodyList = array(
             0 =>
@@ -65,11 +61,8 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'user_id' => 80000,
             'state' => BulkOutboundOrder::STATE_FINISHED,
         ]);
-        $bulkOutboundOrderDelivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $bulkOutboundOrder->id,
-        ]);
         $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $bulkOutboundOrderDelivery->id,
+            'order_id' => $bulkOutboundOrder->id,
         ]);
         $bodyList = array(
             0 =>

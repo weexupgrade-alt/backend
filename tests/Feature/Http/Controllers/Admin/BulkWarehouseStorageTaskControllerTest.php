@@ -6,8 +6,7 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\WarehouseStorageTask;
 use App\OrderItem;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
+use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -434,13 +433,10 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => $containerRack->warehouse_id,
             'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
+        $order->items()->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 10,
             'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
-            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $order->id
-            ])
         ]);
         $this->adminSignIn()->get(route("admin.storage-task.can-transfer-list", [
             'barCode' => $bulkCommodity->barCode,
@@ -564,13 +560,12 @@ class BulkWarehouseStorageTaskControllerTest extends FeatureTestCase
             'warehouse_id' => $containerRack->warehouse_id,
             'state' => BulkOutboundOrder::STATE_WAITING_FOR_SORT,
         ]);
-        $orderItem = factory(OutboundOrderDeliveryItem::class)->create([
+        $orderItem = factory(OrderItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'count' => 10,
             'lock_status' => OrderItem::SKU_WAIT_SUPPLY,
-            'delivery_id' => factory(OutboundOrderDelivery::class)->create([
-                'order_id' => $order->id
-            ])
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
         ]);
         // 需要补满的数量(最大可放入数量 - 已有数量)
         $supplyCount = $containerRack->maxcount - $containerRack->total_mounted_count;
