@@ -34,7 +34,7 @@ class ReturnOrderManager extends ChargeManager
 
     public function chargeItemsAtOnceUserPanel()
     {
-        if($this->chargeable->isUserDefinedChannelOrder()){
+        if ($this->chargeable->isUserDefinedChannelOrder()) {
             // 自选渠道不计算
             return collect();
         }
@@ -69,10 +69,6 @@ class ReturnOrderManager extends ChargeManager
             $this->chargeable->warehouse_id,
             $extraParam
         );
-
-        // 运费及依赖运费的燃油费
-        $packageTable[] = $this->getShippingCharge();
-        $packageTable[] = $this->getFuelCharge();
 
         return collect($packageTable)->filter(function ($item, $key) {
             return $item && $item->base() > 0;
