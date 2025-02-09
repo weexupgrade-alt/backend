@@ -70,17 +70,18 @@ return [
     ],
     'supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
         'IL1' => [
-           'UPS Ground',
-           'UPS Next Day Air Early',
-           'UPS Next Day Air',
-           'UPS 2nd Day Air',
-           'UPS 3 Day Select',
-           'UPS Surepost',
-           'UPS Next Day Saver',
-           'FedEx',
-           'FedEx Ground',
-           'FedEx Ground Economy',
-           'USPS Ground Advantage'
+            'UPS Ground',
+            'UPS Next Day Air Early',
+            'UPS Next Day Air',
+            'UPS 2nd Day Air',
+            'UPS 3 Day Select',
+            'UPS Surepost',
+            'UPS Next Day Saver',
+            'FedEx',
+            'FedEx Ground',
+            'FedEx Ground Economy',
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'CA1' => [
             'UPS Ground',
@@ -93,7 +94,8 @@ return [
             'FedEx',
             'FedEx Ground',
             'FedEx Ground Economy',
-            'USPS Ground Advantage'
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'NC1' => [
             'UPS Ground',
@@ -106,7 +108,8 @@ return [
             'FedEx',
             'FedEx Ground',
             'FedEx Ground Economy',
-            'USPS Ground Advantage'
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
         'TX1' => [
             'UPS Ground',
@@ -119,7 +122,8 @@ return [
             'FedEx',
             'FedEx Ground',
             'FedEx Ground Economy',
-            'USPS Ground Advantage'
+            'USPS Ground Advantage',
+            'UPS Next Day Air Saver'
         ],
     ],
     'supported_warehouses' => [

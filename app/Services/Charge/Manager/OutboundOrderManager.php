@@ -85,7 +85,7 @@ class OutboundOrderManager extends ChargeManager
         $isResicence = $address->is_residence == 1;
         $shipToState = $address->state;
         $shipFromState = $this->chargeable->shipFromAddress()->state;
-        $packingCharge = $this->chargeable->packing_charge;
+        $packingCharge = $this->chargeable->packing_charge ?? 0;
         // 计费需要计算的额外参数
         $extraParam = [
             'shipping_channel_key' => $this->chargeable->shipping_channel_key,
@@ -101,6 +101,8 @@ class OutboundOrderManager extends ChargeManager
             'height' => $height,
             'weight' => $weight,
             'total_volume' => $totalVolume,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         $packageTable = $service->getChargePackages(
             self::PACKAGE_NAME_OUTBOUND_ORDER,

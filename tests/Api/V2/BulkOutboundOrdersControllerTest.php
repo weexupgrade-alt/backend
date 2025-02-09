@@ -6,11 +6,10 @@ use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Models\Temu\TemuQueryBulkBatchOrderList;
 use App\OrderAddress;
+use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
 use App\OutboundOrderDeliveryBox;
 use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -79,6 +78,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function testIndex()
     {
+        $this->withoutExceptionHandling();
         $this->prepareData();
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
@@ -88,6 +88,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $data = $response->json('0');
         // 断言有关联
+        $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('deliveries', $data);
         $this->assertArrayHasKey('items', $data['deliveries'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
@@ -100,6 +101,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
 
     public function testShow()
     {
+        $this->withoutExceptionHandling();
         $order = $this->prepareData();
 
         $response = $this->withHeaders([
@@ -110,6 +112,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
         ]));
         $response->assertStatus(200);
         $data = $response->json();
+        $this->assertArrayHasKey('items', $data);
         $this->assertArrayHasKey('deliveries', $data);
         $this->assertArrayHasKey('items', $data['deliveries'][0]);
         $this->assertArrayHasKey('commodity', $data['deliveries'][0]['items'][0]);
@@ -136,15 +139,12 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,
-            'order_type' => BulkOutboundOrder::TYPE_TRANSFER
-        ]);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $order->id,
+            'order_type' => BulkOutboundOrder::TYPE_TRANSFER,
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
         $box = factory(OutboundOrderDeliveryBox::class)->create([
-            'delivery_id' => $delivery->id,
+            'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -154,13 +154,14 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
         ]);
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        factory(OrderItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
+            'orderable_type' => BulkOutboundOrder::class,
+            'orderable_id' => $order->id,
         ]);
         factory(OrderAddress::class)->create([
-            'orderable_id' => $delivery->id,
-            'orderable_type' => OutboundOrderDelivery::class,
+            'orderable_id' => $order->id,
+            'orderable_type' => BulkOutboundOrder::class,
         ]);
         return $order;
     }

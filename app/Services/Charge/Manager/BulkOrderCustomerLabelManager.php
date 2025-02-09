@@ -27,7 +27,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
         $trayCount = $this->getTrayCount();
         $packingMaterialCharge = 0;
         $boxesWeights = [];
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             if ($box->packingMaterial) {
                 $packingMaterialCharge += $box->packingMaterial->charge;
             }
@@ -42,7 +42,9 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
         $extraParam = [
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
-            'boxes_weights' => $boxesWeights
+            'boxes_weights' => $boxesWeights,
+            'chargeable_id' => $this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
         ];
         return $service->getChargePackages(
             self::PACKAGE_NAME_CUSTOMER_LABEL,
@@ -59,7 +61,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             if ($box->packingMaterial) {
                 $charge += $box->packingMaterial->charge;
             }
@@ -85,19 +87,34 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             $weight = $box->calculateBoxTotalWeight();
             if ($box->packingMaterial) {
                 $weight += $box->packingMaterial->weight;
             }
 
             // TODO: 加币费用未确认
-            if ($weight <= 2000) {
+            if ($weight <= 500) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 0.8,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 500 && $weight <= 1000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 1000 && $weight <= 2000) {
                 $charge += Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1.5,
                     Warehouse::CURRENCY_CAD => 4,
                 ], $this->chargeable->currency);
-            } elseif ($weight > 2000 && $weight <= 5000) {
+            } elseif ($weight > 2000 && $weight <= 3000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1.8,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 3000 && $weight <= 5000) {
                 $charge += Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 2,
                     Warehouse::CURRENCY_CAD => 4,
@@ -125,7 +142,7 @@ class BulkOrderCustomerLabelManager extends BulkOutboundOrderManager
                 ], $this->chargeable->currency);
                 // > 25000 部分的重量，累加金额
                 if ($weight > 25000) {
-                    $money = ceil(($weight - 25000) / 5000) * 1;
+                    $money = ceil(($weight - 25000) / 5000) * 0.5;
                     $charge += Helper::getCurrencyData([
                         Warehouse::CURRENCY_USD => $money,
                         Warehouse::CURRENCY_CAD => 4,

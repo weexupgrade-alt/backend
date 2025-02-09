@@ -507,12 +507,8 @@ trait WarehouseCommoditiesTrait
                 $join->on('outbound_orders.id', '=', 'order_items.orderable_id')
                     ->where('order_items.orderable_type', OutboundOrder::class);
             })
-            ->leftJoin('outbound_order_deliveries', 'outbound_orders.id', '=', 'outbound_order_deliveries.order_id')
-            ->leftJoin('outbound_order_delivery_items', 'outbound_order_deliveries.id', '=', 'outbound_order_delivery_items.delivery_id')
             ->whereNull('outbound_orders.deleted_at')
             ->whereNull('order_items.deleted_at')
-            ->whereNull('outbound_order_deliveries.deleted_at')
-            ->whereNull('outbound_order_delivery_items.deleted_at')
             ->where('outbound_orders.warehouse_id', $warehouseId)
             ->whereIn('outbound_orders.state', [
                 OutboundOrder::STATE_WAITING_FOR_SORT,
@@ -527,12 +523,12 @@ trait WarehouseCommoditiesTrait
                 BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
             ])
             ->where('is_transport', false)
-            ->whereIn(DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)'), $commodityIds)
+            ->whereIn(DB::raw('COALESCE(order_items.commodity_id)'), $commodityIds)
             ->select(
-                DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id) as commodity_id'),
-                DB::raw('SUM(COALESCE(order_items.count, 0) + COALESCE(outbound_order_delivery_items.count, 0)) as need_count')
+                DB::raw('COALESCE(order_items.commodity_id) as commodity_id'),
+                DB::raw('SUM(COALESCE(order_items.count, 0)) as need_count')
             )
-            ->groupBy(DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)'))
+            ->groupBy(DB::raw('COALESCE(order_items.commodity_id)'))
             ->get()
             ->mapWithKeys(function ($item) {
                 return [$item->commodity_id => $item->need_count];

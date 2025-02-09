@@ -181,7 +181,7 @@ class CheckSchedulesMakingSituation extends Command
         }
         if ($unlockCount >= count($lockCheckTypes)) {
             \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
-                ->delay(300);
+                ->delay(400);
         }
         //}}}
     }

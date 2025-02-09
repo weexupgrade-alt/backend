@@ -41,7 +41,7 @@ class SyncOrderLogisicsStatusV2Test extends FeatureTestCase
             "DHL_EC_EXP" => "dhl",
             "DHL_EC_EXP_PLUS" => "dhl",
             "DHL_EC_MAX" => "dhl",
-            "FedEx_GRD" => "fedex",
+            // "FedEx_GRD" => "fedex", // 渠道已禁用
             "FedEx_GRD_LARGE" => "fedex-large",
             "UPS_GRD" => "ups",
             "UPS_2_DAY_AIR" => "ups",
