@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Traits;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\WarehouseEntries\ChangeStateRequest;
+use App\Http\Requests\Admin\WarehouseEntries\DestoryRequest;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
+use App\Http\Requests\Admin\WarehouseEntries\UpdateRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\SearchRequest;
+use App\Http\Requests\Traits\AdminWarehouseEntriesController\ShowRequest;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
 use App\Rules\SnowflakeId;
@@ -259,17 +263,8 @@ trait AdminWarehouseEntriesController
         return $this->response(['totalTargetNum' => $totalTargetNum]);
     }
 
-    public function show($id)
+    public function show($id, ShowRequest $request)
     {
-        Validator::make(
-            [
-                'id' => $id
-            ],
-            [
-                'id' => 'required|integer|min:1',
-            ]
-        )->validate();
-
         $warehouseEntry = $this->getResourceQuery()
             ->withTrashed()
             ->with([
@@ -333,7 +328,7 @@ trait AdminWarehouseEntriesController
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,
                     [
-                        'taskHash' => [$id],
+                        'taskHash' => [$warehouseEntry->id],
                         'concurrency' => InboundOrderHostShowExcelWriter::$concurrency
                     ],
                     $startTime
@@ -425,7 +420,7 @@ trait AdminWarehouseEntriesController
         }
 
         if (is_null($boxId)) {
-            return $this->show($entry->id);
+            return $this->show($entry->id, new ShowRequest());
         } else {
             return $this->showOneBox($entry->id, $boxId);
         }
@@ -448,32 +443,24 @@ trait AdminWarehouseEntriesController
         return view('admin.warehouse-entries.print', compact('warehouseEntry'));
     }
 
-    public function update($id, Request $request)
+    public function update(UpdateRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $request->input('inboundOrder');
         $data = $request->input('data');
-        // 大宗只有在清点之前，才可以修改 转运属性
-        if (isset($data['is_transport'])) {
-            $existStockTake = InboundOrderStocktake::query()->where('source_id', $id)->exists();
-            if ($existStockTake) {
-                throw new LogicException("当前头程已经开始清点，不可修改转运属性");
-            }
-        }
+
         $warehouseEntry->update($data);
         return $this->response();
     }
 
-    public function destroy($id)
+    public function destroy(DestoryRequest $request)
     {
-        $warehouseEntry = $this->findResourceById($id);
-        if ($warehouseEntry) {
-            $warehouseEntry->delete();
-        }
+        $warehouseEntry = $request->input('inboundOrder');
+        $warehouseEntry->delete();
 
         return $this->response();
     }
 
-    public function changeState($id, Request $request)
+    public function changeState(ChangeStateRequest $request)
     {
         $questionRemark = $request->input('questionRemark');
         $trackingNumber = $request->input('trackingNumber');
@@ -481,7 +468,7 @@ trait AdminWarehouseEntriesController
         $packingListUrl = $request->input('packingListUrl');
         $customsFileUrl = $request->input('customsFileUrl');
 
-        $warehouseEntry = $this->findResourceById($id);
+        $warehouseEntry = $request->input('inboundOrder');
         $message = null;
 
         $eventName = $request->input('event');
