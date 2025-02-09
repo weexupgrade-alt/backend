@@ -8,8 +8,6 @@ use App\Exceptions\LogicException;
 use App\Jobs\Inventory\OrderLockJob;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryItem;
 use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -390,12 +388,7 @@ class OrderLockJobTest extends FeatureTestCase
             'stock_sufficiency' => false,
         ]);
         $orderUnsufficiency->changeState(BulkOutboundOrder::STATE_WAITING_FOR_SORT);
-        $delivery = factory(OutboundOrderDelivery::class)->create([
-            'order_id' => $orderUnsufficiency,
-        ]);
-
-        factory(OutboundOrderDeliveryItem::class)->create([
-            'delivery_id' => $delivery->id,
+        $orderUnsufficiency->items()->create([
             'commodity_id' => $bulk->id,
             'count' => 1,
         ]);

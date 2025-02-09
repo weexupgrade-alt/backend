@@ -2,57 +2,55 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
-use App\OutboundOrderDelivery;
+use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\Services\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
+
+/**
+ * 因为去掉了 delivery 层，严格来说这里的控制器应该不存在了，方法都应该移动到 OutboundOrderController 中
+ * 但是因为此次修改范围过大，移动接口又会影响权限，所以暂时保留
+ */
 class OutboundOrderDeliveriesController extends BaseController
 {
-    protected function resourceQuery()
-    {
-        return OutboundOrderDelivery::query()
-            ->whereHas('order', function ($query) {
-                $query->where('user_id', \Auth::user()->id);
-            });
-    }
-
-    protected function findResource($id): OutboundOrderDelivery
-    {
-        $delivery = $this->resourceQuery()->find($id);
-        if (!$delivery) {
-            throw new LogicException('找不到对应的出库订单,请检查订单是否已作废');
-        }
-        return $delivery;
-    }
-
     public function edit($id)
     {
-        $delivery = $this->findResource($id);
-        $unfitBarcodes = $delivery->unfitCustomChannelBarcodes();
-
-        return $this->response([
-            'delivery' => $delivery,
-            'unfitBarcodes' => $unfitBarcodes,
-        ]);
+        throw new \LogicException("此接口已废弃");
+//        $delivery = $this->findResource($id);
+//        return $this->response([
+//            'delivery' => $delivery,
+//            'unfitBarcodes' => [],
+//        ]);
     }
 
     public function batchEditTracking($id)
     {
-        $delivery = $this->findResource($id);
-
-        return $this->response([
-            'delivery' => $delivery
-        ]);
+        throw new \LogicException("此接口已废弃");
+//        $delivery = $this->findResource($id);
+//        return $this->response([
+//            'delivery' => $delivery
+//        ]);
     }
 
     public function batchUploadTracking(Request $request, $id)
     {
-        $delivery = $this->findResource($id);
+        $order = OutboundOrder::find($id);
+        if (!$order) {
+            throw new LogicException('找不到订单');
+        }
+
+        // 如果是小包订单，直接抛出异常
+        if ($order->isSmallOrder()) {
+            throw new LogicException('小包订单不支持此操作');
+        }
+
         $trackings = $request->input('tracking_numbers');
 
         if (!$trackings) {
@@ -68,14 +66,15 @@ class OutboundOrderDeliveriesController extends BaseController
                 GeneralParameterValidationParams::$validateTrackingNumber['rule'],
                 GeneralParameterValidationParams::$validateTrackingNumber['message']
             )->validate();
-            // 根据Tracking索引找到对应箱子
-            $box = $delivery->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
-            $boxes = OutboundOrderDeliveryBox::where('outbound_order_delivery_boxes.tracking_no', $tracking)
-                ->leftjoin('outbound_order_deliveries', 'outbound_order_delivery_boxes.delivery_id', '=', 'outbound_order_deliveries.id')
-                ->leftjoin('bulk_outbound_orders', 'outbound_order_deliveries.order_id', '=', 'bulk_outbound_orders.id')
-                ->where('bulk_outbound_orders.state', 'finished')
-                ->select("outbound_order_delivery_boxes.*")
+            // 根据Tracking索引找到对应箱子
+            $box = $order->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
+
+            // 检查跟踪号是否已被使用
+            $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking)
+                ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
+                ->where('outbound_orders.state', 'finished')
+                ->select("outbound_order_boxes.*")
                 ->get();
             if ($tracking && $boxes->isEmpty() === false) {
                 return $this->response([], 'Duplicate tracking are used', 422);
@@ -89,74 +88,89 @@ class OutboundOrderDeliveriesController extends BaseController
             $box->save();
         }
 
-        return $this->response();
     }
 
     public function addressEdit($id)
     {
-        $delivery = $this->findResource($id);
+        // 此接口只是查询 delivery 信息，去掉 delivery 一层后，应当作废
+        throw new \LogicException("此接口已废弃");
 
-        return $this->response([
-            'delivery' => $delivery
-        ]);
+//        $delivery = $this->findResource($id);
+//
+//        return $this->response([
+//            'delivery' => $delivery
+//        ]);
     }
 
     public function addressSave(Request $request, $id)
     {
-        $delivery = $this->findResource($id);
-        if (!$delivery->order->canChangeAddress()) {
+        $order = BulkOutboundOrder::find($id);
+        if (!$order) {
+            return $this->response([], '找不到对应的出库订单,请检查订单是否已作废', 422);
+        }
+        if (!$order->canChangeAddress()) {
             return $this->response([], '当前订单已获取Label,不能修改地址', 422);
         }
         $address = $request->only(['country', 'company_name', 'state', 'city', 'street1', 'street2', 'postal_code']);
 
-        if ($delivery->shipTo) {
-            $delivery->shipTo->update($address);
+        if ($order->shipToAddress()) {
+            $order->shipToAddress()->update($address);
         } else {
             $deliveryAddress = new OrderAddress($address);
-            $delivery->shipTo()->save($deliveryAddress);
+            $order->shipTo()->save($deliveryAddress);
         }
 
         return $this->response();
     }
 
+
+    /**
+     * 更新订单的装箱单等信息
+     * @param int $id 订单ID
+     * @param Request $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
     public function updateSlip($id, Request $request)
     {
-        $isPartnered  = $request->input('is_partnered', false);
-        $shipmentType = $request->input('shipment_type', null);
+        /** @var OutboundOrder|null $order */
+        $order = OutboundOrder::find($id);
+        if (is_null($order)) {
+            throw new LogicException('找不到订单');
+        }
+
+        // 如果是小包订单，直接抛出异常
+        if ($order->isSmallOrder()) {
+            throw new LogicException('小包订单不支持此操作');
+        }
+
         $shippingChannelKey = $request->input('shipping_channel_key', null);
         $packingSlip = $request->input('packing_slip_url', null);
         $billOfLanding = $request->input('bill_of_landing', null);
         $customChannel = $request->input('custom_channel', 0);
 
-        $delivery = $this->findResource($id);
-        $delivery->is_partnered = $isPartnered;
-
-        if ($shipmentType) {
-            $delivery->shipment_type = $shipmentType;
-        }
 
         if ($shippingChannelKey) {
-            $delivery->shipping_channel_key = $shippingChannelKey;
+            $order->shipping_channel_key = $shippingChannelKey;
         }
 
         // 自提渠道重置已计算出的运费
-        $delivery->custom_channel = $customChannel;
+        $order->custom_channel = $customChannel;
         if ($customChannel == 1) {
-            $delivery->resetBaseShippingCharge();
+            $order->resetBaseShippingCharge();
         }
 
-        // slips/S2A2Cpu7Kp7bIS3sGtotfOr6wRaTFpaaGShJdiDE.pdf
         if ($packingSlip) {
-            $delivery->packing_slip_url = $packingSlip;
+            $order->packing_slip_url = $packingSlip;
         }
 
-        // slips/6aMw6P5EGZIFgfkkJ3YS6PwZg8r4xuffgbFWzLvi.pdf
         if ($billOfLanding) {
-            $delivery->bill_of_landing = $billOfLanding;
+            $order->bill_of_landing = $billOfLanding;
         }
 
-        $delivery->save();
+        $order->save();
 
         return $this->response();
     }
+
 }

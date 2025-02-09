@@ -1611,7 +1611,7 @@ class ShippingChannel
      * 默认允许，子类可根据具体渠道需求重写
      * @return bool
      */
-    public function canChangeAddress(OutboundOrderDelivery $delivery): bool
+    public function canChangeAddress(OutboundOrder $order): bool
     {
         return true;
     }

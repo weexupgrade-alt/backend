@@ -28,7 +28,7 @@ class BulkOrderBillToThirdManager extends BulkOutboundOrderManager
         $trayCount = $this->getTrayCount();
         $packingMaterialCharge = 0;
         $boxesWeights = [];
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             if ($box->packingMaterial) {
                 $packingMaterialCharge += $box->packingMaterial->charge;
             }
@@ -62,7 +62,7 @@ class BulkOrderBillToThirdManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             if ($box->packingMaterial) {
                 $charge += $box->packingMaterial->charge;
             }
@@ -88,7 +88,7 @@ class BulkOrderBillToThirdManager extends BulkOutboundOrderManager
     {
         $charge = 0;
 
-        foreach ($this->chargeable->deliveryBoxes() as $box) {
+        foreach ($this->chargeable->boxes as $box) {
             $weight = $box->calculateBoxTotalWeight();
             if ($box->packingMaterial) {
                 $weight += $box->packingMaterial->weight;

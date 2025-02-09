@@ -98,6 +98,9 @@ class OrderAddress extends Model implements Auditable
     }
 
 
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\MorphTo
+     */
     public function order()
     {
         return $this->morphTo('orderable');
@@ -135,7 +138,9 @@ class OrderAddress extends Model implements Auditable
             $model->state = OrderAddress::fullStateToAbbr($state);
 
             $country = trim($model->country);
-            if (!$country && $model->orderable_type == OutboundOrder::class) {
+            $order = $model->order;
+
+            if (!$country && $model->orderable_type == OutboundOrder::class && $order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
                 throw new LogicException("Country required.");
             }
 

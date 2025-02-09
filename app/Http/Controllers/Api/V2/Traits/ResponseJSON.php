@@ -6,7 +6,7 @@ trait ResponseJSON
 {
     protected function response($input = [], $msg = '操作成功', $code = 200)
     {
-        $data = [];
+        $data = $input;
         $meta = [];
 
         // 未指定data与meta 则input即data

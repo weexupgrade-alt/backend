@@ -43,6 +43,7 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     Route::post('outbound-order-deliveries/{id}/address-save', 'OutboundOrderDeliveriesController@addressSave')->name('home.outbound-order-delivery.address-save');
     Route::get('outbound-order-deliveries/{id}/batch-edit-tracking', 'OutboundOrderDeliveriesController@batchEditTracking')->name('home.outbound-order-deliveries.batch-edit-tracking');
     Route::patch('outbound-order-deliveries/{id}/batch-upload-tracking', 'OutboundOrderDeliveriesController@batchUploadTracking')->name('home.outbound-order-deliveries.batch-upload-tracking');
+
     Route::resource('outbound-order-deliveries', 'OutboundOrderDeliveriesController', ['as' => 'home']);
 
     Route::patch('outbound-order-delivery-boxes/batch-labels', 'OutboundOrderDeliveryBoxesController@batchLabels')->name('home.outbound-order-delivery-boxes.batch-labels');

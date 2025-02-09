@@ -118,6 +118,7 @@ class WarehouseCommoditiesControllerTest extends FeatureTestCase
      */
     public function testNeedCount()
     {
+        $this->withoutExceptionHandling();
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,
         ]);
